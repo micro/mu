@@ -2450,3 +2450,19 @@ if(typeof document!=='undefined')document.querySelector('[data-app-copy-link]')?
  const link=document.querySelector('[data-app-share-link]'),status=document.querySelector('[data-app-share-status]');
  try{await navigator.clipboard.writeText(link.href);status.textContent='Link copied.';}catch{status.textContent='Copy this link: '+link.href;}
 });
+
+// Account-separated, device-local recently opened videos. No polling or API calls.
+(function videoRecents(){
+ if(typeof document==='undefined')return;
+ const opened=document.querySelector('[data-video-opened]'),section=document.querySelector('[data-video-recent]'),source=opened||section;if(!source)return;
+ const key='mu-video-recent:'+source.dataset.owner,valid=id=>typeof id==='string'&&/^[A-Za-z0-9_-]{11}$/.test(id);
+ function read(){try{const rows=JSON.parse(localStorage.getItem(key)||'[]');if(!Array.isArray(rows))return [];const seen=new Set();return rows.filter(r=>r&&valid(r.id)&&typeof r.title==='string'&&!seen.has(r.id)&&seen.add(r.id)).slice(0,12);}catch{return [];}}
+ function write(rows){try{localStorage.setItem(key,JSON.stringify(rows));}catch{}}
+ if(opened&&valid(opened.dataset.videoId)){const row={id:opened.dataset.videoId,title:(opened.dataset.title||'Video').slice(0,240),channel:(opened.dataset.channel||'').slice(0,160)};write([row,...read().filter(v=>v.id!==row.id)].slice(0,12));}
+ if(!section)return;
+ function render(){const rows=read(),list=section.querySelector('[data-video-recent-list]');list.replaceChildren();section.hidden=rows.length===0;for(const row of rows){const link=document.createElement('a');link.className='collection-item';link.href='/video?id='+encodeURIComponent(row.id);const title=document.createElement('span');title.textContent=row.title;link.append(title);if(typeof row.channel==='string'&&row.channel){const channel=document.createElement('span');channel.className='text-muted';channel.textContent=row.channel;link.append(channel);}list.append(link);}}
+ section.querySelector('[data-video-clear]').addEventListener('click',()=>{try{localStorage.removeItem(key);}catch{}render();});
+ window.addEventListener('pageshow',render);
+ window.addEventListener('storage',e=>{if(e.key===key)render();});
+ render();
+})();

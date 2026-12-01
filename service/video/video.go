@@ -1112,7 +1112,7 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		fmt.Fprintf(w, watchPage, htmlpkg.EscapeString(title), app.Version,
 			embedVideoWithAutoplay(id, autoplay), htmlpkg.EscapeString(title),
-			channelLink(channel, channelID), actions, "")
+			channelLink(channel, channelID), actions, recentVideo(r, id, title, channel), app.Version)
 
 		return
 	}
@@ -1135,5 +1135,5 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 	if len(currentVideos) == 0 && fallback != "" {
 		body = fallback
 	}
-	app.Respond(w, r, app.Response{Title: "Video", Description: "Search for videos", HTML: body})
+	app.Respond(w, r, app.Response{Title: "Video", Description: "Search for videos", HTML: recentVideos(r) + body})
 }
