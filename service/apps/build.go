@@ -240,6 +240,7 @@ Rules for the document:
 - localStorage works and is per-user: it survives a reload and follows the person, not the browser. Use it the ordinary way.
 - fetch works for this instance only: fetch('/api/v1/<service>/<method>') with query string or JSON body, and it returns JSON. Any other URL is refused.
 - No <script src="/apps/sdk.js">. The API below is injected for you.
+- For learning activities, use mu.learning.mount(container, {retry, next, onHint}) once and mu.learning.set({level, instruction, hints:[{text,target}]}) for each question. These local controls read instructions aloud and show hints; target is an element ID in the app. Do not use generated speech for individual phonemes. No AI or private data access is granted.
 - Plain JavaScript. No build step, no framework, no import from a CDN.
 - Works on a phone first. It runs in a frame, so size to the width it is given.
 - No document.cookie, no redirecting to another site, no eval of anything built from input.
