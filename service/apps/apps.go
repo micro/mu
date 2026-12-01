@@ -1169,7 +1169,7 @@ func handleApp(w http.ResponseWriter, r *http.Request, slug string) {
 		// localStorage answers synchronously, so what it answers with has to be
 		// in the document before anything can ask. injectSDK puts each block
 		// straight after <head>, so the last one injected ends up first.
-		rawHTML = injectSDK(rawHTML, appShimJS+namedShim())
+		rawHTML = injectSDK(rawHTML, appShimJS+namedShim()+learningShim())
 		if _, acc := auth.TrySession(r); acc != nil {
 			rawHTML = injectSDK(rawHTML, appSeedJS(a.Slug, acc.ID))
 		}
@@ -1501,6 +1501,7 @@ func cleanIcon(icon string) string {
 
 func handleSDK(w http.ResponseWriter, r *http.Request) {
 	handleStaticFile(w, "static/sdk.js", "application/javascript")
+	w.Write([]byte("\n" + learningJS))
 }
 
 //go:embed static/sdk.css static/sdk.js
