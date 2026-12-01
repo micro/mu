@@ -1710,3 +1710,12 @@ a.traffic-row:focus-visible{outline:2px solid var(--text-primary);outline-offset
 .app-directory-card>.form-actions{margin-top:auto;flex-shrink:0}
 .app-description-dialog{max-width:min(36rem,90vw);max-height:80svh;overflow:auto;border:1px solid var(--border);border-radius:8px;padding:24px;background:var(--bg,#fff);color:inherit}
 .app-description-dialog::backdrop{background:#0008}
+
+.app-directory-toolbar{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:16px}
+.app-directory-toolbar [aria-pressed="true"]{background:var(--text-primary,#222);color:var(--bg,#fff)}
+.app-directory-sort{display:flex;align-items:end;gap:8px;flex-wrap:wrap}
+.app-directory-sort .field-label{min-width:160px;margin:0}
+.app-directory-form :is(select,button,.btn){margin-block:0;min-height:var(--control-height)}
+.app-directory-form select{width:100%}
+.app-directory-form>.collection-head{width:100%}
+@media(max-width:600px){.app-directory-sort{width:100%}.app-directory-sort .field-label{flex:1}.app-directory-form .collection-head>.search-bar{flex-basis:200px}.app-directory-toolbar>.form-actions{width:100%}}

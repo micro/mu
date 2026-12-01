@@ -11,12 +11,15 @@ import (
 	"mu/internal/auth"
 )
 
-type directoryView struct{ query, scope, tag, pricing, order string }
+type directoryView struct{ query, scope, tag, pricing, order, category string }
 
 func directoryApps(list []*App, owner string, v directoryView) []*App {
 	out := make([]*App, 0, len(list))
 	for _, a := range list {
 		if a.Official || (!a.Public && (owner == "" || a.AuthorID != owner)) {
+			continue
+		}
+		if v.category == "kids" && !hasTag(a.Tags, "kids") || v.category == "other" && hasTag(a.Tags, "kids") {
 			continue
 		}
 		if v.scope == "mine" && (owner == "" || a.AuthorID != owner) {
@@ -90,25 +93,11 @@ func appDirectory(w http.ResponseWriter, r *http.Request, list []*App, viewer *a
 		}
 		return r.URL.Query().Get(k)
 	}
-	v := directoryView{scope: field("scope"), tag: field("tag"), pricing: field("pricing"), order: field("sort")}
+	v := directoryView{category: field("category"), scope: field("scope"), tag: field("tag"), pricing: field("pricing"), order: field("sort")}
 	// Text searches belong in the request body, never browsing history or URLs.
 	if r.Method == "POST" {
 		v.query = strings.TrimSpace(r.PostFormValue("q"))
 	}
-	tags := map[string]bool{}
-	for _, a := range list {
-		for _, tag := range strings.Split(a.Tags, ",") {
-			tag = strings.TrimSpace(tag)
-			if tag != "" {
-				tags[tag] = true
-			}
-		}
-	}
-	names := make([]string, 0, len(tags))
-	for tag := range tags {
-		names = append(names, tag)
-	}
-	sort.Strings(names)
 	selectHTML := func(label, name, value string, options [][2]string) string {
 		var b strings.Builder
 		fmt.Fprintf(&b, `<label class="field-label">%s<select name="%s">`, html.EscapeString(label), name)
@@ -126,24 +115,30 @@ func appDirectory(w http.ResponseWriter, r *http.Request, list []*App, viewer *a
 	if owner != "" {
 		scopes = append(scopes, [2]string{"mine", "Yours"}, [2]string{"community", "Community"})
 	}
-	tagOptions := [][2]string{{"", "All tags"}}
-	for _, tag := range names {
-		tagOptions = append(tagOptions, [2]string{tag, tag})
-	}
-	var form strings.Builder
-	form.WriteString(`<form method="POST" action="/apps" class="form app-directory-form">` + app.CSRFField(auth.CSRFToken(r)))
-	fmt.Fprintf(&form, `<div class="search-bar"><input type="search" name="q" value="%s" placeholder="Search apps" aria-label="Search apps by name, description, tag or author"><button type="submit">Search</button></div><div class="app-directory-filters">`, html.EscapeString(v.query))
-	form.WriteString(selectHTML("Show", "scope", v.scope, scopes))
-	form.WriteString(selectHTML("Tag", "tag", v.tag, tagOptions))
-	form.WriteString(selectHTML("Price", "pricing", v.pricing, [][2]string{{"", "Any price"}, {"free", "Free"}, {"paid", "Paid"}}))
-	form.WriteString(selectHTML("Sort", "sort", v.order, [][2]string{{"", "Recently updated"}, {"name", "Name A–Z"}, {"newest", "Newest created"}, {"popular", "Most launched"}}))
-	form.WriteString(`<div class="form-actions"><button type="submit">Apply</button><a class="btn" href="/apps">Clear</a></div></div></form>`)
 	actions := ""
 	if admin {
 		actions = app.ActionLink("/apps/new", "New app")
 	}
+	var search strings.Builder
+	fmt.Fprintf(&search, `<div class="search-bar"><input type="search" name="q" value="%s" placeholder="Search apps" aria-label="Search apps"><button type="submit">Search</button></div>`, html.EscapeString(v.query))
+	var filters strings.Builder
+	filters.WriteString(`<div class="app-directory-toolbar"><div class="form-actions" role="group" aria-label="App categories">`)
+	for _, category := range [][2]string{{"", "All apps"}, {"kids", "Kids"}, {"other", "Other apps"}} {
+		fmt.Fprintf(&filters, `<button type="submit" name="category" value="%s" aria-pressed="%t">%s</button>`, category[0], category[0] == v.category, category[1])
+	}
+	filters.WriteString(`</div><div class="app-directory-sort">` + selectHTML("Sort", "sort", v.order, [][2]string{{"", "Recently updated"}, {"name", "Name A–Z"}, {"newest", "Newest created"}, {"popular", "Most launched"}}) + `<button type="submit">Apply</button><a class="btn" href="/apps">Clear</a></div></div>`)
+	filters.WriteString(`<details><summary>More filters</summary><div class="app-directory-filters">`)
+	filters.WriteString(selectHTML("Show", "scope", v.scope, scopes))
+	filters.WriteString(selectHTML("Price", "pricing", v.pricing, [][2]string{{"", "Any price"}, {"free", "Free"}, {"paid", "Paid"}}))
+	filters.WriteString(`<button type="submit">Apply filters</button></div></details>`)
 	var b strings.Builder
-	b.WriteString(app.CollectionControls("", actions, form.String()))
+	// Submit category buttons before the fallback hidden field: PostFormValue
+	// chooses the clicked category while ordinary search/apply keeps selection.
+	b.WriteString(`<form method="POST" action="/apps" class="form app-directory-form">` + app.CSRFField(auth.CSRFToken(r)) + app.CollectionControls(search.String(), actions, filters.String()))
+	fmt.Fprintf(&b, `<input type="hidden" name="category" value="%s"></form>`, html.EscapeString(v.category))
+	if v.category == "kids" {
+		b.WriteString(`<p>Small apps for learning and play. Choose a comfortable level and explore together.</p>`)
+	}
 	shown := directoryApps(list, owner, v)
 	fmt.Fprintf(&b, `<p class="text-muted">%d of %d apps</p>`, len(shown), len(list))
 	if len(shown) == 0 {
@@ -174,15 +169,6 @@ func appDirectory(w http.ResponseWriter, r *http.Request, list []*App, viewer *a
 				fmt.Fprintf(&b, `<span>Updated <time datetime="%s">%s</time></span>`, a.UpdatedAt.Format("2006-01-02"), a.UpdatedAt.Format("2 Jan 2006"))
 			}
 			b.WriteString(`</div>`)
-			if strings.TrimSpace(a.Tags) != "" {
-				b.WriteString(`<div class="metadata-row">`)
-				for _, tag := range strings.Split(a.Tags, ",") {
-					if tag = strings.TrimSpace(tag); tag != "" {
-						fmt.Fprintf(&b, `<span class="badge">%s</span>`, html.EscapeString(tag))
-					}
-				}
-				b.WriteString(`</div>`)
-			}
 			fmt.Fprintf(&b, `<div class="form-actions"><a class="btn" href="/apps/%s">Open</a>`, slug)
 			if owner != "" && (owner == a.AuthorID || admin) {
 				fmt.Fprintf(&b, `<a href="/apps/%s/edit">Edit</a>`, slug)
