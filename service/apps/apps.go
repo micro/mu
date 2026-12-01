@@ -101,6 +101,7 @@ type App struct {
 	Price      int       `json:"price"`    // Credits per request (0 = free)
 	Earnings   int       `json:"earnings"` // Total credits earned by author
 	Public     bool      `json:"public"`
+	Unlisted   bool      `json:"unlisted,omitempty"`
 	Installs   int       `json:"installs"`
 	ForkedFrom string    `json:"forked_from,omitempty"`
 	Versions   []Version `json:"versions,omitempty"`
@@ -339,8 +340,11 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 	// JSON, versions, icons and the raw document used by the sandbox.
 	slug := strings.Split(strings.TrimPrefix(path, "/"), "/")[0]
 	if a := GetApp(slug); a != nil && !a.Public {
+		if a.Unlisted {
+			w.Header().Set("X-Robots-Tag", "noindex, nofollow")
+		}
 		_, acc := auth.TrySession(r)
-		if acc == nil || acc.ID != a.AuthorID {
+		if (acc == nil || acc.ID != a.AuthorID) && !(a.Unlisted && r.Method == "GET" && (path == "/"+slug || path == "/"+slug+"/icon.svg")) {
 			http.NotFound(w, r)
 			return
 		}
@@ -369,6 +373,8 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 		handleSDK(w, r)
 	case path == "/sdk.css":
 		handleStaticFile(w, "static/sdk.css", "text/css")
+	case strings.HasSuffix(path, "/share"):
+		handleShare(w, r, slug)
 	case strings.HasSuffix(path, "/ai-edit"):
 		slug := strings.TrimSuffix(strings.TrimPrefix(path, "/"), "/ai-edit")
 		handleAIEdit(w, r, slug)
@@ -486,9 +492,21 @@ func handleList(w http.ResponseWriter, r *http.Request) {
 	if viewer != nil {
 		owner = viewer.ID
 	}
+	author := r.URL.Query().Get("author")
+	if r.Method == http.MethodPost {
+		r.Body = http.MaxBytesReader(w, r.Body, 16384)
+		if err := r.ParseForm(); err != nil {
+			app.RespondError(w, 400, "Invalid filters")
+			return
+		}
+		author = r.PostFormValue("author")
+	}
 	mutex.RLock()
 	var list []*App
 	for _, a := range apps {
+		if author != "" && (a.AuthorID != author || !a.Public) {
+			continue
+		}
 		if !a.Official && (a.Public || (owner != "" && a.AuthorID == owner)) {
 			list = append(list, a)
 		}
@@ -734,6 +752,7 @@ func handleView(w http.ResponseWriter, r *http.Request, slug string) {
 		copy := *a
 		if _, viewer := auth.TrySession(r); viewer == nil || viewer.ID != a.AuthorID {
 			copy.Source = ""
+			copy.Versions = nil
 		}
 		app.RespondJSON(w, &copy)
 		return
@@ -1093,7 +1112,7 @@ func handleApp(w http.ResponseWriter, r *http.Request, slug string) {
 		return
 	}
 
-	if !a.Public {
+	if !a.Public && !a.Unlisted {
 		_, acc := auth.TrySession(r)
 		if acc == nil || acc.ID != a.AuthorID {
 			http.NotFound(w, r)
@@ -1288,6 +1307,7 @@ func handleUpdate(w http.ResponseWriter, r *http.Request, slug string) {
 		a.HTML = *req.HTML
 	}
 	if req.Public != nil {
+		a.Unlisted = false
 		a.Public = *req.Public
 	}
 	if req.Price != nil {
@@ -1299,6 +1319,9 @@ func handleUpdate(w http.ResponseWriter, r *http.Request, slug string) {
 			p = 1000
 		}
 		a.Price = p
+		if p > 0 {
+			a.Unlisted = false
+		}
 	}
 	if changed {
 		snapshotVersion(a, "")
@@ -1692,6 +1715,9 @@ func UpdateApp(slug, name, description, tags, html, icon string, price int) (*Ap
 			price = 1000
 		}
 		a.Price = price
+		if price > 0 {
+			a.Unlisted = false
+		}
 	}
 	if changed {
 		snapshotVersion(a, "")

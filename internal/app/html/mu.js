@@ -2446,6 +2446,11 @@ if(typeof document!=='undefined')document.addEventListener('click',event=>{
  dialog.append(title,description,close);document.body.append(dialog);dialog.addEventListener('close',()=>{dialog.remove();button.focus();},{once:true});dialog.showModal();
 });
 
+if(typeof document!=='undefined')document.querySelector('[data-app-copy-link]')?.addEventListener('click',async()=>{
+ const link=document.querySelector('[data-app-share-link]'),status=document.querySelector('[data-app-share-status]');
+ try{await navigator.clipboard.writeText(link.href);status.textContent='Link copied.';}catch{status.textContent='Copy this link: '+link.href;}
+});
+
 // Account-separated, device-local recently opened videos. No polling or API calls.
 (function videoRecents(){
  if(typeof document==='undefined')return;
