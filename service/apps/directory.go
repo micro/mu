@@ -135,6 +135,9 @@ func appDirectory(w http.ResponseWriter, r *http.Request, list []*App, viewer *a
 	// Submit category buttons before the fallback hidden field: PostFormValue
 	// chooses the clicked category while ordinary search/apply keeps selection.
 	b.WriteString(`<form method="POST" action="/apps" class="form app-directory-form">` + app.CSRFField(auth.CSRFToken(r)) + app.CollectionControls(search.String(), actions, filters.String()))
+	if author := r.FormValue("author"); author != "" {
+		fmt.Fprintf(&b, `<input type="hidden" name="author" value="%s">`, html.EscapeString(author))
+	}
 	fmt.Fprintf(&b, `<input type="hidden" name="category" value="%s"></form>`, html.EscapeString(v.category))
 	if v.category == "kids" {
 		b.WriteString(`<p>Small apps for learning and play. Choose a comfortable level and explore together.</p>`)
@@ -158,7 +161,11 @@ func appDirectory(w http.ResponseWriter, r *http.Request, list []*App, viewer *a
 				fmt.Fprintf(&b, `<span>by %s</span>`, html.EscapeString(a.Author))
 			}
 			if !a.Public {
-				b.WriteString(`<span>Private</span>`)
+				if a.Unlisted {
+					b.WriteString(`<span>Unlisted</span>`)
+				} else {
+					b.WriteString(`<span>Private</span>`)
+				}
 			}
 			if a.Price > 0 {
 				fmt.Fprintf(&b, `<span>%d credits/use</span>`, a.Price)
@@ -172,6 +179,9 @@ func appDirectory(w http.ResponseWriter, r *http.Request, list []*App, viewer *a
 			fmt.Fprintf(&b, `<div class="form-actions"><a class="btn" href="/apps/%s">Open</a>`, slug)
 			if owner != "" && (owner == a.AuthorID || admin) {
 				fmt.Fprintf(&b, `<a href="/apps/%s/edit">Edit</a>`, slug)
+				if owner == a.AuthorID {
+					fmt.Fprintf(&b, `<a href="/apps/%s/share">Share</a>`, slug)
+				}
 			}
 			fmt.Fprintf(&b, `<a href="/apps/%s/embed">Embed</a>`, slug)
 			if owner != "" && (owner == a.AuthorID || admin) {
