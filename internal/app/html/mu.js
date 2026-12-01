@@ -2419,6 +2419,7 @@ if (typeof document !== 'undefined') (function () {
 // The widget owns its sandbox and authenticated bridge. Home never reads the
 // app document or forwards its messages to the assistant.
 (()=>{
+ if(typeof document==='undefined')return;
  const root=document.querySelector('[data-home-workspace]');if(!root)return;
  const select=root.querySelector('#home-app'),frame=root.querySelector('[data-home-app-frame]');if(!select||!frame)return;
  const empty=root.querySelector('[data-home-app-empty]'),open=root.querySelector('[data-home-app-open]'),close=root.querySelector('[data-home-app-close]');
@@ -2432,7 +2433,7 @@ if (typeof document !== 'undefined') (function () {
  close.addEventListener('click',()=>{select.value='';choose();select.focus();});
 })();
 
-document.addEventListener('click',event=>{
+if(typeof document!=='undefined')document.addEventListener('click',event=>{
  const button=event.target.closest('[data-app-description]');if(!button)return;
  const card=button.closest('.app-directory-card'),dialog=document.createElement('dialog');dialog.className='app-description-dialog';
  const title=document.createElement('h2');title.id='app-description-title';title.textContent=card.querySelector('h2').textContent;
