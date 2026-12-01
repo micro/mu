@@ -63,10 +63,10 @@ func TestHomeShowsPinsAndConversationsAndFeedIncludesPrayer(t *testing.T) {
 			if strings.Contains(body, "private test context") != feed || strings.Contains(body, "public test update") != feed {
 				t.Fatalf("mixed views: feed=%v fragment=%v", feed, fragment)
 			}
-			if !feed && (!strings.Contains(body, `id="home-agents"`) || !strings.Contains(body, `href="/agents"`) || !strings.Contains(body, `aria-label="Pinned apps"`) || !strings.Contains(body, `href="/apps"`)) {
+			if !feed && fragment && (!strings.Contains(body, `id="home-agents"`) || !strings.Contains(body, `href="/agents"`) || !strings.Contains(body, `aria-label="Services"`) || !strings.Contains(body, `href="/apps"`)) {
 				t.Fatal("Agents or pinned apps missing")
 			}
-			if !feed && !strings.Contains(body, `id="home-scheduled-card"`) {
+			if !feed && fragment && !strings.Contains(body, `id="home-scheduled-card"`) {
 				t.Fatal("Scheduled card missing")
 			}
 			if feed && strings.Contains(body, `data-path="/agent/micro"`) {

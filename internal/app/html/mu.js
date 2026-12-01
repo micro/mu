@@ -363,9 +363,9 @@ let viewVersion=0,navigationVersion=0,navigating=false,submission=null,currentUR
 const scrollPositions=new Map();
 function remember(title){
  if(!thread)return;
- history.replaceState(null,'',(form.dataset.path||'/')+'?session='+encodeURIComponent(thread));currentURL=location.pathname+location.search;
+ if(!document.querySelector('[data-home-workspace]'))history.replaceState(null,'',(form.dataset.path||'/')+'?session='+encodeURIComponent(thread));currentURL=location.pathname+location.search;
  const savedForm=conversation.querySelector('[data-save-conversation]');if(savedForm){savedForm.elements.id.value=thread;savedForm.elements.return.value=currentURL;savedForm.hidden=false;}
- document.querySelectorAll('.runtime-navigation a').forEach(a=>{if(a.getAttribute('href')==='/agents')a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});
+ document.querySelectorAll('.runtime-navigation a').forEach(a=>{if(a.getAttribute('href')===(document.querySelector('[data-home-workspace]')?'/home':'/agents'))a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});
  let heading=conversation.querySelector('.assistant-thread-title');
  if(!heading){heading=document.createElement('h1');heading.className='assistant-thread-title';log.before(heading);}
  heading.replaceChildren();const titleButton=document.createElement('button');titleButton.type='button';titleButton.dataset.editThread='';titleButton.title='Rename thread';titleButton.textContent=title||'Thread';heading.append(titleButton);
@@ -2416,21 +2416,24 @@ if (typeof document !== 'undefined') (function () {
  list().then(()=>{if(book&&session)return request('session/'+encodeURIComponent(session)).then(showSession);}).catch(e=>report(e.message));
 })();
 
-// The widget owns its sandbox and authenticated bridge. Home never reads the
-// app document or forwards its messages to the assistant.
+// Home mounts the existing secure widget only after an explicit selection.
 (()=>{
  if(typeof document==='undefined')return;
  const root=document.querySelector('[data-home-workspace]');if(!root)return;
- const select=root.querySelector('#home-app'),frame=root.querySelector('[data-home-app-frame]');if(!select||!frame)return;
- const empty=root.querySelector('[data-home-app-empty]'),open=root.querySelector('[data-home-app-open]'),close=root.querySelector('[data-home-app-close]');
- function choose(){
-  const slug=select.value,active=!!slug;
-  frame.hidden=!active;empty.hidden=active;open.hidden=!active;close.hidden=!active;
-  if(active){const path='/apps/'+encodeURIComponent(slug);frame.title=select.selectedOptions[0].textContent;frame.src=path+'?widget=1';open.href=path;}
-  else {frame.removeAttribute('src');open.removeAttribute('href');}
- }
- select.addEventListener('change',choose);
- close.addEventListener('click',()=>{select.value='';choose();select.focus();});
+ const library=root.querySelector('[data-home-library]'),activity=root.querySelector('[data-home-activity]'),frame=root.querySelector('[data-home-app-frame]'),dialog=root.querySelector('dialog');
+ const tiles=Array.from(root.querySelectorAll('[data-home-app]')),key='mu-home-last-app:'+root.dataset.owner;
+ let lastFocus=null,current='';
+ function recent(){try{const value=JSON.parse(localStorage.getItem(key)||'[]');return Array.isArray(value)?value.filter(s=>typeof s==='string').slice(0,4):[];}catch{return [];}}
+ function resume(){const list=root.querySelector('[data-home-recent]');list.replaceChildren();for(const slug of recent()){const tile=tiles.find(t=>t.dataset.homeApp===slug);if(!tile)continue;const b=document.createElement('button');b.type='button';b.textContent=tile.textContent;b.onclick=()=>open(tile);list.append(b);}root.querySelector('[data-home-no-recent]').hidden=list.children.length>0;}
+ function open(tile){const slug=tile.dataset.homeApp;library.hidden=true;activity.hidden=false;document.querySelector('[data-home-services]').hidden=true;root.querySelector('[data-home-app-title]').textContent=tile.textContent;frame.title=tile.textContent;if(current!==slug){frame.src='/apps/'+encodeURIComponent(slug)+'?widget=1';current=slug;}try{localStorage.setItem(key,JSON.stringify([slug,...recent().filter(s=>s!==slug)].slice(0,4)));}catch{}root.querySelector('[data-home-back]').focus();}
+
+ tiles.forEach(tile=>tile.addEventListener('click',()=>open(tile)));
+ root.querySelector('[data-home-back]').addEventListener('click',()=>{activity.hidden=true;frame.removeAttribute('src');current='';library.hidden=false;document.querySelector('[data-home-services]').hidden=false;resume();root.querySelector('[data-home-category]').focus();});
+ root.querySelectorAll('[data-home-category]').forEach(button=>button.addEventListener('click',()=>{let count=0;tiles.forEach(tile=>{tile.hidden=button.dataset.homeCategory!=='all'&&tile.dataset.category!==button.dataset.homeCategory;if(!tile.hidden)count++;});root.querySelectorAll('[data-home-category]').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));const empty=root.querySelector('[data-home-empty]');if(empty)empty.hidden=count>0;}));
+ root.querySelectorAll('[data-home-ask]').forEach(button=>button.addEventListener('click',()=>{lastFocus=button;const assistant=root.querySelector('[data-home-prompt-slot]').firstElementChild;if(assistant)root.querySelector('[data-home-help-slot]').append(assistant);dialog.showModal();dialog.querySelector('#command-input')?.focus();}));
+ root.querySelector('[data-home-help-close]').addEventListener('click',()=>dialog.close());
+ dialog.addEventListener('close',()=>{const assistant=root.querySelector('[data-home-help-slot]').firstElementChild;if(assistant)root.querySelector('[data-home-prompt-slot]').append(assistant);lastFocus?.focus();});
+ resume();
 })();
 
 if(typeof document!=='undefined')document.addEventListener('click',event=>{

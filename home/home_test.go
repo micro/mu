@@ -37,13 +37,21 @@ func TestHomeOverviewIsPrivateAndDoesNotRepeatDailyBrief(t *testing.T) {
 		if w.Code != 200 || strings.Contains(body, "The end of the daily brief.") || strings.Contains(body, "Foreign secret") {
 			t.Fatalf("incorrect overview at %s: %d", path, w.Code)
 		}
-		if strings.Contains(body, "My little app") || !strings.Contains(body, "home-agents") {
+		if path != "/home" && (strings.Contains(body, "My little app") || !strings.Contains(body, "home-agents")) {
 			t.Fatal("overview must show agents rather than individual conversations")
 		}
 		if strings.Contains(body, "home-todo-title") {
 			t.Fatal("removed Todo card rendered on Home")
 		}
 		if path == "/home" {
+			for _, gone := range []string{"home-agents", "home-inbox", "home-overview-content"} {
+				if strings.Contains(body, gone) {
+					t.Fatalf("launcher contains dashboard: %s", gone)
+				}
+			}
+			if !strings.Contains(body, "Ask Micro") || !strings.Contains(body, "home-help-drawer") {
+				t.Fatal("missing optional assistant")
+			}
 			for _, want := range []string{`data-path="/agent/micro"`, `href="/services"`, `aria-label="Main navigation"`} {
 				if !strings.Contains(body, want) {
 					t.Fatalf("missing %q", want)
