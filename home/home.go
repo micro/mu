@@ -65,7 +65,7 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 		if quota.Charging() && !acc.Admin && !acc.Agent && quota.Available(acc.ID) < quota.OperationCost(quota.OpAgentRun) {
 			body += `<section class="record-card"><h2>Activate your assistant</h2><p>Choose a monthly plan or add prepaid credits for personal chat and tools.</p><div class="form-actions"><a class="btn" href="/pricing">Choose a plan</a><a href="/account/topup">Add credit</a></div></section>`
 		} else {
-			body += `<div>` + agent.Prompt(acc.ID) + `</div>`
+			body += workspace(acc.ID, agent.Prompt(acc.ID))
 		}
 	} else {
 		body += `<p>News, reading and live updates from your services.</p>`

@@ -1684,3 +1684,29 @@ a.traffic-row:focus-visible{outline:2px solid var(--text-primary);outline-offset
 .agent-app-messages { display: flex; flex-direction: column; gap: 1rem; }
 .agent-app-text { white-space: pre-wrap; overflow-wrap: anywhere; }
 .agent-app .search-bar textarea { flex: 1; min-width: 0; }
+
+/* Home keeps an activity alive alongside the existing assistant. */
+.home-workspace{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:var(--space-4,24px);align-items:start}
+.home-workspace>*{min-width:0}
+.home-activity{gap:12px}
+.home-activity h2{margin:0}
+.home-activity select{width:100%}
+.home-app-frame{width:100%;height:65svh;min-height:380px;border:0;border-radius:6px;background:Canvas}
+.home-assistant .assistant-workspace{min-height:380px}
+.home-assistant #responses{max-height:55svh;overflow-y:auto;overscroll-behavior:contain}
+.home-assistant .prompt-panel{margin-block:16px 0}
+@media(max-width:800px){.home-workspace{grid-template-columns:minmax(0,1fr)}.home-app-frame{height:55svh}.home-assistant .assistant-workspace{min-height:0}}
+
+.app-directory-form{max-width:none;width:100%}
+.app-directory-filters{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;margin-top:12px}
+.app-directory-filters .field-label{display:flex;flex-direction:column;gap:6px;flex:1 1 140px;min-width:0;margin:0}
+.app-directory-filters .form-actions{align-self:flex-end;margin:0}
+.app-directory-grid{grid-auto-rows:30rem;align-items:stretch}
+.app-directory-card{height:100%;box-sizing:border-box;overflow:auto}
+.app-directory-card .directory-heading{min-height:3em;flex-shrink:0}
+.app-directory-card h2{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.app-description{flex-shrink:0}
+.app-description>p{height:4.5em;line-height:1.5;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;margin:0 0 8px}
+.app-directory-card>.form-actions{margin-top:auto;flex-shrink:0}
+.app-description-dialog{max-width:min(36rem,90vw);max-height:80svh;overflow:auto;border:1px solid var(--border);border-radius:8px;padding:24px;background:var(--bg,#fff);color:inherit}
+.app-description-dialog::backdrop{background:#0008}

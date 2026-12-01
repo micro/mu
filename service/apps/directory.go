@@ -131,19 +131,19 @@ func appDirectory(w http.ResponseWriter, r *http.Request, list []*App, viewer *a
 		tagOptions = append(tagOptions, [2]string{tag, tag})
 	}
 	var form strings.Builder
-	form.WriteString(`<form method="POST" action="/apps" class="form">` + app.CSRFField(auth.CSRFToken(r)))
-	fmt.Fprintf(&form, `<div class="search-bar"><input type="search" name="q" value="%s" placeholder="Search apps" aria-label="Search apps by name, description, tag or author"><button type="submit">Search</button></div><div class="form-actions">`, html.EscapeString(v.query))
+	form.WriteString(`<form method="POST" action="/apps" class="form app-directory-form">` + app.CSRFField(auth.CSRFToken(r)))
+	fmt.Fprintf(&form, `<div class="search-bar"><input type="search" name="q" value="%s" placeholder="Search apps" aria-label="Search apps by name, description, tag or author"><button type="submit">Search</button></div><div class="app-directory-filters">`, html.EscapeString(v.query))
 	form.WriteString(selectHTML("Show", "scope", v.scope, scopes))
 	form.WriteString(selectHTML("Tag", "tag", v.tag, tagOptions))
 	form.WriteString(selectHTML("Price", "pricing", v.pricing, [][2]string{{"", "Any price"}, {"free", "Free"}, {"paid", "Paid"}}))
 	form.WriteString(selectHTML("Sort", "sort", v.order, [][2]string{{"", "Recently updated"}, {"name", "Name A–Z"}, {"newest", "Newest created"}, {"popular", "Most launched"}}))
-	form.WriteString(`<button type="submit">Apply</button><a href="/apps">Clear</a></div></form>`)
+	form.WriteString(`<div class="form-actions"><button type="submit">Apply</button><a class="btn" href="/apps">Clear</a></div></div></form>`)
 	actions := ""
 	if admin {
 		actions = app.ActionLink("/apps/new", "New app")
 	}
 	var b strings.Builder
-	b.WriteString(app.CollectionControls(form.String(), actions, ""))
+	b.WriteString(app.CollectionControls("", actions, form.String()))
 	shown := directoryApps(list, owner, v)
 	fmt.Fprintf(&b, `<p class="text-muted">%d of %d apps</p>`, len(shown), len(list))
 	if len(shown) == 0 {
@@ -153,10 +153,10 @@ func appDirectory(w http.ResponseWriter, r *http.Request, list []*App, viewer *a
 			b.WriteString(`<div class="record-card"><p>No apps match these filters.</p><a href="/apps">Show all apps</a></div>`)
 		}
 	} else {
-		b.WriteString(`<div class="card-grid">`)
+		b.WriteString(`<div class="card-grid app-directory-grid">`)
 		for _, a := range shown {
 			slug := html.EscapeString(a.Slug)
-			fmt.Fprintf(&b, `<article class="record-card"><div class="directory-heading"><img src="/apps/%s/icon.svg" width="32" height="32" class="directory-icon" alt=""><h2 class="m-0"><a href="/apps/%s">%s</a></h2></div><p class="text-secondary">%s</p><div class="metadata-row">`, slug, slug, html.EscapeString(a.Name), html.EscapeString(a.Description))
+			fmt.Fprintf(&b, `<article class="record-card app-directory-card"><div class="directory-heading"><img src="/apps/%s/icon.svg" width="32" height="32" class="directory-icon" alt=""><h2 class="m-0"><a href="/apps/%s">%s</a></h2></div><div class="app-description"><p class="text-secondary">%s</p><button type="button" class="btn btn-quiet" data-app-description>More description</button></div><div class="metadata-row">`, slug, slug, html.EscapeString(a.Name), html.EscapeString(a.Description))
 			if a.AuthorID == owner {
 				b.WriteString(`<span>Yours</span>`)
 			} else {
@@ -187,12 +187,10 @@ func appDirectory(w http.ResponseWriter, r *http.Request, list []*App, viewer *a
 			if owner != "" && (owner == a.AuthorID || admin) {
 				fmt.Fprintf(&b, `<a href="/apps/%s/edit">Edit</a>`, slug)
 			}
-			b.WriteString(`<details class="action-menu"><summary>More</summary><div class="action-menu-items">`)
 			fmt.Fprintf(&b, `<a href="/apps/%s/embed">Embed</a>`, slug)
 			if owner != "" && (owner == a.AuthorID || admin) {
 				b.WriteString(deleteLink(a.Slug, ""))
 			}
-			b.WriteString(`</div></details>`)
 			if owner != a.AuthorID {
 				b.WriteString(app.ItemControls(owner, admin, "app", a.Slug, a.AuthorID, "", ""))
 			}

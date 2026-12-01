@@ -440,7 +440,7 @@ function byline(name){const row=document.createElement('div');row.className='ib-
 async function run(command){
  if(busy||navigating||!command.trim())return;const version=viewVersion;busy=true;send.disabled=true;status.textContent='';input.value='';
  const first=!conversation.classList.contains('is-active');sizeInput();
- if(first){conversation.classList.add('is-active');if(document.querySelector('[data-home-overview]')){document.querySelectorAll('[data-home-overview]').forEach(el=>el.remove());document.querySelector('#page-title')?.remove();document.body.classList.replace('document-page','command-page');document.title='Micro';}}
+ if(first){conversation.classList.add('is-active');if(!document.querySelector('[data-home-workspace]')&&document.querySelector('[data-home-overview]')){document.querySelectorAll('[data-home-overview]').forEach(el=>el.remove());document.querySelector('#page-title')?.remove();document.body.classList.replace('document-page','command-page');document.title='Micro';}}
  const turn=document.createElement('section');turn.className='turn';const q=document.createElement('div');q.className='request';
  q.append(byline('You'),document.createTextNode(command));
  const response=document.createElement('div');response.className='answer';response.append(byline(form.dataset.agentName||'Micro'));const answer=document.createElement('div');answer.className='message-body';answer.setAttribute('aria-live','polite');answer.textContent='Working…';response.append(answer);turn.append(q,response);log.append(turn);
@@ -2415,3 +2415,29 @@ if (typeof document !== 'undefined') (function () {
  }
  list().then(()=>{if(book&&session)return request('session/'+encodeURIComponent(session)).then(showSession);}).catch(e=>report(e.message));
 })();
+
+// The widget owns its sandbox and authenticated bridge. Home never reads the
+// app document or forwards its messages to the assistant.
+(()=>{
+ const root=document.querySelector('[data-home-workspace]');if(!root)return;
+ const select=root.querySelector('#home-app'),frame=root.querySelector('[data-home-app-frame]');if(!select||!frame)return;
+ const empty=root.querySelector('[data-home-app-empty]'),open=root.querySelector('[data-home-app-open]'),close=root.querySelector('[data-home-app-close]');
+ function choose(){
+  const slug=select.value,active=!!slug;
+  frame.hidden=!active;empty.hidden=active;open.hidden=!active;close.hidden=!active;
+  if(active){const path='/apps/'+encodeURIComponent(slug);frame.title=select.selectedOptions[0].textContent;frame.src=path+'?widget=1';open.href=path;}
+  else {frame.removeAttribute('src');open.removeAttribute('href');}
+ }
+ select.addEventListener('change',choose);
+ close.addEventListener('click',()=>{select.value='';choose();select.focus();});
+})();
+
+document.addEventListener('click',event=>{
+ const button=event.target.closest('[data-app-description]');if(!button)return;
+ const card=button.closest('.app-directory-card'),dialog=document.createElement('dialog');dialog.className='app-description-dialog';
+ const title=document.createElement('h2');title.id='app-description-title';title.textContent=card.querySelector('h2').textContent;
+ dialog.setAttribute('aria-labelledby',title.id);
+ const description=document.createElement('p');description.textContent=card.querySelector('.app-description>p').textContent;
+ const close=document.createElement('button');close.textContent='Close';close.addEventListener('click',()=>dialog.close());
+ dialog.append(title,description,close);document.body.append(dialog);dialog.addEventListener('close',()=>{dialog.remove();button.focus();},{once:true});dialog.showModal();
+});
