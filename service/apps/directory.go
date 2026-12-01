@@ -1,0 +1,204 @@
+package apps
+
+import (
+	"fmt"
+	"html"
+	"net/http"
+	"sort"
+	"strings"
+
+	"mu/internal/app"
+	"mu/internal/auth"
+)
+
+type directoryView struct{ query, scope, tag, pricing, order string }
+
+func directoryApps(list []*App, owner string, v directoryView) []*App {
+	out := make([]*App, 0, len(list))
+	for _, a := range list {
+		if a.Official || (!a.Public && (owner == "" || a.AuthorID != owner)) {
+			continue
+		}
+		if v.scope == "mine" && (owner == "" || a.AuthorID != owner) {
+			continue
+		}
+		if v.scope == "community" && a.AuthorID == owner {
+			continue
+		}
+		if v.tag != "" && !hasTag(a.Tags, v.tag) {
+			continue
+		}
+		if v.pricing == "free" && a.Price > 0 || v.pricing == "paid" && a.Price == 0 {
+			continue
+		}
+		if v.query != "" && !strings.Contains(strings.ToLower(a.Name+" "+a.Description+" "+a.Tags+" "+a.Author), strings.ToLower(v.query)) {
+			continue
+		}
+		out = append(out, a)
+	}
+	sort.Slice(out, func(i, j int) bool {
+		a, b := out[i], out[j]
+		switch v.order {
+		case "name":
+			if strings.ToLower(a.Name) != strings.ToLower(b.Name) {
+				return strings.ToLower(a.Name) < strings.ToLower(b.Name)
+			}
+		case "newest":
+			if !a.CreatedAt.Equal(b.CreatedAt) {
+				return a.CreatedAt.After(b.CreatedAt)
+			}
+		case "popular":
+			if a.Installs != b.Installs {
+				return a.Installs > b.Installs
+			}
+		default:
+			if !a.UpdatedAt.Equal(b.UpdatedAt) {
+				return a.UpdatedAt.After(b.UpdatedAt)
+			}
+		}
+		return a.Slug < b.Slug
+	})
+	return out
+}
+
+func appDirectory(w http.ResponseWriter, r *http.Request, list []*App, viewer *auth.Account) {
+	if r.Method != "GET" && r.Method != "POST" {
+		app.MethodNotAllowed(w, r)
+		return
+	}
+	if r.Method == "POST" {
+		r.Body = http.MaxBytesReader(w, r.Body, 16384)
+		if err := r.ParseForm(); err != nil {
+			http.Error(w, "Invalid filters", 400)
+			return
+		}
+		if !auth.StrictCSRF(r) {
+			http.Error(w, "Reload the page and try again", 403)
+			return
+		}
+	}
+	auth.SetCSRFCookie(w, r)
+	owner := ""
+	admin := false
+	if viewer != nil {
+		owner = viewer.ID
+		admin = viewer.Admin
+	}
+	field := func(k string) string {
+		if r.Method == "POST" {
+			return strings.TrimSpace(r.PostFormValue(k))
+		}
+		return r.URL.Query().Get(k)
+	}
+	v := directoryView{scope: field("scope"), tag: field("tag"), pricing: field("pricing"), order: field("sort")}
+	// Text searches belong in the request body, never browsing history or URLs.
+	if r.Method == "POST" {
+		v.query = strings.TrimSpace(r.PostFormValue("q"))
+	}
+	tags := map[string]bool{}
+	for _, a := range list {
+		for _, tag := range strings.Split(a.Tags, ",") {
+			tag = strings.TrimSpace(tag)
+			if tag != "" {
+				tags[tag] = true
+			}
+		}
+	}
+	names := make([]string, 0, len(tags))
+	for tag := range tags {
+		names = append(names, tag)
+	}
+	sort.Strings(names)
+	selectHTML := func(label, name, value string, options [][2]string) string {
+		var b strings.Builder
+		fmt.Fprintf(&b, `<label class="field-label">%s<select name="%s">`, html.EscapeString(label), name)
+		for _, o := range options {
+			selected := ""
+			if o[0] == value {
+				selected = ` selected`
+			}
+			fmt.Fprintf(&b, `<option value="%s"%s>%s</option>`, html.EscapeString(o[0]), selected, html.EscapeString(o[1]))
+		}
+		b.WriteString(`</select></label>`)
+		return b.String()
+	}
+	scopes := [][2]string{{"", "All apps"}}
+	if owner != "" {
+		scopes = append(scopes, [2]string{"mine", "Yours"}, [2]string{"community", "Community"})
+	}
+	tagOptions := [][2]string{{"", "All tags"}}
+	for _, tag := range names {
+		tagOptions = append(tagOptions, [2]string{tag, tag})
+	}
+	var form strings.Builder
+	form.WriteString(`<form method="POST" action="/apps" class="form">` + app.CSRFField(auth.CSRFToken(r)))
+	fmt.Fprintf(&form, `<div class="search-bar"><input type="search" name="q" value="%s" placeholder="Search apps" aria-label="Search apps by name, description, tag or author"><button type="submit">Search</button></div><div class="form-actions">`, html.EscapeString(v.query))
+	form.WriteString(selectHTML("Show", "scope", v.scope, scopes))
+	form.WriteString(selectHTML("Tag", "tag", v.tag, tagOptions))
+	form.WriteString(selectHTML("Price", "pricing", v.pricing, [][2]string{{"", "Any price"}, {"free", "Free"}, {"paid", "Paid"}}))
+	form.WriteString(selectHTML("Sort", "sort", v.order, [][2]string{{"", "Recently updated"}, {"name", "Name A–Z"}, {"newest", "Newest created"}, {"popular", "Most launched"}}))
+	form.WriteString(`<button type="submit">Apply</button><a href="/apps">Clear</a></div></form>`)
+	actions := ""
+	if admin {
+		actions = app.ActionLink("/apps/new", "New app")
+	}
+	var b strings.Builder
+	b.WriteString(app.CollectionControls(form.String(), actions, ""))
+	shown := directoryApps(list, owner, v)
+	fmt.Fprintf(&b, `<p class="text-muted">%d of %d apps</p>`, len(shown), len(list))
+	if len(shown) == 0 {
+		if len(list) == 0 {
+			b.WriteString(`<div class="record-card"><p>No apps yet. Ask your assistant to build a tool for you.</p></div>`)
+		} else {
+			b.WriteString(`<div class="record-card"><p>No apps match these filters.</p><a href="/apps">Show all apps</a></div>`)
+		}
+	} else {
+		b.WriteString(`<div class="card-grid">`)
+		for _, a := range shown {
+			slug := html.EscapeString(a.Slug)
+			fmt.Fprintf(&b, `<article class="record-card"><div class="directory-heading"><img src="/apps/%s/icon.svg" width="32" height="32" class="directory-icon" alt=""><h2 class="m-0"><a href="/apps/%s">%s</a></h2></div><p class="text-secondary">%s</p><div class="metadata-row">`, slug, slug, html.EscapeString(a.Name), html.EscapeString(a.Description))
+			if a.AuthorID == owner {
+				b.WriteString(`<span>Yours</span>`)
+			} else {
+				fmt.Fprintf(&b, `<span>by %s</span>`, html.EscapeString(a.Author))
+			}
+			if !a.Public {
+				b.WriteString(`<span>Private</span>`)
+			}
+			if a.Price > 0 {
+				fmt.Fprintf(&b, `<span>%d credits/use</span>`, a.Price)
+			} else {
+				b.WriteString(`<span>Free</span>`)
+			}
+			if !a.UpdatedAt.IsZero() {
+				fmt.Fprintf(&b, `<span>Updated <time datetime="%s">%s</time></span>`, a.UpdatedAt.Format("2006-01-02"), a.UpdatedAt.Format("2 Jan 2006"))
+			}
+			b.WriteString(`</div>`)
+			if strings.TrimSpace(a.Tags) != "" {
+				b.WriteString(`<div class="metadata-row">`)
+				for _, tag := range strings.Split(a.Tags, ",") {
+					if tag = strings.TrimSpace(tag); tag != "" {
+						fmt.Fprintf(&b, `<span class="badge">%s</span>`, html.EscapeString(tag))
+					}
+				}
+				b.WriteString(`</div>`)
+			}
+			fmt.Fprintf(&b, `<div class="form-actions"><a class="btn" href="/apps/%s">Open</a>`, slug)
+			if owner != "" && (owner == a.AuthorID || admin) {
+				fmt.Fprintf(&b, `<a href="/apps/%s/edit">Edit</a>`, slug)
+			}
+			b.WriteString(`<details class="action-menu"><summary>More</summary><div class="action-menu-items">`)
+			fmt.Fprintf(&b, `<a href="/apps/%s/embed">Embed</a>`, slug)
+			if owner != "" && (owner == a.AuthorID || admin) {
+				b.WriteString(deleteLink(a.Slug, ""))
+			}
+			b.WriteString(`</div></details>`)
+			if owner != a.AuthorID {
+				b.WriteString(app.ItemControls(owner, admin, "app", a.Slug, a.AuthorID, "", ""))
+			}
+			b.WriteString(`</div></article>`)
+		}
+		b.WriteString(`</div>`)
+	}
+	app.Respond(w, r, app.Response{Title: "Apps", Description: "Your tools and activities", HTML: b.String()})
+}
