@@ -46,7 +46,7 @@ func shellHTML(title, body string, acc *auth.Account, returnTo ...string) string
 		title += " | Mu"
 	}
 	pageClass := "document-page"
-	if title == "Micro" || (strings.Contains(body, `class="assistant-workspace"`) && !strings.Contains(body, `data-home-overview`)) {
+	if title == "Micro" || (strings.Contains(body, `class="assistant-workspace"`) && !strings.Contains(body, `data-home-overview`) && !strings.Contains(body, `data-home-workspace`)) {
 		pageClass = "command-page"
 	}
 	if title == "Log in | Mu" || title == "Sign up | Mu" {
