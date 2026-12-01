@@ -46,6 +46,17 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 	if r.URL.Query().Get("view") == "feed" {
 		view = "feed"
 	}
+
+	if view == "overview" && r.URL.Query().Get("view") != "overview" && !app.WantsJSON(r) {
+		prompt := agent.Prompt(acc.ID)
+		if quota.Charging() && !acc.Admin && !acc.Agent && quota.Available(acc.ID) < quota.OperationCost(quota.OpAgentRun) {
+			prompt = `<p>Choose a plan or add credit to talk to Micro.</p><div class="form-actions"><a href="/pricing">Choose a plan</a><a href="/account/topup">Add credit</a></div>`
+		}
+		now := account.LocalNow(acc.ID)
+		header := `<div class="home-date"><time datetime="` + now.Format("2006-01-02") + `">` + now.Format("Monday, 2 January") + `</time><span id="home-weather">` + weatherLine(acc.ID) + `</span></div>`
+		app.Respond(w, r, app.Response{Title: "Home", HTML: header + tabs("overview") + workspace(acc.ID, prompt) + `<section data-home-services><h2>Services</h2>` + pinnedApps(acc) + `</section>`})
+		return
+	}
 	snapshot, pending := overview(acc)
 	content := overviewHTML(acc)
 	source := "/home?view=overview"
@@ -158,6 +169,6 @@ func pinnedApps(acc *auth.Account) string {
 	for _, spec := range services {
 		b.WriteString(`<a href="` + html.EscapeString(spec.Page) + `"><span class="service-shortcut-icon"><img src="/` + html.EscapeString(spec.NavIcon()) + `?` + app.Version + `" width="28" height="28" alt=""></span><span>` + html.EscapeString(spec.NavLabel()) + `</span></a>`)
 	}
-	b.WriteString(`<a href="/services"><span class="service-shortcut-icon" aria-hidden="true">+</span><span>All apps</span></a>`)
-	return `<nav class="service-shortcuts" aria-label="Pinned apps">` + b.String() + `</nav>`
+	b.WriteString(`<a href="/services"><span class="service-shortcut-icon" aria-hidden="true">+</span><span>All services</span></a>`)
+	return `<nav class="service-shortcuts" aria-label="Services">` + b.String() + `</nav>`
 }

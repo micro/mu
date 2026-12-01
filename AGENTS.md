@@ -69,7 +69,7 @@ service events into `internal/thread`, caching content, previews and source
 references alongside local read state. Recording arrivals does not depend on an
 agent deciding to answer. Agent conversations are written directly by Agent.
 
-**Home** is the signed-in personal overview: assistant prompt, brief, inbox and relevant context.
+**Home** is the signed-in personal workspace: date/weather, Overview/Feed, Ask Micro, Continue, Apps and Services. Opening an app gives it the canvas.
 
 ## Where this goes
 
@@ -96,7 +96,7 @@ product destinations are Home, Inbox, Agents and Services. Agents contains
 Agents and Scheduled tabs. Agent names open their chats and purpose; All chats and New chat are actions, not tabs. Work details remain reachable from conversations and Work history; existing /work links remain valid. The runtime uses the same four destinations as a narrow icon-and-label rail on desktop/tablets and a fixed bottom navigation on phones. Reserve bottom space for navigation and device safe areas so it never covers content or chat composers. The focused assistant client keeps its separate compact header.
 Account and Admin stay in the account menu. Keep the styling sparse.
 
-Home has Overview and Feed views. Overview owns the prompt, Agents, Inbox, Scheduled, pinned shortcuts and upcoming events; Feed composes blog, news, markets, video and additional
+Home shows date/weather and Overview/Feed tabs, then Ask Micro, Continue (recently opened apps on this device), Apps with All/Kids categories, and Services. Apps load only when selected. Within an activity, Ask Micro opens a dismissible drawer, a bottom sheet on phones; it does not replace the activity. Do not restore Inbox/Agents/Scheduled dashboard cards or a permanent chat column. Legacy overview JSON and client contracts remain compatible. Feed composes blog, news, markets, video and additional
 service cards, including Images and account-scoped Prayer. Pins are compact service shortcuts on Overview. Home Library
 composes owned notes, documents, apps and files; it is not saved messages.
 Inbox owns messages. All, Unread, Saved and Sent filter conversations; Saved
