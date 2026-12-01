@@ -47,7 +47,7 @@ func TestDirectoryControlsAndEscaping(t *testing.T) {
 	r := httptest.NewRequest("GET", "/apps?tag=maths&sort=name", nil)
 	appDirectory(w, r, list, nil)
 	body := w.Body.String()
-	for _, want := range []string{`method="POST"`, `name="q"`, `name="sort"`, `name="tag"`, `class="card-grid app-directory-grid"`, `data-app-description`, `class="app-directory-filters"`, `&lt;b&gt;Maths&lt;/b&gt;`, `value="name" selected`, `value="maths" selected`} {
+	for _, want := range []string{`method="POST"`, `name="q"`, `name="sort"`, `class="card-grid app-directory-grid"`, `data-app-description`, `class="app-directory-filters"`, `&lt;b&gt;Maths&lt;/b&gt;`, `value="name" selected`} {
 		if !strings.Contains(body, want) {
 			t.Fatal("missing", want)
 		}
@@ -69,5 +69,17 @@ func TestDirectoryControlsAndEscaping(t *testing.T) {
 	appDirectory(w, r, list, nil)
 	if w.Code != 403 {
 		t.Fatal("search missing CSRF accepted", w.Code)
+	}
+}
+
+func TestKidsCategoryDoesNotExposeOtherApps(t *testing.T) {
+	list := []*App{{Slug: "kids-app", Tags: "kids,reading", Public: true}, {Slug: "tool", Public: true}, {Slug: "secret", Tags: "kids", AuthorID: "other"}}
+	got := directoryApps(list, "owner", directoryView{category: "kids"})
+	if len(got) != 1 || got[0].Slug != "kids-app" {
+		t.Fatalf("kids category: %+v", got)
+	}
+	got = directoryApps(list, "owner", directoryView{category: "other"})
+	if len(got) != 1 || got[0].Slug != "tool" {
+		t.Fatalf("other category: %+v", got)
 	}
 }
