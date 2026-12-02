@@ -27,12 +27,12 @@ func TestWorkspaceOnlyOffersOwnedFreeApps(t *testing.T) {
 		}
 	}
 	body := workspace(owner, "<form>Assistant</form>")
-	for _, want := range []string{"workspace-free", "&lt;Maths&gt;", "<form>Assistant</form>", "data-home-app-frame"} {
+	for _, want := range []string{"workspace-free", "&lt;Maths&gt;", "<form>Assistant</form>", `<a href="/apps/workspace-free"`} {
 		if !strings.Contains(body, want) {
 			t.Fatalf("missing %q", want)
 		}
 	}
-	for _, secret := range []string{"workspace-secret", "Private secret", "workspace-paid", "<Maths>"} {
+	for _, secret := range []string{"workspace-secret", "Private secret", "workspace-paid", "<Maths>", "<iframe", "<dialog", "?widget=1"} {
 		if strings.Contains(body, secret) {
 			t.Fatalf("unexpected %q", secret)
 		}

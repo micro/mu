@@ -9,8 +9,7 @@ import (
 	"mu/service/apps"
 )
 
-// workspace composes the existing app widget and assistant without granting
-// either new capabilities. Only owned apps are offered here.
+// workspace offers owned apps as links alongside the assistant prompt.
 func workspace(owner, prompt string) string {
 	var saved apps.CollectionResponse
 	err := (apps.Server{}).Collection(service.WithAccount(context.Background(), owner), &apps.CollectionRequest{}, &saved)
@@ -34,7 +33,7 @@ func workspace(owner, prompt string) string {
 				}
 			}
 			count++
-			b.WriteString(`<button type="button" class="home-app-tile" data-home-app="` + html.EscapeString(a.Slug) + `" data-category="` + category + `"><img src="/apps/` + html.EscapeString(a.Slug) + `/icon.svg" width="40" height="40" alt=""><span>` + html.EscapeString(a.Name) + `</span></button>`)
+			b.WriteString(`<a href="/apps/` + html.EscapeString(a.Slug) + `" class="home-app-tile" data-home-app="` + html.EscapeString(a.Slug) + `" data-category="` + category + `"><img src="/apps/` + html.EscapeString(a.Slug) + `/icon.svg" width="40" height="40" alt=""><span>` + html.EscapeString(a.Name) + `</span></a>`)
 		}
 		b.WriteString(`</div><p data-home-empty`)
 		if count > 0 {
@@ -42,6 +41,6 @@ func workspace(owner, prompt string) string {
 		}
 		b.WriteString(`>No apps here yet. Browse apps or Ask Micro to build something for you.</p>`)
 	}
-	b.WriteString(`</div><section data-home-activity hidden><div class="home-launcher-heading"><button type="button" data-home-back>Back to apps</button><h2 data-home-app-title></h2><button type="button" data-home-ask>Ask Micro</button></div><iframe data-home-app-frame title="Selected app" class="home-app-canvas"></iframe></section><dialog class="home-help-drawer" aria-label="Ask Micro"><div class="home-launcher-heading"><h2>Ask Micro</h2><button type="button" data-home-help-close>Close</button></div><p class="text-muted">Include the question you want help with. Micro cannot see inside the app.</p>` + `<div data-home-help-slot></div></dialog></div>`)
+	b.WriteString(`</div></div>`)
 	return b.String()
 }
