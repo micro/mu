@@ -3,6 +3,7 @@ package home
 import (
 	"context"
 	"html"
+	"strconv"
 	"strings"
 
 	"mu/internal/service"
@@ -33,7 +34,7 @@ func workspace(owner, prompt string) string {
 				}
 			}
 			count++
-			b.WriteString(`<a href="/apps/` + html.EscapeString(a.Slug) + `" class="launcher-tile" data-home-app="` + html.EscapeString(a.Slug) + `" data-category="` + category + `"><img src="/apps/` + html.EscapeString(a.Slug) + `/icon.svg?v=launcher-1" width="48" height="48" alt=""><span>` + html.EscapeString(a.Name) + `</span></a>`)
+			b.WriteString(`<a href="/apps/` + html.EscapeString(a.Slug) + `" class="launcher-tile" data-home-app="` + html.EscapeString(a.Slug) + `" data-category="` + category + `"><img src="/apps/` + html.EscapeString(a.Slug) + `/icon.svg?v=` + strconv.FormatInt(record.UpdatedAt.Unix(), 10) + `" width="48" height="48" alt=""><span>` + html.EscapeString(a.Name) + `</span></a>`)
 		}
 		b.WriteString(`</div><p data-home-empty`)
 		if count > 0 {

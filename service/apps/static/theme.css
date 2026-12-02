@@ -1,0 +1,21 @@
+/* Shared app theme. Layout and activity-specific colours stay with the app. */
+html[data-mu-theme="calm"]{--mu-bg:#faf7ef;--mu-surface:#fff;--mu-ink:#24382f;--mu-muted:#53675c;--mu-line:#d7dfd5;--mu-accent:#285f47;--mu-focus:#9b5c10;--mu-radius:14px;--mu-space:12px;color-scheme:light}
+html[data-mu-theme="calm"] body{background:var(--mu-bg);color:var(--mu-ink);font-family:system-ui,sans-serif;line-height:1.5}
+html[data-mu-theme="calm"] :is(button,input,select,textarea){font:inherit;box-sizing:border-box}
+html[data-mu-theme="calm"] :is(button,select,input:not([type="checkbox"]):not([type="radio"]):not([type="range"])){min-height:48px;border-radius:var(--mu-radius)}
+html[data-mu-theme="calm"] :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),select){min-width:0;padding:10px 12px;border:1px solid var(--mu-line);background:var(--mu-surface);color:var(--mu-ink)}
+html[data-mu-theme="calm"] :is(button:not([class]),.mu-button){padding:10px 16px;border:1px solid var(--mu-line);background:var(--mu-surface);color:var(--mu-ink);cursor:pointer}
+html[data-mu-theme="calm"] :is(.primary,.mu-primary,.new-btn,.refresh-btn){background:var(--mu-accent);color:white;border-color:var(--mu-accent)}
+html[data-mu-theme="calm"] :is(button,input,select,textarea,a,summary):focus-visible{outline:3px solid var(--mu-focus);outline-offset:3px}
+html[data-mu-theme="calm"] button:disabled{opacity:.55;cursor:default}
+html[data-mu-theme="calm"] :is(.mu-panel,.card,.stat){border:1px solid var(--mu-line);border-radius:20px;background:var(--mu-surface)}
+.mu-page{max-width:900px;margin:auto;padding:20px 16px 32px;box-sizing:border-box}
+.mu-panel{padding:20px;margin-block:16px}
+.mu-stack{display:flex;flex-direction:column;gap:16px;min-width:0}
+.mu-row{display:flex;align-items:center;flex-wrap:wrap;gap:12px;min-width:0}
+.mu-row>input,.mu-row>select{flex:1 1 160px;min-width:0}
+.mu-muted{color:var(--mu-muted,#53675c)}
+html[data-mu-theme] [hidden]{display:none!important}
+@media(max-width:480px){.mu-panel{padding:16px}.mu-page{padding:16px 12px 28px}}
+
+html[data-mu-theme="calm"] textarea{color:var(--mu-ink);background:var(--mu-surface);border-radius:12px}

@@ -190,6 +190,7 @@ const appShimJS = `<script>
     ai:function(p,o){return proxy('ai',{prompt:p,options:o||{}}).then(function(j){return j.result||j})},
     agent:function(p){return ask('agent',{body:{prompt:p}}).then(function(j){return j.answer||j})},
     user:function(){return ask('user',{})},
+    media:{play:function(id,options){return ask('media.play',{id:id,audio:!!(options&&options.audio),queue:options&&options.queue})},recent:function(){return ask('media.recent',{})}},
 
     store:{
       set:function(k,v){return proxy('store',{op:'set',key:k,value:v})},
@@ -363,12 +364,17 @@ const seedLimit = 256 << 10
 
 // appBridgeJS runs on the parent page — our origin, our code — and is the only
 // thing that touches the session on an app's behalf.
-func appBridgeJS(slug string) string {
+func appBridgeJS(slug string, owner ...string) string {
+	mediaOwner := "guest"
+	if len(owner) > 0 && owner[0] != "" {
+		mediaOwner = "account:" + owner[0]
+	}
 	return `<script>
 (function(){
   ` + bridgeTable() + `
   var PUBLIC_READS=` + publicServiceReads() + `;
   var SLUG=` + jsString(slug) + `;
+  var MEDIA_OWNER=` + jsString(mediaOwner) + `;
   var frame=document.getElementById('app-frame');
   var j='application/json';
   var agentAllowed=false;
@@ -403,6 +409,8 @@ func appBridgeJS(slug string) string {
     return parts.length?('?'+parts.join('&')):'';
   }
 
+  ` + appMediaBridgeJS + `
+
   var connection;
   window.addEventListener('message', function(e){
     // A WindowProxy survives navigation. A MessagePort belongs to one
@@ -410,6 +418,7 @@ func appBridgeJS(slug string) string {
     if(!frame||e.source!==frame.contentWindow) return;
     if(!e.data||e.data.mu!=='connect'||!e.ports||e.ports.length!==1) return;
     revokeAgent();
+    if(mediaDialog)mediaDialog.close();
     if(connection) connection.close();
     var port=e.ports[0];connection=port;
     var target={postMessage:function(message){port.postMessage(message)}};
@@ -425,6 +434,7 @@ func appBridgeJS(slug string) string {
     if(m.mu==='cancel'){cancelStream(m.id);return;}
 
     var op=String(m.op||''), args=m.args||{};
+    if(mediaRequest(op,args,target,m.id))return;
     // Only the trusted parent can grant account access. Agent access lasts
     // for this open page, never localStorage or a grant shared with other apps.
     // All other account operations still require their own approval.
@@ -497,7 +507,7 @@ func jsString(s string) string {
 }
 
 // sandboxPage wraps an app in the frame that isolates it.
-func sandboxPage(slug, title string, widget ...bool) string {
+func sandboxPage(slug, title, owner string, widget ...bool) string {
 	var b strings.Builder
 	b.WriteString(`<!doctype html><html class="app-frame-root"><head><meta charset="utf-8">`)
 	b.WriteString(`<meta name="viewport" content="width=device-width, initial-scale=1">`)
@@ -523,7 +533,7 @@ func sandboxPage(slug, title string, widget ...bool) string {
 	b.WriteString(`<iframe id="app-frame" src="/apps/` + html.EscapeString(slug) +
 		`?raw=1" sandbox="allow-scripts allow-forms allow-popups allow-modals" ` +
 		`allow="geolocation"></iframe>`)
-	b.WriteString(appBridgeJS(slug))
+	b.WriteString(appBridgeJS(slug, owner))
 	b.WriteString(`</body></html>`)
 	return b.String()
 }

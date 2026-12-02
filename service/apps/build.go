@@ -239,6 +239,8 @@ Rules for the document:
 - Everything inline. No external scripts, stylesheets, fonts or images — they are blocked, and the app will simply fail.
 - localStorage works and is per-user: it survives a reload and follows the person, not the browser. Use it the ordinary way.
 - fetch works for this instance only: fetch('/api/v1/<service>/<method>') with query string or JSON body, and it returns JSON. Any other URL is refused.
+- The shared calm theme is injected for you: warm background, green text, rounded 48px controls and visible focus. Use mu-page for the page, mu-panel for sections, mu-stack for vertical spacing, mu-row for wrapping controls, and mu-primary for primary actions. Keep inputs and selects in separate labelled rows with gaps. Preserve activity colours; do not reinvent a global theme. window.mu.ui.theme("plain") opts out only when the task requires a different theme.
+- For video playback use mu.media.play(videoID, {audio:true}) for the runtime player; do not embed YouTube inside the app sandbox. mu.media.recent() asks permission to import this browser's recent videos/searches. Use /video/thumb?id=ID for thumbnails.
 - No <script src="/apps/sdk.js">. The API below is injected for you.
 - For learning activities, use mu.learning.mount(container, {retry, next, onHint}) once and mu.learning.set({level, instruction, hints:[{text,target}]}) for each question. These local controls read instructions aloud and show hints; target is an element ID in the app. Do not use generated speech for individual phonemes. No AI or private data access is granted.
 - Plain JavaScript. No build step, no framework, no import from a CDN.

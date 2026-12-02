@@ -1188,7 +1188,7 @@ func handleApp(w http.ResponseWriter, r *http.Request, slug string) {
 		// localStorage answers synchronously, so what it answers with has to be
 		// in the document before anything can ask. injectSDK puts each block
 		// straight after <head>, so the last one injected ends up first.
-		rawHTML = injectSDK(rawHTML, appShimJS+namedShim()+learningShim())
+		rawHTML = injectSDK(rawHTML, appShimJS+namedShim()+learningShim()+themeShim())
 		if _, acc := auth.TrySession(r); acc != nil {
 			rawHTML = injectSDK(rawHTML, appSeedJS(a.Slug, acc.ID))
 		}
@@ -1200,7 +1200,11 @@ func handleApp(w http.ResponseWriter, r *http.Request, slug string) {
 	// The frame around it, on this origin, holding the bridge. This page is
 	// ours; the app cannot reach into it.
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	w.Write([]byte(sandboxPage(a.Slug, a.Name, r.URL.Query().Get("widget") == "1")))
+	owner := ""
+	if _, viewer := auth.TrySession(r); viewer != nil {
+		owner = viewer.ID
+	}
+	w.Write([]byte(sandboxPage(a.Slug, a.Name, owner, r.URL.Query().Get("widget") == "1")))
 }
 
 // injectSDK injects a script/HTML block after <head> or at the top of the document.
@@ -1524,7 +1528,7 @@ func cleanIcon(icon string) string {
 
 func handleSDK(w http.ResponseWriter, r *http.Request) {
 	handleStaticFile(w, "static/sdk.js", "application/javascript")
-	w.Write([]byte("\n" + learningJS))
+	w.Write([]byte("\n" + learningJS + "\n" + themeScript()))
 }
 
 //go:embed static/sdk.css static/sdk.js

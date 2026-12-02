@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { font-family: 'Nunito Sans', -apple-system, BlinkMacSystemFont, sans-serif; background: #fff; color: #333; display: flex; height: 100vh; }
+.sidebar { width: 280px; background: #f8f8f8; border-right: 1px solid #e0e0e0; display: flex; flex-direction: column; }
+.header { padding: 20px; border-bottom: 1px solid #e0e0e0; }
+h2 { font-size: 20px; font-weight: 600; }
+.new-btn { width: 100%; padding: 10px; background: #000; color: #fff; border: none; border-radius: 6px; cursor: pointer; font-family: inherit; margin-top: 12px; }
+.notes-list { flex: 1; overflow-y: auto; }
+.note-item { padding: 16px 20px; border-bottom: 1px solid #e0e0e0; cursor: pointer; transition: background 0.15s; }
+.note-item:hover { background: #f0f0f0; }
+.note-item.active { background: #e8e8e8; }
+.note-title { font-weight: 600; margin-bottom: 4px; }
+.note-preview { font-size: 13px; color: #666; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.note-date { font-size: 12px; color: #999; margin-top: 4px; }
+.editor-pane { flex: 1; display: flex; flex-direction: column; }
+.editor-header { padding: 20px 24px; border-bottom: 1px solid #e0e0e0; display: flex; align-items: center; justify-content: space-between; }
+.mobile-menu-btn { display: none; padding: 8px; background: #000; color: #fff; border: none; border-radius: 6px; cursor: pointer; font-size: 16px; margin-right: 12px; }
+input.title-input { flex: 1; font-size: 18px; font-weight: 600; border: none; outline: none; font-family: inherit; }
+.editor-actions { display: flex; gap: 8px; }
+.btn-sm { padding: 6px 16px; background: #fff; color: #333; border: 1px solid #e0e0e0; border-radius: 6px; cursor: pointer; font-family: inherit; font-size: 13px; }
+.btn-sm:hover { background: #f8f8f8; }
+.btn-danger { color: #d32f2f; border-color: #d32f2f; }
+.editor-content { flex: 1; padding: 24px; }
+textarea { width: 100%; height: 100%; border: none; outline: none; font-family: inherit; font-size: 14px; line-height: 1.6; resize: none; }
+.empty-state { flex: 1; display: flex; align-items: center; justify-content: center; color: #999; }
+.status { position: fixed; bottom: 20px; right: 20px; background: #333; color: #fff; padding: 8px 16px; border-radius: 6px; font-size: 13px; opacity: 0; transition: opacity 0.3s; }
+.status.show { opacity: 1; }
+@media (max-width: 768px) {
+  .sidebar { position: fixed; left: -280px; height: 100vh; z-index: 10; transition: left 0.3s; top: 0; background: #f8f8f8; }
+  .sidebar.show { left: 0; }
+  .mobile-menu-btn { display: block; }
+  .editor-pane { width: 100%; height: 100vh; }
+  .editor-header { padding: 16px; gap: 12px; align-items: center; flex-wrap: nowrap; }
+  input.title-input { flex: 1; font-size: 16px; min-width: 150px; }
+  .editor-actions { display: flex; gap: 8px; flex-shrink: 0; }
+  .btn-sm { padding: 8px 12px; font-size: 14px; }
+  .editor-content { padding: 16px; flex: 1; }
+  textarea { font-size: 16px; }
+  #editorContainer { flex-direction: column; height: 100%; }
+}
+.sidebar{background:var(--mu-surface,#fff);border-color:var(--mu-line,#d7dfd5)}.empty-state{flex-direction:column;align-items:flex-start;justify-content:flex-start;padding:24px;gap:16px;color:var(--mu-ink,#24382f)}.empty-state .new-btn{width:auto;margin:0}.mobile-menu-btn{background:var(--mu-accent,#285f47);min-width:48px}.editor-pane{min-width:0}.editor-header{gap:12px}.editor-header .title-input{min-width:0}.editor-actions{display:flex;gap:8px;flex-wrap:wrap}.note-item.active{background:#e7f0dc}@media(max-width:600px){.editor-header{flex-wrap:wrap}.title-input{flex:1 1 160px}.editor-actions{width:100%}.empty-state .mobile-menu-btn{margin:0}}
+</style>
+</head>
+<body>
+
+<div class="sidebar" id="sidebar">
+  <div class="header">
+    <h2>My Notes</h2>
+    <button class="new-btn" onclick="createNewNote()">+ New Note</button>
+  </div>
+  <div class="notes-list" id="notesList"></div>
+</div>
+<div class="editor-pane">
+  <div id="editorContainer" style="display:none;">
+    <div class="editor-header">
+      <button class="mobile-menu-btn" aria-label="Browse notes" onclick="toggleSidebar()">Browse notes</button>
+      <input type="text" class="title-input" id="titleInput" placeholder="Untitled Note">
+      <div class="editor-actions">
+        <button class="btn-sm" onclick="saveCurrentNote()">Save</button>
+        <button class="btn-sm btn-danger" onclick="deleteCurrentNote()">Delete</button>
+      </div>
+    </div>
+    <div class="editor-content">
+      <textarea id="contentInput" placeholder="Start typing..."></textarea>
+    </div>
+  </div>
+  <div id="emptyState" class="empty-state">
+    <button class="mobile-menu-btn" aria-label="Browse notes" onclick="toggleSidebar()">Browse notes</button>
+    <h1>Notes</h1><p>Keep something you want to remember.</p><button class="new-btn" onclick="createNewNote()">New note</button>
+  </div>
+</div>
+<div class="status" id="status"></div>
+<script>
+var notes = [];
+var currentNoteId = null;
+var autoSaveTimer = null;
+var saveQueue = Promise.resolve();
+
+function generateId() {
+  return Date.now().toString(36) + Math.random().toString(36).substr(2);
+}
+
+function formatDate(timestamp) {
+  var date = new Date(timestamp);
+  var now = new Date();
+  var diff = now - date;
+  
+  if (diff < 60000) return 'Just now';
+  if (diff < 3600000) return Math.floor(diff / 60000) + ' min ago';
+  if (diff < 86400000) return Math.floor(diff / 3600000) + ' hours ago';
+  if (diff < 604800000) return Math.floor(diff / 86400000) + ' days ago';
+  
+  return date.toLocaleDateString();
+}
+
+function showStatus(message) {
+  var status = document.getElementById('status');
+  status.textContent = message;
+  status.classList.add('show');
+  setTimeout(function() { status.classList.remove('show'); }, 2000);
+}
+
+function renderNotesList() {
+  var list = document.getElementById('notesList');
+  list.innerHTML = '';
+  
+  notes.sort(function(a, b) { return b.updated - a.updated; });
+  
+  notes.forEach(function(note) {
+    var item = document.createElement('div');
+    item.className = 'note-item' + (note.id === currentNoteId ? ' active' : '');
+    item.onclick = function() { selectNote(note.id); };
+    
+    var title = document.createElement('div');
+    title.className = 'note-title';
+    title.textContent = note.title || 'Untitled';
+    
+    var preview = document.createElement('div');
+    preview.className = 'note-preview';
+    preview.textContent = note.content || 'No content';
+    
+    var date = document.createElement('div');
+    date.className = 'note-date';
+    date.textContent = formatDate(note.updated);
+    
+    item.appendChild(title);
+    item.appendChild(preview);
+    item.appendChild(date);
+    list.appendChild(item);
+  });
+}
+
+function selectNote(id) {
+  if (autoSaveTimer !== null) saveCurrentNote();
+  currentNoteId = id;
+  var note = notes.find(function(n) { return n.id === id; });
+  
+  if (note) {
+    document.getElementById('titleInput').value = note.title || '';
+    document.getElementById('contentInput').value = note.content || '';
+    document.getElementById('editorContainer').style.display = 'flex';
+    document.getElementById('emptyState').style.display = 'none';
+    
+    renderNotesList();
+    
+    if (window.innerWidth <= 768) {
+      document.getElementById('sidebar').classList.remove('show');
+    }
+  }
+}
+
+function createNewNote() {
+  var note = {
+    id: generateId(),
+    title: '',
+    content: '',
+    created: Date.now(),
+    updated: Date.now()
+  };
+  
+  notes.push(note);
+  selectNote(note.id);
+  document.getElementById('titleInput').focus();
+}
+
+function captureCurrentNote() {
+  if (!currentNoteId) return;
+  
+  var note = notes.find(function(n) { return n.id === currentNoteId; });
+  if (note) {
+    note.title = document.getElementById('titleInput').value;
+    note.content = document.getElementById('contentInput').value;
+    note.updated = Date.now();
+    
+  }
+}
+
+function saveCurrentNote() {
+  clearTimeout(autoSaveTimer);
+  autoSaveTimer = null;
+  captureCurrentNote();
+  saveAllNotes();
+  renderNotesList();
+}
+
+function deleteCurrentNote() {
+  if (!currentNoteId) return;
+  if (!confirm('Delete this note?')) return;
+  clearTimeout(autoSaveTimer);
+  autoSaveTimer = null;
+  
+  notes = notes.filter(function(n) { return n.id !== currentNoteId; });
+  currentNoteId = null;
+  
+  document.getElementById('editorContainer').style.display = 'none';
+  document.getElementById('emptyState').style.display = 'flex';
+  
+  saveAllNotes();
+  renderNotesList();
+}
+
+function saveAllNotes() {
+  var snapshot = JSON.stringify(notes);
+  saveQueue = saveQueue.then(function() {
+    return mu.store.set('notes-data', snapshot);
+  }).then(function() {
+    showStatus('Saved');
+  }).catch(function(e) {
+    showStatus('Save failed: ' + e.message);
+  });
+}
+
+function loadNotes() {
+  mu.store.get('notes-data').then(function(val) {
+    if (val) {
+      try {
+        notes = JSON.parse(val);
+        renderNotesList();
+        showStatus('Notes loaded');
+      } catch (e) {
+        showStatus('Failed to load notes');
+      }
+    }
+  }).catch(function() {
+    showStatus('Welcome! Create your first note');
+  });
+}
+
+function toggleSidebar() {
+  document.getElementById('sidebar').classList.toggle('show');
+}
+
+document.getElementById('titleInput').addEventListener('input', function() {
+  captureCurrentNote();
+  clearTimeout(autoSaveTimer);
+  autoSaveTimer = setTimeout(saveCurrentNote, 1000);
+});
+
+document.getElementById('contentInput').addEventListener('input', function() {
+  captureCurrentNote();
+  clearTimeout(autoSaveTimer);
+  autoSaveTimer = setTimeout(saveCurrentNote, 1000);
+});
+
+loadNotes();
+</script>
+</body>
+</html>
