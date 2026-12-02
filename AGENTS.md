@@ -92,7 +92,7 @@ we build it" the measure and capped breadth at what one team can operate.
 Breadth behind one account is the value.
 
 **Mu is the runtime and client app; Micro is its general-purpose agent.** The web/PWA and Android installed app use Mu. Conversations show the selected agent’s name and saved description. The primary product destinations are Home, Inbox, Agents, Apps and Services. Agents contains
-Agents and Scheduled tabs. Agent names open their chats and purpose; All chats and New chat are actions, not tabs. Work details remain reachable from conversations and Work history; existing /work links remain valid. The runtime uses the same five destinations in a floating bottom dock across desktop, tablet and phone. Reserve bottom space for navigation and device safe areas so it never covers content or chat composers. The focused assistant client keeps its separate compact header.
+Agents and Scheduled tabs. Agent names open their chats and purpose; All chats and New chat are actions, not tabs. Work details remain reachable from conversations and Work history; existing /work links remain valid. The runtime uses the same five destinations in a vertical left dock on desktop/tablet and a bottom dock on phones. Reserve space for navigation and device safe areas so it never covers content or chat composers. The focused assistant client keeps its separate compact header.
 Account and Admin stay in the account menu. Keep the styling sparse.
 
 Home shows date/weather and Overview/Feed tabs, then Ask Micro, Recent (apps, services, agents and threads opened on this device, scoped to the account), Apps with All/Kids categories. Home is a launcher: distinct sections, centred icons with labels beneath, and ordinary links opening apps on their own pages. Services remain available through the main navigation. Do not restore Inbox/Agents/Scheduled dashboard cards or a permanent chat column. Legacy overview JSON and client contracts remain compatible. Feed composes blog, news, markets, video and additional
@@ -766,3 +766,5 @@ URL, callback URL and notification signing secret.
 Use the shared flat visual system throughout the runtime: warm tinted page background, white borderless content surfaces with subtle shadows, clear headings, and defined form controls. Do not add outlined cards within cards.
 
 The personal workspace direction and outstanding connectivity work are documented in docs/PERSONAL_WORKSPACE.md. Home combines Ask Micro, Upcoming and Inbox previews, Recent and the app launcher. Do not add background generation or polling to populate these surfaces.
+
+Home is a bounded launcher: shared Feed section cards, Apps then Recent in the main column and Upcoming/Inbox stacked independently beside them. On phones these columns stack with Apps first. Categories and app creation live on /apps, not Home.

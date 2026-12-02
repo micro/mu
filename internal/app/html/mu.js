@@ -2405,14 +2405,6 @@ if (typeof document !== 'undefined') (function () {
  list().then(()=>{if(book&&session)return request('session/'+encodeURIComponent(session)).then(showSession);}).catch(e=>report(e.message));
 })();
 
-// Home links open app pages; recent selections stay local to this account/device.
-(()=>{
- if(typeof document==='undefined')return;
- const root=document.querySelector('[data-home-workspace]');if(!root)return;
- const tiles=Array.from(root.querySelectorAll('[data-home-app]'));
- root.querySelectorAll('[data-home-category]').forEach(button=>button.addEventListener('click',()=>{let count=0;tiles.forEach(tile=>{tile.hidden=button.dataset.homeCategory!=='all'&&tile.dataset.category!==button.dataset.homeCategory;if(!tile.hidden)count++;});root.querySelectorAll('[data-home-category]').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));const empty=root.querySelector('[data-home-empty]');if(empty)empty.hidden=count>0;}));
-})();
-
 if(typeof document!=='undefined')document.addEventListener('click',event=>{
  const button=event.target.closest('[data-app-description]');if(!button)return;
  const card=button.closest('.app-directory-card'),dialog=document.createElement('dialog');dialog.className='app-description-dialog';
@@ -2471,7 +2463,7 @@ if(typeof document!=='undefined')document.querySelector('[data-app-copy-link]')?
  }
  function read(){try{const data=JSON.parse(localStorage.getItem(key)||'[]');return Array.isArray(data)?data.map(safe).filter(Boolean).slice(0,limit):[]}catch{return []}}
  function remember(row){row=safe(row);if(!row)return;try{localStorage.setItem(key,JSON.stringify([row,...read().filter(x=>x.url!==row.url)].slice(0,limit)))}catch{}render()}
- function render(){const list=document.querySelector('[data-home-recent]');if(!list)return;list.replaceChildren();for(const row of read()){
+ function render(){const list=document.querySelector('[data-home-recent]');if(!list)return;list.replaceChildren();for(const row of read().slice(0,4)){
   const link=document.createElement('a');link.className='launcher-tile';link.href=row.url;const img=document.createElement('img');img.src=row.icon;img.alt='';img.width=56;img.height=56;const label=document.createElement('span');label.textContent=row.title;const kind=document.createElement('small');kind.className='text-muted';kind.textContent=kinds[row.kind];link.append(img,label,kind);list.append(link);
  }document.querySelector('[data-home-no-recent]').hidden=list.children.length>0;const clear=document.querySelector('[data-recent-clear]');if(clear)clear.hidden=list.children.length===0;}
  function visit(){

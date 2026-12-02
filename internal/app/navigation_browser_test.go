@@ -102,7 +102,7 @@ func TestResponsiveRuntimeNavigation(t *testing.T) {
 			emulation.SetDeviceMetricsOverride(width, 844, 1, width <= 700),
 			chromedp.Navigate(server.URL+"/home"),
 			chromedp.WaitVisible(".runtime-navigation"),
-			chromedp.Evaluate(`(()=>{const nav=document.querySelector('.runtime-navigation'),r=nav.getBoundingClientRect();return document.querySelectorAll('.runtime-navigation a').length===5 && !document.querySelector('.mobile-menu-toggle,.mobile-drawer') && document.querySelector('.runtime-navigation [aria-current="page"]').textContent==='Home' && document.documentElement.scrollWidth<=innerWidth && (r.bottom<=innerHeight && r.left>=0 && r.right<=innerWidth && parseFloat(getComputedStyle(document.body).paddingBottom)>=r.height && document.querySelector('.page').getBoundingClientRect().left===0)})()`, &valid),
+			chromedp.Evaluate(`(()=>{const nav=document.querySelector('.runtime-navigation'),r=nav.getBoundingClientRect();return document.querySelectorAll('.runtime-navigation a').length===5 && !document.querySelector('.mobile-menu-toggle,.mobile-drawer') && document.querySelector('.runtime-navigation [aria-current="page"]').textContent==='Home' && document.documentElement.scrollWidth<=innerWidth && (r.bottom<=innerHeight && r.left>=0 && r.right<=innerWidth && (innerWidth<=700 ? r.top>innerHeight/2 && document.querySelector('.page').getBoundingClientRect().left===0 : document.querySelector('.page').getBoundingClientRect().left>=r.right))})()`, &valid),
 		)
 		if err != nil {
 			t.Fatal(err)
@@ -119,7 +119,7 @@ func TestResponsiveRuntimeNavigation(t *testing.T) {
 			chromedp.WaitVisible(`.runtime-navigation a[href="/agents"][aria-current="page"]`),
 			chromedp.Navigate(server.URL+"/agent/micro"),
 			chromedp.WaitVisible("#command-input"),
-			chromedp.Evaluate(`(()=>{const box=document.querySelector('#command-form').getBoundingClientRect(),nav=document.querySelector('.runtime-navigation').getBoundingClientRect();return box.bottom<=nav.top && box.left>=0 && box.right<=innerWidth})()`, &valid),
+			chromedp.Evaluate(`(()=>{const box=document.querySelector('#command-form').getBoundingClientRect(),nav=document.querySelector('.runtime-navigation').getBoundingClientRect();return box.right<=innerWidth && (innerWidth<=700 ? box.bottom<=nav.top && box.left>=0 : box.left>=nav.right && box.bottom<=innerHeight)})()`, &valid),
 		)
 		if err != nil {
 			t.Fatal(err)

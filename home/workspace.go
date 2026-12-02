@@ -23,7 +23,6 @@ func workspace(owner, prompt string) string {
 		return strings.ToLower(saved.Items[i].Name) < strings.ToLower(saved.Items[j].Name)
 	})
 	var b strings.Builder
-	b.WriteString(`<div data-home-workspace data-owner="` + html.EscapeString(owner) + `" class="home-launcher"><div data-home-library><section class="launcher-section" aria-label="Ask Micro" data-home-prompt><h2 class="sr-only">Ask Micro</h2><div data-home-prompt-slot><div>` + prompt + `</div></div></section>` + homeWidgets(owner) + `<section class="launcher-section" aria-label="Recent" data-home-resume><div class="home-launcher-heading"><h2>Recent</h2><button type="button" class="btn-quiet" data-recent-clear>Clear recent</button></div><div data-home-recent class="launcher-grid"></div><p data-home-no-recent class="text-muted">Apps, services, agents and threads you open will appear here.</p></section><section class="launcher-section" aria-label="Apps" data-home-apps><div class="home-launcher-heading"><h2>Apps</h2><div class="form-actions"><a href="/apps">All apps</a><a href="/apps/new">Create app</a></div></div><div class="form-actions" role="group" aria-label="App categories"><button type="button" data-home-category="all" aria-pressed="true">All</button><button type="button" data-home-category="kids" aria-pressed="false">Kids</button></div>`)
 
 	if err != nil {
 		b.WriteString(`<p>Your apps could not be loaded. Please refresh Home.</p>`)
@@ -35,14 +34,11 @@ func workspace(owner, prompt string) string {
 			if record == nil || record.Price > 0 {
 				continue
 			}
-			category := "other"
-			for _, tag := range strings.Split(record.Tags, ",") {
-				if strings.EqualFold(strings.TrimSpace(tag), "kids") {
-					category = "kids"
-				}
+			if count == 8 {
+				break
 			}
 			count++
-			b.WriteString(`<a href="/apps/` + html.EscapeString(a.Slug) + `" class="launcher-tile" data-home-app="` + html.EscapeString(a.Slug) + `" data-category="` + category + `"><img src="/apps/` + html.EscapeString(a.Slug) + `/icon.svg?v=` + strconv.FormatInt(record.UpdatedAt.Unix(), 10) + `" width="48" height="48" alt=""><span>` + html.EscapeString(a.Name) + `</span></a>`)
+			b.WriteString(`<a href="/apps/` + html.EscapeString(a.Slug) + `" class="launcher-tile" data-home-app="` + html.EscapeString(a.Slug) + `"><img src="/apps/` + html.EscapeString(a.Slug) + `/icon.svg?v=` + strconv.FormatInt(record.UpdatedAt.Unix(), 10) + `" width="48" height="48" alt=""><span>` + html.EscapeString(a.Name) + `</span></a>`)
 		}
 		b.WriteString(`</div><p data-home-empty`)
 		if count > 0 {
@@ -50,8 +46,9 @@ func workspace(owner, prompt string) string {
 		}
 		b.WriteString(`>No apps here yet. Browse apps or Ask Micro to build something for you.</p>`)
 	}
-	b.WriteString(`</section></div></div>`)
-	return b.String()
+	appsCard := app.SectionCard("home-apps", "Apps", "/apps", b.String())
+	recentCard := app.SectionCard("home-recent", "Recent", "", `<div data-home-recent class="launcher-grid"></div><p data-home-no-recent class="text-muted">Recently opened apps, services and conversations appear here.</p>`)
+	return `<div data-home-workspace data-owner="` + html.EscapeString(owner) + `" class="home-launcher"><section aria-label="Ask Micro" data-home-prompt><div data-home-prompt-slot>` + prompt + `</div></section><div data-home-library><div class="home-launcher-main">` + appsCard + recentCard + `</div>` + homeWidgets(owner) + `</div></div>`
 }
 
 // Home previews read local messages and cached calendar data only.
