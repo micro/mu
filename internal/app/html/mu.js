@@ -2327,16 +2327,6 @@ if (typeof document !== 'undefined') {
   else initReferenceIndex();
 }
 
-// Prefer Android on Android without hiding browser access or other platforms.
-if (typeof document !== 'undefined') {
- const downloads = document.querySelector('[data-client-downloads]');
- if (downloads && /Android/i.test(navigator.userAgent)) {
-  const android = downloads.querySelector('[data-android-download]');
-  android.textContent = 'Get Android app';
-  downloads.prepend(android);
- }
-}
-
 // Explain the two installed experiences once, without changing installation identity.
 (function () {
  if (typeof document === 'undefined') return;

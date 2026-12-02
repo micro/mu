@@ -16,7 +16,7 @@ import (
 func AboutHandler(w http.ResponseWriter, r *http.Request) {
 	var b strings.Builder
 	b.WriteString(app.Column())
-	b.WriteString(`<section class="record-card"><h2>A personal server</h2>
+	b.WriteString(`<section class="record-card"><h2>Your personal space</h2>
 <p>Micro brings your assistant, apps and everyday tools together. Mu is the software behind it: a personal server you can use here or run yourself.</p>
 <p>Home is a place to open your apps, return to a conversation or ask Micro for help. Your inbox, files, notes and reminders stay part of the same system.</p></section>
 <section class="record-card"><h2>Apps for what you need</h2>
@@ -27,9 +27,9 @@ func AboutHandler(w http.ResponseWriter, r *http.Request) {
 <p>Agents and apps use the same underlying services for things such as search, video, files and reminders.</p></section>
 <section class="record-card"><h2>Run it yourself</h2>
 <p>Mu is an open runtime for personal assistants. It brings apps, agents, services and an inbox into one system, with APIs for other clients and integrations.</p>
-<div class="form-actions"><a href="/install">Self-host Mu</a><a href="/developers">Developer tools</a><a href="https://github.com/micro/mu">Source code</a></div></section>`)
+<p><a href="/developers">Explore development and self-hosting</a></p></section>`)
 
-	b.WriteString(`</div>`)
+	b.WriteString(`<div class="form-actions"><a class="btn" href="/home">Open Micro</a><a href="/pricing">View pricing</a></div></div>`)
 	app.Respond(w, r, app.Response{
 		Title:       "About",
 		Description: "Micro brings apps, an assistant and services together on Mu, a personal server.",
