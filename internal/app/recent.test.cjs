@@ -29,3 +29,13 @@ test('stored scoped Inbox links are normalized without accepting unrelated paths
  assert.equal(home.list.children.length,1);
  assert.equal(home.list.children[0].href,'/inbox?id=opaque-id');
 });
+
+test('old history resolves resource icons instead of generic saved icons',()=>{
+ const store=new Map([['mu-recent:a',JSON.stringify([
+ {kind:'app',title:'Maths',url:'/apps/maths',icon:'/icon-192.png'},
+ {kind:'service',title:'Video',url:'/video',icon:'/icon-192.png'},
+ {kind:'agent',title:'Micro',url:'/agent/micro',icon:'/icon-192.png'},
+ {kind:'thread',title:'Mail',url:'/inbox?id=mail-1',icon:'/icon-192.png'}])]]);
+ const home=run('/home',{store});
+ assert.deepEqual(home.list.children.map(a=>a.children[0].src),['/apps/maths/icon.svg','/video.svg','/agent.svg','/email.svg']);
+});
