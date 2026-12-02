@@ -79,6 +79,7 @@ textarea { width: 100%; height: 100%; border: none; outline: none; font-family: 
 var notes = [];
 var currentNoteId = null;
 var autoSaveTimer = null;
+var saveQueue = Promise.resolve();
 
 function generateId() {
   return Date.now().toString(36) + Math.random().toString(36).substr(2);
@@ -135,6 +136,7 @@ function renderNotesList() {
 }
 
 function selectNote(id) {
+  if (autoSaveTimer !== null) saveCurrentNote();
   currentNoteId = id;
   var note = notes.find(function(n) { return n.id === id; });
   
@@ -166,7 +168,7 @@ function createNewNote() {
   document.getElementById('titleInput').focus();
 }
 
-function saveCurrentNote() {
+function captureCurrentNote() {
   if (!currentNoteId) return;
   
   var note = notes.find(function(n) { return n.id === currentNoteId; });
@@ -175,14 +177,22 @@ function saveCurrentNote() {
     note.content = document.getElementById('contentInput').value;
     note.updated = Date.now();
     
-    saveAllNotes();
-    renderNotesList();
   }
+}
+
+function saveCurrentNote() {
+  clearTimeout(autoSaveTimer);
+  autoSaveTimer = null;
+  captureCurrentNote();
+  saveAllNotes();
+  renderNotesList();
 }
 
 function deleteCurrentNote() {
   if (!currentNoteId) return;
   if (!confirm('Delete this note?')) return;
+  clearTimeout(autoSaveTimer);
+  autoSaveTimer = null;
   
   notes = notes.filter(function(n) { return n.id !== currentNoteId; });
   currentNoteId = null;
@@ -195,7 +205,10 @@ function deleteCurrentNote() {
 }
 
 function saveAllNotes() {
-  mu.store.set('notes-data', JSON.stringify(notes)).then(function() {
+  var snapshot = JSON.stringify(notes);
+  saveQueue = saveQueue.then(function() {
+    return mu.store.set('notes-data', snapshot);
+  }).then(function() {
     showStatus('Saved');
   }).catch(function(e) {
     showStatus('Save failed: ' + e.message);
@@ -223,11 +236,13 @@ function toggleSidebar() {
 }
 
 document.getElementById('titleInput').addEventListener('input', function() {
+  captureCurrentNote();
   clearTimeout(autoSaveTimer);
   autoSaveTimer = setTimeout(saveCurrentNote, 1000);
 });
 
 document.getElementById('contentInput').addEventListener('input', function() {
+  captureCurrentNote();
   clearTimeout(autoSaveTimer);
   autoSaveTimer = setTimeout(saveCurrentNote, 1000);
 });
