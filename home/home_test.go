@@ -44,7 +44,10 @@ func TestHomeOverviewIsPrivateAndDoesNotRepeatDailyBrief(t *testing.T) {
 			t.Fatal("removed Todo card rendered on Home")
 		}
 		if path == "/home" {
-			for _, gone := range []string{"home-agents", "home-inbox", "home-overview-content"} {
+			if !strings.Contains(body, "home-inbox-preview") || !strings.Contains(body, "home-events-card") {
+				t.Fatal("missing Upcoming or Inbox preview")
+			}
+			for _, gone := range []string{"home-agents", "home-overview-content"} {
 				if strings.Contains(body, gone) {
 					t.Fatalf("launcher contains dashboard: %s", gone)
 				}

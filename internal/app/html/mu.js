@@ -2507,3 +2507,28 @@ if(typeof document!=='undefined')document.querySelector('[data-app-copy-link]')?
  document.addEventListener('mu:conversation',()=>{if(!document.querySelector('[data-home-workspace]'))visit()});
  window.addEventListener('pageshow',()=>{visit();render()});window.addEventListener('storage',e=>{if(e.key===key)render()});visit();render();
 })();
+
+// Explicit dictation for Home. Never starts automatically or sends a prompt.
+(()=>{
+ if(typeof document==='undefined')return;
+ const root=document.querySelector('[data-home-prompt]'),API=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!root||!API)return;
+ const input=root.querySelector('textarea'),form=root.querySelector('form'),send=root.querySelector('button[type="submit"]');if(!input||!form||!send)return;
+ const button=document.createElement('button');button.type='button';button.className='dictation-button';button.setAttribute('aria-label','Dictate to Micro');button.setAttribute('aria-pressed','false');button.title='Dictate to Micro';button.innerHTML='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3M8 22h8"/></svg>';send.before(button);
+ const status=document.createElement('p');status.className='dictation-status text-muted';status.setAttribute('role','status');form.append(status);
+ let recognition=null,consent=false;
+ function finish(){recognition=null;button.setAttribute('aria-pressed','false');button.setAttribute('aria-label','Dictate to Micro');}
+ function stop(){if(recognition)recognition.stop();}
+ button.addEventListener('click',()=>{
+  if(recognition){stop();return;}if(send.disabled)return;
+  if(!consent&&!window.confirm('Your browser may send audio to its speech recognition provider. Continue?'))return;consent=true;
+  const rec=new API();recognition=rec;const draft=input.value;rec.interimResults=false;rec.continuous=false;
+  button.setAttribute('aria-pressed','true');button.setAttribute('aria-label','Stop dictation');status.textContent='Listening… Tap the microphone to stop.';
+  rec.onresult=e=>{if(recognition!==rec)return;let text='';for(let i=0;i<e.results.length;i++)text+=e.results[i][0].transcript+' ';input.value=(draft+(draft?' ':'')+text.trim()).slice(0,input.maxLength>0?input.maxLength:8000);input.dispatchEvent(new Event('input',{bubbles:true}));status.textContent='Review your words, then send.';};
+  rec.onerror=()=>{status.textContent='Could not hear you. You can try again or type your message.';finish();};
+  rec.onend=()=>{if(recognition===rec){finish();if(status.textContent.startsWith('Listening'))status.textContent='Dictation stopped.';}};
+  try{rec.start();}catch{status.textContent='Microphone unavailable. You can type your message.';finish();}
+ });
+ form.addEventListener('submit',()=>{if(recognition){const rec=recognition;finish();rec.abort();}});
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();});window.addEventListener('pagehide',stop);
+})();

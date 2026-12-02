@@ -3,9 +3,14 @@ package home
 import (
 	"context"
 	"html"
+
+	"mu/service/events"
+	"sort"
 	"strconv"
 	"strings"
 
+	"mu/inbox"
+	"mu/internal/app"
 	"mu/internal/service"
 	"mu/service/apps"
 )
@@ -14,8 +19,11 @@ import (
 func workspace(owner, prompt string) string {
 	var saved apps.CollectionResponse
 	err := (apps.Server{}).Collection(service.WithAccount(context.Background(), owner), &apps.CollectionRequest{}, &saved)
+	sort.Slice(saved.Items, func(i, j int) bool {
+		return strings.ToLower(saved.Items[i].Name) < strings.ToLower(saved.Items[j].Name)
+	})
 	var b strings.Builder
-	b.WriteString(`<div data-home-workspace data-owner="` + html.EscapeString(owner) + `" class="home-launcher"><div data-home-library><section class="launcher-section" aria-label="Ask Micro" data-home-prompt><h2>Ask Micro</h2><div data-home-prompt-slot><div>` + prompt + `</div></div></section><section class="launcher-section" aria-label="Recent" data-home-resume><div class="home-launcher-heading"><h2>Recent</h2><button type="button" class="btn-quiet" data-recent-clear>Clear recent</button></div><div data-home-recent class="launcher-grid"></div><p data-home-no-recent class="text-muted">Apps, services, agents and threads you open will appear here.</p></section><section class="launcher-section" aria-label="Apps"><div class="home-launcher-heading"><h2>Apps</h2><a href="/apps">Browse apps</a></div><div class="form-actions" role="group" aria-label="App categories"><button type="button" data-home-category="all" aria-pressed="true">All</button><button type="button" data-home-category="kids" aria-pressed="false">Kids</button></div>`)
+	b.WriteString(`<div data-home-workspace data-owner="` + html.EscapeString(owner) + `" class="home-launcher"><div data-home-library><section class="launcher-section" aria-label="Ask Micro" data-home-prompt><h2 class="sr-only">Ask Micro</h2><div data-home-prompt-slot><div>` + prompt + `</div></div></section>` + homeWidgets(owner) + `<section class="launcher-section" aria-label="Recent" data-home-resume><div class="home-launcher-heading"><h2>Recent</h2><button type="button" class="btn-quiet" data-recent-clear>Clear recent</button></div><div data-home-recent class="launcher-grid"></div><p data-home-no-recent class="text-muted">Apps, services, agents and threads you open will appear here.</p></section><section class="launcher-section" aria-label="Apps" data-home-apps><div class="home-launcher-heading"><h2>Apps</h2><div class="form-actions"><a href="/apps">All apps</a><a href="/apps/new">Create app</a></div></div><div class="form-actions" role="group" aria-label="App categories"><button type="button" data-home-category="all" aria-pressed="true">All</button><button type="button" data-home-category="kids" aria-pressed="false">Kids</button></div>`)
 
 	if err != nil {
 		b.WriteString(`<p>Your apps could not be loaded. Please refresh Home.</p>`)
@@ -44,4 +52,13 @@ func workspace(owner, prompt string) string {
 	}
 	b.WriteString(`</section></div></div>`)
 	return b.String()
+}
+
+// Home previews read local messages and cached calendar data only.
+func homeWidgets(owner string) string {
+	messages := inbox.Preview(owner)
+	if messages == "" {
+		messages = `<p class="text-muted">No new messages.</p>`
+	}
+	return `<div class="home-widgets">` + events.Preview(owner, events.CachedOverview(owner)) + app.PreviewCard("home-inbox-preview", "Inbox", "/inbox", messages) + `</div>`
 }

@@ -154,16 +154,6 @@ export default function App({
           </nav>
         )}
       </header>
-      {session ? (
-        <nav className="assistant-navigation" aria-label="Assistant">
-          <a href="?view=home">Home</a>
-          <a href="?view=inbox">Inbox</a>
-          <a href="?view=agents">Agents</a>
-          <a href="?view=services">Services</a>
-        </nav>
-      ) : (
-        <span />
-      )}
 
       <main>
         {new URLSearchParams(location.search).get("view") === "settings" ? (
@@ -417,7 +407,7 @@ function Client({
     return <Overview session={session} view={view} />;
   if (view === "account")
     return (
-      <section>
+      <section className="client-account page-stack">
         <h1>Account</h1>
         <p>Connected to {session.server}</p>
         <SessionStorageNotice />
@@ -444,11 +434,11 @@ function Client({
             target="_blank"
             rel="noopener noreferrer"
           >
-            Downloads
+            Download
           </a>
         </div>
         <div className="form-actions">
-          <a href="?view=settings">Settings</a>
+          <a className="btn" href="?view=settings">Settings</a>
           <button onClick={disconnect}>
             {session.cookie ? "Sign out" : "Disconnect"}
           </button>
@@ -521,6 +511,8 @@ function Client({
     <section id="chat" className="assistant-workspace">
       <div className={"conversation" + (messages.length ? " is-active" : "")}>
         <div className="assistant-toolbar form-actions">
+          <a className="btn" href="?view=agents">Agents</a>
+          <a className="btn" href="?view=chats">Chats</a>
           <button id="new-chat" disabled={!agent} onClick={newChat}>
             New chat
           </button>
