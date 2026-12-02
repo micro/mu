@@ -38,6 +38,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"html"
+	"mu/internal/app"
 	"strings"
 )
 
@@ -533,6 +534,8 @@ func sandboxPage(slug, title, owner string, widget ...bool) string {
 	b.WriteString(`<iframe id="app-frame" src="/apps/` + html.EscapeString(slug) +
 		`?raw=1" sandbox="allow-scripts allow-forms allow-popups allow-modals" ` +
 		`allow="geolocation"></iframe>`)
+	b.WriteString(app.RecentContext(owner) + app.RecentItem("app", title, "/apps/"+slug, "/apps/"+slug+"/icon.svg"))
+	b.WriteString(`<script defer src="/mu.js?v=` + app.Version + `"></script>`)
 	b.WriteString(appBridgeJS(slug, owner))
 	b.WriteString(`</body></html>`)
 	return b.String()

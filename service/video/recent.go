@@ -2,6 +2,7 @@ package video
 
 import (
 	"html"
+	"mu/internal/app"
 	"mu/internal/auth"
 	"net/http"
 )
@@ -19,5 +20,9 @@ func recentVideos(r *http.Request) string {
 }
 
 func recentVideo(r *http.Request, id, title, channel string) string {
-	return `<div hidden data-video-opened data-owner="` + html.EscapeString(recentOwner(r)) + `" data-video-id="` + html.EscapeString(id) + `" data-title="` + html.EscapeString(title) + `" data-channel="` + html.EscapeString(channel) + `"></div>`
+	context := ""
+	if _, acc := auth.TrySession(r); acc != nil {
+		context = app.RecentContext(acc.ID) + app.RecentItem("service", "Video", "/video", "/video.png")
+	}
+	return context + `<div hidden data-video-opened data-owner="` + html.EscapeString(recentOwner(r)) + `" data-video-id="` + html.EscapeString(id) + `" data-title="` + html.EscapeString(title) + `" data-channel="` + html.EscapeString(channel) + `"></div>`
 }
