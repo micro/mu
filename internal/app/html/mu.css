@@ -1248,7 +1248,7 @@ body.signed-in:has(.room-layout,.conversation-layout)>footer{display:none}
 .runtime-navigation svg{flex:none;width:22px;height:22px}
 .signed-in{padding-bottom:calc(92px + env(safe-area-inset-bottom))}
 .signed-in>.page,.signed-in>footer{margin-left:0}
-.signed-in>.page>header{padding-block:12px;min-height:60px;flex-wrap:nowrap;background:transparent;border-bottom:0}
+.signed-in>.page>header{padding-block:12px;min-height:60px;flex-wrap:nowrap;background:transparent;border-bottom:1px solid var(--border)}
 /* Reusable sections and shortcuts within the shared canvas. */
 .section-heading{display:flex;justify-content:space-between;align-items:baseline;gap:16px;margin:32px 0 16px}
 .section-heading h2{margin:0;font-size:1.15rem}
@@ -1808,3 +1808,12 @@ body>.page>header{background:var(--surface-raised)}
 .client-account{gap:24px}.client-account h1,.client-account p{margin:0}.client-account>.form-actions{padding-block:8px;gap:16px}
 .web-client .assistant-toolbar{display:flex!important;flex-wrap:wrap;gap:12px;margin-bottom:20px}
 @media(max-width:600px){.home-launcher [data-home-library]{grid-template-columns:minmax(0,1fr);gap:16px}.home-launcher .launcher-section{padding:20px}.home-launcher [data-home-prompt],.home-launcher [data-home-apps]{padding:0}.home-launcher .launcher-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.home-launcher [data-home-prompt] .composer{padding:8px 12px}}
+
+.home-widgets{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;align-items:start}
+.home-widgets>.record-card,.home-widgets>.section-card{margin:0;border-radius:22px}
+.home-launcher [data-home-resume]{grid-column:1/-1;background:transparent;box-shadow:none;padding:0}
+.home-widgets .inbox-peek{margin:0}.home-widgets .peek-snippet{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+@media(max-width:600px){.home-widgets{grid-template-columns:minmax(0,1fr);gap:16px}.home-launcher [data-home-resume]{padding:0}}
+.home-launcher [data-home-prompt] .composer .dictation-button{background:var(--surface);color:#285f47;flex:none}
+.home-launcher [data-home-prompt] .composer .dictation-button[aria-pressed="true"]{background:#285f47;color:white;outline:2px solid #285f47;outline-offset:3px}
+.dictation-status{font-size:.8rem;margin:8px 12px 0}.dictation-status:empty{display:none}

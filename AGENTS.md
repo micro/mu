@@ -765,4 +765,4 @@ URL, callback URL and notification signing secret.
 
 Use the shared flat visual system throughout the runtime: warm tinted page background, white borderless content surfaces with subtle shadows, clear headings, and defined form controls. Do not add outlined cards within cards.
 
-The personal workspace direction and outstanding connectivity work are documented in docs/PERSONAL_WORKSPACE.md. Home combines Ask Micro, a cached Today widget, Recent and the app launcher. Do not add background generation or polling to populate these surfaces.
+The personal workspace direction and outstanding connectivity work are documented in docs/PERSONAL_WORKSPACE.md. Home combines Ask Micro, Upcoming and Inbox previews, Recent and the app launcher. Do not add background generation or polling to populate these surfaces.

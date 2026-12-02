@@ -8,7 +8,7 @@ The same dock remains on Home, Inbox, Agents, Apps and Services. Apps and servic
 
 ## Home
 
-Date and weather provide context. Ask Micro is the command bar. Today uses local reminders or an already cached brief; Recent provides return links across apps, services, agents and threads. Apps have individual icons and centred names. The shell never generates content or adds polling to fill a widget. Empty states tell the truth.
+Date and weather provide context. Ask Micro is the command bar. Upcoming uses local events and the cached calendar snapshot; Inbox previews incoming conversations; Recent provides return links across apps, services, agents and threads. Apps have individual icons and centred names. The shell never generates content or adds polling to fill a widget. Empty states tell the truth.
 
 ## Visual system
 
