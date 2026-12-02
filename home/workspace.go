@@ -22,7 +22,7 @@ func workspace(owner, prompt string) string {
 	sort.Slice(saved.Items, func(i, j int) bool {
 		return strings.ToLower(saved.Items[i].Name) < strings.ToLower(saved.Items[j].Name)
 	})
-	var b strings.Builder
+	var b, tiles strings.Builder
 
 	if err != nil {
 		b.WriteString(`<p>Your apps could not be loaded. Please refresh Home.</p>`)
@@ -34,11 +34,12 @@ func workspace(owner, prompt string) string {
 			if record == nil || record.Price > 0 {
 				continue
 			}
-			if count == 8 {
-				break
+			tile := `<a href="/apps/` + html.EscapeString(a.Slug) + `" class="launcher-tile" data-home-app="` + html.EscapeString(a.Slug) + `"><img src="/apps/` + html.EscapeString(a.Slug) + `/icon.svg?v=` + strconv.FormatInt(record.UpdatedAt.Unix(), 10) + `" width="48" height="48" alt=""><span>` + html.EscapeString(a.Name) + `</span></a>`
+			tiles.WriteString(tile)
+			if count < 8 {
+				b.WriteString(tile)
+				count++
 			}
-			count++
-			b.WriteString(`<a href="/apps/` + html.EscapeString(a.Slug) + `" class="launcher-tile" data-home-app="` + html.EscapeString(a.Slug) + `"><img src="/apps/` + html.EscapeString(a.Slug) + `/icon.svg?v=` + strconv.FormatInt(record.UpdatedAt.Unix(), 10) + `" width="48" height="48" alt=""><span>` + html.EscapeString(a.Name) + `</span></a>`)
 		}
 		b.WriteString(`</div><p data-home-empty`)
 		if count > 0 {
@@ -46,6 +47,7 @@ func workspace(owner, prompt string) string {
 		}
 		b.WriteString(`>No apps here yet. Browse apps or Ask Micro to build something for you.</p>`)
 	}
+	b.WriteString(`<template data-home-app-tiles>` + tiles.String() + `</template>`)
 	appsCard := app.SectionCard("home-apps", "Apps", "/apps", b.String())
 	recentCard := app.SectionCard("home-recent", "Recent", "", `<div data-home-recent class="launcher-grid"></div><p data-home-no-recent class="text-muted">Recently opened apps, services and conversations appear here.</p>`)
 	return `<div data-home-workspace data-owner="` + html.EscapeString(owner) + `" class="home-launcher"><section aria-label="Ask Micro" data-home-prompt><div data-home-prompt-slot>` + prompt + `</div></section><div data-home-library><div class="home-launcher-main">` + appsCard + recentCard + `</div>` + homeWidgets(owner) + `</div></div>`
