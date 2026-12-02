@@ -163,7 +163,7 @@ document.addEventListener('submit', function(e) {
   const action = submitter?.getAttribute('formaction') || form.action;
   if (method !== 'POST' || new URL(action, location.href).origin !== location.origin) return;
   // The capped public demo has its own origin and admission checks.
-  if (form.matches('[data-app-chat]')) return;
+  if (form.matches('[data-app-chat], .app-directory-form')) return;
   if (form.matches('[data-demo-form]') && new URL(action, location.href).pathname === '/') return;
   // Sign-in and invitation forms must remain usable without a session.
   if (['/login','/signup','/request-invite','/invite','/forms/submit'].includes(new URL(action, location.href).pathname)) return;

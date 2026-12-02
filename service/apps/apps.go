@@ -393,6 +393,9 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 	case strings.HasSuffix(path, "/icon.svg"):
 		slug := strings.TrimSuffix(strings.TrimPrefix(path, "/"), "/icon.svg")
 		handleIcon(w, r, slug)
+	case strings.HasSuffix(path, "/sdk/learn"):
+		slug := strings.TrimSuffix(strings.TrimPrefix(path, "/"), "/sdk/learn")
+		handleSDKLearn(w, r, slug)
 	case strings.HasSuffix(path, "/sdk/ai"):
 		slug := strings.TrimSuffix(strings.TrimPrefix(path, "/"), "/sdk/ai")
 		handleSDKAI(w, r, slug)
