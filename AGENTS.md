@@ -765,4 +765,4 @@ website/booking links and enabled Mu Pay price/duration. Keep the underlying
 userdb agent record private, including its prompt, credentials, checkout return
 URL, callback URL and notification signing secret.
 
-Use the shared flat visual system throughout the runtime: warm tinted page background, white borderless content surfaces, clear headings, and defined form controls. Do not add outlined cards within cards.
+Use the shared flat visual system throughout the runtime: warm tinted page background, white borderless content surfaces with subtle shadows, clear headings, and defined form controls. Do not add outlined cards within cards.
