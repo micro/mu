@@ -1831,3 +1831,10 @@ body>.page>header{background:var(--surface-raised)}
 .canvas-send{display:flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:50%;background:#285f47;color:white}
 .canvas-apps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.canvas-apps .launcher-tile{padding:12px 4px;border-radius:16px}.canvas-apps .launcher-tile:hover{background:var(--page-bg)}
 @media(max-width:600px){.landing-canvas{padding:16px;border-radius:22px}.canvas-widgets{grid-template-columns:minmax(0,1fr)}.canvas-widgets .record-card{padding:16px}.canvas-apps{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Disclosures need separation even inside wrappers without a layout gap. */
+details:not(.account-menu):not(.action-menu):not(.collection-disclosure){margin-block:var(--space-4)}
+.landing-introduction .landing-headline{max-width:760px;margin:12px auto;font-size:clamp(1.65rem,3.8vw,2.5rem);font-weight:600;line-height:1.2;letter-spacing:-.025em}
+.landing-introduction .landing-description{max-width:620px;margin:0 auto 20px;color:var(--text-secondary);font-size:1.05rem;line-height:1.6}
+.landing-introduction:has(.landing-canvas)>h1{font-weight:600}.canvas-heading>span:first-child,.canvas-widgets h2{font-weight:600}
+.landing-page main>.landing-introduction:has(.landing-canvas):first-child{padding-top:32px}
