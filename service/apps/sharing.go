@@ -1,10 +1,12 @@
 package apps
 
 import (
+	"context"
 	"fmt"
 	"html"
 	"mu/internal/app"
 	"mu/internal/auth"
+	"mu/internal/service"
 	"net/http"
 	"net/url"
 	"time"
@@ -42,23 +44,11 @@ func handleShare(w http.ResponseWriter, r *http.Request, slug string) {
 			app.RespondError(w, 400, "Choose a visibility")
 			return
 		}
-		mutex.Lock()
-		a = apps[slug]
-		if a == nil || a.AuthorID != acc.ID {
-			mutex.Unlock()
-			http.NotFound(w, r)
+		if err := setVisibility(acc.ID, slug, visibility); err != nil {
+			app.RespondError(w, 400, err.Error())
 			return
 		}
-		if visibility == "unlisted" && a.Price > 0 {
-			mutex.Unlock()
-			app.RespondError(w, 400, "Unlisted sharing requires a free app")
-			return
-		}
-		a.Public = visibility == "public"
-		a.Unlisted = visibility == "unlisted"
-		a.UpdatedAt = time.Now()
-		mutex.Unlock()
-		save()
+
 		http.Redirect(w, r, "/apps/"+url.PathEscape(slug)+"/share", http.StatusSeeOther)
 		return
 	}
@@ -84,4 +74,49 @@ func handleShare(w http.ResponseWriter, r *http.Request, slug string) {
 	}
 	body += `<p><a href="/apps?author=` + url.QueryEscape(acc.ID) + `">Your public app collection</a> — only published apps appear here.</p>`
 	app.Respond(w, r, app.Response{Title: "Share " + a.Name, HTML: app.EditorPage("/apps/"+slug, "Back to app", `<div class="page-stack">`+body+`</div>`)})
+}
+
+// ShareRequest changes only an owned app's discoverability, never its stored data.
+type ShareRequest struct {
+	Slug       string `json:"slug" required:"true" description:"The app to share"`
+	Visibility string `json:"visibility" required:"true" description:"private, unlisted (anyone with the link), or public (listed in Apps)"`
+}
+type ShareResponse struct {
+	URL        string `json:"url"`
+	Collection string `json:"collection"`
+	Visibility string `json:"visibility"`
+}
+
+func (Server) Share(ctx context.Context, req *ShareRequest, rsp *ShareResponse) error {
+	owner := service.AccountFrom(ctx)
+	if err := setVisibility(owner, req.Slug, req.Visibility); err != nil {
+		return err
+	}
+	rsp.URL = "/apps/" + url.PathEscape(req.Slug)
+	rsp.Collection = "/apps?author=" + url.QueryEscape(owner)
+	rsp.Visibility = req.Visibility
+	return nil
+}
+func setVisibility(owner, slug, visibility string) error {
+	if owner == "" {
+		return fmt.Errorf("authentication required")
+	}
+	if visibility != "private" && visibility != "unlisted" && visibility != "public" {
+		return fmt.Errorf("choose private, unlisted or public")
+	}
+	mutex.Lock()
+	a := apps[slug]
+	if a == nil || a.AuthorID != owner {
+		mutex.Unlock()
+		return fmt.Errorf("app not found")
+	}
+	if visibility == "unlisted" && a.Price > 0 {
+		mutex.Unlock()
+		return fmt.Errorf("unlisted sharing requires a free app")
+	}
+	a.Public, a.Unlisted = visibility == "public", visibility == "unlisted"
+	a.UpdatedAt = time.Now()
+	mutex.Unlock()
+	save()
+	return nil
 }

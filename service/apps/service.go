@@ -164,6 +164,7 @@ var Spec = service.Spec{
 	Icon:        "apps.svg",
 	Card:        service.Glance(Preview),
 	Endpoints: map[string]service.Endpoint{
+		"Share":       {Writes: true, Needs: service.Caller, Doc: "Set an owned app to private, unlisted or public. Shares the app, not account data or credits. Returns its link and your public Apps page"},
 		"Collection":  {Needs: service.Caller, Doc: "List your saved apps and their source references"},
 		"Builds":      {Needs: service.Caller, Doc: "List your app build jobs and outcomes"},
 		"BuildStatus": {Doc: "Read your saved app build status by ID. Poll until complete or failed; the same ID survives restarts.", Needs: service.Caller},

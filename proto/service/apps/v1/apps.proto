@@ -31,6 +31,8 @@ service Apps {
   rpc Read(AppReadRequest) returns (AppReadResponse);
   // Find your saved private micro apps by name, description or tag
   rpc Search(AppSearchRequest) returns (AppSearchResponse);
+  // Set an owned app to private, unlisted or public. Shares the app, not account data or credits. Returns its link and your public Apps page
+  rpc Share(ShareRequest) returns (ShareResponse);
   // Test an app by checking its HTML and checking supported SDK calls; this is not browser execution, so an author finds out what is broken without opening it
   rpc Test(TestRequest) returns (TestResponse);
 }
@@ -200,6 +202,19 @@ message SavedApp {
   string description = 3 [json_name = "description"];
   string source = 4 [json_name = "source"];
   google.protobuf.Timestamp updated = 5 [json_name = "updated"];
+}
+
+message ShareRequest {
+  // The app to share
+  string slug = 1 [json_name = "slug"];
+  // private, unlisted (anyone with the link), or public (listed in Apps)
+  string visibility = 2 [json_name = "visibility"];
+}
+
+message ShareResponse {
+  string url = 1 [json_name = "url"];
+  string collection = 2 [json_name = "collection"];
+  string visibility = 3 [json_name = "visibility"];
 }
 
 message TestRequest {
