@@ -250,7 +250,7 @@ func consoleBody(owner, selected, session, agentName, description, initial, head
 	if session != "" {
 		attached += app.ConversationActivity("/agent?view=activity-status&thread=" + url.QueryEscape(session))
 	}
-	placeholder, button := "What do you need?", "Send"
+	placeholder, button := "What do you need?", `<span aria-hidden="true">↑</span>`
 	if t := thread.Get(owner, session); t != nil && strings.HasPrefix(t.Key, "checkin:") {
 		first := true
 		for _, message := range thread.Messages(owner, session, 100) {

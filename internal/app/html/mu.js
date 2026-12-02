@@ -1715,10 +1715,7 @@ document.querySelectorAll('[data-inbox-compose]').forEach(function(form){
 document.querySelectorAll('[data-local-timezone]').forEach(field=>{
  if(!field.value){try{field.value=Intl.DateTimeFormat().resolvedOptions().timeZone||'';}catch{}}
 });
-document.querySelectorAll('time[data-event-time]').forEach(el=>{
- const date=new Date(el.dateTime);
- if(!isNaN(date.getTime()))el.textContent=date.toLocaleString(undefined,{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
-});
+formatEventTimes(document);
 
 // Native disclosure keeps account links usable without JavaScript.
 if(typeof document!=='undefined'){
@@ -2532,3 +2529,21 @@ if(typeof document!=='undefined')document.querySelector('[data-app-copy-link]')?
  form.addEventListener('submit',()=>{if(recognition){const rec=recognition;finish();rec.abort();}});
  document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();});window.addEventListener('pagehide',stop);
 })();
+
+// Refresh a cold calendar once after Home paints; never replace the prompt or poll.
+(()=>{
+ if(typeof document==='undefined')return;
+ const widgets=document.querySelector('[data-home-widgets][data-refresh="true"]');
+ if(!widgets)return;
+ fetch('/home?view=widgets',{credentials:'same-origin',cache:'no-store',headers:{Accept:'application/json'},signal:AbortSignal.timeout(15000)})
+ .then(response=>{if(!response.ok)throw new Error('Calendar unavailable');return response.json();})
+ .then(data=>{if(widgets.isConnected&&typeof data.html==='string'){const parent=widgets.parentElement;widgets.outerHTML=data.html;formatEventTimes(parent);}})
+ .catch(()=>{});
+})();
+
+function formatEventTimes(root){
+root.querySelectorAll('time[data-event-time]').forEach(el=>{
+ const date=new Date(el.dateTime);
+ if(!isNaN(date.getTime()))el.textContent=date.toLocaleString(undefined,{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+});
+}

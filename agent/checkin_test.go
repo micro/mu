@@ -56,7 +56,7 @@ func TestCheckinContinuesOwnedHistoryOnce(t *testing.T) {
 	r.AddCookie(&http.Cookie{Name: "session", Value: session.Token})
 	page := httptest.NewRecorder()
 	agent.ConsoleHandler(page, r)
-	if !strings.Contains(page.Body.String(), ">Send</button>") || !strings.Contains(page.Body.String(), `id="command-form"`) {
+	if !strings.Contains(page.Body.String(), `aria-label="Send message"><span aria-hidden="true">↑</span></button>`) || !strings.Contains(page.Body.String(), `id="command-form"`) {
 		t.Fatal("missing live check-in composer")
 	}
 	foreign := thread.Open("other-checkin-owner", "mail", "private")
