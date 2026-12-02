@@ -339,8 +339,10 @@ func matchesUser(u *auth.Account, query string) bool {
 
 func userSearchForm(r *http.Request, tab, query string, page int, label string) string {
 	kind := "hidden"
+	class := "form-actions"
 	if label == "Search" {
 		kind = "search"
+		class = "search-bar"
 	}
 	var size strings.Builder
 	if label == "Search" {
@@ -354,7 +356,7 @@ func userSearchForm(r *http.Request, tab, query string, page int, label string) 
 		}
 		size.WriteString(`</select></label>`)
 	}
-	return fmt.Sprintf(`<form class="search-bar" method="POST" action="/admin/users?tab=%s&amp;page=%d&amp;size=%s">%s<input type="hidden" name="action" value="search"><input type="%s" name="q" aria-label="Search users" placeholder="Search users" value="%s"><button type="submit">%s</button>%s</form>`, tab, page, userPageChoice(r), app.CSRFField(auth.CSRFToken(r)), kind, html.EscapeString(query), label, size.String())
+	return fmt.Sprintf(`<form class="%s" method="POST" action="/admin/users?tab=%s&amp;page=%d&amp;size=%s">%s<input type="hidden" name="action" value="search"><input type="%s" name="q" aria-label="Search users" placeholder="Search users" value="%s"><button type="submit">%s</button>%s</form>`, class, tab, page, userPageChoice(r), app.CSRFField(auth.CSRFToken(r)), kind, html.EscapeString(query), label, size.String())
 }
 
 // back is the way up, in the same words and the same place on every page.

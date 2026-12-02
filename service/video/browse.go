@@ -54,6 +54,7 @@ func browse(r *http.Request, all map[string]Channel) string {
 	}
 	page, start, end := app.ReadingPage(r, len(items), 9)
 	var b strings.Builder
+	b.WriteString(recentVideos(r))
 	b.WriteString(app.ReadingFilters("/video", category, categories))
 	if category == "" {
 		b.WriteString(`<h2>Latest</h2>`)

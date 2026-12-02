@@ -61,7 +61,7 @@ func BriefHandler(w http.ResponseWriter, r *http.Request) {
 		app.RespondJSON(w, e)
 		return
 	}
-	body := `<article class="editorial-page"><div class="metadata-row"><time>` + html.EscapeString(e.Written.Format("2 January 2006 · 15:04 MST")) + `</time></div><div class="reader-content"><p>` + html.EscapeString(e.Text) + `</p></div><form method="POST" action="/brief" class="form-actions">` + app.CSRFField(auth.CSRFToken(r)) + `<input type="hidden" name="id" value="` + e.ID() + `"><button type="submit">Ask about this brief</button></form>`
+	body := `<article class="editorial-page record-card"><div class="metadata-row"><time>` + html.EscapeString(e.Written.Format("2 January 2006 · 15:04 MST")) + `</time></div><div class="reader-content"><p>` + html.EscapeString(e.Text) + `</p></div><form method="POST" action="/brief" class="form-actions">` + app.CSRFField(auth.CSRFToken(r)) + `<input type="hidden" name="id" value="` + e.ID() + `"><button type="submit">Ask about this brief</button></form>`
 
 	// Keep references secondary; the full material remains attached to questions.
 	sources := ""

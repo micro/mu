@@ -1133,7 +1133,7 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 
 	body := browse(r, currentVideos)
 	if len(currentVideos) == 0 && fallback != "" {
-		body = fallback
+		body = fallback + recentVideos(r)
 	}
-	app.Respond(w, r, app.Response{Title: "Video", Description: "Search for videos", HTML: recentVideos(r) + body})
+	app.Respond(w, r, app.Response{Title: "Video", Description: "Search for videos", HTML: body})
 }
