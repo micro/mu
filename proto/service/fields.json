@@ -451,6 +451,30 @@
       "type": "google.protobuf.Timestamp"
     }
   },
+  "apps.ShareRequest": {
+    "slug": {
+      "number": 1,
+      "type": "string"
+    },
+    "visibility": {
+      "number": 2,
+      "type": "string"
+    }
+  },
+  "apps.ShareResponse": {
+    "collection": {
+      "number": 2,
+      "type": "string"
+    },
+    "url": {
+      "number": 1,
+      "type": "string"
+    },
+    "visibility": {
+      "number": 3,
+      "type": "string"
+    }
+  },
   "apps.TestRequest": {
     "slug": {
       "number": 1,
