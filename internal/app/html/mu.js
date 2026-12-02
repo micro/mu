@@ -2410,7 +2410,7 @@ if(typeof document!=='undefined')document.addEventListener('click',event=>{
  const card=button.closest('.app-directory-card'),dialog=document.createElement('dialog');dialog.className='app-description-dialog';
  const title=document.createElement('h2');title.id='app-description-title';title.textContent=card.querySelector('h2').textContent;
  dialog.setAttribute('aria-labelledby',title.id);
- const description=document.createElement('p');description.textContent=card.querySelector('.app-description>p').textContent;
+ const description=document.createElement('p');description.textContent=button.getAttribute('data-app-description');
  const close=document.createElement('button');close.textContent='Close';close.addEventListener('click',()=>dialog.close());
  dialog.append(title,description,close);document.body.append(dialog);dialog.addEventListener('close',()=>{dialog.remove();button.focus();},{once:true});dialog.showModal();
 });
