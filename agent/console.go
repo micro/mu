@@ -216,7 +216,7 @@ func TitleHandler(w http.ResponseWriter, r *http.Request) {
 
 // Prompt embeds the same request-driven composer on Home. Execution remains in Agent.
 func Prompt(owner string) string {
-	return consoleBody(owner, "", "", "Micro", "", "", "", "conversation", Path(owner, ""))
+	return strings.Replace(consoleBody(owner, "", "", "Micro", "", "", "", "conversation", Path(owner, "")), `placeholder="What do you need?"`, `placeholder="Ask Micro"`, 1)
 }
 
 func consoleBody(owner, selected, session, agentName, description, initial, heading, state, basePath string, csrf ...string) string {
