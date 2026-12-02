@@ -26,3 +26,10 @@ func TestProfileAppsEscapeAndLabel(t *testing.T) {
 		t.Fatal("empty visitor section")
 	}
 }
+
+func TestUnlistedProfileAppLabel(t *testing.T) {
+	got := profileApps([]*apps.App{{Slug: "shared-app", Name: "Shared", Public: false, Unlisted: true}}, true)
+	if !strings.Contains(got, ">Unlisted</small>") || strings.Contains(got, ">Private</small>") {
+		t.Fatal(got)
+	}
+}

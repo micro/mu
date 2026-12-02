@@ -44,7 +44,7 @@ func profileApps(list []*apps.App, own bool) string {
 		b.WriteString(`<a class="launcher-tile" href="` + html.EscapeString(path) + `"><img width="44" height="44" src="` + html.EscapeString(fmt.Sprintf("%s/icon.svg?v=%d", path, a.UpdatedAt.Unix())) + `" alt=""><span>` + html.EscapeString(a.Name) + `</span>`)
 		if own && (!a.Public || a.Unlisted) {
 			label := "Private"
-			if a.Public && a.Unlisted {
+			if a.Unlisted {
 				label = "Unlisted"
 			}
 			b.WriteString(`<small class="text-muted">` + label + `</small>`)
