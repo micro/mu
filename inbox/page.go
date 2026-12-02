@@ -125,6 +125,10 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 	}
 	_, acc, err := auth.RequireSession(r)
 	if err != nil {
+		if r.Method == http.MethodGet && r.URL.Path == "/inbox" && r.URL.RawQuery == "" && !app.WantsJSON(r) && !app.SendsJSON(r) {
+			app.RespondPublic(w, r, app.Response{Title: "Inbox", HTML: publicInbox()})
+			return
+		}
 		app.RedirectToLogin(w, r)
 		return
 	}
@@ -590,4 +594,14 @@ func titleAttr(s string) string {
 		return ""
 	}
 	return ` title="` + html.EscapeString(s) + `"`
+}
+
+// publicInbox describes the private workspace without reading account data.
+func publicInbox() string {
+	return `<p class="text-secondary">Your messages and assistant conversations, together in one place.</p>
+<div class="card-grid">
+<article class="record-card"><h2>Keep conversations together</h2><p>Read messages, follow replies and return to conversations with your assistants.</p></article>
+<article class="record-card"><h2>Find what matters</h2><p>See unread messages and save conversations you want to come back to.</p></article>
+<article class="record-card"><h2>Follow up with Micro</h2><p>Continue a conversation with your assistant and keep its responses alongside your messages.</p></article>
+</div><div class="form-actions"><a class="btn btn-primary" href="/login?redirect=%2Finbox">Sign in to your inbox</a><a class="btn" href="/signup">Create an account</a></div>`
 }

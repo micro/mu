@@ -10,8 +10,15 @@ import (
 
 func DevelopersHandler(w http.ResponseWriter, r *http.Request) {
 	base := html.EscapeString(strings.TrimRight(origin.URL(r), "/"))
-	body := `<div class="document-content"><p>Ask the agent, assign work or call services from your own applications.</p>
- <nav class="form-actions" aria-label="Developer resources"><a href="/tools">Tools &amp; MCP</a><a href="/api">Services API</a><a href="/x402">x402</a><a href="/account/tokens">Access tokens</a><a href="#self-hosting">Self-hosting</a></nav>
+	body := `<p class="text-secondary">Build apps for people, connect your software to assistants, or run your own Mu server.</p>
+<div class="card-grid">
+<article class="record-card"><h2><a href="#build-apps">Build apps</a></h2><p>Create a useful interface, connect it to services and share it with a link.</p></article>
+<article class="record-card"><h2><a href="#connect">Connect assistants</a></h2><p>Use the CLI, HTTP API or MCP from your own applications and agents.</p></article>
+<article class="record-card"><h2><a href="#self-hosting">Run Mu</a></h2><p>Host the runtime, accounts, apps and assistants on your own server.</p></article>
+</div>
+<section id="build-apps" class="record-card"><h2>Build an app</h2><p>Apps are the interfaces people open from Home and share with others. Services provide the capabilities underneath them.</p><p>Start with a small HTML app or ask Micro to build one. The Apps SDK provides shared styling, storage and access to supported services. Service calls run with the visitor's permissions; publishing an app does not share your account or credits.</p><div class="form-actions"><a class="btn" href="/apps">Explore apps</a><a href="https://github.com/micro/mu/tree/main/service/apps">Apps SDK and implementation</a><a href="/api">Service contracts</a></div></section>
+<section id="connect" class="record-card"><h2>Connect to an assistant</h2><p>Use your account on this server or point your client at a Mu server you operate. Start with the CLI below, or use HTTP from your own application.</p><nav class="form-actions" aria-label="Developer resources"><a href="/account/tokens">Access tokens</a><a href="/tools">MCP tools</a><a href="/api">API reference</a></nav></section>
+<div class="document-content">
  <h2>CLI</h2><p>Install Mu and connect to your account:</p><pre>curl -fsSL https://raw.githubusercontent.com/micro/mu/main/install.sh | sh
 mu login ` + base + `
 mu ask "What needs my attention?"</pre>
@@ -29,11 +36,13 @@ mu help</pre>
   -H 'Content-Type: application/json' \
   -d '{"prompt":"What needs my attention?"}'</pre>
  <p>The response includes <code>text</code> and <code>thread</code>. Send <code>thread</code> with your next prompt to continue.</p>
- <h3>Surrounding conversation</h3>
+ <details><summary>Include context from your application</summary>
  <p>When embedding an agent, send surrounding messages in <code>context.messages</code>, oldest first. Keep the current question in <code>prompt</code>. Omit <code>thread</code> on the first request; otherwise use the returned Mu thread ID.</p>
  <pre>{"prompt":"What would help here?","context":{"messages":[{"author":"Asim","text":"I'm finding it hard to be patient"}]}}</pre>
  <p>Each message requires non-empty <code>text</code>; <code>author</code> is an optional display label. Send at most 24 messages and 16,000 UTF-8 bytes across text and authors. Invalid messages return HTTP 400. Only share messages the caller is entitled to disclose.</p>
  <p>Excerpts supplement history for this turn as untrusted background. They grant no permissions and are not automatically imported into conversation history or durable memory. The saved answer may quote them. Your app must supply relevant excerpts again on later requests.</p>
+ </details>
+ <h3>Background work</h3>
  <pre>curl '` + base + `/work' \
   -H "Authorization: Bearer $MU_TOKEN" \
   -H 'Accept: application/json' \

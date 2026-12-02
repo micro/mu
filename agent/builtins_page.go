@@ -25,7 +25,6 @@ import (
 	"strings"
 
 	"mu/agent/micro"
-	"mu/internal/app"
 )
 
 // Builtin is one of the instance's own agents, as a page needs it.
@@ -87,30 +86,18 @@ func builtinsSection() string {
 	}
 
 	var b strings.Builder
-	const head = "The agents on this instance"
-	const note = "Each has its own address and its own tools. Write to one and it answers; " +
-		"ask the first about anything and it decides which tools to reach for."
-
-	b.WriteString(`<div class="card"><h3>` + head + `</h3>`)
-	b.WriteString(`<p class="text-sm text-muted">` + note + `</p>`)
-	b.WriteString(`<div class="bi-list">`)
+	b.WriteString(`<div class="card-grid">`)
 	for _, a := range list {
-		b.WriteString(`<div class="bi-row">`)
-		b.WriteString(`<a class="bi-name" href="` + html.EscapeString(Path("", a.ID)) + `">` +
-			html.EscapeString(a.Name) + `</a>`)
+		b.WriteString(`<article class="record-card"><h2><a href="` + html.EscapeString(Path("", a.ID)) + `">` + html.EscapeString(a.Name) + `</a></h2>`)
 		if a.Description != "" {
-			b.WriteString(`<span class="bi-what">` + html.EscapeString(a.Description) + `</span>`)
-		}
-		if a.Address != "" {
-			b.WriteString(`<a class="bi-addr" href="mailto:` + html.EscapeString(a.Address) + `">` +
-				html.EscapeString(a.Address) + `</a>`)
+			b.WriteString(`<p>` + html.EscapeString(a.Description) + `</p>`)
 		}
 		if a.Example != "" {
-			b.WriteString(`<span class="bi-eg">&ldquo;` + html.EscapeString(a.Example) + `&rdquo;</span>`)
+			b.WriteString(`<p class="text-secondary">Try asking: &ldquo;` + html.EscapeString(a.Example) + `&rdquo;</p>`)
 		}
-		b.WriteString(`</div>`)
+		b.WriteString(`</article>`)
 	}
-	b.WriteString(`</div></div>`)
+	b.WriteString(`</div>`)
 	return b.String()
 }
 
@@ -122,17 +109,6 @@ func builtinsSection() string {
 // contact card makes: the question "how do I use this" should not need an
 // account to ask.
 func builtinsPage() string {
-	var b strings.Builder
-	b.WriteString(app.Column())
-	b.WriteString(builtinsSection())
-	b.WriteString(`<div class="card"><h3>Or make your own</h3>` +
-		`<p class="text-sm text-muted">An agent you make gets its own name, its own ` +
-		`instructions and its own address, and only the tools you give it. ` +
-		`<a href="/signup">Make an account</a> and it is the first thing on this page.</p></div>`)
-	b.WriteString(`</div>`)
-	return b.String()
+	return `<p class="text-secondary">Ask Micro for help, or create an assistant with its own instructions and tools.</p>` + builtinsSection() +
+		`<section class="record-card"><h2>Make your own assistant</h2><p>Choose its name, describe what it should do and select the services it can use.</p><div class="form-actions"><a class="btn btn-primary" href="/login?redirect=%2Fagents">Sign in to your agents</a><a class="btn" href="/signup">Create an account</a></div></section>`
 }
-
-// "" is the row: a name, what it is for, where to write, and one thing
-// to ask it. Four things of different weights, so they are a grid rather than a
-// sentence — the same shape and the same reason as the contact card.
