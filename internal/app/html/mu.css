@@ -1772,7 +1772,7 @@ a.traffic-row:focus-visible{outline:2px solid var(--text-primary);outline-offset
 body{background:var(--page-bg);color:var(--text-primary)}
 body>.page>header{background:var(--surface-raised)}
 .runtime-navigation{background:var(--surface-raised)}
-:is(.card,.section-card,.record-card,.page-section,.directory-row,.settings-sections>section,.account-sections>.account-group){box-shadow:none}
+:is(.card,.section-card,.record-card,.page-section,.directory-row,.launcher-section,.collection-list,.settings-sections>section,.account-sections>.account-group){box-shadow:0 2px 8px rgb(36 56 47 / 6%)}
 :is(.card,.section-card,.record-card) :is(.card,.section-card,.record-card){background:transparent;border:0;box-shadow:none}
 .collection-list{background:var(--surface-raised);border-radius:12px;padding:4px 16px}
 .collection-list>.collection-item:last-child{border-bottom:0}
