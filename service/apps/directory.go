@@ -154,7 +154,7 @@ func appDirectory(w http.ResponseWriter, r *http.Request, list []*App, viewer *a
 		b.WriteString(`<div class="card-grid app-directory-grid">`)
 		for _, a := range shown {
 			slug := html.EscapeString(a.Slug)
-			fmt.Fprintf(&b, `<article class="record-card app-directory-card"><div class="directory-heading"><img src="/apps/%s/icon.svg?v=%d" width="32" height="32" class="directory-icon" alt=""><h2 class="m-0"><a href="/apps/%s">%s</a></h2></div><div class="app-description"><p class="text-secondary">%s</p><button type="button" class="btn btn-quiet" data-app-description>More description</button></div><div class="metadata-row">`, slug, a.UpdatedAt.Unix(), slug, html.EscapeString(a.Name), html.EscapeString(a.Description))
+			fmt.Fprintf(&b, `<article class="record-card app-directory-card"><div class="directory-heading"><img src="/apps/%s/icon.svg?v=%d" width="32" height="32" class="directory-icon" alt=""><h2 class="m-0"><a href="/apps/%s">%s</a></h2></div>%s<div class="metadata-row">`, slug, a.UpdatedAt.Unix(), slug, html.EscapeString(a.Name), appDescription(a.Description))
 			if a.AuthorID == owner {
 				b.WriteString(`<span>Yours</span>`)
 			} else {
@@ -195,4 +195,18 @@ func appDirectory(w http.ResponseWriter, r *http.Request, list []*App, viewer *a
 		b.WriteString(`</div>`)
 	}
 	app.Respond(w, r, app.Response{Title: "Apps", Description: "Your tools and activities", HTML: b.String()})
+}
+
+// appDescription keeps short summaries compact and offers the full text only when truncated.
+func appDescription(description string) string {
+	text := strings.Join(strings.Fields(description), " ")
+	chars := []rune(text)
+	if len(chars) <= 160 {
+		return `<p class="app-description text-secondary">` + html.EscapeString(text) + `</p>`
+	}
+	preview := string(chars[:160])
+	if end := strings.LastIndex(preview, " "); end >= 100 {
+		preview = preview[:end]
+	}
+	return `<p class="app-description text-secondary"><span>` + html.EscapeString(preview) + `</span>… <button type="button" class="app-description-more" data-app-description="` + html.EscapeString(description) + `">More</button></p>`
 }

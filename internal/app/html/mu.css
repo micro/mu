@@ -1695,8 +1695,8 @@ a.traffic-row:focus-visible{outline:2px solid var(--text-primary);outline-offset
 .app-directory-card{height:100%;box-sizing:border-box;min-width:0;gap:12px}
 .app-directory-card .directory-heading{min-height:3em;flex-shrink:0}
 .app-directory-card h2{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
-.app-description{flex-shrink:0}
-.app-description>p{height:4.5em;line-height:1.5;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;margin:0 0 8px}
+.app-description{flex-shrink:0;line-height:1.5;margin:0;overflow-wrap:anywhere}
+.app-description-more{display:inline;min-height:0;min-width:0;margin:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none;font:inherit;color:var(--link);text-decoration:underline;cursor:pointer}
 .app-directory-card>.form-actions{margin-top:auto;flex-shrink:0}
 .app-description-dialog{max-width:min(36rem,90vw);max-height:80svh;overflow:auto;border:1px solid var(--border);border-radius:8px;padding:24px;background:var(--bg,#fff);color:inherit}
 .app-description-dialog::backdrop{background:#0008}
