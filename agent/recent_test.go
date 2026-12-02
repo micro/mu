@@ -132,15 +132,24 @@ func TestActivityFlowOwnershipAndGrouping(t *testing.T) {
 	thread.Add(thread.Message{Account: owner, Thread: mail.ID, From: "colleague@example.test", Text: "Notes for the launch.", Role: thread.RolePerson})
 	capture("inbox", inbox.Handler, "/inbox?id="+mail.ID)
 	capture("home", home.Handler, "/home")
-	// Home is the app launcher; correspondence stays in Inbox.
+	// Home previews the owner’s incoming correspondence; Inbox remains the full reader.
 	homePage := request(home.Handler, "/home", session.Token)
 	if homePage.Code != http.StatusOK || !strings.Contains(homePage.Body.String(), "data-home-workspace") || !strings.Contains(homePage.Body.String(), "Ask Micro") {
 		t.Fatal("Home lost its app workspace or assistant prompt")
 	}
-	for _, obsolete := range []string{`id="home-inbox"`, `id="home-scheduled-card"`, "Launch notes", "Foreign secret"} {
+	for _, obsolete := range []string{`id="home-inbox"`, `id="home-scheduled-card"`, "Foreign secret"} {
 		if strings.Contains(homePage.Body.String(), obsolete) {
 			t.Fatalf("Home contains obsolete preview or private content %q", obsolete)
 		}
+	}
+	for _, want := range []string{`id="home-inbox-preview"`, "Launch notes", "/inbox?id=" + mail.ID} {
+		if !strings.Contains(homePage.Body.String(), want) {
+			t.Fatalf("Home missing owned Inbox preview %q", want)
+		}
+	}
+	otherHome := request(home.Handler, "/home", memberSession.Token)
+	if strings.Contains(otherHome.Body.String(), "Launch notes") || strings.Contains(otherHome.Body.String(), "Notes for the launch.") {
+		t.Fatal("another account can see private correspondence on Home")
 	}
 	inboxPage := request(inbox.Handler, "/inbox?id="+mail.ID, session.Token)
 	if inboxPage.Code != http.StatusOK || !strings.Contains(inboxPage.Body.String(), "Launch notes") || !strings.Contains(inboxPage.Body.String(), "Notes for the launch.") {
