@@ -44,6 +44,9 @@ func landingHTML() string {
 	return `<section class="landing-introduction">
 <h1>Micro</h1>
 <p class="landing-tagline">A personal assistant</p>
+<figure class="landing-preview"><img src="/home-preview.webp" width="1859" height="846" alt="Illustrated Micro tablet home with Ask Micro, widgets and apps"><figcaption>A vision for your personal home</figcaption></figure>
+<p>A home for your apps, conversations and everyday tools.</p>
+<p>Use an app, ask Micro for help, or describe an app you want to create. Everything runs together on Mu, your personal server.</p>
 <div class="form-actions" data-client-downloads><a class="btn" href="/app/" data-open-assistant>Open assistant</a><a class="btn" href="/download#android" data-android-download>Android</a></div>
 <p class="landing-access"><a href="/download">Other platforms and installation</a></p>
 <p class="landing-access"><a href="/install">Self-host Mu</a> · <a href="/developers">Developer tools</a></p>

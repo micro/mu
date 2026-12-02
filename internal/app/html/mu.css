@@ -1791,3 +1791,5 @@ body>.page>header{background:var(--surface-raised)}
 :is(.composer,.search-bar)>button:hover{background:#e8f0df}
 :is(.card,.section-card,.record-card,.launcher-section,.page-section) :is(.collection-list,.card,.section-card,.record-card){box-shadow:none}
 .editorial-page>.form-actions{padding-block:4px;gap:12px}
+
+.landing-preview{width:100%;margin:16px 0 24px}.landing-preview img{display:block;width:100%;height:auto;border-radius:12px;box-shadow:var(--surface-shadow)}.landing-preview figcaption{font-size:.75rem;color:var(--text-secondary);margin-top:8px}
