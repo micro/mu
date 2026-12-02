@@ -14,12 +14,12 @@ func workspace(owner, prompt string) string {
 	var saved apps.CollectionResponse
 	err := (apps.Server{}).Collection(service.WithAccount(context.Background(), owner), &apps.CollectionRequest{}, &saved)
 	var b strings.Builder
-	b.WriteString(`<div data-home-workspace data-owner="` + html.EscapeString(owner) + `" class="home-launcher"><div data-home-library><section data-home-prompt><h2>Ask Micro</h2><div data-home-prompt-slot><div>` + prompt + `</div></div></section><section data-home-resume><h2>Continue</h2><div data-home-recent class="form-actions"></div><p data-home-no-recent class="text-muted">Recently opened apps will appear here.</p></section><div class="home-launcher-heading"><h2>Apps</h2><a href="/apps">Browse apps</a></div><div class="form-actions" role="group" aria-label="App categories"><button type="button" data-home-category="all" aria-pressed="true">All</button><button type="button" data-home-category="kids" aria-pressed="false">Kids</button></div>`)
+	b.WriteString(`<div data-home-workspace data-owner="` + html.EscapeString(owner) + `" class="home-launcher"><div data-home-library><section class="launcher-section" aria-label="Ask Micro" data-home-prompt><h2>Ask Micro</h2><div data-home-prompt-slot><div>` + prompt + `</div></div></section><section class="launcher-section" aria-label="Continue" data-home-resume><h2>Continue</h2><div data-home-recent class="launcher-grid"></div><p data-home-no-recent class="text-muted">Recently opened apps will appear here.</p></section><section class="launcher-section" aria-label="Apps"><div class="home-launcher-heading"><h2>Apps</h2><a href="/apps">Browse apps</a></div><div class="form-actions" role="group" aria-label="App categories"><button type="button" data-home-category="all" aria-pressed="true">All</button><button type="button" data-home-category="kids" aria-pressed="false">Kids</button></div>`)
 
 	if err != nil {
 		b.WriteString(`<p>Your apps could not be loaded. Please refresh Home.</p>`)
 	} else {
-		b.WriteString(`<div class="home-app-grid">`)
+		b.WriteString(`<div class="launcher-grid">`)
 		count := 0
 		for _, a := range saved.Items {
 			record := apps.GetApp(a.Slug)
@@ -33,7 +33,7 @@ func workspace(owner, prompt string) string {
 				}
 			}
 			count++
-			b.WriteString(`<a href="/apps/` + html.EscapeString(a.Slug) + `" class="home-app-tile" data-home-app="` + html.EscapeString(a.Slug) + `" data-category="` + category + `"><img src="/apps/` + html.EscapeString(a.Slug) + `/icon.svg" width="40" height="40" alt=""><span>` + html.EscapeString(a.Name) + `</span></a>`)
+			b.WriteString(`<a href="/apps/` + html.EscapeString(a.Slug) + `" class="launcher-tile" data-home-app="` + html.EscapeString(a.Slug) + `" data-category="` + category + `"><img src="/apps/` + html.EscapeString(a.Slug) + `/icon.svg?v=launcher-1" width="48" height="48" alt=""><span>` + html.EscapeString(a.Name) + `</span></a>`)
 		}
 		b.WriteString(`</div><p data-home-empty`)
 		if count > 0 {
@@ -41,6 +41,6 @@ func workspace(owner, prompt string) string {
 		}
 		b.WriteString(`>No apps here yet. Browse apps or Ask Micro to build something for you.</p>`)
 	}
-	b.WriteString(`</div></div>`)
+	b.WriteString(`</section></div></div>`)
 	return b.String()
 }

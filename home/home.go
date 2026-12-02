@@ -54,7 +54,7 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 		}
 		now := account.LocalNow(acc.ID)
 		header := `<div class="home-date"><time datetime="` + now.Format("2006-01-02") + `">` + now.Format("Monday, 2 January") + `</time><span id="home-weather">` + weatherLine(acc.ID) + `</span></div>`
-		app.Respond(w, r, app.Response{Title: "Home", HTML: header + tabs("overview") + workspace(acc.ID, prompt) + `<section data-home-services><h2>Services</h2>` + pinnedApps(acc) + `</section>`})
+		app.Respond(w, r, app.Response{Title: "Home", HTML: header + tabs("overview") + workspace(acc.ID, prompt)})
 		return
 	}
 	snapshot, pending := overview(acc)
