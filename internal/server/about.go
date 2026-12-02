@@ -16,20 +16,23 @@ import (
 func AboutHandler(w http.ResponseWriter, r *http.Request) {
 	var b strings.Builder
 	b.WriteString(app.Column())
-	b.WriteString(`<div class="card"><h3>What Micro is</h3>` +
-		`<p>Micro is a personal assistant for everyday questions, planning and getting things done. ` +
-		`Talk to it on the web, by email, WhatsApp or XMPP. It can search for information, ` +
-		`work with your notes, files and tasks, and create events and reminders. ` +
-		`Connect Google Calendar to include your schedule.</p>` +
-		`<p>You can also opt into a morning brief, a daily checkin or scheduled topic updates.</p>` +
-		`<p>Micro runs on <a href="https://github.com/micro/mu">Mu</a>, the open source software ` +
-		`behind its agents, services and inbox. You can run Mu yourself, with Micro as the default assistant.</p>` +
-		`</div>`)
+	b.WriteString(`<section class="record-card"><h2>A personal server</h2>
+<p>Micro brings your assistant, apps and everyday tools together. Mu is the software behind it: a personal server you can use here or run yourself.</p>
+<p>Home is a place to open your apps, return to a conversation or ask Micro for help. Your inbox, files, notes and reminders stay part of the same system.</p></section>
+<section class="record-card"><h2>Apps for what you need</h2>
+<p>An app gives a task its own interface: a maths game, a writing exercise, a notebook or a video playlist. Open it directly, return to it from Home, or share it with someone else.</p>
+<p>You can ask Micro to create an app from a description and then refine it. Apps can keep their own data and use the services available on your server. App creation is still developing; generated apps need to be tried and checked.</p></section>
+<section class="record-card"><h2>An assistant alongside your apps</h2>
+<p>Micro can answer questions, find information, work with your notes and tasks, and help you plan. Conversations are useful when you need to explain something; apps provide controls and activities you can use directly.</p>
+<p>Agents and apps use the same underlying services for things such as search, video, files and reminders.</p></section>
+<section class="record-card"><h2>Run it yourself</h2>
+<p>Mu is an open runtime for personal assistants. It brings apps, agents, services and an inbox into one system, with APIs for other clients and integrations.</p>
+<div class="form-actions"><a href="/install">Self-host Mu</a><a href="/developers">Developer tools</a><a href="https://github.com/micro/mu">Source code</a></div></section>`)
 
 	b.WriteString(`</div>`)
 	app.Respond(w, r, app.Response{
 		Title:       "About",
-		Description: "Micro is a personal assistant powered by the open source Mu runtime.",
+		Description: "Micro brings apps, an assistant and services together on Mu, a personal server.",
 		HTML:        b.String(),
 	})
 }

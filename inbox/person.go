@@ -146,6 +146,7 @@ func PersonHandler(w http.ResponseWriter, r *http.Request) {
 	} else if status := user.Status(them.ID); status != "" {
 		b.WriteString(`<section class="section-card section-stack"><h2>Status</h2><p>` + html.EscapeString(status) + `</p></section>`)
 	}
+	b.WriteString(personApps(them.ID, acc.ID))
 	// New message belongs on a page that already has one.
 	//
 	// On an empty page it was the fourth thing saying the same thing: the name,
