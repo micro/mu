@@ -90,7 +90,7 @@ var bridgeOps = map[string]bridgeOp{
 // /apps/<slug>/sdk/<op>, where the caller is bound from the session and the
 // app is named in the path. They were never the hole; they pass through.
 var sdkProxyOps = map[string]bool{
-	"ai": true, "store": true, "db": true, "fetch": true,
+	"learn": true, "ai": true, "store": true, "db": true, "fetch": true,
 	"service": true, "services": true,
 }
 
@@ -188,6 +188,7 @@ const appShimJS = `<script>
       list:function(){return ask('apps.list',{})},
       read:function(s){return ask('apps.read',{suffix:s})},
     },
+    learn:function(question,age){return proxy('learn',{question:question,age:age||6})},
     ai:function(p,o){return proxy('ai',{prompt:p,options:o||{}}).then(function(j){return j.result||j})},
     agent:function(p){return ask('agent',{body:{prompt:p}}).then(function(j){return j.answer||j})},
     user:function(){return ask('user',{})},
@@ -442,6 +443,7 @@ func appBridgeJS(slug string, owner ...string) string {
     var agentOp=op==='agent'||op==='agent.stream';
     if(agentOp&&csrf()!==pageCSRF){revokeAgent();reply(target,m.id,null,'Your sign-in changed. Reload this app before continuing.');return;}
     var publicRead=op==='sdk:service'&&PUBLIC_READS[String(args.service||'').toLowerCase()+'/'+String(args.method||'').toLowerCase()]===true;
+    if(op==='sdk:learn'&&!window.confirm('Ask a grown-up first. Send this question to the learning model using this account’s credits? It cannot read private account data or use tools. AI answers can be wrong.\n\n'+String(args.question||'').slice(0,1000))){reply(target,m.id,null,'Ask a grown-up before using online questions.');return;}
     var personal=op==='user'||(OPS[op]&&OPS[op].m==='POST')||(op==='sdk:service'&&!publicRead)||op==='sdk:ai'||op==='sdk:fetch';
     if(personal&&!(agentOp&&agentAllowed)){
       var detail=JSON.stringify(args);
