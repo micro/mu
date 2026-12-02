@@ -2416,23 +2416,17 @@ if (typeof document !== 'undefined') (function () {
  list().then(()=>{if(book&&session)return request('session/'+encodeURIComponent(session)).then(showSession);}).catch(e=>report(e.message));
 })();
 
-// Home mounts the existing secure widget only after an explicit selection.
+// Home links open app pages; recent selections stay local to this account/device.
 (()=>{
  if(typeof document==='undefined')return;
  const root=document.querySelector('[data-home-workspace]');if(!root)return;
- const library=root.querySelector('[data-home-library]'),activity=root.querySelector('[data-home-activity]'),frame=root.querySelector('[data-home-app-frame]'),dialog=root.querySelector('dialog');
  const tiles=Array.from(root.querySelectorAll('[data-home-app]')),key='mu-home-last-app:'+root.dataset.owner;
- let lastFocus=null,current='';
  function recent(){try{const value=JSON.parse(localStorage.getItem(key)||'[]');return Array.isArray(value)?value.filter(s=>typeof s==='string').slice(0,4):[];}catch{return [];}}
- function resume(){const list=root.querySelector('[data-home-recent]');list.replaceChildren();for(const slug of recent()){const tile=tiles.find(t=>t.dataset.homeApp===slug);if(!tile)continue;const b=document.createElement('button');b.type='button';b.textContent=tile.textContent;b.onclick=()=>open(tile);list.append(b);}root.querySelector('[data-home-no-recent]').hidden=list.children.length>0;}
- function open(tile){const slug=tile.dataset.homeApp;library.hidden=true;activity.hidden=false;document.querySelector('[data-home-services]').hidden=true;root.querySelector('[data-home-app-title]').textContent=tile.textContent;frame.title=tile.textContent;if(current!==slug){frame.src='/apps/'+encodeURIComponent(slug)+'?widget=1';current=slug;}try{localStorage.setItem(key,JSON.stringify([slug,...recent().filter(s=>s!==slug)].slice(0,4)));}catch{}root.querySelector('[data-home-back]').focus();}
-
- tiles.forEach(tile=>tile.addEventListener('click',()=>open(tile)));
- root.querySelector('[data-home-back]').addEventListener('click',()=>{activity.hidden=true;frame.removeAttribute('src');current='';library.hidden=false;document.querySelector('[data-home-services]').hidden=false;resume();root.querySelector('[data-home-category]').focus();});
+ function remember(slug){try{localStorage.setItem(key,JSON.stringify([slug,...recent().filter(s=>s!==slug)].slice(0,4)));}catch{}}
+ function resume(){const list=root.querySelector('[data-home-recent]');list.replaceChildren();for(const slug of recent()){const tile=tiles.find(t=>t.dataset.homeApp===slug);if(!tile)continue;const link=document.createElement('a');link.href=tile.href;link.textContent=tile.textContent;link.addEventListener('click',()=>remember(slug));list.append(link);}root.querySelector('[data-home-no-recent]').hidden=list.children.length>0;}
+ tiles.forEach(tile=>tile.addEventListener('click',()=>remember(tile.dataset.homeApp)));
  root.querySelectorAll('[data-home-category]').forEach(button=>button.addEventListener('click',()=>{let count=0;tiles.forEach(tile=>{tile.hidden=button.dataset.homeCategory!=='all'&&tile.dataset.category!==button.dataset.homeCategory;if(!tile.hidden)count++;});root.querySelectorAll('[data-home-category]').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));const empty=root.querySelector('[data-home-empty]');if(empty)empty.hidden=count>0;}));
- root.querySelectorAll('[data-home-ask]').forEach(button=>button.addEventListener('click',()=>{lastFocus=button;const assistant=root.querySelector('[data-home-prompt-slot]').firstElementChild;if(assistant)root.querySelector('[data-home-help-slot]').append(assistant);dialog.showModal();dialog.querySelector('#command-input')?.focus();}));
- root.querySelector('[data-home-help-close]').addEventListener('click',()=>dialog.close());
- dialog.addEventListener('close',()=>{const assistant=root.querySelector('[data-home-help-slot]').firstElementChild;if(assistant)root.querySelector('[data-home-prompt-slot]').append(assistant);lastFocus?.focus();});
+ window.addEventListener('pageshow',resume);
  resume();
 })();
 
