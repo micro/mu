@@ -1710,18 +1710,15 @@ a.traffic-row:focus-visible{outline:2px solid var(--text-primary);outline-offset
 
 .home-launcher-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:20px}
 .home-launcher-heading h2{margin:0;font-size:1.2rem}
-.home-app-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px;margin-top:12px}
-.home-app-tile{display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding:12px;min-height:88px;border:1px solid var(--border);border-radius:6px;text-align:left;white-space:normal}
-.home-app-tile span{overflow-wrap:anywhere}
 .home-launcher [aria-pressed="true"]{background:var(--text-primary,#222);color:var(--bg,#fff)}
-.home-launcher [data-home-prompt]{margin-block:12px 20px}
+
 .home-launcher [data-home-prompt] .prompt-welcome{display:none}
 .home-launcher [data-home-prompt] .assistant-toolbar{display:none}
 .home-launcher [data-home-prompt] .assistant-workspace{min-height:0}
 .home-launcher [data-home-prompt] .prompt-panel{margin:0}
 .home-launcher [data-home-prompt] #responses{max-height:45dvh;overflow:auto}
-.home-launcher [data-home-resume]{margin-block:20px}
-[data-home-services]{margin-top:20px}
+
+
 
 /* App navigation and controls share compact, wrapping rows. */
 .app-directory-toolbar>.form-actions{margin:0;gap:8px}
@@ -1744,10 +1741,23 @@ a.traffic-row:focus-visible{outline:2px solid var(--text-primary);outline-offset
  .app-directory-grid{grid-template-columns:minmax(0,1fr);gap:12px}
  .app-directory-card{padding:16px}
  .app-directory-card .directory-heading{min-height:0}
- .home-app-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
- .home-app-tile{min-width:0}
  .builder .form-row{display:flex;flex-wrap:wrap;gap:12px}
  .builder .form-row>.field-label{flex-basis:100%}
  .builder .editor-layout{display:flex;flex-direction:column;gap:16px}
  .builder .ed-tall{height:260px;min-height:0}
 }
+
+/* Home launcher: distinct sections and consistent app targets. */
+.launcher-section{border:1px solid var(--border);border-radius:12px;padding:20px;margin:16px 0;background:var(--bg,#fff);min-width:0}
+.launcher-section>h2{font-size:1.1rem;margin:0 0 16px}
+.launcher-section>.form-actions{margin:0 0 16px}
+.launcher-section>p{margin:12px 0 0}
+.launcher-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:16px 12px;align-items:start}
+.launcher-tile{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:10px;min-width:0;padding:12px 4px;border-radius:8px;color:inherit;text-decoration:none;text-align:center;font-size:.875rem;line-height:1.35}
+.launcher-tile:hover{background:var(--bg-secondary,#f4f4f4);text-decoration:none}
+.launcher-tile:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+.launcher-tile>img,.launcher-icon{width:56px;height:56px;flex-shrink:0;border-radius:12px}
+.launcher-icon{display:flex;align-items:center;justify-content:center;background:var(--bg-secondary,#f4f4f4);font-size:28px}
+.launcher-icon img{width:36px;height:36px}
+.launcher-tile>span:last-child{overflow-wrap:anywhere;max-width:100%}
+@media(max-width:600px){.launcher-section{padding:16px;margin-block:12px}.launcher-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 8px}.launcher-tile{padding:8px 0}.launcher-section .home-launcher-heading{gap:8px}}

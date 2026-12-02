@@ -52,7 +52,7 @@ func TestHomeOverviewIsPrivateAndDoesNotRepeatDailyBrief(t *testing.T) {
 			if !strings.Contains(body, "Ask Micro") || !strings.Contains(body, "data-home-prompt") {
 				t.Fatal("missing assistant prompt")
 			}
-			for _, want := range []string{`data-path="/agent/micro"`, `href="/services"`, `aria-label="Main navigation"`} {
+			for _, want := range []string{`data-path="/agent/micro"`, `aria-label="Main navigation"`} {
 				if !strings.Contains(body, want) {
 					t.Fatalf("missing %q", want)
 				}
