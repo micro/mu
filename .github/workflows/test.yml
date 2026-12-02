@@ -19,6 +19,7 @@ jobs:
       - uses: actions/checkout@v4
 
       - uses: actions/setup-python@v5
+        if: github.event_name == 'pull_request'
         with:
           python-version: '3.12'
 
@@ -26,21 +27,25 @@ jobs:
         with:
           node-version: '24'
       - name: Test contributor agreement gate
+        if: github.event_name == 'pull_request'
         run: python3 -m unittest discover -s .github/scripts -p 'test_*.py'
 
       - name: Build standalone web client
         run: |
           npm ci --prefix client/web
           client/web/node_modules/.bin/tsc -p client/typescript
-          git diff --exit-code -- client/typescript/dist
+          npm run build --prefix client/web
+
+      - name: Test clients and verify generated assets
+        if: github.event_name == 'pull_request'
+        run: |
+          git diff --exit-code -- client/typescript/dist client/web/static
+          test -z "$(git ls-files --others --exclude-standard client/web/static)"
           npm test --prefix client/typescript
           PYTHONPATH=client/python python -m unittest discover -s client/python/tests
           python -m pip install mypy==2.4.1
           python -m mypy client/python/mu
           npm test --prefix client/web
-          npm run build --prefix client/web
-          git diff --exit-code -- client/web/static
-          test -z "$(git ls-files --others --exclude-standard client/web/static)"
 
       - uses: actions/setup-go@v5
         id: go
@@ -61,12 +66,15 @@ jobs:
             go-build-v2-${{ runner.os }}-${{ runner.arch }}-${{ steps.go.outputs.go-version }}-${{ github.job }}-all-
 
       - name: Verify formatting
+        if: github.event_name == 'pull_request'
         run: test -z "$(gofmt -l internal/model/image.go internal/model/image_test.go service/images/images.go service/images/upload.go)"
 
       - name: Require browser isolation test runtime
+        if: github.event_name == 'pull_request'
         run: test -x "$CHROME_PATH"
 
       - name: Allow Chrome to create its sandbox on the CI runner
+        if: github.event_name == 'pull_request'
         run: |
           # Ubuntu's user-namespace policy needs a profile for the real binary.
           # This grants only Chrome permission to create its own sandbox.
@@ -76,25 +84,29 @@ jobs:
           sudo chmod 4755 /opt/google/chrome/chrome-sandbox
 
       - name: Test security boundaries and backend
+        if: github.event_name == 'pull_request'
         run: go test ./... -short -count=1
 
       - name: Test responsive runtime navigation in Chrome
+        if: github.event_name == 'pull_request'
         env:
           UI_SCREENSHOTS: ${{ runner.temp }}/assistant-screenshots
         run: go test ./internal/app -run '^TestResponsiveRuntimeNavigation$' -count=1 -timeout=5m
 
       - name: Test group creation and reliable messaging in Chrome
+        if: github.event_name == 'pull_request'
         env:
           UI_SCREENSHOTS: ${{ runner.temp }}/assistant-screenshots
         run: go test ./internal/server -run '^TestGroupChatBrowser$' -count=1 -timeout=3m
 
       - name: Test focused assistant in Chrome
+        if: github.event_name == 'pull_request'
         env:
           UI_SCREENSHOTS: ${{ runner.temp }}/assistant-screenshots
         run: go test ./client/web -run '^Test(Focused|Hosted)ClientBrowser$' -count=1 -timeout=3m
 
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: always() && github.event_name == 'pull_request'
         with:
           name: assistant-screenshots
           path: ${{ runner.temp }}/assistant-screenshots
@@ -102,6 +114,7 @@ jobs:
           if-no-files-found: ignore
 
       - name: Race-test security boundaries
+        if: github.event_name == 'pull_request'
         run: go test -race ./internal/auth ./internal/hosts ./internal/service ./internal/api ./internal/server ./service/browser ./service/shell ./x402/billing -short -count=1
 
       # PRs verify every release platform; main builds deployment artifacts only.
@@ -121,6 +134,7 @@ jobs:
           done
 
       - name: Test release binary crash recovery
+        if: github.event_name == 'pull_request'
         run: python3 proto/conformance/deployment.py "$RUNNER_TEMP/mu-build/mu-linux-amd64"
 
       - uses: actions/upload-artifact@v4
