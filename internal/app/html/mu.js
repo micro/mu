@@ -2458,7 +2458,13 @@ if(typeof document!=='undefined')document.querySelector('[data-app-copy-link]')?
    if(!id||id.length>200||!/^[a-zA-Z0-9_.:@-]+$/.test(id))return null;
    u.search='';u.searchParams.set(param,id);
   }else u.search='';
-  let icon=typeof row.icon==='string'&&/^\/[a-zA-Z0-9_./-]+(?:\?v=[a-zA-Z0-9_-]+)?$/.test(row.icon)&&!row.icon.startsWith('//')?row.icon:'/icon-192.png';
+  // Resolve current resource icons instead of retaining old generic history icons.
+  let icon='/chat.png';
+  if(row.kind==='app')icon=u.pathname+'/icon.svg';
+  else if(row.kind==='service')icon=services.find(s=>s.url===u.pathname).icon;
+  else if(row.kind==='agent')icon='/agent.svg';
+  else if(u.pathname==='/inbox')icon='/email.svg';
+
   return {kind:row.kind,title:row.title.slice(0,120),url:u.pathname+u.search,icon};
  }
  function read(){try{const data=JSON.parse(localStorage.getItem(key)||'[]');return Array.isArray(data)?data.map(safe).filter(Boolean).slice(0,limit):[]}catch{return []}}
