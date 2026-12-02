@@ -4,3 +4,28 @@ test('records apps, services, agents and opaque thread destinations',()=>{const 
 test('history stays account scoped and can be cleared',()=>{const store=new Map();run('/video',{store});const other=run('/home',{store,owner:'b'});assert.equal(other.list.children.length,0);const own=run('/home',{store});assert.equal(own.list.children.length,1);own.clear.click();assert.equal(own.list.children.length,0);assert(!store.has('mu-recent:a'))});
 test('deduplicates and rejects unsafe stored destinations',()=>{const store=new Map([['mu-recent:a',JSON.stringify([{kind:'app',title:'bad',url:'https://evil.test/apps/x'},{kind:'service',title:'logout',url:'/logout'},{kind:'thread',title:'bad',url:'/inbox?id=hello&token=secret'}])]]);run('/video',{store});run('/video',{store});const rows=JSON.parse(store.get('mu-recent:a'));assert.equal(rows.filter(x=>x.url==='/video').length,1);assert(!JSON.stringify(rows).includes('secret'));assert(!JSON.stringify(rows).includes('evil.test'));assert(!JSON.stringify(rows).includes('logout'))});
 test('new Home conversations enter history without navigating away',()=>{const s=run('/home');s.events['mu:recent-thread']({detail:{title:'Plan a visit',url:'/agent/micro?session=new-thread'}});assert.equal(JSON.parse(s.store.get('mu-recent:a'))[0].title,'Plan a visit')});
+
+test('scoped Inbox threads use canonical links and deduplicate across mailboxes',()=>{
+ const store=new Map();
+ run('/inbox/research?id=thread-123&filter=unread&q=private-text',{store});
+ let rows=JSON.parse(store.get('mu-recent:a'));
+ assert.equal(rows.length,1);
+ assert.equal(rows[0].kind,'thread');
+ assert.equal(rows[0].url,'/inbox?id=thread-123');
+ assert(!JSON.stringify(rows).includes('private-text'));
+ run('/inbox/other?id=thread-123',{store});
+ run('/inbox?id=thread-123',{store});
+ assert.equal(JSON.parse(store.get('mu-recent:a')).length,1);
+ const home=run('/home',{store});
+ assert.equal(home.list.children[0].href,'/inbox?id=thread-123');
+});
+test('stored scoped Inbox links are normalized without accepting unrelated paths',()=>{
+ const store=new Map([['mu-recent:a',JSON.stringify([
+  {kind:'thread',title:'Research',url:'/inbox/research?id=opaque-id&token=secret'},
+  {kind:'thread',title:'Invalid',url:'/inbox-other/research?id=opaque-id'},
+  {kind:'thread',title:'No thread',url:'/inbox/research'}
+ ])]]);
+ const home=run('/home',{store});
+ assert.equal(home.list.children.length,1);
+ assert.equal(home.list.children[0].href,'/inbox?id=opaque-id');
+});

@@ -2464,6 +2464,7 @@ if(typeof document!=='undefined')document.querySelector('[data-app-copy-link]')?
  const key='mu-recent:'+context.dataset.recentOwner,limit=12;
  let services=[];try{services=JSON.parse(document.querySelector('[data-recent-services]').textContent);}catch{}
  const kinds={app:'App',service:'Service',agent:'Agent',thread:'Thread'};
+ const threadPath=path=>path.startsWith('/inbox/')?'/inbox':path;
  function safe(row){
   if(!row||!kinds[row.kind]||typeof row.title!=='string'||typeof row.url!=='string')return null;
   let u;try{u=new URL(row.url,location.origin)}catch{return null}
@@ -2472,6 +2473,7 @@ if(typeof document!=='undefined')document.querySelector('[data-app-copy-link]')?
   if(row.kind==='agent'&&!/^\/agent\/[a-zA-Z0-9_-]+$/.test(u.pathname))return null;
   if(row.kind==='service'&&!services.some(s=>s.url===u.pathname))return null;
   if(row.kind==='thread'){
+   u.pathname=threadPath(u.pathname);
    if(!/^\/(agent(?:\/[a-zA-Z0-9_-]+)?|inbox|chat)$/.test(u.pathname))return null;
    const param=u.pathname.startsWith('/agent')?'session':'id';const id=u.searchParams.get(param);
    if(!id||id.length>200||!/^[a-zA-Z0-9_.:@-]+$/.test(id))return null;
@@ -2491,9 +2493,10 @@ if(typeof document!=='undefined')document.querySelector('[data-app-copy-link]')?
   if(/^\/agent\/[a-zA-Z0-9_-]+$/.test(u.pathname)){
    remember({kind:'agent',title:form?.dataset.agentName||'Agent',url:u.pathname,icon:'/icon-192.png'});
   }
-  const thread=u.pathname.startsWith('/agent')?(u.searchParams.get('session')||u.searchParams.get('continue')||form?.dataset.thread):u.searchParams.get('id');
-  if(thread&&/^\/(agent(?:\/[a-zA-Z0-9_-]+)?|inbox|chat)$/.test(u.pathname)){
-   const heading=document.querySelector('[data-edit-thread],.ib-subject');remember({kind:'thread',title:heading?.textContent||document.title.replace(/ \| Mu$/,''),url:u.pathname+'?'+(u.pathname.startsWith('/agent')?'session':'id')+'='+encodeURIComponent(thread),icon:'/chat.png'});return;
+  const path=threadPath(u.pathname);
+  const thread=path.startsWith('/agent')?(u.searchParams.get('session')||u.searchParams.get('continue')||form?.dataset.thread):u.searchParams.get('id');
+  if(thread&&/^\/(agent(?:\/[a-zA-Z0-9_-]+)?|inbox|chat)$/.test(path)){
+   const heading=document.querySelector('[data-edit-thread],.ib-subject');remember({kind:'thread',title:heading?.textContent||document.title.replace(/ \| Mu$/,''),url:path+'?'+(path.startsWith('/agent')?'session':'id')+'='+encodeURIComponent(thread),icon:'/chat.png'});return;
   }
   const service=services.find(s=>s.url===u.pathname);if(service)remember({kind:'service',title:service.title,url:service.url,icon:service.icon});
  }
