@@ -70,7 +70,7 @@ func handleShare(w http.ResponseWriter, r *http.Request, slug string) {
 	if a.Public {
 		visibility = "public"
 	}
-	body := `<p>Share the app itself. Your account, conversations and credit balance are not shared. Online features may still require the visitor to sign in.</p><form method="POST" class="form">` + app.CSRFField(auth.CSRFToken(r)) + `<label class="field-label">Who can use this app?<select name="visibility">`
+	body := `<p>Share the app itself. Your account, conversations and credit balance are not shared. Online features may still require the visitor to sign in.</p><form method="POST" class="form record-editor">` + app.CSRFField(auth.CSRFToken(r)) + `<label class="field-label">Who can use this app?<select name="visibility">`
 	for _, o := range [][2]string{{"private", "Private — only you"}, {"unlisted", "Unlisted — anyone with the link"}, {"public", "Public — also listed in Apps and your collection"}} {
 		selected := ""
 		if visibility == o[0] {
@@ -80,8 +80,8 @@ func handleShare(w http.ResponseWriter, r *http.Request, slug string) {
 	}
 	body += `</select></label><p class="text-muted">Unlisted links can be forwarded and are not password-protected. Changing back to Private stops new visits; it cannot remove copies already downloaded.</p><div class="form-actions"><button>Save visibility</button><a href="/apps">Back to apps</a></div></form>`
 	if visibility != "private" {
-		body += `<div class="section-body"><a data-app-share-link href="/apps/` + html.EscapeString(slug) + `">Open shared app</a><button type="button" data-app-copy-link>Copy link</button><p data-app-share-status role="status"></p></div>`
+		body += `<div class="form-actions"><a data-app-share-link href="/apps/` + html.EscapeString(slug) + `">Open shared app</a><button type="button" data-app-copy-link>Copy link</button><p data-app-share-status role="status"></p></div>`
 	}
 	body += `<p><a href="/apps?author=` + url.QueryEscape(acc.ID) + `">Your public app collection</a> — only published apps appear here.</p>`
-	app.Respond(w, r, app.Response{Title: "Share " + a.Name, HTML: body})
+	app.Respond(w, r, app.Response{Title: "Share " + a.Name, HTML: app.EditorPage("/apps/"+slug, "Back to app", `<div class="page-stack">`+body+`</div>`)})
 }

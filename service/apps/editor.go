@@ -6,6 +6,7 @@ import (
 	htmlpkg "html"
 	"strings"
 
+	"mu/internal/app"
 	"mu/internal/quota"
 )
 
@@ -54,7 +55,7 @@ func editPageHTML(a *App) string {
 			htmlpkg.EscapeString(a.Slug), v.Number, len(a.Versions))
 	}
 
-	return fmt.Sprintf(`
+	return app.EditorPage("/apps/"+a.Slug, "Back to app", fmt.Sprintf(`
 
 
 <div class="builder">
@@ -109,5 +110,5 @@ func editPageHTML(a *App) string {
   </div>
 </div>
 
-<script type="application/json" id="app-editor-state">%s</script>`, htmlpkg.EscapeString(a.Slug), aiPanel, savedAt, versionLink, state)
+<script type="application/json" id="app-editor-state">%s</script>`, htmlpkg.EscapeString(a.Slug), aiPanel, savedAt, versionLink, state))
 }
