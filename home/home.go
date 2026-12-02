@@ -37,6 +37,12 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	auth.SetCSRFCookie(w, r)
+	if r.URL.Query().Get("view") == "widgets" {
+		events.Overview(acc.ID, events.PreviewLimit)
+		app.RespondJSON(w, map[string]any{"html": homeWidgets(acc.ID)})
+		return
+	}
+
 	if r.URL.Query().Get("view") == "activity" {
 		activityPage(w, r, acc)
 		return

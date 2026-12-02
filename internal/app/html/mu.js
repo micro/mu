@@ -2532,3 +2532,14 @@ if(typeof document!=='undefined')document.querySelector('[data-app-copy-link]')?
  form.addEventListener('submit',()=>{if(recognition){const rec=recognition;finish();rec.abort();}});
  document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();});window.addEventListener('pagehide',stop);
 })();
+
+// Refresh a cold calendar once after Home paints; never replace the prompt or poll.
+(()=>{
+ if(typeof document==='undefined')return;
+ const widgets=document.querySelector('[data-home-widgets][data-refresh="true"]');
+ if(!widgets)return;
+ fetch('/home?view=widgets',{credentials:'same-origin',cache:'no-store',headers:{Accept:'application/json'},signal:AbortSignal.timeout(15000)})
+ .then(response=>{if(!response.ok)throw new Error('Calendar unavailable');return response.json();})
+ .then(data=>{if(widgets.isConnected&&typeof data.html==='string')widgets.outerHTML=data.html;})
+ .catch(()=>{});
+})();

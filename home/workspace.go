@@ -60,5 +60,9 @@ func homeWidgets(owner string) string {
 	if messages == "" {
 		messages = `<p class="text-muted">No new messages.</p>`
 	}
-	return `<div class="home-widgets">` + events.Preview(owner, events.CachedOverview(owner)) + app.PreviewCard("home-inbox-preview", "Inbox", "/inbox", messages) + `</div>`
+	refresh := "false"
+	if !events.OverviewFresh(owner) {
+		refresh = "true"
+	}
+	return `<div class="home-widgets" data-home-widgets data-refresh="` + refresh + `">` + events.Preview(owner, events.CachedOverview(owner)) + app.PreviewCard("home-inbox-preview", "Inbox", "/inbox", messages) + `</div>`
 }
