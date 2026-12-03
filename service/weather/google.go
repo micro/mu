@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"math"
 	"net/http"
 	"strings"
 	"time"
@@ -120,8 +121,12 @@ type googleForecastDay struct {
 	NighttimeForecast *googlePeriodForecast `json:"nighttimeForecast"`
 	MaxTemperature    *googleTemp           `json:"maxTemperature"`
 	MinTemperature    *googleTemp           `json:"minTemperature"`
-	SunriseTime       string                `json:"sunriseTime"`
-	SunsetTime        string                `json:"sunsetTime"`
+	SunEvents         struct {
+		SunriseTime string `json:"sunriseTime"`
+		SunsetTime  string `json:"sunsetTime"`
+	} `json:"sunEvents"`
+	SunriseTime string `json:"sunriseTime"`
+	SunsetTime  string `json:"sunsetTime"`
 }
 
 type googlePeriodForecast struct {
@@ -140,7 +145,11 @@ type googlePrecipitation struct {
 	Probability struct {
 		Percent int `json:"percent"`
 	} `json:"probability"`
-	QpfMillimeters *float64 `json:"qpfMillimeters"`
+	QpfMillimeters *float64 `json:"qpfMillimeters"` // Legacy provider responses.
+	QPF            *struct {
+		Quantity *float64 `json:"quantity"`
+		Unit     string   `json:"unit"`
+	} `json:"qpf"`
 }
 
 type googleTemp struct {
@@ -288,6 +297,12 @@ func fetchWeather(lat, lon float64) (*WeatherForecast, error) {
 
 	// Parse daily items
 	for _, day := range dailyData.ForecastDays {
+		if day.SunEvents.SunriseTime != "" {
+			day.SunriseTime = day.SunEvents.SunriseTime
+		}
+		if day.SunEvents.SunsetTime != "" {
+			day.SunsetTime = day.SunEvents.SunsetTime
+		}
 		t, err := time.Parse(time.RFC3339, day.Interval.StartTime)
 		if err != nil {
 			t, _ = time.Parse("2006-01-02T15:04:05Z", day.Interval.StartTime)
@@ -314,9 +329,7 @@ func fetchWeather(lat, lon float64) (*WeatherForecast, error) {
 				item.Description = day.DaytimeForecast.WeatherCondition.Description.Text
 			}
 			if day.DaytimeForecast.Precipitation != nil {
-				if amount := day.DaytimeForecast.Precipitation.QpfMillimeters; amount != nil {
-					item.RainMM = *amount
-				}
+				item.RainMM, _ = day.DaytimeForecast.Precipitation.millimeters()
 				item.RainChance = day.DaytimeForecast.Precipitation.Probability.Percent
 				item.WillRain = item.RainChance >= 30
 			}
@@ -339,10 +352,7 @@ func fetchWeather(lat, lon float64) (*WeatherForecast, error) {
 			item.Description = h.WeatherCondition.Description.Text
 			item.IconCode = h.WeatherCondition.Type
 		}
-		if h.Precipitation != nil && h.Precipitation.QpfMillimeters != nil {
-			item.PrecipAvailable = true
-			item.PrecipMM = *h.Precipitation.QpfMillimeters
-		}
+		item.PrecipMM, item.PrecipAvailable = h.Precipitation.millimeters()
 		forecast.HourlyItems = append(forecast.HourlyItems, item)
 	}
 
@@ -617,4 +627,33 @@ func toCelsius(degrees float64, unit string) float64 {
 		return (degrees - 32) * 5 / 9
 	}
 	return degrees
+}
+
+// millimeters preserves missing amounts and converts the provider's declared unit.
+func (p *googlePrecipitation) millimeters() (float64, bool) {
+	if p == nil {
+		return 0, false
+	}
+	var v float64
+	if p.QPF != nil {
+		if p.QPF.Quantity == nil {
+			return 0, false
+		}
+		v = *p.QPF.Quantity
+		switch p.QPF.Unit {
+		case "MILLIMETERS":
+		case "INCHES":
+			v *= 25.4
+		default:
+			return 0, false
+		}
+	} else if p.QpfMillimeters != nil {
+		v = *p.QpfMillimeters
+	} else {
+		return 0, false
+	}
+	if math.IsNaN(v) || math.IsInf(v, 0) || v < 0 {
+		return 0, false
+	}
+	return v, true
 }

@@ -53,6 +53,8 @@ type openMeteoResponse struct {
 		TempMax       []float64 `json:"temperature_2m_max"`
 		TempMin       []float64 `json:"temperature_2m_min"`
 		Precipitation []float64 `json:"precipitation_sum"`
+		Sunrise       []string  `json:"sunrise"`
+		Sunset        []string  `json:"sunset"`
 	} `json:"daily"`
 }
 
@@ -120,7 +122,7 @@ func fetchOpenMeteoWeather(lat, lon float64) (*WeatherForecast, error) {
 	url := fmt.Sprintf("%s?latitude=%f&longitude=%f"+
 		"&current=temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,weather_code,precipitation"+
 		"&hourly=temperature_2m,weather_code,precipitation"+
-		"&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum"+
+		"&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,sunrise,sunset"+
 		"&forecast_days=10&timezone=auto", openMeteoBaseURL, lat, lon)
 
 	body, err := weatherGet(url, "open_meteo")
@@ -143,9 +145,13 @@ func fetchOpenMeteoWeather(lat, lon float64) (*WeatherForecast, error) {
 	// Open-Meteo returns local times without a zone; they are in the zone it
 	// resolved from the coordinates, which is what a person reading a forecast
 	// wants to see.
+	zone, err := time.LoadLocation(r.Timezone)
+	if err != nil {
+		return nil, fmt.Errorf("invalid forecast timezone: %w", err)
+	}
 	parse := func(s string) time.Time {
 		for _, layout := range []string{"2006-01-02T15:04", "2006-01-02"} {
-			if t, err := time.Parse(layout, s); err == nil {
+			if t, err := time.ParseInLocation(layout, s, zone); err == nil {
 				return t
 			}
 		}
@@ -179,15 +185,24 @@ func fetchOpenMeteoWeather(lat, lon float64) (*WeatherForecast, error) {
 			item.Description = wmoDescription(r.Hourly.WeatherCode[i])
 			item.IconCode = wmoIcon(r.Hourly.WeatherCode[i])
 		}
-		if i < len(r.Hourly.Precipitation) && r.Hourly.Precipitation[i] != nil {
+		// Open-Meteo accumulates precipitation over the preceding hour.
+		// Align the next sample with this interval start, without moving temperature.
+		j := i + 1
+		if j < len(r.Hourly.Time) && parse(r.Hourly.Time[j]).Sub(when) == time.Hour && j < len(r.Hourly.Precipitation) && r.Hourly.Precipitation[j] != nil {
 			item.PrecipAvailable = true
-			item.PrecipMM = *r.Hourly.Precipitation[i]
+			item.PrecipMM = *r.Hourly.Precipitation[j]
 		}
 		f.HourlyItems = append(f.HourlyItems, item)
 	}
 
 	for i := range r.Daily.Time {
 		item := DailyItem{Date: parse(r.Daily.Time[i])}
+		if i < len(r.Daily.Sunrise) {
+			item.Sunrise = parse(r.Daily.Sunrise[i])
+		}
+		if i < len(r.Daily.Sunset) {
+			item.Sunset = parse(r.Daily.Sunset[i])
+		}
 		if i < len(r.Daily.TempMax) {
 			item.MaxTempC = math.Round(r.Daily.TempMax[i]*10) / 10
 		}
