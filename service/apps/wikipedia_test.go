@@ -27,3 +27,14 @@ func TestWikipediaPublicBridge(t *testing.T) {
 		t.Fatalf("%v: %s", err, out)
 	}
 }
+
+func TestWikipediaParentCSP(t *testing.T) {
+	original := "default-src 'self'; connect-src 'self'; object-src 'none'"
+	got := wikipediaParentCSP(original)
+	if got != "default-src 'self';connect-src 'self' https://en.wikipedia.org; object-src 'none'" {
+		t.Fatalf("unexpected CSP: %s", got)
+	}
+	if !strings.Contains(sandboxCSP, "connect-src 'none'") || strings.Contains(sandboxCSP, "en.wikipedia.org") {
+		t.Fatal("raw app must stay network-isolated")
+	}
+}
