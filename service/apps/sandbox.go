@@ -208,6 +208,7 @@ const appShimJS = `<script>
       del:function(c,id){return proxy('db',{op:'delete',collection:c,id:id})},
     },
     web:{
+      wikipedia:function(q){return ask('wikipedia.search',{query:q})},
       fetch:function(u,o){o=o||{};return proxy('fetch',{url:u,method:o.method||'GET',headers:o.headers||null,body:o.body||''})},
     },
 
@@ -412,6 +413,8 @@ func appBridgeJS(slug string, owner ...string) string {
   }
 
   ` + appMediaBridgeJS + `
+  ` + appWikipediaJS + `
+  var wikipediaBusy=false;
 
   var connection;
   window.addEventListener('message', function(e){
@@ -437,6 +440,12 @@ func appBridgeJS(slug string, owner ...string) string {
 
     var op=String(m.op||''), args=m.args||{};
     if(mediaRequest(op,args,target,m.id))return;
+    if(op==='wikipedia.search'){
+      if(wikipediaBusy){reply(target,m.id,null,'A Wikipedia search is already running.');return;}
+      wikipediaBusy=true;
+      wikipediaSearch(args.query).then(function(pages){reply(target,m.id,pages,null)},function(err){reply(target,m.id,null,err.message||'Wikipedia search failed.')}).finally(function(){wikipediaBusy=false});
+      return;
+    }
     // Only the trusted parent can grant account access. Agent access lasts
     // for this open page, never localStorage or a grant shared with other apps.
     // All other account operations still require their own approval.
