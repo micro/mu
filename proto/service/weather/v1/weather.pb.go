@@ -14,6 +14,7 @@ package weatherv1
 import (
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
+	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
 	reflect "reflect"
 	sync "sync"
 	unsafe "unsafe"
@@ -125,6 +126,214 @@ func (x *AirResponse) GetSummary() string {
 	return ""
 }
 
+type CurrentConditions struct {
+	state             protoimpl.MessageState `protogen:"open.v1"`
+	TempC             float64                `protobuf:"fixed64,1,opt,name=temp_c,json=TempC,proto3" json:"temp_c,omitempty"`
+	FeelsLikeC        float64                `protobuf:"fixed64,2,opt,name=feels_like_c,json=FeelsLikeC,proto3" json:"feels_like_c,omitempty"`
+	Description       string                 `protobuf:"bytes,3,opt,name=description,json=Description,proto3" json:"description,omitempty"`
+	Humidity          int64                  `protobuf:"varint,4,opt,name=humidity,json=Humidity,proto3" json:"humidity,omitempty"`
+	HumidityAvailable bool                   `protobuf:"varint,5,opt,name=humidity_available,json=HumidityAvailable,proto3" json:"humidity_available,omitempty"`
+	WindKph           float64                `protobuf:"fixed64,6,opt,name=wind_kph,json=WindKph,proto3" json:"wind_kph,omitempty"`
+	WindKphAvailable  bool                   `protobuf:"varint,7,opt,name=wind_kph_available,json=WindKphAvailable,proto3" json:"wind_kph_available,omitempty"`
+	IconCode          string                 `protobuf:"bytes,8,opt,name=icon_code,json=IconCode,proto3" json:"icon_code,omitempty"`
+	unknownFields     protoimpl.UnknownFields
+	sizeCache         protoimpl.SizeCache
+}
+
+func (x *CurrentConditions) Reset() {
+	*x = CurrentConditions{}
+	mi := &file_service_weather_v1_weather_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CurrentConditions) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CurrentConditions) ProtoMessage() {}
+
+func (x *CurrentConditions) ProtoReflect() protoreflect.Message {
+	mi := &file_service_weather_v1_weather_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CurrentConditions.ProtoReflect.Descriptor instead.
+func (*CurrentConditions) Descriptor() ([]byte, []int) {
+	return file_service_weather_v1_weather_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *CurrentConditions) GetTempC() float64 {
+	if x != nil {
+		return x.TempC
+	}
+	return 0
+}
+
+func (x *CurrentConditions) GetFeelsLikeC() float64 {
+	if x != nil {
+		return x.FeelsLikeC
+	}
+	return 0
+}
+
+func (x *CurrentConditions) GetDescription() string {
+	if x != nil {
+		return x.Description
+	}
+	return ""
+}
+
+func (x *CurrentConditions) GetHumidity() int64 {
+	if x != nil {
+		return x.Humidity
+	}
+	return 0
+}
+
+func (x *CurrentConditions) GetHumidityAvailable() bool {
+	if x != nil {
+		return x.HumidityAvailable
+	}
+	return false
+}
+
+func (x *CurrentConditions) GetWindKph() float64 {
+	if x != nil {
+		return x.WindKph
+	}
+	return 0
+}
+
+func (x *CurrentConditions) GetWindKphAvailable() bool {
+	if x != nil {
+		return x.WindKphAvailable
+	}
+	return false
+}
+
+func (x *CurrentConditions) GetIconCode() string {
+	if x != nil {
+		return x.IconCode
+	}
+	return ""
+}
+
+type DailyItem struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Date          *timestamppb.Timestamp `protobuf:"bytes,1,opt,name=date,json=Date,proto3" json:"date,omitempty"`
+	MaxTempC      float64                `protobuf:"fixed64,2,opt,name=max_temp_c,json=MaxTempC,proto3" json:"max_temp_c,omitempty"`
+	MinTempC      float64                `protobuf:"fixed64,3,opt,name=min_temp_c,json=MinTempC,proto3" json:"min_temp_c,omitempty"`
+	Description   string                 `protobuf:"bytes,4,opt,name=description,json=Description,proto3" json:"description,omitempty"`
+	RainMm        float64                `protobuf:"fixed64,5,opt,name=rain_mm,json=RainMM,proto3" json:"rain_mm,omitempty"`
+	WillRain      bool                   `protobuf:"varint,6,opt,name=will_rain,json=WillRain,proto3" json:"will_rain,omitempty"`
+	RainChance    int64                  `protobuf:"varint,7,opt,name=rain_chance,json=RainChance,proto3" json:"rain_chance,omitempty"`
+	Sunrise       *timestamppb.Timestamp `protobuf:"bytes,8,opt,name=sunrise,json=Sunrise,proto3" json:"sunrise,omitempty"`
+	Sunset        *timestamppb.Timestamp `protobuf:"bytes,9,opt,name=sunset,json=Sunset,proto3" json:"sunset,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DailyItem) Reset() {
+	*x = DailyItem{}
+	mi := &file_service_weather_v1_weather_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DailyItem) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DailyItem) ProtoMessage() {}
+
+func (x *DailyItem) ProtoReflect() protoreflect.Message {
+	mi := &file_service_weather_v1_weather_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DailyItem.ProtoReflect.Descriptor instead.
+func (*DailyItem) Descriptor() ([]byte, []int) {
+	return file_service_weather_v1_weather_proto_rawDescGZIP(), []int{3}
+}
+
+func (x *DailyItem) GetDate() *timestamppb.Timestamp {
+	if x != nil {
+		return x.Date
+	}
+	return nil
+}
+
+func (x *DailyItem) GetMaxTempC() float64 {
+	if x != nil {
+		return x.MaxTempC
+	}
+	return 0
+}
+
+func (x *DailyItem) GetMinTempC() float64 {
+	if x != nil {
+		return x.MinTempC
+	}
+	return 0
+}
+
+func (x *DailyItem) GetDescription() string {
+	if x != nil {
+		return x.Description
+	}
+	return ""
+}
+
+func (x *DailyItem) GetRainMm() float64 {
+	if x != nil {
+		return x.RainMm
+	}
+	return 0
+}
+
+func (x *DailyItem) GetWillRain() bool {
+	if x != nil {
+		return x.WillRain
+	}
+	return false
+}
+
+func (x *DailyItem) GetRainChance() int64 {
+	if x != nil {
+		return x.RainChance
+	}
+	return 0
+}
+
+func (x *DailyItem) GetSunrise() *timestamppb.Timestamp {
+	if x != nil {
+		return x.Sunrise
+	}
+	return nil
+}
+
+func (x *DailyItem) GetSunset() *timestamppb.Timestamp {
+	if x != nil {
+		return x.Sunset
+	}
+	return nil
+}
+
 type ForecastRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Latitude of the location
@@ -137,7 +346,7 @@ type ForecastRequest struct {
 
 func (x *ForecastRequest) Reset() {
 	*x = ForecastRequest{}
-	mi := &file_service_weather_v1_weather_proto_msgTypes[2]
+	mi := &file_service_weather_v1_weather_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -149,7 +358,7 @@ func (x *ForecastRequest) String() string {
 func (*ForecastRequest) ProtoMessage() {}
 
 func (x *ForecastRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_service_weather_v1_weather_proto_msgTypes[2]
+	mi := &file_service_weather_v1_weather_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -162,7 +371,7 @@ func (x *ForecastRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ForecastRequest.ProtoReflect.Descriptor instead.
 func (*ForecastRequest) Descriptor() ([]byte, []int) {
-	return file_service_weather_v1_weather_proto_rawDescGZIP(), []int{2}
+	return file_service_weather_v1_weather_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *ForecastRequest) GetLat() float64 {
@@ -182,14 +391,16 @@ func (x *ForecastRequest) GetLon() float64 {
 type ForecastResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Current conditions plus the next few days
-	Summary       string `protobuf:"bytes,1,opt,name=summary,proto3" json:"summary,omitempty"`
+	Summary string `protobuf:"bytes,1,opt,name=summary,proto3" json:"summary,omitempty"`
+	// Structured forecast when available; timestamps include offsets and absent measurements are marked unavailable
+	Forecast      *WeatherForecast `protobuf:"bytes,2,opt,name=forecast,proto3" json:"forecast,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *ForecastResponse) Reset() {
 	*x = ForecastResponse{}
-	mi := &file_service_weather_v1_weather_proto_msgTypes[3]
+	mi := &file_service_weather_v1_weather_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -201,7 +412,7 @@ func (x *ForecastResponse) String() string {
 func (*ForecastResponse) ProtoMessage() {}
 
 func (x *ForecastResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_service_weather_v1_weather_proto_msgTypes[3]
+	mi := &file_service_weather_v1_weather_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -214,7 +425,7 @@ func (x *ForecastResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ForecastResponse.ProtoReflect.Descriptor instead.
 func (*ForecastResponse) Descriptor() ([]byte, []int) {
-	return file_service_weather_v1_weather_proto_rawDescGZIP(), []int{3}
+	return file_service_weather_v1_weather_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *ForecastResponse) GetSummary() string {
@@ -222,6 +433,13 @@ func (x *ForecastResponse) GetSummary() string {
 		return x.Summary
 	}
 	return ""
+}
+
+func (x *ForecastResponse) GetForecast() *WeatherForecast {
+	if x != nil {
+		return x.Forecast
+	}
+	return nil
 }
 
 type HistoryRequest struct {
@@ -240,7 +458,7 @@ type HistoryRequest struct {
 
 func (x *HistoryRequest) Reset() {
 	*x = HistoryRequest{}
-	mi := &file_service_weather_v1_weather_proto_msgTypes[4]
+	mi := &file_service_weather_v1_weather_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -252,7 +470,7 @@ func (x *HistoryRequest) String() string {
 func (*HistoryRequest) ProtoMessage() {}
 
 func (x *HistoryRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_service_weather_v1_weather_proto_msgTypes[4]
+	mi := &file_service_weather_v1_weather_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -265,7 +483,7 @@ func (x *HistoryRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HistoryRequest.ProtoReflect.Descriptor instead.
 func (*HistoryRequest) Descriptor() ([]byte, []int) {
-	return file_service_weather_v1_weather_proto_rawDescGZIP(), []int{4}
+	return file_service_weather_v1_weather_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *HistoryRequest) GetLat() float64 {
@@ -306,7 +524,7 @@ type HistoryResponse struct {
 
 func (x *HistoryResponse) Reset() {
 	*x = HistoryResponse{}
-	mi := &file_service_weather_v1_weather_proto_msgTypes[5]
+	mi := &file_service_weather_v1_weather_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -318,7 +536,7 @@ func (x *HistoryResponse) String() string {
 func (*HistoryResponse) ProtoMessage() {}
 
 func (x *HistoryResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_service_weather_v1_weather_proto_msgTypes[5]
+	mi := &file_service_weather_v1_weather_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -331,7 +549,7 @@ func (x *HistoryResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HistoryResponse.ProtoReflect.Descriptor instead.
 func (*HistoryResponse) Descriptor() ([]byte, []int) {
-	return file_service_weather_v1_weather_proto_rawDescGZIP(), []int{5}
+	return file_service_weather_v1_weather_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *HistoryResponse) GetSummary() string {
@@ -339,6 +557,90 @@ func (x *HistoryResponse) GetSummary() string {
 		return x.Summary
 	}
 	return ""
+}
+
+type HourlyItem struct {
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	Time            *timestamppb.Timestamp `protobuf:"bytes,1,opt,name=time,json=Time,proto3" json:"time,omitempty"`
+	TempC           float64                `protobuf:"fixed64,2,opt,name=temp_c,json=TempC,proto3" json:"temp_c,omitempty"`
+	Description     string                 `protobuf:"bytes,3,opt,name=description,json=Description,proto3" json:"description,omitempty"`
+	IconCode        string                 `protobuf:"bytes,4,opt,name=icon_code,json=IconCode,proto3" json:"icon_code,omitempty"`
+	PrecipMm        float64                `protobuf:"fixed64,5,opt,name=precip_mm,json=PrecipMM,proto3" json:"precip_mm,omitempty"`
+	PrecipAvailable bool                   `protobuf:"varint,6,opt,name=precip_available,json=PrecipAvailable,proto3" json:"precip_available,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
+}
+
+func (x *HourlyItem) Reset() {
+	*x = HourlyItem{}
+	mi := &file_service_weather_v1_weather_proto_msgTypes[8]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *HourlyItem) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*HourlyItem) ProtoMessage() {}
+
+func (x *HourlyItem) ProtoReflect() protoreflect.Message {
+	mi := &file_service_weather_v1_weather_proto_msgTypes[8]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use HourlyItem.ProtoReflect.Descriptor instead.
+func (*HourlyItem) Descriptor() ([]byte, []int) {
+	return file_service_weather_v1_weather_proto_rawDescGZIP(), []int{8}
+}
+
+func (x *HourlyItem) GetTime() *timestamppb.Timestamp {
+	if x != nil {
+		return x.Time
+	}
+	return nil
+}
+
+func (x *HourlyItem) GetTempC() float64 {
+	if x != nil {
+		return x.TempC
+	}
+	return 0
+}
+
+func (x *HourlyItem) GetDescription() string {
+	if x != nil {
+		return x.Description
+	}
+	return ""
+}
+
+func (x *HourlyItem) GetIconCode() string {
+	if x != nil {
+		return x.IconCode
+	}
+	return ""
+}
+
+func (x *HourlyItem) GetPrecipMm() float64 {
+	if x != nil {
+		return x.PrecipMm
+	}
+	return 0
+}
+
+func (x *HourlyItem) GetPrecipAvailable() bool {
+	if x != nil {
+		return x.PrecipAvailable
+	}
+	return false
 }
 
 type LookupRequest struct {
@@ -355,7 +657,7 @@ type LookupRequest struct {
 
 func (x *LookupRequest) Reset() {
 	*x = LookupRequest{}
-	mi := &file_service_weather_v1_weather_proto_msgTypes[6]
+	mi := &file_service_weather_v1_weather_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -367,7 +669,7 @@ func (x *LookupRequest) String() string {
 func (*LookupRequest) ProtoMessage() {}
 
 func (x *LookupRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_service_weather_v1_weather_proto_msgTypes[6]
+	mi := &file_service_weather_v1_weather_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -380,7 +682,7 @@ func (x *LookupRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LookupRequest.ProtoReflect.Descriptor instead.
 func (*LookupRequest) Descriptor() ([]byte, []int) {
-	return file_service_weather_v1_weather_proto_rawDescGZIP(), []int{6}
+	return file_service_weather_v1_weather_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *LookupRequest) GetDay() string {
@@ -418,7 +720,7 @@ type MarineRequest struct {
 
 func (x *MarineRequest) Reset() {
 	*x = MarineRequest{}
-	mi := &file_service_weather_v1_weather_proto_msgTypes[7]
+	mi := &file_service_weather_v1_weather_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -430,7 +732,7 @@ func (x *MarineRequest) String() string {
 func (*MarineRequest) ProtoMessage() {}
 
 func (x *MarineRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_service_weather_v1_weather_proto_msgTypes[7]
+	mi := &file_service_weather_v1_weather_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -443,7 +745,7 @@ func (x *MarineRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MarineRequest.ProtoReflect.Descriptor instead.
 func (*MarineRequest) Descriptor() ([]byte, []int) {
-	return file_service_weather_v1_weather_proto_rawDescGZIP(), []int{7}
+	return file_service_weather_v1_weather_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *MarineRequest) GetLat() float64 {
@@ -477,7 +779,7 @@ type MarineResponse struct {
 
 func (x *MarineResponse) Reset() {
 	*x = MarineResponse{}
-	mi := &file_service_weather_v1_weather_proto_msgTypes[8]
+	mi := &file_service_weather_v1_weather_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -489,7 +791,7 @@ func (x *MarineResponse) String() string {
 func (*MarineResponse) ProtoMessage() {}
 
 func (x *MarineResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_service_weather_v1_weather_proto_msgTypes[8]
+	mi := &file_service_weather_v1_weather_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -502,7 +804,7 @@ func (x *MarineResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MarineResponse.ProtoReflect.Descriptor instead.
 func (*MarineResponse) Descriptor() ([]byte, []int) {
-	return file_service_weather_v1_weather_proto_rawDescGZIP(), []int{8}
+	return file_service_weather_v1_weather_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *MarineResponse) GetSummary() string {
@@ -512,29 +814,153 @@ func (x *MarineResponse) GetSummary() string {
 	return ""
 }
 
+type WeatherForecast struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Location      string                 `protobuf:"bytes,1,opt,name=location,json=Location,proto3" json:"location,omitempty"`
+	Source        string                 `protobuf:"bytes,2,opt,name=source,json=Source,proto3" json:"source,omitempty"`
+	GeneratedAt   *timestamppb.Timestamp `protobuf:"bytes,3,opt,name=generated_at,json=GeneratedAt,proto3" json:"generated_at,omitempty"`
+	ObservedAt    *timestamppb.Timestamp `protobuf:"bytes,4,opt,name=observed_at,json=ObservedAt,proto3" json:"observed_at,omitempty"`
+	Current       *CurrentConditions     `protobuf:"bytes,5,opt,name=current,json=Current,proto3" json:"current,omitempty"`
+	HourlyItems   []*HourlyItem          `protobuf:"bytes,6,rep,name=hourly_items,json=HourlyItems,proto3" json:"hourly_items,omitempty"`
+	DailyItems    []*DailyItem           `protobuf:"bytes,7,rep,name=daily_items,json=DailyItems,proto3" json:"daily_items,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *WeatherForecast) Reset() {
+	*x = WeatherForecast{}
+	mi := &file_service_weather_v1_weather_proto_msgTypes[12]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *WeatherForecast) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*WeatherForecast) ProtoMessage() {}
+
+func (x *WeatherForecast) ProtoReflect() protoreflect.Message {
+	mi := &file_service_weather_v1_weather_proto_msgTypes[12]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use WeatherForecast.ProtoReflect.Descriptor instead.
+func (*WeatherForecast) Descriptor() ([]byte, []int) {
+	return file_service_weather_v1_weather_proto_rawDescGZIP(), []int{12}
+}
+
+func (x *WeatherForecast) GetLocation() string {
+	if x != nil {
+		return x.Location
+	}
+	return ""
+}
+
+func (x *WeatherForecast) GetSource() string {
+	if x != nil {
+		return x.Source
+	}
+	return ""
+}
+
+func (x *WeatherForecast) GetGeneratedAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.GeneratedAt
+	}
+	return nil
+}
+
+func (x *WeatherForecast) GetObservedAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.ObservedAt
+	}
+	return nil
+}
+
+func (x *WeatherForecast) GetCurrent() *CurrentConditions {
+	if x != nil {
+		return x.Current
+	}
+	return nil
+}
+
+func (x *WeatherForecast) GetHourlyItems() []*HourlyItem {
+	if x != nil {
+		return x.HourlyItems
+	}
+	return nil
+}
+
+func (x *WeatherForecast) GetDailyItems() []*DailyItem {
+	if x != nil {
+		return x.DailyItems
+	}
+	return nil
+}
+
 var File_service_weather_v1_weather_proto protoreflect.FileDescriptor
 
 const file_service_weather_v1_weather_proto_rawDesc = "" +
 	"\n" +
-	" service/weather/v1/weather.proto\x12\x15mu.service.weather.v1\"0\n" +
+	" service/weather/v1/weather.proto\x12\x15mu.service.weather.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"0\n" +
 	"\n" +
 	"AirRequest\x12\x10\n" +
 	"\x03lat\x18\x01 \x01(\x01R\x03lat\x12\x10\n" +
 	"\x03lon\x18\x02 \x01(\x01R\x03lon\"'\n" +
 	"\vAirResponse\x12\x18\n" +
-	"\asummary\x18\x01 \x01(\tR\asummary\"5\n" +
+	"\asummary\x18\x01 \x01(\tR\asummary\"\x9f\x02\n" +
+	"\x11CurrentConditions\x12\x15\n" +
+	"\x06temp_c\x18\x01 \x01(\x01R\x05TempC\x12 \n" +
+	"\ffeels_like_c\x18\x02 \x01(\x01R\n" +
+	"FeelsLikeC\x12 \n" +
+	"\vdescription\x18\x03 \x01(\tR\vDescription\x12\x1a\n" +
+	"\bhumidity\x18\x04 \x01(\x03R\bHumidity\x12-\n" +
+	"\x12humidity_available\x18\x05 \x01(\bR\x11HumidityAvailable\x12\x19\n" +
+	"\bwind_kph\x18\x06 \x01(\x01R\aWindKph\x12,\n" +
+	"\x12wind_kph_available\x18\a \x01(\bR\x10WindKphAvailable\x12\x1b\n" +
+	"\ticon_code\x18\b \x01(\tR\bIconCode\"\xda\x02\n" +
+	"\tDailyItem\x12.\n" +
+	"\x04date\x18\x01 \x01(\v2\x1a.google.protobuf.TimestampR\x04Date\x12\x1c\n" +
+	"\n" +
+	"max_temp_c\x18\x02 \x01(\x01R\bMaxTempC\x12\x1c\n" +
+	"\n" +
+	"min_temp_c\x18\x03 \x01(\x01R\bMinTempC\x12 \n" +
+	"\vdescription\x18\x04 \x01(\tR\vDescription\x12\x17\n" +
+	"\arain_mm\x18\x05 \x01(\x01R\x06RainMM\x12\x1b\n" +
+	"\twill_rain\x18\x06 \x01(\bR\bWillRain\x12\x1f\n" +
+	"\vrain_chance\x18\a \x01(\x03R\n" +
+	"RainChance\x124\n" +
+	"\asunrise\x18\b \x01(\v2\x1a.google.protobuf.TimestampR\aSunrise\x122\n" +
+	"\x06sunset\x18\t \x01(\v2\x1a.google.protobuf.TimestampR\x06Sunset\"5\n" +
 	"\x0fForecastRequest\x12\x10\n" +
 	"\x03lat\x18\x01 \x01(\x01R\x03lat\x12\x10\n" +
-	"\x03lon\x18\x02 \x01(\x01R\x03lon\",\n" +
+	"\x03lon\x18\x02 \x01(\x01R\x03lon\"p\n" +
 	"\x10ForecastResponse\x12\x18\n" +
-	"\asummary\x18\x01 \x01(\tR\asummary\"\\\n" +
+	"\asummary\x18\x01 \x01(\tR\asummary\x12B\n" +
+	"\bforecast\x18\x02 \x01(\v2&.mu.service.weather.v1.WeatherForecastR\bforecast\"\\\n" +
 	"\x0eHistoryRequest\x12\x10\n" +
 	"\x03lat\x18\x01 \x01(\x01R\x03lat\x12\x10\n" +
 	"\x03lon\x18\x02 \x01(\x01R\x03lon\x12\x14\n" +
 	"\x05start\x18\x03 \x01(\tR\x05start\x12\x10\n" +
 	"\x03end\x18\x04 \x01(\tR\x03end\"+\n" +
 	"\x0fHistoryResponse\x12\x18\n" +
-	"\asummary\x18\x01 \x01(\tR\asummary\"M\n" +
+	"\asummary\x18\x01 \x01(\tR\asummary\"\xda\x01\n" +
+	"\n" +
+	"HourlyItem\x12.\n" +
+	"\x04time\x18\x01 \x01(\v2\x1a.google.protobuf.TimestampR\x04Time\x12\x15\n" +
+	"\x06temp_c\x18\x02 \x01(\x01R\x05TempC\x12 \n" +
+	"\vdescription\x18\x03 \x01(\tR\vDescription\x12\x1b\n" +
+	"\ticon_code\x18\x04 \x01(\tR\bIconCode\x12\x1b\n" +
+	"\tprecip_mm\x18\x05 \x01(\x01R\bPrecipMM\x12)\n" +
+	"\x10precip_available\x18\x06 \x01(\bR\x0fPrecipAvailable\"M\n" +
 	"\rLookupRequest\x12\x10\n" +
 	"\x03day\x18\x01 \x01(\tR\x03day\x12\x14\n" +
 	"\x05place\x18\x02 \x01(\tR\x05place\x12\x14\n" +
@@ -544,7 +970,17 @@ const file_service_weather_v1_weather_proto_rawDesc = "" +
 	"\x03lon\x18\x02 \x01(\x01R\x03lon\x12\x12\n" +
 	"\x04days\x18\x03 \x01(\x03R\x04days\"*\n" +
 	"\x0eMarineResponse\x12\x18\n" +
-	"\asummary\x18\x01 \x01(\tR\asummary2\xbe\x03\n" +
+	"\asummary\x18\x01 \x01(\tR\asummary\"\x8e\x03\n" +
+	"\x0fWeatherForecast\x12\x1a\n" +
+	"\blocation\x18\x01 \x01(\tR\bLocation\x12\x16\n" +
+	"\x06source\x18\x02 \x01(\tR\x06Source\x12=\n" +
+	"\fgenerated_at\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\vGeneratedAt\x12;\n" +
+	"\vobserved_at\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\n" +
+	"ObservedAt\x12B\n" +
+	"\acurrent\x18\x05 \x01(\v2(.mu.service.weather.v1.CurrentConditionsR\aCurrent\x12D\n" +
+	"\fhourly_items\x18\x06 \x03(\v2!.mu.service.weather.v1.HourlyItemR\vHourlyItems\x12A\n" +
+	"\vdaily_items\x18\a \x03(\v2 .mu.service.weather.v1.DailyItemR\n" +
+	"DailyItems2\xbe\x03\n" +
 	"\aWeather\x12L\n" +
 	"\x03Air\x12!.mu.service.weather.v1.AirRequest\x1a\".mu.service.weather.v1.AirResponse\x12[\n" +
 	"\bForecast\x12&.mu.service.weather.v1.ForecastRequest\x1a'.mu.service.weather.v1.ForecastResponse\x12X\n" +
@@ -565,34 +1001,49 @@ func file_service_weather_v1_weather_proto_rawDescGZIP() []byte {
 	return file_service_weather_v1_weather_proto_rawDescData
 }
 
-var file_service_weather_v1_weather_proto_msgTypes = make([]protoimpl.MessageInfo, 9)
+var file_service_weather_v1_weather_proto_msgTypes = make([]protoimpl.MessageInfo, 13)
 var file_service_weather_v1_weather_proto_goTypes = []any{
-	(*AirRequest)(nil),       // 0: mu.service.weather.v1.AirRequest
-	(*AirResponse)(nil),      // 1: mu.service.weather.v1.AirResponse
-	(*ForecastRequest)(nil),  // 2: mu.service.weather.v1.ForecastRequest
-	(*ForecastResponse)(nil), // 3: mu.service.weather.v1.ForecastResponse
-	(*HistoryRequest)(nil),   // 4: mu.service.weather.v1.HistoryRequest
-	(*HistoryResponse)(nil),  // 5: mu.service.weather.v1.HistoryResponse
-	(*LookupRequest)(nil),    // 6: mu.service.weather.v1.LookupRequest
-	(*MarineRequest)(nil),    // 7: mu.service.weather.v1.MarineRequest
-	(*MarineResponse)(nil),   // 8: mu.service.weather.v1.MarineResponse
+	(*AirRequest)(nil),            // 0: mu.service.weather.v1.AirRequest
+	(*AirResponse)(nil),           // 1: mu.service.weather.v1.AirResponse
+	(*CurrentConditions)(nil),     // 2: mu.service.weather.v1.CurrentConditions
+	(*DailyItem)(nil),             // 3: mu.service.weather.v1.DailyItem
+	(*ForecastRequest)(nil),       // 4: mu.service.weather.v1.ForecastRequest
+	(*ForecastResponse)(nil),      // 5: mu.service.weather.v1.ForecastResponse
+	(*HistoryRequest)(nil),        // 6: mu.service.weather.v1.HistoryRequest
+	(*HistoryResponse)(nil),       // 7: mu.service.weather.v1.HistoryResponse
+	(*HourlyItem)(nil),            // 8: mu.service.weather.v1.HourlyItem
+	(*LookupRequest)(nil),         // 9: mu.service.weather.v1.LookupRequest
+	(*MarineRequest)(nil),         // 10: mu.service.weather.v1.MarineRequest
+	(*MarineResponse)(nil),        // 11: mu.service.weather.v1.MarineResponse
+	(*WeatherForecast)(nil),       // 12: mu.service.weather.v1.WeatherForecast
+	(*timestamppb.Timestamp)(nil), // 13: google.protobuf.Timestamp
 }
 var file_service_weather_v1_weather_proto_depIdxs = []int32{
-	0, // 0: mu.service.weather.v1.Weather.Air:input_type -> mu.service.weather.v1.AirRequest
-	2, // 1: mu.service.weather.v1.Weather.Forecast:input_type -> mu.service.weather.v1.ForecastRequest
-	4, // 2: mu.service.weather.v1.Weather.History:input_type -> mu.service.weather.v1.HistoryRequest
-	6, // 3: mu.service.weather.v1.Weather.Lookup:input_type -> mu.service.weather.v1.LookupRequest
-	7, // 4: mu.service.weather.v1.Weather.Marine:input_type -> mu.service.weather.v1.MarineRequest
-	1, // 5: mu.service.weather.v1.Weather.Air:output_type -> mu.service.weather.v1.AirResponse
-	3, // 6: mu.service.weather.v1.Weather.Forecast:output_type -> mu.service.weather.v1.ForecastResponse
-	5, // 7: mu.service.weather.v1.Weather.History:output_type -> mu.service.weather.v1.HistoryResponse
-	3, // 8: mu.service.weather.v1.Weather.Lookup:output_type -> mu.service.weather.v1.ForecastResponse
-	8, // 9: mu.service.weather.v1.Weather.Marine:output_type -> mu.service.weather.v1.MarineResponse
-	5, // [5:10] is the sub-list for method output_type
-	0, // [0:5] is the sub-list for method input_type
-	0, // [0:0] is the sub-list for extension type_name
-	0, // [0:0] is the sub-list for extension extendee
-	0, // [0:0] is the sub-list for field type_name
+	13, // 0: mu.service.weather.v1.DailyItem.date:type_name -> google.protobuf.Timestamp
+	13, // 1: mu.service.weather.v1.DailyItem.sunrise:type_name -> google.protobuf.Timestamp
+	13, // 2: mu.service.weather.v1.DailyItem.sunset:type_name -> google.protobuf.Timestamp
+	12, // 3: mu.service.weather.v1.ForecastResponse.forecast:type_name -> mu.service.weather.v1.WeatherForecast
+	13, // 4: mu.service.weather.v1.HourlyItem.time:type_name -> google.protobuf.Timestamp
+	13, // 5: mu.service.weather.v1.WeatherForecast.generated_at:type_name -> google.protobuf.Timestamp
+	13, // 6: mu.service.weather.v1.WeatherForecast.observed_at:type_name -> google.protobuf.Timestamp
+	2,  // 7: mu.service.weather.v1.WeatherForecast.current:type_name -> mu.service.weather.v1.CurrentConditions
+	8,  // 8: mu.service.weather.v1.WeatherForecast.hourly_items:type_name -> mu.service.weather.v1.HourlyItem
+	3,  // 9: mu.service.weather.v1.WeatherForecast.daily_items:type_name -> mu.service.weather.v1.DailyItem
+	0,  // 10: mu.service.weather.v1.Weather.Air:input_type -> mu.service.weather.v1.AirRequest
+	4,  // 11: mu.service.weather.v1.Weather.Forecast:input_type -> mu.service.weather.v1.ForecastRequest
+	6,  // 12: mu.service.weather.v1.Weather.History:input_type -> mu.service.weather.v1.HistoryRequest
+	9,  // 13: mu.service.weather.v1.Weather.Lookup:input_type -> mu.service.weather.v1.LookupRequest
+	10, // 14: mu.service.weather.v1.Weather.Marine:input_type -> mu.service.weather.v1.MarineRequest
+	1,  // 15: mu.service.weather.v1.Weather.Air:output_type -> mu.service.weather.v1.AirResponse
+	5,  // 16: mu.service.weather.v1.Weather.Forecast:output_type -> mu.service.weather.v1.ForecastResponse
+	7,  // 17: mu.service.weather.v1.Weather.History:output_type -> mu.service.weather.v1.HistoryResponse
+	5,  // 18: mu.service.weather.v1.Weather.Lookup:output_type -> mu.service.weather.v1.ForecastResponse
+	11, // 19: mu.service.weather.v1.Weather.Marine:output_type -> mu.service.weather.v1.MarineResponse
+	15, // [15:20] is the sub-list for method output_type
+	10, // [10:15] is the sub-list for method input_type
+	10, // [10:10] is the sub-list for extension type_name
+	10, // [10:10] is the sub-list for extension extendee
+	0,  // [0:10] is the sub-list for field type_name
 }
 
 func init() { file_service_weather_v1_weather_proto_init() }
@@ -606,7 +1057,7 @@ func file_service_weather_v1_weather_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_service_weather_v1_weather_proto_rawDesc), len(file_service_weather_v1_weather_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   9,
+			NumMessages:   13,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

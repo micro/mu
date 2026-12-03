@@ -21,7 +21,8 @@ type ForecastRequest struct {
 
 // ForecastResponse is a model-ready weather summary.
 type ForecastResponse struct {
-	Summary string `json:"summary" description:"Current conditions plus the next few days"`
+	Summary  string           `json:"summary" description:"Current conditions plus the next few days"`
+	Forecast *WeatherForecast `json:"forecast,omitempty" description:"Structured forecast when available; timestamps include offsets and absent measurements are marked unavailable"`
 }
 
 // Forecast returns the weather forecast for a location (current conditions

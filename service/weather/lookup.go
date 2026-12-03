@@ -67,6 +67,10 @@ func (Server) Lookup(ctx context.Context, req *LookupRequest, rsp *ForecastRespo
 	if forecast == nil {
 		return fmt.Errorf("forecast unavailable")
 	}
+	// Cached forecasts are shared; attach the requested place to a copy.
+	view := *forecast
+	view.Location = place.Label()
+	rsp.Forecast = &view
 	at := localLookupTime(owner)
 	if req.Day == "tomorrow" {
 		at = at.AddDate(0, 0, 1)
