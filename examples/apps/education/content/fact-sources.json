@@ -1,0 +1,128 @@
+[
+  {
+    "file": "facts-source-animals-0.json",
+    "query": "SELECT DISTINCT ?item ?itemLabel ?value ?valueLabel WHERE { { SELECT DISTINCT ?item ?value WHERE { ?item wdt:P171+ wd:Q729; wdt:P141 ?value. ?article schema:about ?item; schema:isPartOf <https://en.wikipedia.org/>. } LIMIT 650 } SERVICE wikibase:label { bd:serviceParam wikibase:language \"en\". } }",
+    "retrieved": "2026-12-03",
+    "rows": 650,
+    "sha256": "ca124fa70eca28fd406924f37364e9e40bf3058a10e44b5a52d6b82868d6fdea"
+  },
+  {
+    "file": "facts-source-animals-1.json",
+    "query": "SELECT DISTINCT ?item ?itemLabel ?value ?valueLabel WHERE { { SELECT DISTINCT ?item ?value WHERE { ?item wdt:P171+ wd:Q729; wdt:P183 ?value. ?article schema:about ?item; schema:isPartOf <https://en.wikipedia.org/>. } LIMIT 650 } SERVICE wikibase:label { bd:serviceParam wikibase:language \"en\". } }",
+    "retrieved": "2026-12-03",
+    "rows": 650,
+    "sha256": "e7da5416baa4b86421985198664e45f374e7044d13f9e53e10c8a70a38be5c40"
+  },
+  {
+    "file": "facts-source-animals-3.json",
+    "query": "SELECT DISTINCT ?item ?itemLabel ?value ?valueLabel WHERE { { SELECT DISTINCT ?item ?value WHERE { ?item wdt:P171+ wd:Q729; wdt:P225 ?value. ?article schema:about ?item; schema:isPartOf <https://en.wikipedia.org/>. } LIMIT 650 } SERVICE wikibase:label { bd:serviceParam wikibase:language \"en\". } }",
+    "retrieved": "2026-12-03",
+    "rows": 650,
+    "sha256": "b36213dd746928b19c2e61c983df2cc1e310e3a137f3ff3f95728cc285cd57c2"
+  },
+  {
+    "file": "facts-source-animals-4.json",
+    "query": "SELECT DISTINCT ?item ?itemLabel ?value ?valueLabel WHERE { { SELECT DISTINCT ?item ?value WHERE { ?item wdt:P171+ wd:Q729; wdt:P171 ?value. ?article schema:about ?item; schema:isPartOf <https://en.wikipedia.org/>. } LIMIT 650 } SERVICE wikibase:label { bd:serviceParam wikibase:language \"en\". } }",
+    "retrieved": "2026-12-03",
+    "rows": 650,
+    "sha256": "a436fca205f5bc8f1d287962a9119dad43aa4da9985245d86b7ec96fc62d79cf"
+  },
+  {
+    "file": "facts-source-earth-0.json",
+    "query": "SELECT DISTINCT ?item ?itemLabel ?value ?valueLabel WHERE { { SELECT DISTINCT ?item ?value WHERE { ?item wdt:P31 wd:Q4022; wdt:P403 ?value. ?article schema:about ?item; schema:isPartOf <https://en.wikipedia.org/>. } LIMIT 650 } SERVICE wikibase:label { bd:serviceParam wikibase:language \"en\". } }",
+    "retrieved": "2026-12-03",
+    "rows": 650,
+    "sha256": "d4eeb7671825945570806377d5d58f92fc448bfe103bf30384bc45bb0784c293"
+  },
+  {
+    "file": "facts-source-earth-1.json",
+    "query": "SELECT DISTINCT ?item ?itemLabel ?value ?valueLabel WHERE { { SELECT DISTINCT ?item ?value WHERE { ?item wdt:P31 wd:Q8502; wdt:P4552 ?value. ?article schema:about ?item; schema:isPartOf <https://en.wikipedia.org/>. } LIMIT 650 } SERVICE wikibase:label { bd:serviceParam wikibase:language \"en\". } }",
+    "retrieved": "2026-12-03",
+    "rows": 650,
+    "sha256": "9bbc6a4bee457acf2afb1f61416f72859dfde6e5e629b36c1aa1d4747d82c68c"
+  },
+  {
+    "file": "facts-source-earth-2.json",
+    "query": "SELECT DISTINCT ?item ?itemLabel ?value ?valueLabel WHERE { { SELECT DISTINCT ?item ?value WHERE { ?item wdt:P31 wd:Q23397; wdt:P17 ?value. ?article schema:about ?item; schema:isPartOf <https://en.wikipedia.org/>. } LIMIT 650 } SERVICE wikibase:label { bd:serviceParam wikibase:language \"en\". } }",
+    "retrieved": "2026-12-03",
+    "rows": 650,
+    "sha256": "1b21933f2a47e25d39c2fced18f6e4fbb8015840ec04c9bc01ddd78d39240276"
+  },
+  {
+    "file": "facts-source-earth-3.json",
+    "query": "SELECT DISTINCT ?item ?itemLabel ?value ?valueLabel WHERE { { SELECT DISTINCT ?item ?value WHERE { ?item wdt:P31 wd:Q23442; wdt:P361 ?value. ?article schema:about ?item; schema:isPartOf <https://en.wikipedia.org/>. } LIMIT 650 } SERVICE wikibase:label { bd:serviceParam wikibase:language \"en\". } }",
+    "retrieved": "2026-12-03",
+    "rows": 650,
+    "sha256": "80bad236e6ec43d9cf97a5b93e3bb37fd25521ff72cd45d3f55b94be4f2ae4b3"
+  },
+  {
+    "file": "facts-source-earth-4.json",
+    "query": "SELECT DISTINCT ?item ?itemLabel ?value ?valueLabel WHERE { { SELECT DISTINCT ?item ?value WHERE { ?item wdt:P31 wd:Q8072; wdt:P17 ?value. ?article schema:about ?item; schema:isPartOf <https://en.wikipedia.org/>. } LIMIT 650 } SERVICE wikibase:label { bd:serviceParam wikibase:language \"en\". } }",
+    "retrieved": "2026-12-03",
+    "rows": 650,
+    "sha256": "4f56aa7d11d56ccd1cb99971194712ecec41d77b757840c5ee7b86689d62260f"
+  },
+  {
+    "file": "facts-source-earth-5.json",
+    "query": "SELECT DISTINCT ?item ?itemLabel ?value ?valueLabel WHERE { { SELECT DISTINCT ?item ?value WHERE { ?item wdt:P31 wd:Q34038; wdt:P131 ?value. ?article schema:about ?item; schema:isPartOf <https://en.wikipedia.org/>. } LIMIT 650 } SERVICE wikibase:label { bd:serviceParam wikibase:language \"en\". } }",
+    "retrieved": "2026-12-03",
+    "rows": 650,
+    "sha256": "7b2cd839f4260b995ace31737e7b072e1c00e644a18e17a074978c0aa0128807"
+  },
+  {
+    "file": "facts-source-space-0.json",
+    "query": "SELECT DISTINCT ?item ?itemLabel ?value ?valueLabel WHERE { { SELECT DISTINCT ?item ?value WHERE { ?item wdt:P31 wd:Q523; wdt:P59 ?value. ?article schema:about ?item; schema:isPartOf <https://en.wikipedia.org/>. } LIMIT 650 } SERVICE wikibase:label { bd:serviceParam wikibase:language \"en\". } }",
+    "retrieved": "2026-12-03",
+    "rows": 650,
+    "sha256": "b436424dc10c1ab062402035995e4579c22664319f0f6be0d371b40c254df7f5"
+  },
+  {
+    "file": "facts-source-space-1.json",
+    "query": "SELECT DISTINCT ?item ?itemLabel ?value ?valueLabel WHERE { { SELECT DISTINCT ?item ?value WHERE { ?item wdt:P31 wd:Q3863; wdt:P61 ?value. ?article schema:about ?item; schema:isPartOf <https://en.wikipedia.org/>. } LIMIT 650 } SERVICE wikibase:label { bd:serviceParam wikibase:language \"en\". } }",
+    "retrieved": "2026-12-03",
+    "rows": 650,
+    "sha256": "967bbb81d5a638b257a71516a72d038eaf54019ddbf9e135198b74e2e6eae4ab"
+  },
+  {
+    "file": "facts-source-space-3.json",
+    "query": "SELECT DISTINCT ?item ?itemLabel ?value ?valueLabel WHERE { { SELECT DISTINCT ?item ?value WHERE { ?item wdt:P31 wd:Q44559; wdt:P397 ?value. ?article schema:about ?item; schema:isPartOf <https://en.wikipedia.org/>. } LIMIT 650 } SERVICE wikibase:label { bd:serviceParam wikibase:language \"en\". } }",
+    "retrieved": "2026-12-03",
+    "rows": 650,
+    "sha256": "81fab093ee9115b1fa5cadb7edd597ac93d9e142b3547e46093f26f6dc566941"
+  },
+  {
+    "file": "facts-source-space-5.json",
+    "query": "SELECT DISTINCT ?item ?itemLabel ?value ?valueLabel WHERE { { SELECT DISTINCT ?item ?value WHERE { ?item wdt:P31 wd:Q42372; wdt:P59 ?value. ?article schema:about ?item; schema:isPartOf <https://en.wikipedia.org/>. } LIMIT 650 } SERVICE wikibase:label { bd:serviceParam wikibase:language \"en\". } }",
+    "retrieved": "2026-12-03",
+    "rows": 12,
+    "sha256": "e086061c5ef8beda4fe96ce201257a48a47243c05952e7b5796395d15fb518b0"
+  },
+  {
+    "file": "facts-source-world-history-0.json",
+    "query": "SELECT DISTINCT ?item ?itemLabel ?value ?valueLabel WHERE { { SELECT DISTINCT ?item ?value WHERE { ?item wdt:P31 wd:Q23413; wdt:P17 ?value. ?article schema:about ?item; schema:isPartOf <https://en.wikipedia.org/>. } LIMIT 650 } SERVICE wikibase:label { bd:serviceParam wikibase:language \"en\". } }",
+    "retrieved": "2026-12-03",
+    "rows": 650,
+    "sha256": "3a930a96df6d68527a78316ea8a331cf3e846f49a52d09a48a038de01ab02511"
+  },
+  {
+    "file": "facts-source-world-history-1.json",
+    "query": "SELECT DISTINCT ?item ?itemLabel ?value ?valueLabel WHERE { { SELECT DISTINCT ?item ?value WHERE { ?item wdt:P31 wd:Q839954; wdt:P17 ?value. ?article schema:about ?item; schema:isPartOf <https://en.wikipedia.org/>. } LIMIT 650 } SERVICE wikibase:label { bd:serviceParam wikibase:language \"en\". } }",
+    "retrieved": "2026-12-03",
+    "rows": 650,
+    "sha256": "8833c8a37810e39c86cf0285d1b0da687a3ac54f6913ab0ea7a5f53870852131"
+  },
+  {
+    "file": "facts-source-world-history-6.json",
+    "query": "SELECT DISTINCT ?item ?itemLabel ?value ?valueLabel WHERE { { SELECT DISTINCT ?item ?value WHERE { ?item wdt:P31 wd:Q3918; p:P571/psv:P571 ?dateNode. ?dateNode wikibase:timeValue ?value; wikibase:timePrecision ?precision. FILTER(?precision >= 9 && ?value < \"2027-01-01T00:00:00Z\"^^xsd:dateTime) ?article schema:about ?item; schema:isPartOf <https://en.wikipedia.org/>. } LIMIT 650 } SERVICE wikibase:label { bd:serviceParam wikibase:language \"en\". } }",
+    "retrieved": "2026-12-03",
+    "rows": 650,
+    "sha256": "f3e634f29106a004a202f0bbe7d1e678763f9f9522baadf4c8a6ab3427018b7f"
+  },
+  {
+    "file": "facts-source-world-history-7.json",
+    "query": "SELECT DISTINCT ?item ?itemLabel ?value ?valueLabel WHERE { { SELECT DISTINCT ?item ?value WHERE { ?item wdt:P31 wd:Q178561; p:P585/psv:P585 ?dateNode. ?dateNode wikibase:timeValue ?value; wikibase:timePrecision ?precision. FILTER(?precision >= 9 && ?value < \"2000-01-01T00:00:00Z\"^^xsd:dateTime) ?article schema:about ?item; schema:isPartOf <https://en.wikipedia.org/>. } LIMIT 650 } SERVICE wikibase:label { bd:serviceParam wikibase:language \"en\". } }",
+    "retrieved": "2026-12-03",
+    "rows": 650,
+    "sha256": "82195d4a156f26cd4d528f9b9fd841cd6e1567f362c3c2015b87d7fc10f6c012"
+  }
+]

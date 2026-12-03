@@ -1,0 +1,606 @@
+# Food and drink
+ماء|māʾ|Water
+خبز|khubz|Bread
+حليب|ḥalīb|Milk
+جبن|jubn|Cheese
+زبدة|zubda|Butter
+بيض|bayḍ|Eggs
+أرز|aruzz|Rice
+لحم|laḥm|Meat
+دجاج|dajāj|Chicken
+سمك|samak|Fish
+تفاح|tuffāḥ|Apples
+موز|mawz|Bananas
+برتقال|burtuqāl|Oranges
+عنب|ʿinab|Grapes
+تمر|tamr|Dates
+تين|tīn|Figs
+رمان|rummān|Pomegranates
+ليمون|laymūn|Lemons
+بطيخ|baṭṭīkh|Watermelon
+شمام|shammām|Melon
+فراولة|farāwila|Strawberries
+توت|tūt|Berries
+كرز|karaz|Cherries
+خوخ|khawkh|Peaches
+مشمش|mishmish|Apricots
+كمثرى|kummathrā|Pears
+أناناس|anānās|Pineapple
+مانجو|mānjū|Mango
+جوز الهند|jawz al-hind|Coconut
+زيتون|zaytūn|Olives
+طماطم|ṭamāṭim|Tomatoes
+بطاطس|baṭāṭis|Potatoes
+جزر|jazar|Carrots
+خيار|khiyār|Cucumbers
+بصل|baṣal|Onions
+ثوم|thūm|Garlic
+خس|khass|Lettuce
+سبانخ|sabānikh|Spinach
+ملفوف|malfūf|Cabbage
+قرنبيط|qarnabīṭ|Cauliflower
+باذنجان|bādhinjān|Aubergine
+كوسا|kūsā|Courgette
+فلفل|filfil|Pepper
+بازلاء|bāzillāʾ|Peas
+فاصولياء|fāṣūliyāʾ|Beans
+عدس|ʿadas|Lentils
+حمص|ḥummuṣ|Chickpeas
+ذرة|dhura|Maize
+قمح|qamḥ|Wheat
+شعير|shaʿīr|Barley
+شوفان|shūfān|Oats
+دقيق|daqīq|Flour
+سكر|sukkar|Sugar
+ملح|milḥ|Salt
+عسل|ʿasal|Honey
+زيت|zayt|Oil
+خل|khall|Vinegar
+شاي|shāy|Tea
+قهوة|qahwa|Coffee
+عصير|ʿaṣīr|Juice
+شوربة|shūrba|Soup
+سلطة|salaṭa|Salad
+شطيرة|shaṭīra|Sandwich
+معكرونة|maʿkarūna|Pasta
+بيتزا|bītzā|Pizza
+كعكة|kaʿka|Cake
+بسكويت|biskawīt|Biscuits
+شوكولاتة|shūkūlāta|Chocolate
+مثلجات|muthallajāt|Ice cream
+مربى|murabbā|Jam
+زبادي|zabādī|Yoghurt
+قشدة|qishda|Cream
+لوز|lawz|Almonds
+جوز|jawz|Walnuts
+فستق|fustuq|Pistachios
+فول سوداني|fūl sūdānī|Peanuts
+سمسم|simsim|Sesame
+زبيب|zabīb|Raisins
+نعناع|naʿnāʿ|Mint
+بقدونس|baqdūnis|Parsley
+كزبرة|kuzbara|Coriander
+قرفة|qirfa|Cinnamon
+زنجبيل|zanjabīl|Ginger
+كمون|kammūn|Cumin
+زعفران|zaʿfarān|Saffron
+فطور|fuṭūr|Breakfast
+غداء|ghadāʾ|Lunch
+عشاء|ʿashāʾ|Dinner
+وجبة|wajba|Meal
+فاكهة|fākiha|Fruit
+خضروات|khuḍrawāt|Vegetables
+طعام|ṭaʿām|Food
+شراب|sharāb|Drink
+طبق|ṭabaq|Plate
+كوب|kūb|Cup
+ملعقة|milʿaqa|Spoon
+شوكة|shawka|Fork
+سكين|sikkīn|Knife
+زجاجة|zujāja|Bottle
+منديل|mindīl|Napkin
+# Animals
+قط|qiṭṭ|Cat
+كلب|kalb|Dog
+حصان|ḥiṣān|Horse
+حمار|ḥimār|Donkey
+بقرة|baqara|Cow
+ثور|thawr|Bull
+خروف|kharūf|Sheep
+ماعز|māʿiz|Goat
+جمل|jamal|Camel
+أرنب|arnab|Rabbit
+فأر|faʾr|Mouse
+جرذ|juradh|Rat
+أسد|asad|Lion
+نمر|namir|Leopard
+ببر|babr|Tiger
+فهد|fahd|Cheetah
+فيل|fīl|Elephant
+زرافة|zarāfa|Giraffe
+حمار وحشي|ḥimār waḥshī|Zebra
+وحيد القرن|waḥīd al-qarn|Rhinoceros
+فرس النهر|faras an-nahr|Hippopotamus
+قرد|qird|Monkey
+غوريلا|ghūrīlā|Gorilla
+شمبانزي|shimbānzī|Chimpanzee
+دب|dubb|Bear
+دب قطبي|dubb quṭbī|Polar bear
+باندا|bāndā|Panda
+ذئب|dhiʾb|Wolf
+ثعلب|thaʿlab|Fox
+ضبع|ḍabuʿ|Hyena
+غزال|ghazāl|Gazelle
+أيل|ayyil|Deer
+رنة|ranna|Reindeer
+سنجاب|sinjāb|Squirrel
+قنفذ|qunfudh|Hedgehog
+خفاش|khuffāsh|Bat
+كنغر|kanghar|Kangaroo
+كوالا|kūālā|Koala
+كسلان|kaslān|Sloth
+قضاعة|quḍāʿa|Otter
+قندس|qundus|Beaver
+خلد|khuld|Mole
+راكون|rākūn|Raccoon
+لاما|lāmā|Llama
+جاموس|jāmūs|Buffalo
+دجاجة|dajāja|Hen
+ديك|dīk|Rooster
+بطة|baṭṭa|Duck
+إوزة|iwazza|Goose
+ديك رومي|dīk rūmī|Turkey
+حمامة|ḥamāma|Pigeon
+عصفور|ʿuṣfūr|Sparrow
+ببغاء|babbaghāʾ|Parrot
+بومة|būma|Owl
+نسر|nasr|Vulture
+عقاب|ʿuqāb|Eagle
+صقر|ṣaqr|Falcon
+غراب|ghurāb|Crow
+طاووس|ṭāwūs|Peacock
+نعامة|naʿāma|Ostrich
+بطريق|biṭrīq|Penguin
+بجعة|bajaʿa|Pelican
+بجع تم|bajaʿ tamm|Swan
+نورس|nawras|Gull
+هدهد|hudhud|Hoopoe
+نقار الخشب|naqqār al-khashab|Woodpecker
+لقلق|laqlaq|Stork
+بلشون|balashūn|Heron
+فلامنغو|flāminghū|Flamingo
+طائر طنان|ṭāʾir ṭannān|Hummingbird
+تمساح|timsāḥ|Crocodile
+سلحفاة|sulaḥfāh|Turtle
+سحلية|suḥliyya|Lizard
+ثعبان|thuʿbān|Snake
+حرباء|ḥirbāʾ|Chameleon
+ضفدع|ḍifdaʿ|Frog
+علجوم|ʿuljūm|Toad
+سمندل|samandal|Salamander
+حوت|ḥūt|Whale
+دلفين|dulfīn|Dolphin
+قرش|qirsh|Shark
+فقمة|fuqma|Seal
+أخطبوط|ukhṭubūṭ|Octopus
+حبار|ḥabbār|Squid
+قنديل البحر|qindīl al-baḥr|Jellyfish
+نجم البحر|najm al-baḥr|Starfish
+فرس البحر|faras al-baḥr|Seahorse
+سرطان البحر|saraṭān al-baḥr|Crab
+روبيان|rūbiyān|Shrimp
+محار|maḥār|Oysters
+نملة|namla|Ant
+نحلة|naḥla|Bee
+فراشة|farāsha|Butterfly
+ذبابة|dhubāba|Fly
+بعوضة|baʿūḍa|Mosquito
+خنفساء|khunfusāʾ|Beetle
+جرادة|jarāda|Locust
+عنكبوت|ʿankabūt|Spider
+عقرب|ʿaqrab|Scorpion
+حلزون|ḥalazūn|Snail
+# Places and travel
+بيت|bayt|House
+منزل|manzil|Home
+غرفة|ghurfa|Room
+مطبخ|maṭbakh|Kitchen
+حمام|ḥammām|Bathroom
+غرفة نوم|ghurfat nawm|Bedroom
+غرفة جلوس|ghurfat julūs|Living room
+حديقة|ḥadīqa|Garden
+شرفة|shurfa|Balcony
+سطح|saṭḥ|Roof
+مدرسة|madrasa|School
+جامعة|jāmiʿa|University
+مكتبة|maktaba|Library
+فصل دراسي|faṣl dirāsī|Classroom
+ملعب|malʿab|Playground
+متحف|matḥaf|Museum
+مسجد|masjid|Mosque
+مستشفى|mustashfā|Hospital
+عيادة|ʿiyāda|Clinic
+صيدلية|ṣaydaliyya|Pharmacy
+مطعم|maṭʿam|Restaurant
+مقهى|maqhā|Café
+مخبز|makhbaz|Bakery
+سوق|sūq|Market
+متجر|matjar|Shop
+مركز تجاري|markaz tijārī|Shopping centre
+مكتب بريد|maktab barīd|Post office
+بنك|bank|Bank
+مركز شرطة|markaz shurṭa|Police station
+محطة إطفاء|maḥaṭṭat iṭfāʾ|Fire station
+فندق|funduq|Hotel
+مطار|maṭār|Airport
+محطة قطار|maḥaṭṭat qiṭār|Train station
+محطة حافلات|maḥaṭṭat ḥāfilāt|Bus station
+موقف سيارات|mawqif sayyārāt|Car park
+ميناء|mīnāʾ|Port
+شارع|shāriʿ|Street
+طريق|ṭarīq|Road
+رصيف|raṣīf|Pavement
+جسر|jisr|Bridge
+نفق|nafaq|Tunnel
+ساحة|sāḥa|Square
+مدينة|madīna|City
+قرية|qarya|Village
+بلد|balad|Country
+عاصمة|ʿāṣima|Capital city
+حي|ḥayy|Neighbourhood
+جزيرة|jazīra|Island
+شاطئ|shāṭiʾ|Beach
+بحر|baḥr|Sea
+محيط|muḥīṭ|Ocean
+نهر|nahr|River
+بحيرة|buḥayra|Lake
+جبل|jabal|Mountain
+تل|tall|Hill
+وادي|wādī|Valley
+غابة|ghāba|Forest
+صحراء|ṣaḥrāʾ|Desert
+كهف|kahf|Cave
+شلال|shallāl|Waterfall
+مزرعة|mazraʿa|Farm
+حقل|ḥaql|Field
+واحة|wāḥa|Oasis
+حديقة حيوان|ḥadīqat ḥayawān|Zoo
+حوض أسماك|ḥawḍ asmāk|Aquarium
+مسبح|masbaḥ|Swimming pool
+مخيم|mukhayyam|Campsite
+قلعة|qalʿa|Castle
+قصر|qaṣr|Palace
+برج|burj|Tower
+مصنع|maṣnaʿ|Factory
+مكتب|maktab|Office
+ورشة|warsha|Workshop
+مدخل|madkhal|Entrance
+مخرج|makhraj|Exit
+سلم|sullam|Staircase
+مصعد|miṣʿad|Lift
+طابق|ṭābiq|Floor of a building
+باب|bāb|Door
+نافذة|nāfidha|Window
+شمال|shamāl|North
+جنوب|janūb|South
+شرق|sharq|East
+غرب|gharb|West
+يمين|yamīn|Right
+يسار|yasār|Left
+أمام|amām|In front of
+خلف|khalf|Behind
+داخل|dākhil|Inside
+خارج|khārij|Outside
+سيارة|sayyāra|Car
+حافلة|ḥāfila|Bus
+قطار|qiṭār|Train
+طائرة|ṭāʾira|Aeroplane
+سفينة|safīna|Ship
+قارب|qārib|Boat
+دراجة|darrāja|Bicycle
+تذكرة|tadhkira|Ticket
+جواز سفر|jawāz safar|Passport
+حقيبة سفر|ḥaqībat safar|Suitcase
+# Everyday words
+أنا|anā|I
+أنتَ|anta|You (male)
+أنتِ|anti|You (female)
+هو|huwa|He
+هي|hiya|She
+نحن|naḥnu|We
+هذا|hādhā|This (masculine)
+هذه|hādhihi|This (feminine)
+مَنْ|man|Who
+ماذا|mādhā|What
+أين|ayna|Where
+متى|matā|When
+لماذا|limādhā|Why
+كيف|kayfa|How
+نعم|naʿam|Yes
+لا|lā|No
+أب|ab|Father
+أم|umm|Mother
+أخ|akh|Brother
+أخت|ukht|Sister
+جد|jadd|Grandfather
+جدة|jadda|Grandmother
+ابن|ibn|Son
+ابنة|ibna|Daughter
+طفل|ṭifl|Child
+صديق|ṣadīq|Friend (male)
+صديقة|ṣadīqa|Friend (female)
+معلم|muʿallim|Teacher (male)
+معلمة|muʿallima|Teacher (female)
+طبيب|ṭabīb|Doctor (male)
+رأس|raʾs|Head
+شَعْر|shaʿr|Hair
+وجه|wajh|Face
+عين|ʿayn|Eye
+أذن|udhun|Ear
+أنف|anf|Nose
+فم|fam|Mouth
+سن|sinn|Tooth
+يد|yad|Hand
+قدم|qadam|Foot
+قلب|qalb|Heart
+بطن|baṭn|Belly
+كتاب|kitāb|Book
+قلم|qalam|Pen
+ورقة|waraqa|Sheet of paper
+دفتر|daftar|Notebook
+ممحاة|mimḥāh|Eraser
+مسطرة|misṭara|Ruler
+كرسي|kursī|Chair
+طاولة|ṭāwila|Table
+سرير|sarīr|Bed
+وسادة|wisāda|Pillow
+بطانية|baṭṭāniyya|Blanket
+مصباح|miṣbāḥ|Lamp
+ساعة|sāʿa|Clock
+هاتف|hātif|Telephone
+حاسوب|ḥāsūb|Computer
+مفتاح|miftāḥ|Key
+حقيبة|ḥaqība|Bag
+لعبة|luʿba|Toy
+كرة|kura|Ball
+قميص|qamīṣ|Shirt
+سروال|sirwāl|Trousers
+فستان|fustān|Dress
+حذاء|ḥidhāʾ|Shoe
+جورب|jawrab|Sock
+قبعة|qubbaʿa|Hat
+معطف|miʿṭaf|Coat
+أحمر|aḥmar|Red
+أزرق|azraq|Blue
+أخضر|akhḍar|Green
+أصفر|aṣfar|Yellow
+أبيض|abyaḍ|White
+أسود|aswad|Black
+كبير|kabīr|Big
+صغير|ṣaghīr|Small
+طويل|ṭawīl|Long or tall
+قصير|qaṣīr|Short
+جديد|jadīd|New
+قديم|qadīm|Old (an object)
+ساخن|sākhin|Hot
+بارد|bārid|Cold
+سريع|sarīʿ|Fast
+بطيء|baṭīʾ|Slow
+سهل|sahl|Easy
+صعب|ṣaʿb|Difficult
+جميل|jamīl|Beautiful
+نظيف|naẓīf|Clean
+سعيد|saʿīd|Happy (male)
+حزين|ḥazīn|Sad (male)
+شمس|shams|Sun
+قمر|qamar|Moon
+نجم|najm|Star
+سماء|samāʾ|Sky
+مطر|maṭar|Rain
+ثلج|thalj|Snow
+ريح|rīḥ|Wind
+شجرة|shajara|Tree
+زهرة|zahra|Flower
+ورقة شجر|waraqat shajar|Leaf
+# Greetings and conversation
+السلام عليكم|as-salāmu ʿalaykum|Peace be upon you
+وعليكم السلام|wa ʿalaykumu s-salām|And upon you be peace
+مرحبا|marḥaban|Hello
+أهلا وسهلا|ahlan wa sahlan|Welcome
+صباح الخير|ṣabāḥu l-khayr|Good morning
+صباح النور|ṣabāḥu n-nūr|Morning of light (reply)
+مساء الخير|masāʾu l-khayr|Good evening
+مساء النور|masāʾu n-nūr|Evening of light (reply)
+تصبح على خير|tuṣbiḥu ʿalā khayr|Good night (to a male)
+تصبحين على خير|tuṣbiḥīna ʿalā khayr|Good night (to a female)
+مع السلامة|maʿa s-salāma|Goodbye
+إلى اللقاء|ilā l-liqāʾ|See you again
+أراك غدا|arāka ghadan|See you tomorrow (to a male)
+أراكِ غدا|arāki ghadan|See you tomorrow (to a female)
+شكرا|shukran|Thank you
+شكرا جزيلا|shukran jazīlan|Thank you very much
+عفوا|ʿafwan|You are welcome
+من فضلكَ|min faḍlika|Please (to a male)
+من فضلكِ|min faḍliki|Please (to a female)
+لو سمحتَ|law samaḥta|Excuse me (to a male)
+لو سمحتِ|law samaḥti|Excuse me (to a female)
+أنا آسف|anā āsif|I am sorry (male speaker)
+أنا آسفة|anā āsifa|I am sorry (female speaker)
+لا بأس|lā baʾs|It is all right
+لا مشكلة|lā mushkila|No problem
+كيف حالكَ؟|kayfa ḥāluka?|How are you? (to a male)
+كيف حالكِ؟|kayfa ḥāluki?|How are you? (to a female)
+أنا بخير|anā bi-khayr|I am well
+الحمد لله|al-ḥamdu lillāh|Praise be to Allah
+وأنتَ؟|wa anta?|And you? (to a male)
+وأنتِ؟|wa anti?|And you? (to a female)
+ما اسمكَ؟|mā smuka?|What is your name? (to a male)
+ما اسمكِ؟|mā smuki?|What is your name? (to a female)
+اسمي مريم|ismī Maryam|My name is Maryam
+اسمي أحمد|ismī Aḥmad|My name is Ahmad
+أنا سعيد بلقائك|anā saʿīd bi-liqāʾik|I am pleased to meet you (male speaker)
+أنا سعيدة بلقائك|anā saʿīda bi-liqāʾik|I am pleased to meet you (female speaker)
+من أين أنتَ؟|min ayna anta?|Where are you from? (to a male)
+من أين أنتِ؟|min ayna anti?|Where are you from? (to a female)
+أنا من بريطانيا|anā min Brīṭānyā|I am from Britain
+أنا من مصر|anā min Miṣr|I am from Egypt
+أين تسكن؟|ayna taskun?|Where do you live? (to a male)
+أين تسكنين؟|ayna taskunīn?|Where do you live? (to a female)
+أسكن في لندن|askunu fī Landan|I live in London
+كم عمركَ؟|kam ʿumruka?|How old are you? (to a male)
+كم عمركِ؟|kam ʿumruki?|How old are you? (to a female)
+عمري ست سنوات|ʿumrī sitt sanawāt|I am six years old
+أنا طالب|anā ṭālib|I am a student (male)
+أنا طالبة|anā ṭāliba|I am a student (female)
+هذا أخي|hādhā akhī|This is my brother
+هذه أختي|hādhihi ukhtī|This is my sister
+هذه أمي|hādhihi ummī|This is my mother
+هذا أبي|hādhā abī|This is my father
+هذا صديقي|hādhā ṣadīqī|This is my friend (male)
+هذه صديقتي|hādhihi ṣadīqatī|This is my friend (female)
+هل تتكلم العربية؟|hal tatakallamu l-ʿarabiyya?|Do you speak Arabic? (to a male)
+هل تتكلمين العربية؟|hal tatakallamīna l-ʿarabiyya?|Do you speak Arabic? (to a female)
+أتكلم قليلا|atakallamu qalīlan|I speak a little
+أنا أتعلم العربية|anā ataʿallamu l-ʿarabiyya|I am learning Arabic
+أنا لا أفهم|anā lā afham|I do not understand
+فهمت|fahimtu|I understood
+لم أفهم|lam afham|I did not understand
+هل يمكنك التكرار؟|hal yumkinuka t-takrār?|Can you repeat? (to a male)
+ببطء من فضلك|bi-buṭʾ min faḍlik|Slowly, please
+ماذا تعني هذه الكلمة؟|mādhā taʿnī hādhihi l-kalima?|What does this word mean?
+كيف نقول هذا بالعربية؟|kayfa naqūlu hādhā bi-l-ʿarabiyya?|How do we say this in Arabic?
+هل هذا صحيح؟|hal hādhā ṣaḥīḥ?|Is this correct?
+نعم هذا صحيح|naʿam hādhā ṣaḥīḥ|Yes, that is correct
+حاول مرة أخرى|ḥāwil marratan ukhrā|Try again (to a male)
+حاولي مرة أخرى|ḥāwilī marratan ukhrā|Try again (to a female)
+أحسنتَ|aḥsanta|Well done (to a male)
+أحسنتِ|aḥsanti|Well done (to a female)
+ممتاز|mumtāz|Excellent
+جيد جدا|jayyid jiddan|Very good
+فكرة جميلة|fikra jamīla|A lovely idea
+أنا موافق|anā muwāfiq|I agree (male speaker)
+أنا موافقة|anā muwāfiqa|I agree (female speaker)
+لا أعرف|lā aʿrif|I do not know
+ربما|rubbamā|Perhaps
+بالتأكيد|bi-t-taʾkīd|Certainly
+إن شاء الله|in shāʾa llāh|If Allah wills
+بسم الله|bismi llāh|In the name of Allah
+بارك الله فيك|bāraka llāhu fīk|May Allah bless you
+جزاك الله خيرا|jazāka llāhu khayran|May Allah reward you with good (to a male)
+جزاكِ الله خيرا|jazāki llāhu khayran|May Allah reward you with good (to a female)
+عيد مبارك|ʿīd mubārak|Blessed Eid
+رمضان مبارك|ramaḍān mubārak|Blessed Ramadan
+كل عام وأنتم بخير|kulla ʿām wa antum bi-khayr|Wishing you well every year
+تفضل|tafaḍḍal|Please, go ahead (to a male)
+تفضلي|tafaḍḍalī|Please, go ahead (to a female)
+هل تريد المساعدة؟|hal turīdu l-musāʿada?|Would you like help? (to a male)
+هل تريدين المساعدة؟|hal turīdīna l-musāʿada?|Would you like help? (to a female)
+يسعدني ذلك|yusʿidunī dhālik|I would be happy to
+هذا لطف منك|hādhā luṭf mink|That is kind of you
+شكرا على المساعدة|shukran ʿalā l-musāʿada|Thank you for helping
+شكرا على الهدية|shukran ʿalā l-hadiyya|Thank you for the gift
+شكرا على الدعوة|shukran ʿalā d-daʿwa|Thank you for the invitation
+أتمنى لك يوما سعيدا|atamannā laka yawman saʿīdan|Have a happy day (to a male)
+رحلة سعيدة|riḥla saʿīda|Have a good trip
+نلتقي قريبا|naltaqī qarīban|We will meet soon
+# Everyday phrases
+أريد ماء|urīdu māʾ|I would like water
+أريد خبزا|urīdu khubzan|I would like bread
+أريد تفاحة|urīdu tuffāḥa|I would like an apple
+أنا جائع|anā jāʾiʿ|I am hungry (male speaker)
+أنا جائعة|anā jāʾiʿa|I am hungry (female speaker)
+أنا عطشان|anā ʿaṭshān|I am thirsty (male speaker)
+أنا عطشى|anā ʿaṭshā|I am thirsty (female speaker)
+الطعام لذيذ|aṭ-ṭaʿāmu ladhīdh|The food is delicious
+الماء بارد|al-māʾu bārid|The water is cold
+الشاي ساخن|ash-shāyu sākhin|The tea is hot
+هل يوجد حليب؟|hal yūjadu ḥalīb?|Is there any milk?
+أحب الموز|uḥibbu l-mawz|I like bananas
+لا أحب البصل|lā uḥibbu l-baṣal|I do not like onions
+أحتاج إلى ملعقة|aḥtāju ilā milʿaqa|I need a spoon
+هل يمكنني الحصول على المزيد؟|hal yumkinunī l-ḥuṣūlu ʿalā l-mazīd?|May I have some more?
+هذا يكفي|hādhā yakfī|That is enough
+انتهيت من الطعام|intahaytu mina ṭ-ṭaʿām|I have finished eating
+لنغسل أيدينا|li-naghsil aydiyanā|Let us wash our hands
+حان وقت الفطور|ḥāna waqtu l-fuṭūr|It is breakfast time
+حان وقت النوم|ḥāna waqtu n-nawm|It is bedtime
+أين الحمام؟|ayna l-ḥammām?|Where is the bathroom?
+أين المدرسة؟|ayna l-madrasa?|Where is the school?
+أين المكتبة؟|ayna l-maktaba?|Where is the library?
+أين محطة الحافلات؟|ayna maḥaṭṭatu l-ḥāfilāt?|Where is the bus station?
+أين حقيبتي؟|ayna ḥaqībatī?|Where is my bag?
+أين كتابي؟|ayna kitābī?|Where is my book?
+هذا قلمي|hādhā qalamī|This is my pen
+هذه لعبتي|hādhihi luʿbatī|This is my toy
+الكتاب على الطاولة|al-kitābu ʿalā ṭ-ṭāwila|The book is on the table
+الكرة تحت الكرسي|al-kuratu taḥta l-kursī|The ball is under the chair
+القط في الحديقة|al-qiṭṭu fī l-ḥadīqa|The cat is in the garden
+الباب مفتوح|al-bābu maftūḥ|The door is open
+النافذة مغلقة|an-nāfidhatu mughlaqa|The window is closed
+الغرفة نظيفة|al-ghurfatu naẓīfa|The room is clean
+لنرتب الغرفة|li-nurattib al-ghurfa|Let us tidy the room
+أحتاج إلى مساعدة|aḥtāju ilā musāʿada|I need help
+ساعدني من فضلك|sāʿidnī min faḍlik|Help me, please
+انتظر من فضلك|intaẓir min faḍlik|Wait, please (to a male)
+انتظري من فضلك|intaẓirī min faḍlik|Wait, please (to a female)
+تعال هنا|taʿāl hunā|Come here (to a male)
+تعالي هنا|taʿālī hunā|Come here (to a female)
+لنذهب معا|li-nadhhab maʿan|Let us go together
+لنلعب معا|li-nalʿab maʿan|Let us play together
+هل يمكنني اللعب؟|hal yumkinunī l-laʿib?|May I play?
+الآن دوري|al-āna dawrī|Now it is my turn
+الآن دوركَ|al-āna dawruka|Now it is your turn (to a male)
+الآن دوركِ|al-āna dawruki|Now it is your turn (to a female)
+لنشارك الألعاب|li-nushārik al-alʿāb|Let us share the toys
+أحب الرسم|uḥibbu r-rasm|I like drawing
+أحب القراءة|uḥibbu l-qirāʾa|I like reading
+أحب السباحة|uḥibbu s-sibāḥa|I like swimming
+أستطيع العد|astaṭīʿu l-ʿadd|I can count
+أستطيع الكتابة|astaṭīʿu l-kitāba|I can write
+أقرأ كتابا|aqraʾu kitāban|I am reading a book
+أكتب اسمي|aktubu smī|I am writing my name
+أرسم شجرة|arsumu shajara|I am drawing a tree
+أسمع عصفورا|asmaʿu ʿuṣfūran|I can hear a bird
+أرى قوس قزح|arā qawsa quzaḥ|I can see a rainbow
+الشمس مشرقة|ash-shamsu mushriqa|The sun is shining
+الجو جميل|al-jawwu jamīl|The weather is lovely
+الجو بارد اليوم|al-jawwu bārid al-yawm|It is cold today
+إنها تمطر|innahā tumṭir|It is raining
+أحتاج إلى معطفي|aḥtāju ilā miʿṭafī|I need my coat
+أين حذائي؟|ayna ḥidhāʾī?|Where is my shoe?
+أنا مستعد|anā mustaʿidd|I am ready (male speaker)
+أنا مستعدة|anā mustaʿidda|I am ready (female speaker)
+أنا متعب|anā mutʿab|I am tired (male speaker)
+أنا متعبة|anā mutʿaba|I am tired (female speaker)
+أحتاج إلى استراحة|aḥtāju ilā istirāḥa|I need a break
+أشعر بالسعادة|ashʿuru bi-s-saʿāda|I feel happy
+أشعر بالحزن|ashʿuru bi-l-ḥuzn|I feel sad
+أشعر بالخوف|ashʿuru bi-l-khawf|I feel scared
+أريد التحدث مع أمي|urīdu t-taḥaddutha maʿa ummī|I want to talk to my mother
+أريد التحدث مع أبي|urīdu t-taḥaddutha maʿa abī|I want to talk to my father
+هل أنت بخير؟|hal anta bi-khayr?|Are you all right? (to a male)
+هل أنتِ بخير؟|hal anti bi-khayr?|Are you all right? (to a female)
+سأحاول من جديد|sa-uḥāwilu min jadīd|I will try again
+هذا صعب قليلا|hādhā ṣaʿb qalīlan|This is a little difficult
+أحتاج إلى وقت|aḥtāju ilā waqt|I need time
+لقد تعلمت شيئا جديدا|laqad taʿallamtu shayʾan jadīdan|I have learned something new
+كم الساعة؟|kami s-sāʿa?|What time is it?
+اليوم يوم الجمعة|al-yawmu yawmu l-jumʿa|Today is Friday
+غدا نذهب إلى المدرسة|ghadan nadhhabu ilā l-madrasa|Tomorrow we go to school
+أمس ذهبت إلى الحديقة|amsi dhahabtu ilā l-ḥadīqa|Yesterday I went to the park
+كم ثمن هذا؟|kam thamanu hādhā?|How much does this cost?
+أريد شراء كتاب|urīdu shirāʾa kitāb|I would like to buy a book
+هل عندك قلم؟|hal ʿindaka qalam?|Do you have a pen? (to a male)
+هل عندكِ قلم؟|hal ʿindaki qalam?|Do you have a pen? (to a female)
+عندي فكرة|ʿindī fikra|I have an idea
+ليس عندي قلم|laysa ʿindī qalam|I do not have a pen
+لنقرأ قصة|li-naqraʾ qiṣṣa|Let us read a story
+هذه قصة جميلة|hādhihi qiṣṣa jamīla|This is a lovely story
+ماذا حدث بعد ذلك؟|mādhā ḥadatha baʿda dhālik?|What happened next?
+أي لون تحب؟|ayya lawn tuḥibb?|Which colour do you like? (to a male)
+أحب اللون الأزرق|uḥibbu l-lawna l-azraq|I like the colour blue
+عندي أخ وأخت|ʿindī akh wa ukht|I have a brother and a sister
+نحن عائلة|naḥnu ʿāʾila|We are a family
+أحب عائلتي|uḥibbu ʿāʾilatī|I love my family
+أحبك يا أمي|uḥibbuki yā ummī|I love you, Mum
+أحبك يا أبي|uḥibbuka yā abī|I love you, Dad
