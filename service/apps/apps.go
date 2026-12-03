@@ -1202,6 +1202,7 @@ func handleApp(w http.ResponseWriter, r *http.Request, slug string) {
 
 	// The frame around it, on this origin, holding the bridge. This page is
 	// ours; the app cannot reach into it.
+	w.Header().Set("Content-Security-Policy", wikipediaParentCSP(w.Header().Get("Content-Security-Policy")))
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	owner := ""
 	if _, viewer := auth.TrySession(r); viewer != nil {
