@@ -4807,6 +4807,78 @@
       "type": "string"
     }
   },
+  "weather.CurrentConditions": {
+    "Description": {
+      "number": 3,
+      "type": "string"
+    },
+    "FeelsLikeC": {
+      "number": 2,
+      "type": "double"
+    },
+    "Humidity": {
+      "number": 4,
+      "type": "int64"
+    },
+    "HumidityAvailable": {
+      "number": 5,
+      "type": "bool"
+    },
+    "IconCode": {
+      "number": 8,
+      "type": "string"
+    },
+    "TempC": {
+      "number": 1,
+      "type": "double"
+    },
+    "WindKph": {
+      "number": 6,
+      "type": "double"
+    },
+    "WindKphAvailable": {
+      "number": 7,
+      "type": "bool"
+    }
+  },
+  "weather.DailyItem": {
+    "Date": {
+      "number": 1,
+      "type": "google.protobuf.Timestamp"
+    },
+    "Description": {
+      "number": 4,
+      "type": "string"
+    },
+    "MaxTempC": {
+      "number": 2,
+      "type": "double"
+    },
+    "MinTempC": {
+      "number": 3,
+      "type": "double"
+    },
+    "RainChance": {
+      "number": 7,
+      "type": "int64"
+    },
+    "RainMM": {
+      "number": 5,
+      "type": "double"
+    },
+    "Sunrise": {
+      "number": 8,
+      "type": "google.protobuf.Timestamp"
+    },
+    "Sunset": {
+      "number": 9,
+      "type": "google.protobuf.Timestamp"
+    },
+    "WillRain": {
+      "number": 6,
+      "type": "bool"
+    }
+  },
   "weather.ForecastRequest": {
     "lat": {
       "number": 1,
@@ -4818,6 +4890,10 @@
     }
   },
   "weather.ForecastResponse": {
+    "forecast": {
+      "number": 2,
+      "type": "WeatherForecast"
+    },
     "summary": {
       "number": 1,
       "type": "string"
@@ -4845,6 +4921,32 @@
     "summary": {
       "number": 1,
       "type": "string"
+    }
+  },
+  "weather.HourlyItem": {
+    "Description": {
+      "number": 3,
+      "type": "string"
+    },
+    "IconCode": {
+      "number": 4,
+      "type": "string"
+    },
+    "PrecipAvailable": {
+      "number": 6,
+      "type": "bool"
+    },
+    "PrecipMM": {
+      "number": 5,
+      "type": "double"
+    },
+    "TempC": {
+      "number": 2,
+      "type": "double"
+    },
+    "Time": {
+      "number": 1,
+      "type": "google.protobuf.Timestamp"
     }
   },
   "weather.LookupRequest": {
@@ -4878,6 +4980,36 @@
   "weather.MarineResponse": {
     "summary": {
       "number": 1,
+      "type": "string"
+    }
+  },
+  "weather.WeatherForecast": {
+    "Current": {
+      "number": 5,
+      "type": "CurrentConditions"
+    },
+    "DailyItems": {
+      "number": 7,
+      "type": "repeated DailyItem"
+    },
+    "GeneratedAt": {
+      "number": 3,
+      "type": "google.protobuf.Timestamp"
+    },
+    "HourlyItems": {
+      "number": 6,
+      "type": "repeated HourlyItem"
+    },
+    "Location": {
+      "number": 1,
+      "type": "string"
+    },
+    "ObservedAt": {
+      "number": 4,
+      "type": "google.protobuf.Timestamp"
+    },
+    "Source": {
+      "number": 2,
       "type": "string"
     }
   },

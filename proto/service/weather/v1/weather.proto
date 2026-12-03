@@ -8,6 +8,7 @@ option go_package = "mu/proto/service/weather/v1;weatherv1";
 option java_package = "mu.micro.client.proto.service.weather.v1";
 option java_multiple_files = true;
 
+import "google/protobuf/timestamp.proto";
 
 service Weather {
   // Air quality at a location right now — AQI, PM2.5, PM10, ozone, nitrogen dioxide, UV index, and pollen where it is counted
@@ -34,6 +35,29 @@ message AirResponse {
   string summary = 1 [json_name = "summary"];
 }
 
+message CurrentConditions {
+  double temp_c = 1 [json_name = "TempC"];
+  double feels_like_c = 2 [json_name = "FeelsLikeC"];
+  string description = 3 [json_name = "Description"];
+  int64 humidity = 4 [json_name = "Humidity"];
+  bool humidity_available = 5 [json_name = "HumidityAvailable"];
+  double wind_kph = 6 [json_name = "WindKph"];
+  bool wind_kph_available = 7 [json_name = "WindKphAvailable"];
+  string icon_code = 8 [json_name = "IconCode"];
+}
+
+message DailyItem {
+  google.protobuf.Timestamp date = 1 [json_name = "Date"];
+  double max_temp_c = 2 [json_name = "MaxTempC"];
+  double min_temp_c = 3 [json_name = "MinTempC"];
+  string description = 4 [json_name = "Description"];
+  double rain_mm = 5 [json_name = "RainMM"];
+  bool will_rain = 6 [json_name = "WillRain"];
+  int64 rain_chance = 7 [json_name = "RainChance"];
+  google.protobuf.Timestamp sunrise = 8 [json_name = "Sunrise"];
+  google.protobuf.Timestamp sunset = 9 [json_name = "Sunset"];
+}
+
 message ForecastRequest {
   // Latitude of the location
   double lat = 1 [json_name = "lat"];
@@ -44,6 +68,8 @@ message ForecastRequest {
 message ForecastResponse {
   // Current conditions plus the next few days
   string summary = 1 [json_name = "summary"];
+  // Structured forecast when available; timestamps include offsets and absent measurements are marked unavailable
+  WeatherForecast forecast = 2 [json_name = "forecast"];
 }
 
 message HistoryRequest {
@@ -60,6 +86,15 @@ message HistoryRequest {
 message HistoryResponse {
   // What the weather actually was: averages, totals and the extremes
   string summary = 1 [json_name = "summary"];
+}
+
+message HourlyItem {
+  google.protobuf.Timestamp time = 1 [json_name = "Time"];
+  double temp_c = 2 [json_name = "TempC"];
+  string description = 3 [json_name = "Description"];
+  string icon_code = 4 [json_name = "IconCode"];
+  double precip_mm = 5 [json_name = "PrecipMM"];
+  bool precip_available = 6 [json_name = "PrecipAvailable"];
 }
 
 message LookupRequest {
@@ -83,5 +118,15 @@ message MarineRequest {
 message MarineResponse {
   // Wave height, period and direction now and the days ahead
   string summary = 1 [json_name = "summary"];
+}
+
+message WeatherForecast {
+  string location = 1 [json_name = "Location"];
+  string source = 2 [json_name = "Source"];
+  google.protobuf.Timestamp generated_at = 3 [json_name = "GeneratedAt"];
+  google.protobuf.Timestamp observed_at = 4 [json_name = "ObservedAt"];
+  CurrentConditions current = 5 [json_name = "Current"];
+  repeated HourlyItem hourly_items = 6 [json_name = "HourlyItems"];
+  repeated DailyItem daily_items = 7 [json_name = "DailyItems"];
 }
 

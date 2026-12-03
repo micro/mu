@@ -42,10 +42,10 @@ type openMeteoResponse struct {
 		Precipitation float64 `json:"precipitation"`
 	} `json:"current"`
 	Hourly struct {
-		Time          []string  `json:"time"`
-		Temperature   []float64 `json:"temperature_2m"`
-		WeatherCode   []int     `json:"weather_code"`
-		Precipitation []float64 `json:"precipitation"`
+		Time          []string   `json:"time"`
+		Temperature   []float64  `json:"temperature_2m"`
+		WeatherCode   []int      `json:"weather_code"`
+		Precipitation []*float64 `json:"precipitation"`
 	} `json:"hourly"`
 	Daily struct {
 		Time          []string  `json:"time"`
@@ -179,8 +179,9 @@ func fetchOpenMeteoWeather(lat, lon float64) (*WeatherForecast, error) {
 			item.Description = wmoDescription(r.Hourly.WeatherCode[i])
 			item.IconCode = wmoIcon(r.Hourly.WeatherCode[i])
 		}
-		if i < len(r.Hourly.Precipitation) {
-			item.PrecipMM = r.Hourly.Precipitation[i]
+		if i < len(r.Hourly.Precipitation) && r.Hourly.Precipitation[i] != nil {
+			item.PrecipAvailable = true
+			item.PrecipMM = *r.Hourly.Precipitation[i]
 		}
 		f.HourlyItems = append(f.HourlyItems, item)
 	}

@@ -56,11 +56,12 @@ type CurrentConditions struct {
 
 // HourlyItem holds one hour of forecast data.
 type HourlyItem struct {
-	Time        time.Time
-	TempC       float64
-	Description string
-	IconCode    string
-	PrecipMM    float64
+	Time            time.Time
+	TempC           float64
+	Description     string
+	IconCode        string
+	PrecipMM        float64
+	PrecipAvailable bool
 }
 
 // DailyItem holds one day of forecast data.
@@ -139,7 +140,7 @@ type googlePrecipitation struct {
 	Probability struct {
 		Percent int `json:"percent"`
 	} `json:"probability"`
-	QpfMillimeters float64 `json:"qpfMillimeters"`
+	QpfMillimeters *float64 `json:"qpfMillimeters"`
 }
 
 type googleTemp struct {
@@ -313,7 +314,9 @@ func fetchWeather(lat, lon float64) (*WeatherForecast, error) {
 				item.Description = day.DaytimeForecast.WeatherCondition.Description.Text
 			}
 			if day.DaytimeForecast.Precipitation != nil {
-				item.RainMM = day.DaytimeForecast.Precipitation.QpfMillimeters
+				if amount := day.DaytimeForecast.Precipitation.QpfMillimeters; amount != nil {
+					item.RainMM = *amount
+				}
 				item.RainChance = day.DaytimeForecast.Precipitation.Probability.Percent
 				item.WillRain = item.RainChance >= 30
 			}
@@ -336,8 +339,9 @@ func fetchWeather(lat, lon float64) (*WeatherForecast, error) {
 			item.Description = h.WeatherCondition.Description.Text
 			item.IconCode = h.WeatherCondition.Type
 		}
-		if h.Precipitation != nil {
-			item.PrecipMM = h.Precipitation.QpfMillimeters
+		if h.Precipitation != nil && h.Precipitation.QpfMillimeters != nil {
+			item.PrecipAvailable = true
+			item.PrecipMM = *h.Precipitation.QpfMillimeters
 		}
 		forecast.HourlyItems = append(forecast.HourlyItems, item)
 	}
