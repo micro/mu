@@ -1,0 +1,4202 @@
+[
+  [
+    "Food and drink",
+    "ماء",
+    "māʾ",
+    "Water",
+    ""
+  ],
+  [
+    "Food and drink",
+    "خبز",
+    "khubz",
+    "Bread",
+    ""
+  ],
+  [
+    "Food and drink",
+    "حليب",
+    "ḥalīb",
+    "Milk",
+    ""
+  ],
+  [
+    "Food and drink",
+    "جبن",
+    "jubn",
+    "Cheese",
+    ""
+  ],
+  [
+    "Food and drink",
+    "زبدة",
+    "zubda",
+    "Butter",
+    ""
+  ],
+  [
+    "Food and drink",
+    "بيض",
+    "bayḍ",
+    "Eggs",
+    ""
+  ],
+  [
+    "Food and drink",
+    "أرز",
+    "aruzz",
+    "Rice",
+    ""
+  ],
+  [
+    "Food and drink",
+    "لحم",
+    "laḥm",
+    "Meat",
+    ""
+  ],
+  [
+    "Food and drink",
+    "دجاج",
+    "dajāj",
+    "Chicken",
+    ""
+  ],
+  [
+    "Food and drink",
+    "سمك",
+    "samak",
+    "Fish",
+    ""
+  ],
+  [
+    "Food and drink",
+    "تفاح",
+    "tuffāḥ",
+    "Apples",
+    ""
+  ],
+  [
+    "Food and drink",
+    "موز",
+    "mawz",
+    "Bananas",
+    ""
+  ],
+  [
+    "Food and drink",
+    "برتقال",
+    "burtuqāl",
+    "Oranges",
+    ""
+  ],
+  [
+    "Food and drink",
+    "عنب",
+    "ʿinab",
+    "Grapes",
+    ""
+  ],
+  [
+    "Food and drink",
+    "تمر",
+    "tamr",
+    "Dates",
+    ""
+  ],
+  [
+    "Food and drink",
+    "تين",
+    "tīn",
+    "Figs",
+    ""
+  ],
+  [
+    "Food and drink",
+    "رمان",
+    "rummān",
+    "Pomegranates",
+    ""
+  ],
+  [
+    "Food and drink",
+    "ليمون",
+    "laymūn",
+    "Lemons",
+    ""
+  ],
+  [
+    "Food and drink",
+    "بطيخ",
+    "baṭṭīkh",
+    "Watermelon",
+    ""
+  ],
+  [
+    "Food and drink",
+    "شمام",
+    "shammām",
+    "Melon",
+    ""
+  ],
+  [
+    "Food and drink",
+    "فراولة",
+    "farāwila",
+    "Strawberries",
+    ""
+  ],
+  [
+    "Food and drink",
+    "توت",
+    "tūt",
+    "Berries",
+    ""
+  ],
+  [
+    "Food and drink",
+    "كرز",
+    "karaz",
+    "Cherries",
+    ""
+  ],
+  [
+    "Food and drink",
+    "خوخ",
+    "khawkh",
+    "Peaches",
+    ""
+  ],
+  [
+    "Food and drink",
+    "مشمش",
+    "mishmish",
+    "Apricots",
+    ""
+  ],
+  [
+    "Food and drink",
+    "كمثرى",
+    "kummathrā",
+    "Pears",
+    ""
+  ],
+  [
+    "Food and drink",
+    "أناناس",
+    "anānās",
+    "Pineapple",
+    ""
+  ],
+  [
+    "Food and drink",
+    "مانجو",
+    "mānjū",
+    "Mango",
+    ""
+  ],
+  [
+    "Food and drink",
+    "جوز الهند",
+    "jawz al-hind",
+    "Coconut",
+    ""
+  ],
+  [
+    "Food and drink",
+    "زيتون",
+    "zaytūn",
+    "Olives",
+    ""
+  ],
+  [
+    "Food and drink",
+    "طماطم",
+    "ṭamāṭim",
+    "Tomatoes",
+    ""
+  ],
+  [
+    "Food and drink",
+    "بطاطس",
+    "baṭāṭis",
+    "Potatoes",
+    ""
+  ],
+  [
+    "Food and drink",
+    "جزر",
+    "jazar",
+    "Carrots",
+    ""
+  ],
+  [
+    "Food and drink",
+    "خيار",
+    "khiyār",
+    "Cucumbers",
+    ""
+  ],
+  [
+    "Food and drink",
+    "بصل",
+    "baṣal",
+    "Onions",
+    ""
+  ],
+  [
+    "Food and drink",
+    "ثوم",
+    "thūm",
+    "Garlic",
+    ""
+  ],
+  [
+    "Food and drink",
+    "خس",
+    "khass",
+    "Lettuce",
+    ""
+  ],
+  [
+    "Food and drink",
+    "سبانخ",
+    "sabānikh",
+    "Spinach",
+    ""
+  ],
+  [
+    "Food and drink",
+    "ملفوف",
+    "malfūf",
+    "Cabbage",
+    ""
+  ],
+  [
+    "Food and drink",
+    "قرنبيط",
+    "qarnabīṭ",
+    "Cauliflower",
+    ""
+  ],
+  [
+    "Food and drink",
+    "باذنجان",
+    "bādhinjān",
+    "Aubergine",
+    ""
+  ],
+  [
+    "Food and drink",
+    "كوسا",
+    "kūsā",
+    "Courgette",
+    ""
+  ],
+  [
+    "Food and drink",
+    "فلفل",
+    "filfil",
+    "Pepper",
+    ""
+  ],
+  [
+    "Food and drink",
+    "بازلاء",
+    "bāzillāʾ",
+    "Peas",
+    ""
+  ],
+  [
+    "Food and drink",
+    "فاصولياء",
+    "fāṣūliyāʾ",
+    "Beans",
+    ""
+  ],
+  [
+    "Food and drink",
+    "عدس",
+    "ʿadas",
+    "Lentils",
+    ""
+  ],
+  [
+    "Food and drink",
+    "حمص",
+    "ḥummuṣ",
+    "Chickpeas",
+    ""
+  ],
+  [
+    "Food and drink",
+    "ذرة",
+    "dhura",
+    "Maize",
+    ""
+  ],
+  [
+    "Food and drink",
+    "قمح",
+    "qamḥ",
+    "Wheat",
+    ""
+  ],
+  [
+    "Food and drink",
+    "شعير",
+    "shaʿīr",
+    "Barley",
+    ""
+  ],
+  [
+    "Food and drink",
+    "شوفان",
+    "shūfān",
+    "Oats",
+    ""
+  ],
+  [
+    "Food and drink",
+    "دقيق",
+    "daqīq",
+    "Flour",
+    ""
+  ],
+  [
+    "Food and drink",
+    "سكر",
+    "sukkar",
+    "Sugar",
+    ""
+  ],
+  [
+    "Food and drink",
+    "ملح",
+    "milḥ",
+    "Salt",
+    ""
+  ],
+  [
+    "Food and drink",
+    "عسل",
+    "ʿasal",
+    "Honey",
+    ""
+  ],
+  [
+    "Food and drink",
+    "زيت",
+    "zayt",
+    "Oil",
+    ""
+  ],
+  [
+    "Food and drink",
+    "خل",
+    "khall",
+    "Vinegar",
+    ""
+  ],
+  [
+    "Food and drink",
+    "شاي",
+    "shāy",
+    "Tea",
+    ""
+  ],
+  [
+    "Food and drink",
+    "قهوة",
+    "qahwa",
+    "Coffee",
+    ""
+  ],
+  [
+    "Food and drink",
+    "عصير",
+    "ʿaṣīr",
+    "Juice",
+    ""
+  ],
+  [
+    "Food and drink",
+    "شوربة",
+    "shūrba",
+    "Soup",
+    ""
+  ],
+  [
+    "Food and drink",
+    "سلطة",
+    "salaṭa",
+    "Salad",
+    ""
+  ],
+  [
+    "Food and drink",
+    "شطيرة",
+    "shaṭīra",
+    "Sandwich",
+    ""
+  ],
+  [
+    "Food and drink",
+    "معكرونة",
+    "maʿkarūna",
+    "Pasta",
+    ""
+  ],
+  [
+    "Food and drink",
+    "بيتزا",
+    "bītzā",
+    "Pizza",
+    ""
+  ],
+  [
+    "Food and drink",
+    "كعكة",
+    "kaʿka",
+    "Cake",
+    ""
+  ],
+  [
+    "Food and drink",
+    "بسكويت",
+    "biskawīt",
+    "Biscuits",
+    ""
+  ],
+  [
+    "Food and drink",
+    "شوكولاتة",
+    "shūkūlāta",
+    "Chocolate",
+    ""
+  ],
+  [
+    "Food and drink",
+    "مثلجات",
+    "muthallajāt",
+    "Ice cream",
+    ""
+  ],
+  [
+    "Food and drink",
+    "مربى",
+    "murabbā",
+    "Jam",
+    ""
+  ],
+  [
+    "Food and drink",
+    "زبادي",
+    "zabādī",
+    "Yoghurt",
+    ""
+  ],
+  [
+    "Food and drink",
+    "قشدة",
+    "qishda",
+    "Cream",
+    ""
+  ],
+  [
+    "Food and drink",
+    "لوز",
+    "lawz",
+    "Almonds",
+    ""
+  ],
+  [
+    "Food and drink",
+    "جوز",
+    "jawz",
+    "Walnuts",
+    ""
+  ],
+  [
+    "Food and drink",
+    "فستق",
+    "fustuq",
+    "Pistachios",
+    ""
+  ],
+  [
+    "Food and drink",
+    "فول سوداني",
+    "fūl sūdānī",
+    "Peanuts",
+    ""
+  ],
+  [
+    "Food and drink",
+    "سمسم",
+    "simsim",
+    "Sesame",
+    ""
+  ],
+  [
+    "Food and drink",
+    "زبيب",
+    "zabīb",
+    "Raisins",
+    ""
+  ],
+  [
+    "Food and drink",
+    "نعناع",
+    "naʿnāʿ",
+    "Mint",
+    ""
+  ],
+  [
+    "Food and drink",
+    "بقدونس",
+    "baqdūnis",
+    "Parsley",
+    ""
+  ],
+  [
+    "Food and drink",
+    "كزبرة",
+    "kuzbara",
+    "Coriander",
+    ""
+  ],
+  [
+    "Food and drink",
+    "قرفة",
+    "qirfa",
+    "Cinnamon",
+    ""
+  ],
+  [
+    "Food and drink",
+    "زنجبيل",
+    "zanjabīl",
+    "Ginger",
+    ""
+  ],
+  [
+    "Food and drink",
+    "كمون",
+    "kammūn",
+    "Cumin",
+    ""
+  ],
+  [
+    "Food and drink",
+    "زعفران",
+    "zaʿfarān",
+    "Saffron",
+    ""
+  ],
+  [
+    "Food and drink",
+    "فطور",
+    "fuṭūr",
+    "Breakfast",
+    ""
+  ],
+  [
+    "Food and drink",
+    "غداء",
+    "ghadāʾ",
+    "Lunch",
+    ""
+  ],
+  [
+    "Food and drink",
+    "عشاء",
+    "ʿashāʾ",
+    "Dinner",
+    ""
+  ],
+  [
+    "Food and drink",
+    "وجبة",
+    "wajba",
+    "Meal",
+    ""
+  ],
+  [
+    "Food and drink",
+    "فاكهة",
+    "fākiha",
+    "Fruit",
+    ""
+  ],
+  [
+    "Food and drink",
+    "خضروات",
+    "khuḍrawāt",
+    "Vegetables",
+    ""
+  ],
+  [
+    "Food and drink",
+    "طعام",
+    "ṭaʿām",
+    "Food",
+    ""
+  ],
+  [
+    "Food and drink",
+    "شراب",
+    "sharāb",
+    "Drink",
+    ""
+  ],
+  [
+    "Food and drink",
+    "طبق",
+    "ṭabaq",
+    "Plate",
+    ""
+  ],
+  [
+    "Food and drink",
+    "كوب",
+    "kūb",
+    "Cup",
+    ""
+  ],
+  [
+    "Food and drink",
+    "ملعقة",
+    "milʿaqa",
+    "Spoon",
+    ""
+  ],
+  [
+    "Food and drink",
+    "شوكة",
+    "shawka",
+    "Fork",
+    ""
+  ],
+  [
+    "Food and drink",
+    "سكين",
+    "sikkīn",
+    "Knife",
+    ""
+  ],
+  [
+    "Food and drink",
+    "زجاجة",
+    "zujāja",
+    "Bottle",
+    ""
+  ],
+  [
+    "Food and drink",
+    "منديل",
+    "mindīl",
+    "Napkin",
+    ""
+  ],
+  [
+    "Animals",
+    "قط",
+    "qiṭṭ",
+    "Cat",
+    ""
+  ],
+  [
+    "Animals",
+    "كلب",
+    "kalb",
+    "Dog",
+    ""
+  ],
+  [
+    "Animals",
+    "حصان",
+    "ḥiṣān",
+    "Horse",
+    ""
+  ],
+  [
+    "Animals",
+    "حمار",
+    "ḥimār",
+    "Donkey",
+    ""
+  ],
+  [
+    "Animals",
+    "بقرة",
+    "baqara",
+    "Cow",
+    ""
+  ],
+  [
+    "Animals",
+    "ثور",
+    "thawr",
+    "Bull",
+    ""
+  ],
+  [
+    "Animals",
+    "خروف",
+    "kharūf",
+    "Sheep",
+    ""
+  ],
+  [
+    "Animals",
+    "ماعز",
+    "māʿiz",
+    "Goat",
+    ""
+  ],
+  [
+    "Animals",
+    "جمل",
+    "jamal",
+    "Camel",
+    ""
+  ],
+  [
+    "Animals",
+    "أرنب",
+    "arnab",
+    "Rabbit",
+    ""
+  ],
+  [
+    "Animals",
+    "فأر",
+    "faʾr",
+    "Mouse",
+    ""
+  ],
+  [
+    "Animals",
+    "جرذ",
+    "juradh",
+    "Rat",
+    ""
+  ],
+  [
+    "Animals",
+    "أسد",
+    "asad",
+    "Lion",
+    ""
+  ],
+  [
+    "Animals",
+    "نمر",
+    "namir",
+    "Leopard",
+    ""
+  ],
+  [
+    "Animals",
+    "ببر",
+    "babr",
+    "Tiger",
+    ""
+  ],
+  [
+    "Animals",
+    "فهد",
+    "fahd",
+    "Cheetah",
+    ""
+  ],
+  [
+    "Animals",
+    "فيل",
+    "fīl",
+    "Elephant",
+    ""
+  ],
+  [
+    "Animals",
+    "زرافة",
+    "zarāfa",
+    "Giraffe",
+    ""
+  ],
+  [
+    "Animals",
+    "حمار وحشي",
+    "ḥimār waḥshī",
+    "Zebra",
+    ""
+  ],
+  [
+    "Animals",
+    "وحيد القرن",
+    "waḥīd al-qarn",
+    "Rhinoceros",
+    ""
+  ],
+  [
+    "Animals",
+    "فرس النهر",
+    "faras an-nahr",
+    "Hippopotamus",
+    ""
+  ],
+  [
+    "Animals",
+    "قرد",
+    "qird",
+    "Monkey",
+    ""
+  ],
+  [
+    "Animals",
+    "غوريلا",
+    "ghūrīlā",
+    "Gorilla",
+    ""
+  ],
+  [
+    "Animals",
+    "شمبانزي",
+    "shimbānzī",
+    "Chimpanzee",
+    ""
+  ],
+  [
+    "Animals",
+    "دب",
+    "dubb",
+    "Bear",
+    ""
+  ],
+  [
+    "Animals",
+    "دب قطبي",
+    "dubb quṭbī",
+    "Polar bear",
+    ""
+  ],
+  [
+    "Animals",
+    "باندا",
+    "bāndā",
+    "Panda",
+    ""
+  ],
+  [
+    "Animals",
+    "ذئب",
+    "dhiʾb",
+    "Wolf",
+    ""
+  ],
+  [
+    "Animals",
+    "ثعلب",
+    "thaʿlab",
+    "Fox",
+    ""
+  ],
+  [
+    "Animals",
+    "ضبع",
+    "ḍabuʿ",
+    "Hyena",
+    ""
+  ],
+  [
+    "Animals",
+    "غزال",
+    "ghazāl",
+    "Gazelle",
+    ""
+  ],
+  [
+    "Animals",
+    "أيل",
+    "ayyil",
+    "Deer",
+    ""
+  ],
+  [
+    "Animals",
+    "رنة",
+    "ranna",
+    "Reindeer",
+    ""
+  ],
+  [
+    "Animals",
+    "سنجاب",
+    "sinjāb",
+    "Squirrel",
+    ""
+  ],
+  [
+    "Animals",
+    "قنفذ",
+    "qunfudh",
+    "Hedgehog",
+    ""
+  ],
+  [
+    "Animals",
+    "خفاش",
+    "khuffāsh",
+    "Bat",
+    ""
+  ],
+  [
+    "Animals",
+    "كنغر",
+    "kanghar",
+    "Kangaroo",
+    ""
+  ],
+  [
+    "Animals",
+    "كوالا",
+    "kūālā",
+    "Koala",
+    ""
+  ],
+  [
+    "Animals",
+    "كسلان",
+    "kaslān",
+    "Sloth",
+    ""
+  ],
+  [
+    "Animals",
+    "قضاعة",
+    "quḍāʿa",
+    "Otter",
+    ""
+  ],
+  [
+    "Animals",
+    "قندس",
+    "qundus",
+    "Beaver",
+    ""
+  ],
+  [
+    "Animals",
+    "خلد",
+    "khuld",
+    "Mole",
+    ""
+  ],
+  [
+    "Animals",
+    "راكون",
+    "rākūn",
+    "Raccoon",
+    ""
+  ],
+  [
+    "Animals",
+    "لاما",
+    "lāmā",
+    "Llama",
+    ""
+  ],
+  [
+    "Animals",
+    "جاموس",
+    "jāmūs",
+    "Buffalo",
+    ""
+  ],
+  [
+    "Animals",
+    "دجاجة",
+    "dajāja",
+    "Hen",
+    ""
+  ],
+  [
+    "Animals",
+    "ديك",
+    "dīk",
+    "Rooster",
+    ""
+  ],
+  [
+    "Animals",
+    "بطة",
+    "baṭṭa",
+    "Duck",
+    ""
+  ],
+  [
+    "Animals",
+    "إوزة",
+    "iwazza",
+    "Goose",
+    ""
+  ],
+  [
+    "Animals",
+    "ديك رومي",
+    "dīk rūmī",
+    "Turkey",
+    ""
+  ],
+  [
+    "Animals",
+    "حمامة",
+    "ḥamāma",
+    "Pigeon",
+    ""
+  ],
+  [
+    "Animals",
+    "عصفور",
+    "ʿuṣfūr",
+    "Sparrow",
+    ""
+  ],
+  [
+    "Animals",
+    "ببغاء",
+    "babbaghāʾ",
+    "Parrot",
+    ""
+  ],
+  [
+    "Animals",
+    "بومة",
+    "būma",
+    "Owl",
+    ""
+  ],
+  [
+    "Animals",
+    "نسر",
+    "nasr",
+    "Vulture",
+    ""
+  ],
+  [
+    "Animals",
+    "عقاب",
+    "ʿuqāb",
+    "Eagle",
+    ""
+  ],
+  [
+    "Animals",
+    "صقر",
+    "ṣaqr",
+    "Falcon",
+    ""
+  ],
+  [
+    "Animals",
+    "غراب",
+    "ghurāb",
+    "Crow",
+    ""
+  ],
+  [
+    "Animals",
+    "طاووس",
+    "ṭāwūs",
+    "Peacock",
+    ""
+  ],
+  [
+    "Animals",
+    "نعامة",
+    "naʿāma",
+    "Ostrich",
+    ""
+  ],
+  [
+    "Animals",
+    "بطريق",
+    "biṭrīq",
+    "Penguin",
+    ""
+  ],
+  [
+    "Animals",
+    "بجعة",
+    "bajaʿa",
+    "Pelican",
+    ""
+  ],
+  [
+    "Animals",
+    "بجع تم",
+    "bajaʿ tamm",
+    "Swan",
+    ""
+  ],
+  [
+    "Animals",
+    "نورس",
+    "nawras",
+    "Gull",
+    ""
+  ],
+  [
+    "Animals",
+    "هدهد",
+    "hudhud",
+    "Hoopoe",
+    ""
+  ],
+  [
+    "Animals",
+    "نقار الخشب",
+    "naqqār al-khashab",
+    "Woodpecker",
+    ""
+  ],
+  [
+    "Animals",
+    "لقلق",
+    "laqlaq",
+    "Stork",
+    ""
+  ],
+  [
+    "Animals",
+    "بلشون",
+    "balashūn",
+    "Heron",
+    ""
+  ],
+  [
+    "Animals",
+    "فلامنغو",
+    "flāminghū",
+    "Flamingo",
+    ""
+  ],
+  [
+    "Animals",
+    "طائر طنان",
+    "ṭāʾir ṭannān",
+    "Hummingbird",
+    ""
+  ],
+  [
+    "Animals",
+    "تمساح",
+    "timsāḥ",
+    "Crocodile",
+    ""
+  ],
+  [
+    "Animals",
+    "سلحفاة",
+    "sulaḥfāh",
+    "Turtle",
+    ""
+  ],
+  [
+    "Animals",
+    "سحلية",
+    "suḥliyya",
+    "Lizard",
+    ""
+  ],
+  [
+    "Animals",
+    "ثعبان",
+    "thuʿbān",
+    "Snake",
+    ""
+  ],
+  [
+    "Animals",
+    "حرباء",
+    "ḥirbāʾ",
+    "Chameleon",
+    ""
+  ],
+  [
+    "Animals",
+    "ضفدع",
+    "ḍifdaʿ",
+    "Frog",
+    ""
+  ],
+  [
+    "Animals",
+    "علجوم",
+    "ʿuljūm",
+    "Toad",
+    ""
+  ],
+  [
+    "Animals",
+    "سمندل",
+    "samandal",
+    "Salamander",
+    ""
+  ],
+  [
+    "Animals",
+    "حوت",
+    "ḥūt",
+    "Whale",
+    ""
+  ],
+  [
+    "Animals",
+    "دلفين",
+    "dulfīn",
+    "Dolphin",
+    ""
+  ],
+  [
+    "Animals",
+    "قرش",
+    "qirsh",
+    "Shark",
+    ""
+  ],
+  [
+    "Animals",
+    "فقمة",
+    "fuqma",
+    "Seal",
+    ""
+  ],
+  [
+    "Animals",
+    "أخطبوط",
+    "ukhṭubūṭ",
+    "Octopus",
+    ""
+  ],
+  [
+    "Animals",
+    "حبار",
+    "ḥabbār",
+    "Squid",
+    ""
+  ],
+  [
+    "Animals",
+    "قنديل البحر",
+    "qindīl al-baḥr",
+    "Jellyfish",
+    ""
+  ],
+  [
+    "Animals",
+    "نجم البحر",
+    "najm al-baḥr",
+    "Starfish",
+    ""
+  ],
+  [
+    "Animals",
+    "فرس البحر",
+    "faras al-baḥr",
+    "Seahorse",
+    ""
+  ],
+  [
+    "Animals",
+    "سرطان البحر",
+    "saraṭān al-baḥr",
+    "Crab",
+    ""
+  ],
+  [
+    "Animals",
+    "روبيان",
+    "rūbiyān",
+    "Shrimp",
+    ""
+  ],
+  [
+    "Animals",
+    "محار",
+    "maḥār",
+    "Oysters",
+    ""
+  ],
+  [
+    "Animals",
+    "نملة",
+    "namla",
+    "Ant",
+    ""
+  ],
+  [
+    "Animals",
+    "نحلة",
+    "naḥla",
+    "Bee",
+    ""
+  ],
+  [
+    "Animals",
+    "فراشة",
+    "farāsha",
+    "Butterfly",
+    ""
+  ],
+  [
+    "Animals",
+    "ذبابة",
+    "dhubāba",
+    "Fly",
+    ""
+  ],
+  [
+    "Animals",
+    "بعوضة",
+    "baʿūḍa",
+    "Mosquito",
+    ""
+  ],
+  [
+    "Animals",
+    "خنفساء",
+    "khunfusāʾ",
+    "Beetle",
+    ""
+  ],
+  [
+    "Animals",
+    "جرادة",
+    "jarāda",
+    "Locust",
+    ""
+  ],
+  [
+    "Animals",
+    "عنكبوت",
+    "ʿankabūt",
+    "Spider",
+    ""
+  ],
+  [
+    "Animals",
+    "عقرب",
+    "ʿaqrab",
+    "Scorpion",
+    ""
+  ],
+  [
+    "Animals",
+    "حلزون",
+    "ḥalazūn",
+    "Snail",
+    ""
+  ],
+  [
+    "Places and travel",
+    "بيت",
+    "bayt",
+    "House",
+    ""
+  ],
+  [
+    "Places and travel",
+    "منزل",
+    "manzil",
+    "Home",
+    ""
+  ],
+  [
+    "Places and travel",
+    "غرفة",
+    "ghurfa",
+    "Room",
+    ""
+  ],
+  [
+    "Places and travel",
+    "مطبخ",
+    "maṭbakh",
+    "Kitchen",
+    ""
+  ],
+  [
+    "Places and travel",
+    "حمام",
+    "ḥammām",
+    "Bathroom",
+    ""
+  ],
+  [
+    "Places and travel",
+    "غرفة نوم",
+    "ghurfat nawm",
+    "Bedroom",
+    ""
+  ],
+  [
+    "Places and travel",
+    "غرفة جلوس",
+    "ghurfat julūs",
+    "Living room",
+    ""
+  ],
+  [
+    "Places and travel",
+    "حديقة",
+    "ḥadīqa",
+    "Garden",
+    ""
+  ],
+  [
+    "Places and travel",
+    "شرفة",
+    "shurfa",
+    "Balcony",
+    ""
+  ],
+  [
+    "Places and travel",
+    "سطح",
+    "saṭḥ",
+    "Roof",
+    ""
+  ],
+  [
+    "Places and travel",
+    "مدرسة",
+    "madrasa",
+    "School",
+    ""
+  ],
+  [
+    "Places and travel",
+    "جامعة",
+    "jāmiʿa",
+    "University",
+    ""
+  ],
+  [
+    "Places and travel",
+    "مكتبة",
+    "maktaba",
+    "Library",
+    ""
+  ],
+  [
+    "Places and travel",
+    "فصل دراسي",
+    "faṣl dirāsī",
+    "Classroom",
+    ""
+  ],
+  [
+    "Places and travel",
+    "ملعب",
+    "malʿab",
+    "Playground",
+    ""
+  ],
+  [
+    "Places and travel",
+    "متحف",
+    "matḥaf",
+    "Museum",
+    ""
+  ],
+  [
+    "Places and travel",
+    "مسجد",
+    "masjid",
+    "Mosque",
+    ""
+  ],
+  [
+    "Places and travel",
+    "مستشفى",
+    "mustashfā",
+    "Hospital",
+    ""
+  ],
+  [
+    "Places and travel",
+    "عيادة",
+    "ʿiyāda",
+    "Clinic",
+    ""
+  ],
+  [
+    "Places and travel",
+    "صيدلية",
+    "ṣaydaliyya",
+    "Pharmacy",
+    ""
+  ],
+  [
+    "Places and travel",
+    "مطعم",
+    "maṭʿam",
+    "Restaurant",
+    ""
+  ],
+  [
+    "Places and travel",
+    "مقهى",
+    "maqhā",
+    "Café",
+    ""
+  ],
+  [
+    "Places and travel",
+    "مخبز",
+    "makhbaz",
+    "Bakery",
+    ""
+  ],
+  [
+    "Places and travel",
+    "سوق",
+    "sūq",
+    "Market",
+    ""
+  ],
+  [
+    "Places and travel",
+    "متجر",
+    "matjar",
+    "Shop",
+    ""
+  ],
+  [
+    "Places and travel",
+    "مركز تجاري",
+    "markaz tijārī",
+    "Shopping centre",
+    ""
+  ],
+  [
+    "Places and travel",
+    "مكتب بريد",
+    "maktab barīd",
+    "Post office",
+    ""
+  ],
+  [
+    "Places and travel",
+    "بنك",
+    "bank",
+    "Bank",
+    ""
+  ],
+  [
+    "Places and travel",
+    "مركز شرطة",
+    "markaz shurṭa",
+    "Police station",
+    ""
+  ],
+  [
+    "Places and travel",
+    "محطة إطفاء",
+    "maḥaṭṭat iṭfāʾ",
+    "Fire station",
+    ""
+  ],
+  [
+    "Places and travel",
+    "فندق",
+    "funduq",
+    "Hotel",
+    ""
+  ],
+  [
+    "Places and travel",
+    "مطار",
+    "maṭār",
+    "Airport",
+    ""
+  ],
+  [
+    "Places and travel",
+    "محطة قطار",
+    "maḥaṭṭat qiṭār",
+    "Train station",
+    ""
+  ],
+  [
+    "Places and travel",
+    "محطة حافلات",
+    "maḥaṭṭat ḥāfilāt",
+    "Bus station",
+    ""
+  ],
+  [
+    "Places and travel",
+    "موقف سيارات",
+    "mawqif sayyārāt",
+    "Car park",
+    ""
+  ],
+  [
+    "Places and travel",
+    "ميناء",
+    "mīnāʾ",
+    "Port",
+    ""
+  ],
+  [
+    "Places and travel",
+    "شارع",
+    "shāriʿ",
+    "Street",
+    ""
+  ],
+  [
+    "Places and travel",
+    "طريق",
+    "ṭarīq",
+    "Road",
+    ""
+  ],
+  [
+    "Places and travel",
+    "رصيف",
+    "raṣīf",
+    "Pavement",
+    ""
+  ],
+  [
+    "Places and travel",
+    "جسر",
+    "jisr",
+    "Bridge",
+    ""
+  ],
+  [
+    "Places and travel",
+    "نفق",
+    "nafaq",
+    "Tunnel",
+    ""
+  ],
+  [
+    "Places and travel",
+    "ساحة",
+    "sāḥa",
+    "Square",
+    ""
+  ],
+  [
+    "Places and travel",
+    "مدينة",
+    "madīna",
+    "City",
+    ""
+  ],
+  [
+    "Places and travel",
+    "قرية",
+    "qarya",
+    "Village",
+    ""
+  ],
+  [
+    "Places and travel",
+    "بلد",
+    "balad",
+    "Country",
+    ""
+  ],
+  [
+    "Places and travel",
+    "عاصمة",
+    "ʿāṣima",
+    "Capital city",
+    ""
+  ],
+  [
+    "Places and travel",
+    "حي",
+    "ḥayy",
+    "Neighbourhood",
+    ""
+  ],
+  [
+    "Places and travel",
+    "جزيرة",
+    "jazīra",
+    "Island",
+    ""
+  ],
+  [
+    "Places and travel",
+    "شاطئ",
+    "shāṭiʾ",
+    "Beach",
+    ""
+  ],
+  [
+    "Places and travel",
+    "بحر",
+    "baḥr",
+    "Sea",
+    ""
+  ],
+  [
+    "Places and travel",
+    "محيط",
+    "muḥīṭ",
+    "Ocean",
+    ""
+  ],
+  [
+    "Places and travel",
+    "نهر",
+    "nahr",
+    "River",
+    ""
+  ],
+  [
+    "Places and travel",
+    "بحيرة",
+    "buḥayra",
+    "Lake",
+    ""
+  ],
+  [
+    "Places and travel",
+    "جبل",
+    "jabal",
+    "Mountain",
+    ""
+  ],
+  [
+    "Places and travel",
+    "تل",
+    "tall",
+    "Hill",
+    ""
+  ],
+  [
+    "Places and travel",
+    "وادي",
+    "wādī",
+    "Valley",
+    ""
+  ],
+  [
+    "Places and travel",
+    "غابة",
+    "ghāba",
+    "Forest",
+    ""
+  ],
+  [
+    "Places and travel",
+    "صحراء",
+    "ṣaḥrāʾ",
+    "Desert",
+    ""
+  ],
+  [
+    "Places and travel",
+    "كهف",
+    "kahf",
+    "Cave",
+    ""
+  ],
+  [
+    "Places and travel",
+    "شلال",
+    "shallāl",
+    "Waterfall",
+    ""
+  ],
+  [
+    "Places and travel",
+    "مزرعة",
+    "mazraʿa",
+    "Farm",
+    ""
+  ],
+  [
+    "Places and travel",
+    "حقل",
+    "ḥaql",
+    "Field",
+    ""
+  ],
+  [
+    "Places and travel",
+    "واحة",
+    "wāḥa",
+    "Oasis",
+    ""
+  ],
+  [
+    "Places and travel",
+    "حديقة حيوان",
+    "ḥadīqat ḥayawān",
+    "Zoo",
+    ""
+  ],
+  [
+    "Places and travel",
+    "حوض أسماك",
+    "ḥawḍ asmāk",
+    "Aquarium",
+    ""
+  ],
+  [
+    "Places and travel",
+    "مسبح",
+    "masbaḥ",
+    "Swimming pool",
+    ""
+  ],
+  [
+    "Places and travel",
+    "مخيم",
+    "mukhayyam",
+    "Campsite",
+    ""
+  ],
+  [
+    "Places and travel",
+    "قلعة",
+    "qalʿa",
+    "Castle",
+    ""
+  ],
+  [
+    "Places and travel",
+    "قصر",
+    "qaṣr",
+    "Palace",
+    ""
+  ],
+  [
+    "Places and travel",
+    "برج",
+    "burj",
+    "Tower",
+    ""
+  ],
+  [
+    "Places and travel",
+    "مصنع",
+    "maṣnaʿ",
+    "Factory",
+    ""
+  ],
+  [
+    "Places and travel",
+    "مكتب",
+    "maktab",
+    "Office",
+    ""
+  ],
+  [
+    "Places and travel",
+    "ورشة",
+    "warsha",
+    "Workshop",
+    ""
+  ],
+  [
+    "Places and travel",
+    "مدخل",
+    "madkhal",
+    "Entrance",
+    ""
+  ],
+  [
+    "Places and travel",
+    "مخرج",
+    "makhraj",
+    "Exit",
+    ""
+  ],
+  [
+    "Places and travel",
+    "سلم",
+    "sullam",
+    "Staircase",
+    ""
+  ],
+  [
+    "Places and travel",
+    "مصعد",
+    "miṣʿad",
+    "Lift",
+    ""
+  ],
+  [
+    "Places and travel",
+    "طابق",
+    "ṭābiq",
+    "Floor of a building",
+    ""
+  ],
+  [
+    "Places and travel",
+    "باب",
+    "bāb",
+    "Door",
+    ""
+  ],
+  [
+    "Places and travel",
+    "نافذة",
+    "nāfidha",
+    "Window",
+    ""
+  ],
+  [
+    "Places and travel",
+    "شمال",
+    "shamāl",
+    "North",
+    ""
+  ],
+  [
+    "Places and travel",
+    "جنوب",
+    "janūb",
+    "South",
+    ""
+  ],
+  [
+    "Places and travel",
+    "شرق",
+    "sharq",
+    "East",
+    ""
+  ],
+  [
+    "Places and travel",
+    "غرب",
+    "gharb",
+    "West",
+    ""
+  ],
+  [
+    "Places and travel",
+    "يمين",
+    "yamīn",
+    "Right",
+    ""
+  ],
+  [
+    "Places and travel",
+    "يسار",
+    "yasār",
+    "Left",
+    ""
+  ],
+  [
+    "Places and travel",
+    "أمام",
+    "amām",
+    "In front of",
+    ""
+  ],
+  [
+    "Places and travel",
+    "خلف",
+    "khalf",
+    "Behind",
+    ""
+  ],
+  [
+    "Places and travel",
+    "داخل",
+    "dākhil",
+    "Inside",
+    ""
+  ],
+  [
+    "Places and travel",
+    "خارج",
+    "khārij",
+    "Outside",
+    ""
+  ],
+  [
+    "Places and travel",
+    "سيارة",
+    "sayyāra",
+    "Car",
+    ""
+  ],
+  [
+    "Places and travel",
+    "حافلة",
+    "ḥāfila",
+    "Bus",
+    ""
+  ],
+  [
+    "Places and travel",
+    "قطار",
+    "qiṭār",
+    "Train",
+    ""
+  ],
+  [
+    "Places and travel",
+    "طائرة",
+    "ṭāʾira",
+    "Aeroplane",
+    ""
+  ],
+  [
+    "Places and travel",
+    "سفينة",
+    "safīna",
+    "Ship",
+    ""
+  ],
+  [
+    "Places and travel",
+    "قارب",
+    "qārib",
+    "Boat",
+    ""
+  ],
+  [
+    "Places and travel",
+    "دراجة",
+    "darrāja",
+    "Bicycle",
+    ""
+  ],
+  [
+    "Places and travel",
+    "تذكرة",
+    "tadhkira",
+    "Ticket",
+    ""
+  ],
+  [
+    "Places and travel",
+    "جواز سفر",
+    "jawāz safar",
+    "Passport",
+    ""
+  ],
+  [
+    "Places and travel",
+    "حقيبة سفر",
+    "ḥaqībat safar",
+    "Suitcase",
+    ""
+  ],
+  [
+    "Everyday words",
+    "أنا",
+    "anā",
+    "I",
+    ""
+  ],
+  [
+    "Everyday words",
+    "أنتَ",
+    "anta",
+    "You (male)",
+    ""
+  ],
+  [
+    "Everyday words",
+    "أنتِ",
+    "anti",
+    "You (female)",
+    ""
+  ],
+  [
+    "Everyday words",
+    "هو",
+    "huwa",
+    "He",
+    ""
+  ],
+  [
+    "Everyday words",
+    "هي",
+    "hiya",
+    "She",
+    ""
+  ],
+  [
+    "Everyday words",
+    "نحن",
+    "naḥnu",
+    "We",
+    ""
+  ],
+  [
+    "Everyday words",
+    "هذا",
+    "hādhā",
+    "This (masculine)",
+    ""
+  ],
+  [
+    "Everyday words",
+    "هذه",
+    "hādhihi",
+    "This (feminine)",
+    ""
+  ],
+  [
+    "Everyday words",
+    "مَنْ",
+    "man",
+    "Who",
+    ""
+  ],
+  [
+    "Everyday words",
+    "ماذا",
+    "mādhā",
+    "What",
+    ""
+  ],
+  [
+    "Everyday words",
+    "أين",
+    "ayna",
+    "Where",
+    ""
+  ],
+  [
+    "Everyday words",
+    "متى",
+    "matā",
+    "When",
+    ""
+  ],
+  [
+    "Everyday words",
+    "لماذا",
+    "limādhā",
+    "Why",
+    ""
+  ],
+  [
+    "Everyday words",
+    "كيف",
+    "kayfa",
+    "How",
+    ""
+  ],
+  [
+    "Everyday words",
+    "نعم",
+    "naʿam",
+    "Yes",
+    ""
+  ],
+  [
+    "Everyday words",
+    "لا",
+    "lā",
+    "No",
+    ""
+  ],
+  [
+    "Everyday words",
+    "أب",
+    "ab",
+    "Father",
+    ""
+  ],
+  [
+    "Everyday words",
+    "أم",
+    "umm",
+    "Mother",
+    ""
+  ],
+  [
+    "Everyday words",
+    "أخ",
+    "akh",
+    "Brother",
+    ""
+  ],
+  [
+    "Everyday words",
+    "أخت",
+    "ukht",
+    "Sister",
+    ""
+  ],
+  [
+    "Everyday words",
+    "جد",
+    "jadd",
+    "Grandfather",
+    ""
+  ],
+  [
+    "Everyday words",
+    "جدة",
+    "jadda",
+    "Grandmother",
+    ""
+  ],
+  [
+    "Everyday words",
+    "ابن",
+    "ibn",
+    "Son",
+    ""
+  ],
+  [
+    "Everyday words",
+    "ابنة",
+    "ibna",
+    "Daughter",
+    ""
+  ],
+  [
+    "Everyday words",
+    "طفل",
+    "ṭifl",
+    "Child",
+    ""
+  ],
+  [
+    "Everyday words",
+    "صديق",
+    "ṣadīq",
+    "Friend (male)",
+    ""
+  ],
+  [
+    "Everyday words",
+    "صديقة",
+    "ṣadīqa",
+    "Friend (female)",
+    ""
+  ],
+  [
+    "Everyday words",
+    "معلم",
+    "muʿallim",
+    "Teacher (male)",
+    ""
+  ],
+  [
+    "Everyday words",
+    "معلمة",
+    "muʿallima",
+    "Teacher (female)",
+    ""
+  ],
+  [
+    "Everyday words",
+    "طبيب",
+    "ṭabīb",
+    "Doctor (male)",
+    ""
+  ],
+  [
+    "Everyday words",
+    "رأس",
+    "raʾs",
+    "Head",
+    ""
+  ],
+  [
+    "Everyday words",
+    "شَعْر",
+    "shaʿr",
+    "Hair",
+    ""
+  ],
+  [
+    "Everyday words",
+    "وجه",
+    "wajh",
+    "Face",
+    ""
+  ],
+  [
+    "Everyday words",
+    "عين",
+    "ʿayn",
+    "Eye",
+    ""
+  ],
+  [
+    "Everyday words",
+    "أذن",
+    "udhun",
+    "Ear",
+    ""
+  ],
+  [
+    "Everyday words",
+    "أنف",
+    "anf",
+    "Nose",
+    ""
+  ],
+  [
+    "Everyday words",
+    "فم",
+    "fam",
+    "Mouth",
+    ""
+  ],
+  [
+    "Everyday words",
+    "سن",
+    "sinn",
+    "Tooth",
+    ""
+  ],
+  [
+    "Everyday words",
+    "يد",
+    "yad",
+    "Hand",
+    ""
+  ],
+  [
+    "Everyday words",
+    "قدم",
+    "qadam",
+    "Foot",
+    ""
+  ],
+  [
+    "Everyday words",
+    "قلب",
+    "qalb",
+    "Heart",
+    ""
+  ],
+  [
+    "Everyday words",
+    "بطن",
+    "baṭn",
+    "Belly",
+    ""
+  ],
+  [
+    "Everyday words",
+    "كتاب",
+    "kitāb",
+    "Book",
+    ""
+  ],
+  [
+    "Everyday words",
+    "قلم",
+    "qalam",
+    "Pen",
+    ""
+  ],
+  [
+    "Everyday words",
+    "ورقة",
+    "waraqa",
+    "Sheet of paper",
+    ""
+  ],
+  [
+    "Everyday words",
+    "دفتر",
+    "daftar",
+    "Notebook",
+    ""
+  ],
+  [
+    "Everyday words",
+    "ممحاة",
+    "mimḥāh",
+    "Eraser",
+    ""
+  ],
+  [
+    "Everyday words",
+    "مسطرة",
+    "misṭara",
+    "Ruler",
+    ""
+  ],
+  [
+    "Everyday words",
+    "كرسي",
+    "kursī",
+    "Chair",
+    ""
+  ],
+  [
+    "Everyday words",
+    "طاولة",
+    "ṭāwila",
+    "Table",
+    ""
+  ],
+  [
+    "Everyday words",
+    "سرير",
+    "sarīr",
+    "Bed",
+    ""
+  ],
+  [
+    "Everyday words",
+    "وسادة",
+    "wisāda",
+    "Pillow",
+    ""
+  ],
+  [
+    "Everyday words",
+    "بطانية",
+    "baṭṭāniyya",
+    "Blanket",
+    ""
+  ],
+  [
+    "Everyday words",
+    "مصباح",
+    "miṣbāḥ",
+    "Lamp",
+    ""
+  ],
+  [
+    "Everyday words",
+    "ساعة",
+    "sāʿa",
+    "Clock",
+    ""
+  ],
+  [
+    "Everyday words",
+    "هاتف",
+    "hātif",
+    "Telephone",
+    ""
+  ],
+  [
+    "Everyday words",
+    "حاسوب",
+    "ḥāsūb",
+    "Computer",
+    ""
+  ],
+  [
+    "Everyday words",
+    "مفتاح",
+    "miftāḥ",
+    "Key",
+    ""
+  ],
+  [
+    "Everyday words",
+    "حقيبة",
+    "ḥaqība",
+    "Bag",
+    ""
+  ],
+  [
+    "Everyday words",
+    "لعبة",
+    "luʿba",
+    "Toy",
+    ""
+  ],
+  [
+    "Everyday words",
+    "كرة",
+    "kura",
+    "Ball",
+    ""
+  ],
+  [
+    "Everyday words",
+    "قميص",
+    "qamīṣ",
+    "Shirt",
+    ""
+  ],
+  [
+    "Everyday words",
+    "سروال",
+    "sirwāl",
+    "Trousers",
+    ""
+  ],
+  [
+    "Everyday words",
+    "فستان",
+    "fustān",
+    "Dress",
+    ""
+  ],
+  [
+    "Everyday words",
+    "حذاء",
+    "ḥidhāʾ",
+    "Shoe",
+    ""
+  ],
+  [
+    "Everyday words",
+    "جورب",
+    "jawrab",
+    "Sock",
+    ""
+  ],
+  [
+    "Everyday words",
+    "قبعة",
+    "qubbaʿa",
+    "Hat",
+    ""
+  ],
+  [
+    "Everyday words",
+    "معطف",
+    "miʿṭaf",
+    "Coat",
+    ""
+  ],
+  [
+    "Everyday words",
+    "أحمر",
+    "aḥmar",
+    "Red",
+    ""
+  ],
+  [
+    "Everyday words",
+    "أزرق",
+    "azraq",
+    "Blue",
+    ""
+  ],
+  [
+    "Everyday words",
+    "أخضر",
+    "akhḍar",
+    "Green",
+    ""
+  ],
+  [
+    "Everyday words",
+    "أصفر",
+    "aṣfar",
+    "Yellow",
+    ""
+  ],
+  [
+    "Everyday words",
+    "أبيض",
+    "abyaḍ",
+    "White",
+    ""
+  ],
+  [
+    "Everyday words",
+    "أسود",
+    "aswad",
+    "Black",
+    ""
+  ],
+  [
+    "Everyday words",
+    "كبير",
+    "kabīr",
+    "Big",
+    ""
+  ],
+  [
+    "Everyday words",
+    "صغير",
+    "ṣaghīr",
+    "Small",
+    ""
+  ],
+  [
+    "Everyday words",
+    "طويل",
+    "ṭawīl",
+    "Long or tall",
+    ""
+  ],
+  [
+    "Everyday words",
+    "قصير",
+    "qaṣīr",
+    "Short",
+    ""
+  ],
+  [
+    "Everyday words",
+    "جديد",
+    "jadīd",
+    "New",
+    ""
+  ],
+  [
+    "Everyday words",
+    "قديم",
+    "qadīm",
+    "Old (an object)",
+    ""
+  ],
+  [
+    "Everyday words",
+    "ساخن",
+    "sākhin",
+    "Hot",
+    ""
+  ],
+  [
+    "Everyday words",
+    "بارد",
+    "bārid",
+    "Cold",
+    ""
+  ],
+  [
+    "Everyday words",
+    "سريع",
+    "sarīʿ",
+    "Fast",
+    ""
+  ],
+  [
+    "Everyday words",
+    "بطيء",
+    "baṭīʾ",
+    "Slow",
+    ""
+  ],
+  [
+    "Everyday words",
+    "سهل",
+    "sahl",
+    "Easy",
+    ""
+  ],
+  [
+    "Everyday words",
+    "صعب",
+    "ṣaʿb",
+    "Difficult",
+    ""
+  ],
+  [
+    "Everyday words",
+    "جميل",
+    "jamīl",
+    "Beautiful",
+    ""
+  ],
+  [
+    "Everyday words",
+    "نظيف",
+    "naẓīf",
+    "Clean",
+    ""
+  ],
+  [
+    "Everyday words",
+    "سعيد",
+    "saʿīd",
+    "Happy (male)",
+    ""
+  ],
+  [
+    "Everyday words",
+    "حزين",
+    "ḥazīn",
+    "Sad (male)",
+    ""
+  ],
+  [
+    "Everyday words",
+    "شمس",
+    "shams",
+    "Sun",
+    ""
+  ],
+  [
+    "Everyday words",
+    "قمر",
+    "qamar",
+    "Moon",
+    ""
+  ],
+  [
+    "Everyday words",
+    "نجم",
+    "najm",
+    "Star",
+    ""
+  ],
+  [
+    "Everyday words",
+    "سماء",
+    "samāʾ",
+    "Sky",
+    ""
+  ],
+  [
+    "Everyday words",
+    "مطر",
+    "maṭar",
+    "Rain",
+    ""
+  ],
+  [
+    "Everyday words",
+    "ثلج",
+    "thalj",
+    "Snow",
+    ""
+  ],
+  [
+    "Everyday words",
+    "ريح",
+    "rīḥ",
+    "Wind",
+    ""
+  ],
+  [
+    "Everyday words",
+    "شجرة",
+    "shajara",
+    "Tree",
+    ""
+  ],
+  [
+    "Everyday words",
+    "زهرة",
+    "zahra",
+    "Flower",
+    ""
+  ],
+  [
+    "Everyday words",
+    "ورقة شجر",
+    "waraqat shajar",
+    "Leaf",
+    ""
+  ],
+  [
+    "Greetings and conversation",
+    "السلام عليكم",
+    "as-salāmu ʿalaykum",
+    "Peace be upon you",
+    ""
+  ],
+  [
+    "Greetings and conversation",
+    "وعليكم السلام",
+    "wa ʿalaykumu s-salām",
+    "And upon you be peace",
+    ""
+  ],
+  [
+    "Greetings and conversation",
+    "مرحبا",
+    "marḥaban",
+    "Hello",
+    ""
+  ],
+  [
+    "Greetings and conversation",
+    "أهلا وسهلا",
+    "ahlan wa sahlan",
+    "Welcome",
+    ""
+  ],
+  [
+    "Greetings and conversation",
+    "صباح الخير",
+    "ṣabāḥu l-khayr",
+    "Good morning",
+    ""
+  ],
+  [
+    "Greetings and conversation",
+    "صباح النور",
+    "ṣabāḥu n-nūr",
+    "Morning of light (reply)",
+    ""
+  ],
+  [
+    "Greetings and conversation",
+    "مساء الخير",
+    "masāʾu l-khayr",
+    "Good evening",
+    ""
+  ],
+  [
+    "Greetings and conversation",
+    "مساء النور",
+    "masāʾu n-nūr",
+    "Evening of light (reply)",
+    ""
+  ],
+  [
+    "Greetings and conversation",
+    "تصبح على خير",
+    "tuṣbiḥu ʿalā khayr",
+    "Good night (to a male)",
+    ""
+  ],
+  [
+    "Greetings and conversation",
+    "تصبحين على خير",
+    "tuṣbiḥīna ʿalā khayr",
+    "Good night (to a female)",
+    ""
+  ],
+  [
+    "Greetings and conversation",
+    "مع السلامة",
+    "maʿa s-salāma",
+    "Goodbye",
+    ""
+  ],
+  [
+    "Greetings and conversation",
+    "إلى اللقاء",
+    "ilā l-liqāʾ",
+    "See you again",
+    ""
+  ],
+  [
+    "Greetings and conversation",
+    "أراك غدا",
+    "arāka ghadan",
+    "See you tomorrow (to a male)",
+    ""
+  ],
+  [
+    "Greetings and conversation",
+    "أراكِ غدا",
+    "arāki ghadan",
+    "See you tomorrow (to a female)",
+    ""
+  ],
+  [
+    "Greetings and conversation",
+    "شكرا",
+    "shukran",
+    "Thank you",
+    ""
+  ],
+  [
+    "Greetings and conversation",
+    "شكرا جزيلا",
+    "shukran jazīlan",
+    "Thank you very much",
+    ""
+  ],
+  [
+    "Greetings and conversation",
+    "عفوا",
+    "ʿafwan",
+    "You are welcome",
+    ""
+  ],
+  [
+    "Greetings and conversation",
+    "من فضلكَ",
+    "min faḍlika",
+    "Please (to a male)",
+    ""
+  ],
+  [
+    "Greetings and conversation",
+    "من فضلكِ",
+    "min faḍliki",
+    "Please (to a female)",
+    ""
+  ],
+  [
+    "Greetings and conversation",
+    "لو سمحتَ",
+    "law samaḥta",
+    "Excuse me (to a male)",
+    ""
+  ],
+  [
+    "Greetings and conversation",
+    "لو سمحتِ",
+    "law samaḥti",
+    "Excuse me (to a female)",
+    ""
+  ],
+  [
+    "Greetings and conversation",
+    "أنا آسف",
+    "anā āsif",
+    "I am sorry (male speaker)",
+    ""
+  ],
+  [
+    "Greetings and conversation",
+    "أنا آسفة",
+    "anā āsifa",
+    "I am sorry (female speaker)",
+    ""
+  ],
+  [
+    "Greetings and conversation",
+    "لا بأس",
+    "lā baʾs",
+    "It is all right",
+    ""
+  ],
+  [
+    "Greetings and conversation",
+    "لا مشكلة",
+    "lā mushkila",
+    "No problem",
+    ""
+  ],
+  [
+    "Greetings and conversation",
+    "كيف حالكَ؟",
+    "kayfa ḥāluka?",
+    "How are you? (to a male)",
+    ""
+  ],
+  [
+    "Greetings and conversation",
+    "كيف حالكِ؟",
+    "kayfa ḥāluki?",
+    "How are you? (to a female)",
+    ""
+  ],
+  [
+    "Greetings and conversation",
+    "أنا بخير",
+    "anā bi-khayr",
+    "I am well",
+    ""
+  ],
+  [
+    "Greetings and conversation",
+    "الحمد لله",
+    "al-ḥamdu lillāh",
+    "Praise be to Allah",
+    ""
+  ],
+  [
+    "Greetings and conversation",
+    "وأنتَ؟",
+    "wa anta?",
+    "And you? (to a male)",
+    ""
+  ],
+  [
+    "Greetings and conversation",
+    "وأنتِ؟",
+    "wa anti?",
+    "And you? (to a female)",
+    ""
+  ],
+  [
+    "Greetings and conversation",
+    "ما اسمكَ؟",
+    "mā smuka?",
+    "What is your name? (to a male)",
+    ""
+  ],
+  [
+    "Greetings and conversation",
+    "ما اسمكِ؟",
+    "mā smuki?",
+    "What is your name? (to a female)",
+    ""
+  ],
+  [
+    "Greetings and conversation",
+    "اسمي مريم",
+    "ismī Maryam",
+    "My name is Maryam",
+    ""
+  ],
+  [
+    "Greetings and conversation",
+    "اسمي أحمد",
+    "ismī Aḥmad",
+    "My name is Ahmad",
+    ""
+  ],
+  [
+    "Greetings and conversation",
+    "أنا سعيد بلقائك",
+    "anā saʿīd bi-liqāʾik",
+    "I am pleased to meet you (male speaker)",
+    ""
+  ],
+  [
+    "Greetings and conversation",
+    "أنا سعيدة بلقائك",
+    "anā saʿīda bi-liqāʾik",
+    "I am pleased to meet you (female speaker)",
+    ""
+  ],
+  [
+    "Greetings and conversation",
+    "من أين أنتَ؟",
+    "min ayna anta?",
+    "Where are you from? (to a male)",
+    ""
+  ],
+  [
+    "Greetings and conversation",
+    "من أين أنتِ؟",
+    "min ayna anti?",
+    "Where are you from? (to a female)",
+    ""
+  ],
+  [
+    "Greetings and conversation",
+    "أنا من بريطانيا",
+    "anā min Brīṭānyā",
+    "I am from Britain",
+    ""
+  ],
+  [
+    "Greetings and conversation",
+    "أنا من مصر",
+    "anā min Miṣr",
+    "I am from Egypt",
+    ""
+  ],
+  [
+    "Greetings and conversation",
+    "أين تسكن؟",
+    "ayna taskun?",
+    "Where do you live? (to a male)",
+    ""
+  ],
+  [
+    "Greetings and conversation",
+    "أين تسكنين؟",
+    "ayna taskunīn?",
+    "Where do you live? (to a female)",
+    ""
+  ],
+  [
+    "Greetings and conversation",
+    "أسكن في لندن",
+    "askunu fī Landan",
+    "I live in London",
+    ""
+  ],
+  [
+    "Greetings and conversation",
+    "كم عمركَ؟",
+    "kam ʿumruka?",
+    "How old are you? (to a male)",
+    ""
+  ],
+  [
+    "Greetings and conversation",
+    "كم عمركِ؟",
+    "kam ʿumruki?",
+    "How old are you? (to a female)",
+    ""
+  ],
+  [
+    "Greetings and conversation",
+    "عمري ست سنوات",
+    "ʿumrī sitt sanawāt",
+    "I am six years old",
+    ""
+  ],
+  [
+    "Greetings and conversation",
+    "أنا طالب",
+    "anā ṭālib",
+    "I am a student (male)",
+    ""
+  ],
+  [
+    "Greetings and conversation",
+    "أنا طالبة",
+    "anā ṭāliba",
+    "I am a student (female)",
+    ""
+  ],
+  [
+    "Greetings and conversation",
+    "هذا أخي",
+    "hādhā akhī",
+    "This is my brother",
+    ""
+  ],
+  [
+    "Greetings and conversation",
+    "هذه أختي",
+    "hādhihi ukhtī",
+    "This is my sister",
+    ""
+  ],
+  [
+    "Greetings and conversation",
+    "هذه أمي",
+    "hādhihi ummī",
+    "This is my mother",
+    ""
+  ],
+  [
+    "Greetings and conversation",
+    "هذا أبي",
+    "hādhā abī",
+    "This is my father",
+    ""
+  ],
+  [
+    "Greetings and conversation",
+    "هذا صديقي",
+    "hādhā ṣadīqī",
+    "This is my friend (male)",
+    ""
+  ],
+  [
+    "Greetings and conversation",
+    "هذه صديقتي",
+    "hādhihi ṣadīqatī",
+    "This is my friend (female)",
+    ""
+  ],
+  [
+    "Greetings and conversation",
+    "هل تتكلم العربية؟",
+    "hal tatakallamu l-ʿarabiyya?",
+    "Do you speak Arabic? (to a male)",
+    ""
+  ],
+  [
+    "Greetings and conversation",
+    "هل تتكلمين العربية؟",
+    "hal tatakallamīna l-ʿarabiyya?",
+    "Do you speak Arabic? (to a female)",
+    ""
+  ],
+  [
+    "Greetings and conversation",
+    "أتكلم قليلا",
+    "atakallamu qalīlan",
+    "I speak a little",
+    ""
+  ],
+  [
+    "Greetings and conversation",
+    "أنا أتعلم العربية",
+    "anā ataʿallamu l-ʿarabiyya",
+    "I am learning Arabic",
+    ""
+  ],
+  [
+    "Greetings and conversation",
+    "أنا لا أفهم",
+    "anā lā afham",
+    "I do not understand",
+    ""
+  ],
+  [
+    "Greetings and conversation",
+    "فهمت",
+    "fahimtu",
+    "I understood",
+    ""
+  ],
+  [
+    "Greetings and conversation",
+    "لم أفهم",
+    "lam afham",
+    "I did not understand",
+    ""
+  ],
+  [
+    "Greetings and conversation",
+    "هل يمكنك التكرار؟",
+    "hal yumkinuka t-takrār?",
+    "Can you repeat? (to a male)",
+    ""
+  ],
+  [
+    "Greetings and conversation",
+    "ببطء من فضلك",
+    "bi-buṭʾ min faḍlik",
+    "Slowly, please",
+    ""
+  ],
+  [
+    "Greetings and conversation",
+    "ماذا تعني هذه الكلمة؟",
+    "mādhā taʿnī hādhihi l-kalima?",
+    "What does this word mean?",
+    ""
+  ],
+  [
+    "Greetings and conversation",
+    "كيف نقول هذا بالعربية؟",
+    "kayfa naqūlu hādhā bi-l-ʿarabiyya?",
+    "How do we say this in Arabic?",
+    ""
+  ],
+  [
+    "Greetings and conversation",
+    "هل هذا صحيح؟",
+    "hal hādhā ṣaḥīḥ?",
+    "Is this correct?",
+    ""
+  ],
+  [
+    "Greetings and conversation",
+    "نعم هذا صحيح",
+    "naʿam hādhā ṣaḥīḥ",
+    "Yes, that is correct",
+    ""
+  ],
+  [
+    "Greetings and conversation",
+    "حاول مرة أخرى",
+    "ḥāwil marratan ukhrā",
+    "Try again (to a male)",
+    ""
+  ],
+  [
+    "Greetings and conversation",
+    "حاولي مرة أخرى",
+    "ḥāwilī marratan ukhrā",
+    "Try again (to a female)",
+    ""
+  ],
+  [
+    "Greetings and conversation",
+    "أحسنتَ",
+    "aḥsanta",
+    "Well done (to a male)",
+    ""
+  ],
+  [
+    "Greetings and conversation",
+    "أحسنتِ",
+    "aḥsanti",
+    "Well done (to a female)",
+    ""
+  ],
+  [
+    "Greetings and conversation",
+    "ممتاز",
+    "mumtāz",
+    "Excellent",
+    ""
+  ],
+  [
+    "Greetings and conversation",
+    "جيد جدا",
+    "jayyid jiddan",
+    "Very good",
+    ""
+  ],
+  [
+    "Greetings and conversation",
+    "فكرة جميلة",
+    "fikra jamīla",
+    "A lovely idea",
+    ""
+  ],
+  [
+    "Greetings and conversation",
+    "أنا موافق",
+    "anā muwāfiq",
+    "I agree (male speaker)",
+    ""
+  ],
+  [
+    "Greetings and conversation",
+    "أنا موافقة",
+    "anā muwāfiqa",
+    "I agree (female speaker)",
+    ""
+  ],
+  [
+    "Greetings and conversation",
+    "لا أعرف",
+    "lā aʿrif",
+    "I do not know",
+    ""
+  ],
+  [
+    "Greetings and conversation",
+    "ربما",
+    "rubbamā",
+    "Perhaps",
+    ""
+  ],
+  [
+    "Greetings and conversation",
+    "بالتأكيد",
+    "bi-t-taʾkīd",
+    "Certainly",
+    ""
+  ],
+  [
+    "Greetings and conversation",
+    "إن شاء الله",
+    "in shāʾa llāh",
+    "If Allah wills",
+    ""
+  ],
+  [
+    "Greetings and conversation",
+    "بسم الله",
+    "bismi llāh",
+    "In the name of Allah",
+    ""
+  ],
+  [
+    "Greetings and conversation",
+    "بارك الله فيك",
+    "bāraka llāhu fīk",
+    "May Allah bless you",
+    ""
+  ],
+  [
+    "Greetings and conversation",
+    "جزاك الله خيرا",
+    "jazāka llāhu khayran",
+    "May Allah reward you with good (to a male)",
+    ""
+  ],
+  [
+    "Greetings and conversation",
+    "جزاكِ الله خيرا",
+    "jazāki llāhu khayran",
+    "May Allah reward you with good (to a female)",
+    ""
+  ],
+  [
+    "Greetings and conversation",
+    "عيد مبارك",
+    "ʿīd mubārak",
+    "Blessed Eid",
+    ""
+  ],
+  [
+    "Greetings and conversation",
+    "رمضان مبارك",
+    "ramaḍān mubārak",
+    "Blessed Ramadan",
+    ""
+  ],
+  [
+    "Greetings and conversation",
+    "كل عام وأنتم بخير",
+    "kulla ʿām wa antum bi-khayr",
+    "Wishing you well every year",
+    ""
+  ],
+  [
+    "Greetings and conversation",
+    "تفضل",
+    "tafaḍḍal",
+    "Please, go ahead (to a male)",
+    ""
+  ],
+  [
+    "Greetings and conversation",
+    "تفضلي",
+    "tafaḍḍalī",
+    "Please, go ahead (to a female)",
+    ""
+  ],
+  [
+    "Greetings and conversation",
+    "هل تريد المساعدة؟",
+    "hal turīdu l-musāʿada?",
+    "Would you like help? (to a male)",
+    ""
+  ],
+  [
+    "Greetings and conversation",
+    "هل تريدين المساعدة؟",
+    "hal turīdīna l-musāʿada?",
+    "Would you like help? (to a female)",
+    ""
+  ],
+  [
+    "Greetings and conversation",
+    "يسعدني ذلك",
+    "yusʿidunī dhālik",
+    "I would be happy to",
+    ""
+  ],
+  [
+    "Greetings and conversation",
+    "هذا لطف منك",
+    "hādhā luṭf mink",
+    "That is kind of you",
+    ""
+  ],
+  [
+    "Greetings and conversation",
+    "شكرا على المساعدة",
+    "shukran ʿalā l-musāʿada",
+    "Thank you for helping",
+    ""
+  ],
+  [
+    "Greetings and conversation",
+    "شكرا على الهدية",
+    "shukran ʿalā l-hadiyya",
+    "Thank you for the gift",
+    ""
+  ],
+  [
+    "Greetings and conversation",
+    "شكرا على الدعوة",
+    "shukran ʿalā d-daʿwa",
+    "Thank you for the invitation",
+    ""
+  ],
+  [
+    "Greetings and conversation",
+    "أتمنى لك يوما سعيدا",
+    "atamannā laka yawman saʿīdan",
+    "Have a happy day (to a male)",
+    ""
+  ],
+  [
+    "Greetings and conversation",
+    "رحلة سعيدة",
+    "riḥla saʿīda",
+    "Have a good trip",
+    ""
+  ],
+  [
+    "Greetings and conversation",
+    "نلتقي قريبا",
+    "naltaqī qarīban",
+    "We will meet soon",
+    ""
+  ],
+  [
+    "Everyday phrases",
+    "أريد ماء",
+    "urīdu māʾ",
+    "I would like water",
+    ""
+  ],
+  [
+    "Everyday phrases",
+    "أريد خبزا",
+    "urīdu khubzan",
+    "I would like bread",
+    ""
+  ],
+  [
+    "Everyday phrases",
+    "أريد تفاحة",
+    "urīdu tuffāḥa",
+    "I would like an apple",
+    ""
+  ],
+  [
+    "Everyday phrases",
+    "أنا جائع",
+    "anā jāʾiʿ",
+    "I am hungry (male speaker)",
+    ""
+  ],
+  [
+    "Everyday phrases",
+    "أنا جائعة",
+    "anā jāʾiʿa",
+    "I am hungry (female speaker)",
+    ""
+  ],
+  [
+    "Everyday phrases",
+    "أنا عطشان",
+    "anā ʿaṭshān",
+    "I am thirsty (male speaker)",
+    ""
+  ],
+  [
+    "Everyday phrases",
+    "أنا عطشى",
+    "anā ʿaṭshā",
+    "I am thirsty (female speaker)",
+    ""
+  ],
+  [
+    "Everyday phrases",
+    "الطعام لذيذ",
+    "aṭ-ṭaʿāmu ladhīdh",
+    "The food is delicious",
+    ""
+  ],
+  [
+    "Everyday phrases",
+    "الماء بارد",
+    "al-māʾu bārid",
+    "The water is cold",
+    ""
+  ],
+  [
+    "Everyday phrases",
+    "الشاي ساخن",
+    "ash-shāyu sākhin",
+    "The tea is hot",
+    ""
+  ],
+  [
+    "Everyday phrases",
+    "هل يوجد حليب؟",
+    "hal yūjadu ḥalīb?",
+    "Is there any milk?",
+    ""
+  ],
+  [
+    "Everyday phrases",
+    "أحب الموز",
+    "uḥibbu l-mawz",
+    "I like bananas",
+    ""
+  ],
+  [
+    "Everyday phrases",
+    "لا أحب البصل",
+    "lā uḥibbu l-baṣal",
+    "I do not like onions",
+    ""
+  ],
+  [
+    "Everyday phrases",
+    "أحتاج إلى ملعقة",
+    "aḥtāju ilā milʿaqa",
+    "I need a spoon",
+    ""
+  ],
+  [
+    "Everyday phrases",
+    "هل يمكنني الحصول على المزيد؟",
+    "hal yumkinunī l-ḥuṣūlu ʿalā l-mazīd?",
+    "May I have some more?",
+    ""
+  ],
+  [
+    "Everyday phrases",
+    "هذا يكفي",
+    "hādhā yakfī",
+    "That is enough",
+    ""
+  ],
+  [
+    "Everyday phrases",
+    "انتهيت من الطعام",
+    "intahaytu mina ṭ-ṭaʿām",
+    "I have finished eating",
+    ""
+  ],
+  [
+    "Everyday phrases",
+    "لنغسل أيدينا",
+    "li-naghsil aydiyanā",
+    "Let us wash our hands",
+    ""
+  ],
+  [
+    "Everyday phrases",
+    "حان وقت الفطور",
+    "ḥāna waqtu l-fuṭūr",
+    "It is breakfast time",
+    ""
+  ],
+  [
+    "Everyday phrases",
+    "حان وقت النوم",
+    "ḥāna waqtu n-nawm",
+    "It is bedtime",
+    ""
+  ],
+  [
+    "Everyday phrases",
+    "أين الحمام؟",
+    "ayna l-ḥammām?",
+    "Where is the bathroom?",
+    ""
+  ],
+  [
+    "Everyday phrases",
+    "أين المدرسة؟",
+    "ayna l-madrasa?",
+    "Where is the school?",
+    ""
+  ],
+  [
+    "Everyday phrases",
+    "أين المكتبة؟",
+    "ayna l-maktaba?",
+    "Where is the library?",
+    ""
+  ],
+  [
+    "Everyday phrases",
+    "أين محطة الحافلات؟",
+    "ayna maḥaṭṭatu l-ḥāfilāt?",
+    "Where is the bus station?",
+    ""
+  ],
+  [
+    "Everyday phrases",
+    "أين حقيبتي؟",
+    "ayna ḥaqībatī?",
+    "Where is my bag?",
+    ""
+  ],
+  [
+    "Everyday phrases",
+    "أين كتابي؟",
+    "ayna kitābī?",
+    "Where is my book?",
+    ""
+  ],
+  [
+    "Everyday phrases",
+    "هذا قلمي",
+    "hādhā qalamī",
+    "This is my pen",
+    ""
+  ],
+  [
+    "Everyday phrases",
+    "هذه لعبتي",
+    "hādhihi luʿbatī",
+    "This is my toy",
+    ""
+  ],
+  [
+    "Everyday phrases",
+    "الكتاب على الطاولة",
+    "al-kitābu ʿalā ṭ-ṭāwila",
+    "The book is on the table",
+    ""
+  ],
+  [
+    "Everyday phrases",
+    "الكرة تحت الكرسي",
+    "al-kuratu taḥta l-kursī",
+    "The ball is under the chair",
+    ""
+  ],
+  [
+    "Everyday phrases",
+    "القط في الحديقة",
+    "al-qiṭṭu fī l-ḥadīqa",
+    "The cat is in the garden",
+    ""
+  ],
+  [
+    "Everyday phrases",
+    "الباب مفتوح",
+    "al-bābu maftūḥ",
+    "The door is open",
+    ""
+  ],
+  [
+    "Everyday phrases",
+    "النافذة مغلقة",
+    "an-nāfidhatu mughlaqa",
+    "The window is closed",
+    ""
+  ],
+  [
+    "Everyday phrases",
+    "الغرفة نظيفة",
+    "al-ghurfatu naẓīfa",
+    "The room is clean",
+    ""
+  ],
+  [
+    "Everyday phrases",
+    "لنرتب الغرفة",
+    "li-nurattib al-ghurfa",
+    "Let us tidy the room",
+    ""
+  ],
+  [
+    "Everyday phrases",
+    "أحتاج إلى مساعدة",
+    "aḥtāju ilā musāʿada",
+    "I need help",
+    ""
+  ],
+  [
+    "Everyday phrases",
+    "ساعدني من فضلك",
+    "sāʿidnī min faḍlik",
+    "Help me, please",
+    ""
+  ],
+  [
+    "Everyday phrases",
+    "انتظر من فضلك",
+    "intaẓir min faḍlik",
+    "Wait, please (to a male)",
+    ""
+  ],
+  [
+    "Everyday phrases",
+    "انتظري من فضلك",
+    "intaẓirī min faḍlik",
+    "Wait, please (to a female)",
+    ""
+  ],
+  [
+    "Everyday phrases",
+    "تعال هنا",
+    "taʿāl hunā",
+    "Come here (to a male)",
+    ""
+  ],
+  [
+    "Everyday phrases",
+    "تعالي هنا",
+    "taʿālī hunā",
+    "Come here (to a female)",
+    ""
+  ],
+  [
+    "Everyday phrases",
+    "لنذهب معا",
+    "li-nadhhab maʿan",
+    "Let us go together",
+    ""
+  ],
+  [
+    "Everyday phrases",
+    "لنلعب معا",
+    "li-nalʿab maʿan",
+    "Let us play together",
+    ""
+  ],
+  [
+    "Everyday phrases",
+    "هل يمكنني اللعب؟",
+    "hal yumkinunī l-laʿib?",
+    "May I play?",
+    ""
+  ],
+  [
+    "Everyday phrases",
+    "الآن دوري",
+    "al-āna dawrī",
+    "Now it is my turn",
+    ""
+  ],
+  [
+    "Everyday phrases",
+    "الآن دوركَ",
+    "al-āna dawruka",
+    "Now it is your turn (to a male)",
+    ""
+  ],
+  [
+    "Everyday phrases",
+    "الآن دوركِ",
+    "al-āna dawruki",
+    "Now it is your turn (to a female)",
+    ""
+  ],
+  [
+    "Everyday phrases",
+    "لنشارك الألعاب",
+    "li-nushārik al-alʿāb",
+    "Let us share the toys",
+    ""
+  ],
+  [
+    "Everyday phrases",
+    "أحب الرسم",
+    "uḥibbu r-rasm",
+    "I like drawing",
+    ""
+  ],
+  [
+    "Everyday phrases",
+    "أحب القراءة",
+    "uḥibbu l-qirāʾa",
+    "I like reading",
+    ""
+  ],
+  [
+    "Everyday phrases",
+    "أحب السباحة",
+    "uḥibbu s-sibāḥa",
+    "I like swimming",
+    ""
+  ],
+  [
+    "Everyday phrases",
+    "أستطيع العد",
+    "astaṭīʿu l-ʿadd",
+    "I can count",
+    ""
+  ],
+  [
+    "Everyday phrases",
+    "أستطيع الكتابة",
+    "astaṭīʿu l-kitāba",
+    "I can write",
+    ""
+  ],
+  [
+    "Everyday phrases",
+    "أقرأ كتابا",
+    "aqraʾu kitāban",
+    "I am reading a book",
+    ""
+  ],
+  [
+    "Everyday phrases",
+    "أكتب اسمي",
+    "aktubu smī",
+    "I am writing my name",
+    ""
+  ],
+  [
+    "Everyday phrases",
+    "أرسم شجرة",
+    "arsumu shajara",
+    "I am drawing a tree",
+    ""
+  ],
+  [
+    "Everyday phrases",
+    "أسمع عصفورا",
+    "asmaʿu ʿuṣfūran",
+    "I can hear a bird",
+    ""
+  ],
+  [
+    "Everyday phrases",
+    "أرى قوس قزح",
+    "arā qawsa quzaḥ",
+    "I can see a rainbow",
+    ""
+  ],
+  [
+    "Everyday phrases",
+    "الشمس مشرقة",
+    "ash-shamsu mushriqa",
+    "The sun is shining",
+    ""
+  ],
+  [
+    "Everyday phrases",
+    "الجو جميل",
+    "al-jawwu jamīl",
+    "The weather is lovely",
+    ""
+  ],
+  [
+    "Everyday phrases",
+    "الجو بارد اليوم",
+    "al-jawwu bārid al-yawm",
+    "It is cold today",
+    ""
+  ],
+  [
+    "Everyday phrases",
+    "إنها تمطر",
+    "innahā tumṭir",
+    "It is raining",
+    ""
+  ],
+  [
+    "Everyday phrases",
+    "أحتاج إلى معطفي",
+    "aḥtāju ilā miʿṭafī",
+    "I need my coat",
+    ""
+  ],
+  [
+    "Everyday phrases",
+    "أين حذائي؟",
+    "ayna ḥidhāʾī?",
+    "Where is my shoe?",
+    ""
+  ],
+  [
+    "Everyday phrases",
+    "أنا مستعد",
+    "anā mustaʿidd",
+    "I am ready (male speaker)",
+    ""
+  ],
+  [
+    "Everyday phrases",
+    "أنا مستعدة",
+    "anā mustaʿidda",
+    "I am ready (female speaker)",
+    ""
+  ],
+  [
+    "Everyday phrases",
+    "أنا متعب",
+    "anā mutʿab",
+    "I am tired (male speaker)",
+    ""
+  ],
+  [
+    "Everyday phrases",
+    "أنا متعبة",
+    "anā mutʿaba",
+    "I am tired (female speaker)",
+    ""
+  ],
+  [
+    "Everyday phrases",
+    "أحتاج إلى استراحة",
+    "aḥtāju ilā istirāḥa",
+    "I need a break",
+    ""
+  ],
+  [
+    "Everyday phrases",
+    "أشعر بالسعادة",
+    "ashʿuru bi-s-saʿāda",
+    "I feel happy",
+    ""
+  ],
+  [
+    "Everyday phrases",
+    "أشعر بالحزن",
+    "ashʿuru bi-l-ḥuzn",
+    "I feel sad",
+    ""
+  ],
+  [
+    "Everyday phrases",
+    "أشعر بالخوف",
+    "ashʿuru bi-l-khawf",
+    "I feel scared",
+    ""
+  ],
+  [
+    "Everyday phrases",
+    "أريد التحدث مع أمي",
+    "urīdu t-taḥaddutha maʿa ummī",
+    "I want to talk to my mother",
+    ""
+  ],
+  [
+    "Everyday phrases",
+    "أريد التحدث مع أبي",
+    "urīdu t-taḥaddutha maʿa abī",
+    "I want to talk to my father",
+    ""
+  ],
+  [
+    "Everyday phrases",
+    "هل أنت بخير؟",
+    "hal anta bi-khayr?",
+    "Are you all right? (to a male)",
+    ""
+  ],
+  [
+    "Everyday phrases",
+    "هل أنتِ بخير؟",
+    "hal anti bi-khayr?",
+    "Are you all right? (to a female)",
+    ""
+  ],
+  [
+    "Everyday phrases",
+    "سأحاول من جديد",
+    "sa-uḥāwilu min jadīd",
+    "I will try again",
+    ""
+  ],
+  [
+    "Everyday phrases",
+    "هذا صعب قليلا",
+    "hādhā ṣaʿb qalīlan",
+    "This is a little difficult",
+    ""
+  ],
+  [
+    "Everyday phrases",
+    "أحتاج إلى وقت",
+    "aḥtāju ilā waqt",
+    "I need time",
+    ""
+  ],
+  [
+    "Everyday phrases",
+    "لقد تعلمت شيئا جديدا",
+    "laqad taʿallamtu shayʾan jadīdan",
+    "I have learned something new",
+    ""
+  ],
+  [
+    "Everyday phrases",
+    "كم الساعة؟",
+    "kami s-sāʿa?",
+    "What time is it?",
+    ""
+  ],
+  [
+    "Everyday phrases",
+    "اليوم يوم الجمعة",
+    "al-yawmu yawmu l-jumʿa",
+    "Today is Friday",
+    ""
+  ],
+  [
+    "Everyday phrases",
+    "غدا نذهب إلى المدرسة",
+    "ghadan nadhhabu ilā l-madrasa",
+    "Tomorrow we go to school",
+    ""
+  ],
+  [
+    "Everyday phrases",
+    "أمس ذهبت إلى الحديقة",
+    "amsi dhahabtu ilā l-ḥadīqa",
+    "Yesterday I went to the park",
+    ""
+  ],
+  [
+    "Everyday phrases",
+    "كم ثمن هذا؟",
+    "kam thamanu hādhā?",
+    "How much does this cost?",
+    ""
+  ],
+  [
+    "Everyday phrases",
+    "أريد شراء كتاب",
+    "urīdu shirāʾa kitāb",
+    "I would like to buy a book",
+    ""
+  ],
+  [
+    "Everyday phrases",
+    "هل عندك قلم؟",
+    "hal ʿindaka qalam?",
+    "Do you have a pen? (to a male)",
+    ""
+  ],
+  [
+    "Everyday phrases",
+    "هل عندكِ قلم؟",
+    "hal ʿindaki qalam?",
+    "Do you have a pen? (to a female)",
+    ""
+  ],
+  [
+    "Everyday phrases",
+    "عندي فكرة",
+    "ʿindī fikra",
+    "I have an idea",
+    ""
+  ],
+  [
+    "Everyday phrases",
+    "ليس عندي قلم",
+    "laysa ʿindī qalam",
+    "I do not have a pen",
+    ""
+  ],
+  [
+    "Everyday phrases",
+    "لنقرأ قصة",
+    "li-naqraʾ qiṣṣa",
+    "Let us read a story",
+    ""
+  ],
+  [
+    "Everyday phrases",
+    "هذه قصة جميلة",
+    "hādhihi qiṣṣa jamīla",
+    "This is a lovely story",
+    ""
+  ],
+  [
+    "Everyday phrases",
+    "ماذا حدث بعد ذلك؟",
+    "mādhā ḥadatha baʿda dhālik?",
+    "What happened next?",
+    ""
+  ],
+  [
+    "Everyday phrases",
+    "أي لون تحب؟",
+    "ayya lawn tuḥibb?",
+    "Which colour do you like? (to a male)",
+    ""
+  ],
+  [
+    "Everyday phrases",
+    "أحب اللون الأزرق",
+    "uḥibbu l-lawna l-azraq",
+    "I like the colour blue",
+    ""
+  ],
+  [
+    "Everyday phrases",
+    "عندي أخ وأخت",
+    "ʿindī akh wa ukht",
+    "I have a brother and a sister",
+    ""
+  ],
+  [
+    "Everyday phrases",
+    "نحن عائلة",
+    "naḥnu ʿāʾila",
+    "We are a family",
+    ""
+  ],
+  [
+    "Everyday phrases",
+    "أحب عائلتي",
+    "uḥibbu ʿāʾilatī",
+    "I love my family",
+    ""
+  ],
+  [
+    "Everyday phrases",
+    "أحبك يا أمي",
+    "uḥibbuki yā ummī",
+    "I love you, Mum",
+    ""
+  ],
+  [
+    "Everyday phrases",
+    "أحبك يا أبي",
+    "uḥibbuka yā abī",
+    "I love you, Dad",
+    ""
+  ]
+]

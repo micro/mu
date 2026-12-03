@@ -3,7 +3,9 @@ html[data-mu-theme="calm"]{--mu-bg:#faf7ef;--mu-surface:#fff;--mu-ink:#24382f;--
 html[data-mu-theme="calm"] body{background:var(--mu-bg);color:var(--mu-ink);font-family:system-ui,sans-serif;line-height:1.5}
 html[data-mu-theme="calm"] :is(button,input,select,textarea){font:inherit;box-sizing:border-box}
 html[data-mu-theme="calm"] :is(button,select,input:not([type="checkbox"]):not([type="radio"]):not([type="range"])){min-height:48px;border-radius:var(--mu-radius)}
-html[data-mu-theme="calm"] :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),select){min-width:0;padding:10px 12px;border:1px solid var(--mu-line);background:var(--mu-surface);color:var(--mu-ink)}
+html[data-mu-theme="calm"] :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),select){min-width:0;padding:10px 12px;background:var(--mu-surface);color:var(--mu-ink)}
+html[data-mu-theme="calm"] input:not([type="checkbox"]):not([type="radio"]):not([type="range"]){border:1px solid var(--mu-line)}
+html[data-mu-theme="calm"] select{border:0;box-shadow:0 1px 4px #24382f14}
 html[data-mu-theme="calm"] :is(button:not([class]),.mu-button){padding:10px 16px;border:1px solid var(--mu-line);background:var(--mu-surface);color:var(--mu-ink);cursor:pointer}
 html[data-mu-theme="calm"] :is(.primary,.mu-primary,.new-btn,.refresh-btn){background:var(--mu-accent);color:white;border-color:var(--mu-accent)}
 html[data-mu-theme="calm"] :is(button,input,select,textarea,a,summary):focus-visible{outline:3px solid var(--mu-focus);outline-offset:3px}

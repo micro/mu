@@ -1,0 +1,1 @@
+https://raw.githubusercontent.com/micro/mu/06d0bd2e7f82ed48a140b85f1f192f4a1ad8da84/examples/apps/education/content/arabic-audio/

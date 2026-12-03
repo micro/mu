@@ -1,3 +1,7 @@
+*-payload.json
 apps.json
+content/audio-clips/
+__pycache__/
+content/__pycache__/
+content/facts-source-*.json
 audio/
-discovery-payload.json
