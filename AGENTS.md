@@ -1,6 +1,6 @@
 # Mu
 
-**A self-hosted personal space for mail, apps and assistants.** The underlying software remains an open runtime for personal assistants. One Go binary hosts agents, services,
+**A self-hosted personal space for mail, apps and assistants.** The runtime hosts this space: its apps, agents, services,
 accounts and persistent threads. Micro is its general-purpose agent; Android and
 the standalone web app are clients. The broader web console composes Home, Inbox, Agents
 and Services for overview and management. Go Micro is the underlying framework.
@@ -47,9 +47,11 @@ proxied: SMTP and submission (`service/mail/smtp.go`, `submission.go`), IMAP
 no SDK, no OAuth, nothing to adopt — so a person, another agent, a form or a
 cron job can all reach the same account.
 
-## The three things the app is
+## Parts of the personal space
 
-**Services** are the building blocks: 37 of them, one directory each, each with
+**Apps** are focused interfaces people open and share. They use sandboxed code and permitted service capabilities; they need not invoke an agent. Publishing an app does not share the owner's data or credentials.
+
+**Services** are the building blocks, one directory each, each with
 an API surface and a set of tools derived from the same Spec. A dedicated
 page is optional: services are capabilities, not a requirement for more screens. Some run a
 protocol here — mail, chat, files, shell. Others hold an account with an upstream
@@ -78,7 +80,7 @@ Direction, not description — none of this paragraph is a claim about today.
 The services become the building blocks for infrastructure, tools and external
 services. MCP is how agents reach them. The agents are what turn reach into
 intelligence: summarising, contextualising and acting on what is there, rather
-than fetching it again each time somebody asks. The conversation becomes the focal point, with the agent using services and showing their results in place. Work tracks delegated goals and outcomes; agent/exec owns execution;
+than fetching it again each time somebody asks. Home connects apps, correspondence and daily activity. Conversations are one way to request help, with agents using services and showing their results in place. Work tracks delegated goals and outcomes; agent/exec owns execution;
 Inbox owns the messages and updates about them. A conversation alone is not
 a work item. `/work` retains delegated task details; the assistant starts work
 and delivers outcomes back to the conversation.

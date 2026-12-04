@@ -18,7 +18,8 @@ The sections below define those semantics and identify Mu-specific integration.
 MUCP carries requests and responses without prescribing a runtime's architecture.
 Mu's service contracts describe domain capabilities, including Chat, Groups and
 Contacts. Home, Inbox, Agent and Services compose those capabilities into the
-assistant experience. Inbox provides the local view of messages and notifications;
+personal space. The Assistant contract covers its agent interactions; it does not
+make all activity depend on an assistant. Inbox provides the local view of messages and notifications;
 the underlying services retain their records. Agent owns prompt execution and
 responses through its existing runtime loop.
 

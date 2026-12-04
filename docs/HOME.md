@@ -1,24 +1,43 @@
-# One conversation
+# Home
 
-Micro is a personal AI agent. Mu is the runtime that provides its services,
-tools, storage and channels.
+Home is the launcher for your personal space at `/home`. It brings apps,
+recent activity and a view of the day together. The public `/` page introduces
+Mu; signed-in visitors continue to Home.
 
-The primary experience is the conversation at `/`. A visitor can ask a question,
-sign in and continue the same conversation. Sign-in must not introduce a
-dashboard or require the person to choose an agent before asking.
+## Layout
 
-The sidebar holds conversations and focused utilities. Mobile navigation has
-four destinations: Home, Inbox, Work and Services. Home means the conversation.
-Inbox is communication requiring attention; Work records actionable tasks,
-status, results and diagnostic evidence. Agent management is a secondary
-destination.
+Date and weather provide context. Ask Micro offers an explicit way to request
+help. Apps and Recent occupy the main column, with Upcoming and Inbox previews
+stacked independently beside them. On phones the columns stack with Apps first.
+Keep previews bounded so they do not push the launcher out of reach or create
+empty space beside shorter content.
 
-Services remain independently useful. Mail is a mailbox; Video plays videos;
-News offers articles. The agent can use their tools and present relevant
-results directly in conversation. Save uses the existing Bookmarks service.
-The optional feed belongs under Services, alongside its grid.
+Overview is the launcher; Feed provides the existing card-based view of updates.
+Recent contains labelled rows for apps, services, agents and threads opened on
+the device. App categories, installation and creation belong on the Apps page.
+Apps open on their own pages.
 
-Use shared visual types for cards, lists, tables and forms. Specialized
-components such as maps and media may add their own behavior. Do not restore
-page-specific dashboard renderers, duplicate conversation surfaces or ambient
-provider calls on the conversation page.
+## Navigation
+
+Home, Inbox, Agents, Apps and Services share the full web navigation. Use a fixed
+left sidebar on desktop/tablet and an edge-attached bottom bar on phones, reserving
+space so it cannot cover content. Account and administration live in the account
+menu. The focused `/app/` client has separate chat controls.
+
+Inbox holds correspondence and agent conversations. Agents provides access to
+assistants and schedules. Services remains available for direct use and setup.
+Delegated work stays reachable from its conversation and Work history.
+
+## Assistance within the space
+
+Micro is the built-in assistant. Ask Micro calls the existing agent layer; it
+does not replace Home or require every activity to become a conversation. Apps
+and service pages remain independently useful. Reading mail or opening a learning
+activity must not silently send its contents to a model.
+
+Use shared cards, lists, forms and navigation. Render cached previews; do not add
+provider calls or polling to fill Home. Preserve account boundaries, direct links
+and honest empty states.
+
+See [the personal space direction](PERSONAL_WORKSPACE.md) for priorities and
+[architecture](ARCHITECTURE.md) for package ownership.

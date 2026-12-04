@@ -85,10 +85,20 @@ operations; it does not expose the service catalogue or app-authoring tools.
 
 ## Architecture
 
-Mu is an open runtime for personal assistants beneath the personal space. Services
-own capabilities and data; apps provide interfaces; agents orchestrate permitted
-services. Home and Inbox compose these into the personal space. Services do
-not depend on agents, and apps need not invoke an assistant to work.
+The personal space is assembled in layers. Services own capabilities and data,
+including mail, events, files and app storage. Apps give people focused ways to
+use those capabilities. Agents add reasoning and actions through permitted
+service tools; Micro is the default assistant.
+
+Home brings together apps, recent activity and previews of the day. Inbox brings
+together correspondence and agent conversations. Accounts and groups determine
+who can access each resource. The server composes these interfaces and enforces
+their boundaries. Services do not depend on agents, and opening an app or reading
+mail does not require an assistant interaction.
+
+The runtime is the software that keeps this space running: its accounts,
+storage, services, agents and protocol handlers. Go Micro supplies the underlying
+framework; Mu supplies the personal space and its product contracts.
 
 MUCP (Micro Communication Protocol) defines the client/runtime contracts, with
 readable JSON over HTTPS. MCP is a separate interface for external assistants to
@@ -97,8 +107,13 @@ call tools. See [Architecture](docs/ARCHITECTURE.md), [MUCP](docs/MUCP.md) and t
 
 ## Clients
 
-Use Mu through the API, CLI, web or mobile apps. See the [client map](client/README.md)
-for implementation details.
+Choose an interface for the part of your space you need. The full web interface
+provides Home, Inbox, Apps, Agents and Services. The Android, desktop and standalone
+web clients currently focus on assistant interactions and selected views; they do
+not yet reproduce every part of the full web interface. Mail clients connect
+through IMAP and SMTP. APIs and the CLI support scripts and integrations.
+
+See the [client map](client/README.md) for implementation details.
 
 ### API
 
@@ -114,9 +129,10 @@ back to continue. Requests and credentials belong in request bodies and headers.
 To embed an agent in your app and supply surrounding conversation messages, see
 [Agent integration](docs/AGENT-API.md).
 The [Mu runtime contracts](docs/MUCP-RUNTIME.md) provide Home, Inbox, agent and service discovery
-interfaces, with durable personal requests and typed results. Mu is its first
-runtime implementation. [Service contracts](proto/service) begin with Contacts;
-other services remain available through agent tools.
+interfaces, with durable personal requests and typed results. These are Mu's product contracts, separate from the general MUCP transport.
+[Service contracts](proto/service) describe individual capabilities; the
+[runtime profile](docs/MUCP-RUNTIME.md) identifies which direct MUCP bindings
+are implemented. Service HTTP APIs and MCP tools remain separately available.
 A separately configured x402 host provides paid service calls.
 
 ### CLI

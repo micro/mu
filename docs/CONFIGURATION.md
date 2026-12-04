@@ -1,7 +1,7 @@
 # Configuration
 
 Optional providers, service keys and runtime settings. Start with the
-[installation guide](INSTALL.md) if you have not run Micro yet.
+[installation guide](INSTALL.md) if you have not installed Mu yet.
 
 ## Configuration
 
@@ -48,11 +48,10 @@ receive no credits, and recurring free daily allowances are disabled, including
 legacy `daily_credits` overrides. Purchased balances, paid subscription credits
 and previously issued one-time credits are preserved.
 
-The public home page offers a bounded chat demo and the cached shared brief.
-The demo makes no tool calls, caps output at 400 tokens and accepts at most
-3 requests per browser, 10 per IP and 100 across the instance in 24 hours.
-Limits are persisted before model work and survive restarts. Failed attempts
-also count. Anonymous access to the full assistant remains disabled.
+The public landing introduces the personal space and links to installation and
+the hosted sign-in experience. It does not embed a chat demo. The legacy anonymous
+demo endpoint remains restricted and tool-free for compatibility; it does not
+grant anonymous access to the full assistant.
 
 Operation prices are in `quota.json`. Provider estimates are under Admin →
 Traffic → Spend; product credits are not a provider spending limit.

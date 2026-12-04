@@ -1,18 +1,27 @@
 # Architecture and development
 
-Mu is an open runtime for personal assistants. Micro is its general-purpose agent;
-other agents can have different instructions and permitted tools. Go Micro is the
-underlying framework. Mu combines agents, services, accounts and persistent history
-into a running system that clients can use.
+Mu provides a personal space on a server you control. Home, Inbox and apps are
+the interfaces people use; services hold capabilities and data; agents help with
+requests using permitted tools. Micro is the built-in general-purpose assistant,
+one part of that space.
+
+The runtime hosts these parts together with accounts, groups, storage and protocol
+handlers. Go Micro is the underlying framework. The same ownership and permission
+checks apply whether a request comes from the website, an app, a mail client or
+an external assistant.
 
 ## Client, protocol and server
 
 ```mermaid
 flowchart TD
+  Web["Full web and hosted apps"] --> Boundary
+  External["External software and assistants"] --> APIs["HTTP APIs and MCP"]
+  APIs --> Boundary
   Clients["Android, Web and Desktop"] --> MUCP["MUCP headers + typed JSON"]
   Bridges["Email, WhatsApp and XMPP bridges"] --> Composition
   MUCP --> Boundary["Identity, scopes and request validation"]
   Boundary --> Composition["Home · Inbox · Agents · Services"]
+  Composition --> Services
   Composition --> Execution["Agent execution and durable replies"]
   Composition --> Projections["Cached views and owned history"]
   Execution --> Services["Permitted service tools"]
@@ -27,7 +36,8 @@ bundle the React app with Electron and use system-browser OAuth.
 The PWA belongs to the full runtime web experience, not the standalone client.
 The server uses go-micro with an in-memory transport internally.
 The web console is server-rendered composition, not currently an independent MUCP
-client. It remains useful for overview, administration and direct service use.
+client. It provides the full personal space, including apps, mail, overview, direct
+service use and account management. These activities do not require a model call.
 
 ## Layers and ownership
 
@@ -39,7 +49,8 @@ client. It remains useful for overview, administration and direct service use.
 | `agent/` | Assistant operations, agent selection and execution; uses permitted services |
 | `service/` | Bottom-layer capabilities and their data; independently callable through authorised interfaces |
 | `internal/` | Shared substrate including identity, threads, quota and storage |
-| Home / Inbox / Agents / Services views | Web composition over those capabilities |
+| Hosted apps and Apps SDK | Sandboxed interfaces and permission-checked access to services |
+| Home / Inbox / Agents / Apps / Services views | Compose the personal space over those capabilities |
 
 The assistant is the client-facing interface to agents, not an additional service
 beneath them. There is no `service/assistant` wrapper calling upward into `agent/`.
@@ -125,8 +136,17 @@ Open <http://localhost:8080> to complete setup.
 
 ## Extending a running instance
 
-Mu uses go-micro to run its built-in services and agent loops. There are three
-ways to build on an instance; they have different deployment requirements.
+You can add interfaces, configure assistants or connect other software to your
+space. These paths have different deployment and permission requirements.
+
+### Apps hosted by Mu
+
+Apps provide focused interfaces for activities such as learning, shopping lists
+or video playlists. Create or generate one through Apps, or import a reviewed
+[app package](APP_INSTALLATION.md). The Apps SDK supplies shared UI, storage and
+access to supported services. Publishing an app shares its interface, not the
+owner's account data or credentials. Service calls retain the visitor's access
+requirements. See [App UI](APPS_UI.md) and [family sharing](FAMILY_APPS.md).
 
 ### Agents hosted by Mu
 
