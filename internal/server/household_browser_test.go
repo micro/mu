@@ -83,10 +83,15 @@ func TestHouseholdInstallationBrowser(t *testing.T) {
 				t.Fatal(err)
 			}
 		}
-		if err := chromedp.Run(ctx, chromedp.SetUploadFiles(`input[name="package"]`, []string{packagePath}), chromedp.Click(`input[name="confirm"]`), chromedp.Click(`button[type="submit"]`), chromedp.WaitVisible(`iframe`)); err != nil {
-			t.Fatal(err)
+		attempt, stop := context.WithTimeout(ctx, 20*time.Second)
+		if err := chromedp.Run(attempt, chromedp.SetUploadFiles(`input[name="package"]`, []string{packagePath}), chromedp.Click(`input[name="confirm"]`), chromedp.Click(`form[enctype="multipart/form-data"] button[type="submit"]`), chromedp.WaitVisible(`#app-frame`)); err != nil {
+			stop()
+			var diagnostic string
+			_ = chromedp.Run(ctx, chromedp.Evaluate(`location.href + "\n" + document.body.innerText`, &diagnostic))
+			t.Fatalf("installation: %v; page: %s", err, diagnostic)
 		}
-		if err := chromedp.Run(ctx, chromedp.Navigate(server.URL+"/invite"), chromedp.WaitVisible(`input[name="email"]`), chromedp.SendKeys(`input[name="email"]`, "partner@example.org"), chromedp.Click(`button[type="submit"]`), chromedp.WaitVisible(`input[readonly]`)); err != nil {
+		stop()
+		if err := chromedp.Run(ctx, chromedp.Navigate(server.URL+"/invite"), chromedp.WaitVisible(`input[name="email"]`), chromedp.SendKeys(`input[name="email"]`, "partner@example.org"), chromedp.Click(`form[action="/invite"] button[type="submit"]`), chromedp.WaitVisible(`input[readonly]`)); err != nil {
 			t.Fatal(err)
 		}
 		var status string
