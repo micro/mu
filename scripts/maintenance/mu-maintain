@@ -1,0 +1,72 @@
+#!/bin/sh
+# Fixed operations only. Ignore caller-supplied PATH, APT_CONFIG and loader settings.
+exec /usr/bin/env -i PATH=/usr/sbin:/usr/bin:/sbin:/bin HOME=/root LC_ALL=C \
+    /bin/sh -s -- "$@" <<'MAINTENANCE'
+set -eu
+umask 077
+cd /
+[ "$#" -eq 1 ] || { echo 'Exactly one maintenance action is required' >&2; exit 64; }
+action=$1
+case "$action" in
+    status|nginx-check|nginx-reload|nginx-restart|packages-check|packages-update|config-backup) ;;
+    *) echo 'Unknown maintenance action' >&2; exit 64 ;;
+esac
+[ "$(id -u)" -eq 0 ] || { echo 'Run through sudo' >&2; exit 77; }
+exec 9>/run/mu-maintenance.lock
+flock -n 9 || { echo 'Another maintenance operation is running' >&2; exit 75; }
+logger -t mu-maintenance "start action=$action"
+trap 'result=$?; logger -t mu-maintenance "finish action=$action exit=$result"; exit "$result"' EXIT
+
+supported_release() {
+    . /etc/os-release
+    # Explicitly supported targets; do not turn archived packages into a claim of security.
+    case "${ID:-}:${VERSION_ID:-}" in
+        ubuntu:24.04) deadline=20290501 ;;
+        ubuntu:26.04) deadline=20310501 ;;
+        *) echo "Package maintenance refused on ${PRETTY_NAME:-unknown OS}; migrate to a supported Ubuntu LTS first" >&2; return 1 ;;
+    esac
+    [ "$(date -u +%Y%m%d)" -lt "$deadline" ] || {
+        echo 'Review the OS support policy before further package maintenance' >&2; return 1;
+    }
+}
+
+backup_config() {
+    install -d -o root -g root -m 0700 /var/backups/mu-maintenance
+    backup=$(mktemp -d /var/backups/mu-maintenance/config-XXXXXXXX)
+    # Fixed paths, no dereferencing symlinks, no application databases or user data.
+    tar -czf "$backup/etc.tar.gz" -C / etc
+    sha256sum "$backup/etc.tar.gz" > "$backup/SHA256SUMS"
+    echo "Configuration backup: $backup (root only; not a full server backup)"
+}
+
+case "$action" in
+    status)
+        cat /etc/os-release
+        uname -r
+        df -h /
+        systemctl --no-pager --failed
+        systemctl is-active nginx mu || true
+        if [ -f /run/reboot-required ]; then cat /run/reboot-required; fi
+        ;;
+    nginx-check) nginx -t ;;
+    nginx-reload) nginx -t; systemctl reload nginx ;;
+    nginx-restart) nginx -t; systemctl restart nginx; systemctl is-active nginx ;;
+    config-backup) backup_config ;;
+    packages-check)
+        supported_release
+        apt-get -o APT::Update::Error-Mode=any update
+        apt-get --simulate --with-new-pkgs upgrade
+        ;;
+    packages-update)
+        supported_release
+        nginx -t
+        backup_config
+        export DEBIAN_FRONTEND=noninteractive NEEDRESTART_MODE=l
+        apt-get -o APT::Update::Error-Mode=any update
+        apt-get -y --with-new-pkgs -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold upgrade
+        nginx -t
+        echo 'Packages updated. Review service restarts and any pending reboot.'
+        if [ -f /run/reboot-required ]; then cat /run/reboot-required; fi
+        ;;
+esac
+MAINTENANCE
