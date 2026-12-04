@@ -38,7 +38,7 @@ func TestInstallationBoundaries(t *testing.T) {
 			json.NewEncoder(f).Encode(CreateRequest{Name: "Installed test", Slug: "installed-test-" + tc.name, HTML: "<h1>Local app</h1>", Public: true, Price: 99})
 			form.WriteField("confirm", "yes")
 			form.Close()
-			r := httptest.NewRequest("POST", "/apps/install", &b)
+			r := httptest.NewRequest("POST", "/apps/-/install", &b)
 			r.Header.Set("Content-Type", form.FormDataContentType())
 			r.AddCookie(&http.Cookie{Name: "session", Value: session.Token})
 			if tc.csrf {

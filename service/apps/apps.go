@@ -361,7 +361,7 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 	switch {
 	case path == "" || path == "/":
 		handleList(w, r)
-	case path == "/install":
+	case path == "/-/install":
 		installHandler(w, r)
 	case path == "/new":
 		handleNew(w, r)

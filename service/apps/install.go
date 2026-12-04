@@ -82,7 +82,7 @@ func readInstallation(r io.Reader) (CreateRequest, error) {
 		return spec, fmt.Errorf("App package fields exceed their size limits")
 	}
 	switch spec.Slug {
-	case "install", "new", "generate", "builds":
+	case "new", "generate", "builds":
 		return spec, fmt.Errorf("Choose a slug that is not a reserved app route")
 	}
 	// Package visibility and pricing cannot publish or charge on this instance.

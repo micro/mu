@@ -6,9 +6,11 @@ import (
 	"github.com/chromedp/cdproto/emulation"
 	"github.com/chromedp/chromedp"
 	"mu/account"
+	"mu/internal/api"
 	"mu/internal/app"
 	"mu/internal/auth"
 	"mu/service/apps"
+	host402 "mu/x402"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -35,6 +37,8 @@ func TestHouseholdInstallationBrowser(t *testing.T) {
 		switch r.URL.Path {
 		case "/mu.js", "/mu.css":
 			http.ServeFile(w, r, filepath.Join("../app/html", filepath.Base(r.URL.Path)))
+		case "/session":
+			host402.SessionHandler(w, api.CredentialRequest(r))
 		case "/invite":
 			account.InviteHandler(w, r)
 		default:
@@ -57,7 +61,7 @@ func TestHouseholdInstallationBrowser(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, width := range []int64{390, 1440} {
-		if err := chromedp.Run(ctx, emulation.SetDeviceMetricsOverride(width, 900, 1, width < 700), chromedp.Navigate(server.URL+"/apps/install"), chromedp.WaitVisible(`input[name="package"]`)); err != nil {
+		if err := chromedp.Run(ctx, emulation.SetDeviceMetricsOverride(width, 900, 1, width < 700), chromedp.Navigate(server.URL+"/apps/-/install"), chromedp.WaitVisible(`input[name="package"]`)); err != nil {
 			t.Fatal(err)
 		}
 		var overflow bool
