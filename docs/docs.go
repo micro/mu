@@ -22,6 +22,7 @@ type page struct {
 }
 
 var pages = []page{
+	{Path: "/help/app-installation", Filename: "APP_INSTALLATION.md", Title: "Install app packages"},
 	{Path: "/help/agent-apps", Filename: "AGENT_APPS.md", Title: "Agent apps"},
 	{Path: "/help/pay", Filename: "PAY.md", Title: "Mu Pay"},
 	{Path: "/help/agent-api", Filename: "AGENT-API.md", Title: "Agent integration"},
