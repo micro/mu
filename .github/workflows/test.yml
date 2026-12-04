@@ -30,6 +30,20 @@ jobs:
         if: github.event_name == 'pull_request'
         run: python3 -m unittest discover -s .github/scripts -p 'test_*.py'
 
+      - name: Test host maintenance policy
+        if: github.event_name == 'pull_request'
+        run: |
+          python3 scripts/maintenance/test.py
+          installer=$(mktemp)
+          rules=$(mktemp)
+          trap 'rm -f "$installer" "$rules"' EXIT
+          python3 scripts/maintenance/package.py "$installer"
+          sh -n "$installer"
+          sh -n scripts/maintenance/mu-maintain
+          sed -n '/^mu ALL=/p' "$installer" > "$rules"
+          test -s "$rules"
+          sudo visudo -cf "$rules"
+
       - name: Build standalone web client
         run: |
           npm ci --prefix client/web
