@@ -60,8 +60,14 @@ func installHandler(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, "/apps/"+a.Slug, http.StatusSeeOther)
 		return
 	}
-	body := `<p>Install a self-contained app from a JSON package on this server. It starts private and free to open. Existing apps and their data are not replaced.</p><p>Packages contain name, slug, description, tags, icon and HTML. Separate asset files and remote catalogue installation are not supported here yet. Connected services may require configuration and credits.</p><form method="POST" enctype="multipart/form-data" class="form record-editor">` + app.CSRFField(auth.CSRFToken(r)) + `<label class="field-label">App package<input type="file" name="package" accept=".json,application/json" required></label><label class="check-label"><input type="checkbox" name="confirm" value="yes" required> I trust the source of this app and want to install it.</label><div class="form-actions"><button type="submit">Install privately</button></div></form>`
-	app.Respond(w, r, app.Response{Title: "Install an app", HTML: app.EditorPage("/apps", "Apps", body)})
+	body := `<p>Find maintained apps in <a href="https://github.com/micro/xyz">micro/xyz</a>. Its README explains how to export an app as a JSON package. You can also ask another assistant to produce the format below.</p><details><summary>App package format</summary><p>A UTF-8 JSON file with a name and self-contained HTML. Slug, description, tags and SVG icon are optional.</p><pre>{
+  "name": "Hello",
+  "slug": "hello-app",
+  "description": "My first app",
+  "tags": "example",
+  "html": "&lt;h1&gt;Hello&lt;/h1&gt;"
+}</pre><p>See <a href="/developers#build-apps">app creation and assistant connections</a> for SDK and service access.</p></details><p>Install a self-contained app from a JSON package on this server. It starts private and free to open. Existing apps and their data are not replaced.</p><p>Packages contain name, slug, description, tags, icon and HTML. Separate asset files and remote catalogue installation are not supported here yet. Connected services may require configuration and credits.</p><form method="POST" enctype="multipart/form-data" class="form record-editor">` + app.CSRFField(auth.CSRFToken(r)) + `<label class="field-label">App package<input type="file" name="package" accept=".json,application/json" required></label><label class="check-label"><input type="checkbox" name="confirm" value="yes" required> I trust the source of this app and want to install it.</label><div class="form-actions"><button type="submit">Install privately</button></div></form>`
+	app.Respond(w, r, app.Response{Title: "Import an app", HTML: app.EditorPage("/apps", "Apps", body)})
 }
 
 func readInstallation(r io.Reader) (CreateRequest, error) {

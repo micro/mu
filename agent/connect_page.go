@@ -193,7 +193,7 @@ func defaultPanel(base string) string {
 		// the same channel — see app.ClientName. This row sits directly above a
 		// Chat row, which is exactly where a second name for one thing reads as
 		// a second channel.
-		b.WriteString(connRow("Mail", `<code class="detail-value">`+html.EscapeString(addr)+`</code>`))
+		b.WriteString(connRow("Email", `<code class="detail-value">`+html.EscapeString(addr)+`</code><p class="detail-note">Micro responds only to authenticated mail from your account’s owner. Other agent addresses are receive-only aliases.</p>`))
 	}
 
 	b.WriteString(connChat(base, "/agent/"+DefaultPlatformAgent))
@@ -268,28 +268,7 @@ func connectPanel(a *Agent, base, csrf string) string {
 	// phone; the point of agent@ is that there is nothing to remember, and an
 	// address nobody is told about is an address nobody uses.
 	if addr := a.Address(); addr != "" {
-		// Without a mail domain this is a handle rather than an address, so the
-		// row has to say what it is good for. Everything below about verified
-		// senders and filtering is about mail arriving from outside, which on
-		// such an instance never happens.
-		if !mail.Reachable() {
-			b.WriteString(`<div class="detail-row"><span class="text-muted">Message it</span>` +
-				`<span class="detail-value"><code>` + html.EscapeString(addr) + `</code><br>` +
-				`<span class="detail-note">From anyone on this instance. There is no mail domain ` +
-				`configured, so nothing from outside can reach it — an operator sets ` +
-				`<code>MAIL_DOMAIN</code> to change that.</span></span></div>`)
-		} else {
-			// The address, and nothing under it.
-			//
-			// This carried two paragraphs: who it answers and what is filed
-			// instead, then a second address with its own explanation. Both are
-			// rules rather than things to copy, and this page is a list of four
-			// things you take somewhere else — an endpoint, an address, a
-			// scope, a token. Where the rules belong is /help; where the other
-			// address belongs is the page about the other agent.
-			b.WriteString(`<div class="detail-row"><span class="text-muted">Email</span>` +
-				`<code class="detail-value">` + html.EscapeString(addr) + `</code></div>`)
-		}
+		b.WriteString(connRow("Email (receive only)", `<code>`+html.EscapeString(addr)+`</code><p class="detail-note">This is an owner-scoped mailbox alias. Incoming mail does not invoke this agent. Use Chat or the API to get a response.</p>`))
 	}
 
 	// Chat, which an agent of your own was missing entirely — the default had a
@@ -346,11 +325,7 @@ func platformPanel(a *micro.Agent, base string) string {
 		`<span class="conn-scope">` + html.EscapeString(toolWords(a.Tools)) + `</span></div>`)
 
 	if addr := PlatformAddress(a.ID); addr != "" {
-		b.WriteString(`<div class="detail-row"><span class="text-muted">Write to it</span>` +
-			`<span class="detail-value"><code>` + html.EscapeString(addr) + `</code><br>` +
-			`<span class="detail-note">From your verified address. The tag names the agent ` +
-			`rather than you, so it is one thing to remember — and it answers in the ` +
-			`thread, which turns up in your inbox.</span></span></div>`)
+		b.WriteString(connRow("Email (receive only)", `<code>`+html.EscapeString(addr)+`</code><p class="detail-note">Tagged mail does not invoke this agent. Use Chat or the API to get a response.</p>`))
 	}
 
 	// And the numbers, as a card a phone will save.

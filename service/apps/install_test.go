@@ -103,3 +103,33 @@ func TestConcurrentInstallationsDoNotReplaceApps(t *testing.T) {
 		t.Fatalf("created %d apps", len(seen))
 	}
 }
+
+func TestGenerateFormDoesNotStartBuild(t *testing.T) {
+	const id = "generate_form_test"
+	auth.SetAccountForTest(&auth.Account{ID: id, Approved: true})
+	defer auth.RemoveAccountForTest(id)
+	session, err := auth.CreateSession(id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer auth.EndSession(session.Token)
+	r := httptest.NewRequest("GET", "/apps/generate", nil)
+	r.AddCookie(&http.Cookie{Name: "session", Value: session.Token})
+	w := httptest.NewRecorder()
+	handleMicroGenerate(w, r)
+	if w.Code != 200 {
+		t.Fatalf("status %d", w.Code)
+	}
+	for _, want := range []string{`name="description"`, `name="_csrf"`, `name="request_key"`, `Generate app`} {
+		if !strings.Contains(w.Body.String(), want) {
+			t.Fatalf("missing %s", want)
+		}
+	}
+	buildMu.Lock()
+	defer buildMu.Unlock()
+	for _, j := range buildJobs {
+		if j.Account == id {
+			t.Fatal("GET started a build")
+		}
+	}
+}

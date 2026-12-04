@@ -377,7 +377,11 @@ type entry struct {
 // the feature rather than offering it.
 func entryRow(e entry) string {
 	var b strings.Builder
-	b.WriteString(`<div class="directory-row"><div class="directory-content"><div class="agent-head"><a class="agent-name" href="` + html.EscapeString(e.Path) + `">` + html.EscapeString(e.Name) + `</a></div>`)
+	initial := "?"
+	if letters := []rune(strings.TrimSpace(e.Name)); len(letters) > 0 {
+		initial = strings.ToUpper(string(letters[0]))
+	}
+	b.WriteString(`<div class="directory-row"><div class="directory-content"><div class="agent-head"><span class="agent-avatar" aria-hidden="true">` + html.EscapeString(initial) + `</span><a class="agent-name" href="` + html.EscapeString(e.Path) + `">` + html.EscapeString(e.Name) + `</a></div>`)
 	if e.For != "" {
 		b.WriteString(`<div class="directory-description">` + html.EscapeString(e.For) + `</div>`)
 	}

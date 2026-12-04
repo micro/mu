@@ -2473,8 +2473,8 @@ if(typeof document!=='undefined')document.querySelector('[data-app-copy-link]')?
   // Reuse the server-rendered Apps tile, including its current name and versioned icon.
   const templates=document.querySelector('[data-home-app-tiles]');
   const tile=row.kind==='app'&&Array.from(templates?.content.querySelectorAll('[data-home-app]')||[]).find(t=>t.getAttribute('href')===row.url);
-  if(tile){const link=tile.cloneNode(true);link.removeAttribute('data-home-app');const kind=document.createElement('small');kind.className='text-muted';kind.textContent=kinds[row.kind];link.append(kind);list.append(link);continue;}
-  const link=document.createElement('a');link.className='launcher-tile';link.href=row.url;const img=document.createElement('img');img.src=row.icon;img.alt='';img.width=56;img.height=56;const label=document.createElement('span');label.textContent=row.title;const kind=document.createElement('small');kind.className='text-muted';kind.textContent=kinds[row.kind];link.append(img,label,kind);list.append(link);
+  if(tile){const link=tile.cloneNode(true);link.removeAttribute('data-home-app');link.className='recent-row';const kind=document.createElement('small');kind.className='text-muted';kind.textContent=kinds[row.kind];link.append(kind);list.append(link);continue;}
+  const link=document.createElement('a');link.className='recent-row';link.href=row.url;const img=document.createElement('img');img.src=row.icon;img.alt='';img.width=56;img.height=56;const label=document.createElement('span');label.textContent=row.title;const kind=document.createElement('small');kind.className='text-muted';kind.textContent=kinds[row.kind];link.append(img,label,kind);list.append(link);
  }document.querySelector('[data-home-no-recent]').hidden=list.children.length>0;const clear=document.querySelector('[data-recent-clear]');if(clear)clear.hidden=list.children.length===0;}
  function visit(){
   const marked=document.querySelector('[data-recent-kind]');if(marked){remember({kind:marked.dataset.recentKind,title:marked.dataset.recentTitle,url:marked.dataset.recentUrl,icon:marked.dataset.recentIcon});return;}

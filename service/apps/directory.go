@@ -111,13 +111,12 @@ func appDirectory(w http.ResponseWriter, r *http.Request, list []*App, viewer *a
 		b.WriteString(`</select></label>`)
 		return b.String()
 	}
-	scopes := [][2]string{{"", "All apps"}}
-	if owner != "" {
-		scopes = append(scopes, [2]string{"mine", "Yours"}, [2]string{"community", "Community"})
-	}
 	actions := ""
+	if owner != "" {
+		actions = app.ActionLink("/apps/generate", "Generate app")
+	}
 	if admin {
-		actions = app.ActionLink("/apps/-/install", "Install app") + app.ActionLink("/apps/new", "New app")
+		actions += app.ActionLink("/apps/new", "New app") + app.ActionLink("/apps/-/install", "Import app")
 	}
 	var search strings.Builder
 	fmt.Fprintf(&search, `<div class="search-bar"><input type="search" name="q" value="%s" placeholder="Search apps" aria-label="Search apps"><button type="submit">Search</button></div>`, html.EscapeString(v.query))
@@ -127,14 +126,11 @@ func appDirectory(w http.ResponseWriter, r *http.Request, list []*App, viewer *a
 		fmt.Fprintf(&filters, `<button type="submit" name="category" value="%s" aria-pressed="%t">%s</button>`, category[0], category[0] == v.category, category[1])
 	}
 	filters.WriteString(`</div><div class="app-directory-sort">` + selectHTML("Sort", "sort", v.order, [][2]string{{"", "Recently updated"}, {"name", "Name A–Z"}, {"newest", "Newest created"}, {"popular", "Most launched"}}) + `<button type="submit">Apply</button><a class="btn" href="/apps">Clear</a></div></div>`)
-	filters.WriteString(`<details><summary>More filters</summary><div class="app-directory-filters">`)
-	filters.WriteString(selectHTML("Show", "scope", v.scope, scopes))
-	filters.WriteString(selectHTML("Price", "pricing", v.pricing, [][2]string{{"", "Any price"}, {"free", "Free"}, {"paid", "Paid"}}))
-	filters.WriteString(`<button type="submit">Apply filters</button></div></details>`)
 	var b strings.Builder
+	b.WriteString(app.CollectionControls("", actions, ""))
 	// Submit category buttons before the fallback hidden field: PostFormValue
 	// chooses the clicked category while ordinary search/apply keeps selection.
-	b.WriteString(`<form method="POST" action="/apps" class="form app-directory-form">` + app.CSRFField(auth.CSRFToken(r)) + app.CollectionControls(search.String(), actions, filters.String()))
+	b.WriteString(`<form method="POST" action="/apps" class="form app-directory-form">` + app.CSRFField(auth.CSRFToken(r)) + app.CollectionControls(search.String(), "", filters.String()))
 	if author := r.FormValue("author"); author != "" {
 		fmt.Fprintf(&b, `<input type="hidden" name="author" value="%s">`, html.EscapeString(author))
 	}
