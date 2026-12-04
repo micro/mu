@@ -1,0 +1,96 @@
+package server
+
+import (
+	"context"
+	"fmt"
+	"github.com/chromedp/cdproto/emulation"
+	"github.com/chromedp/chromedp"
+	"mu/account"
+	"mu/internal/app"
+	"mu/internal/auth"
+	"mu/service/apps"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"testing"
+	"time"
+)
+
+func TestHouseholdInstallationBrowser(t *testing.T) {
+	if testing.Short() || os.Getenv("CHROME_PATH") == "" {
+		t.Skip("browser test requires CHROME_PATH")
+	}
+	const owner = "household_browser"
+	auth.SetAccountForTest(&auth.Account{ID: owner, Name: "Owner", Admin: true, Approved: true})
+	defer auth.RemoveAccountForTest(owner)
+	session, err := auth.CreateSession(owner)
+	if err != nil {
+		t.Fatal(err)
+	}
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		r.AddCookie(&http.Cookie{Name: "session", Value: session.Token})
+		w, done := app.TimeRequest(w, r)
+		defer done()
+		switch r.URL.Path {
+		case "/mu.js", "/mu.css":
+			http.ServeFile(w, r, filepath.Join("../app/html", filepath.Base(r.URL.Path)))
+		case "/invite":
+			account.InviteHandler(w, r)
+		default:
+			apps.Handler(w, r)
+		}
+	}))
+	defer server.Close()
+	for _, key := range []string{"PUBLIC_URL", "MU_DOMAIN", "APP_URL"} {
+		t.Setenv(key, "localhost")
+	}
+	opts := append(chromedp.DefaultExecAllocatorOptions[:], chromedp.ExecPath(os.Getenv("CHROME_PATH")), chromedp.Flag("no-sandbox", true))
+	alloc, cancel := chromedp.NewExecAllocator(context.Background(), opts...)
+	defer cancel()
+	ctx, cancel := chromedp.NewContext(alloc)
+	defer cancel()
+	ctx, cancel = context.WithTimeout(ctx, 90*time.Second)
+	defer cancel()
+	packagePath := filepath.Join(t.TempDir(), "app.json")
+	if err := os.WriteFile(packagePath, []byte(`{"name":"Household test","html":"<h1>Installed locally</h1>"}`), 0600); err != nil {
+		t.Fatal(err)
+	}
+	for _, width := range []int64{390, 1440} {
+		if err := chromedp.Run(ctx, emulation.SetDeviceMetricsOverride(width, 900, 1, width < 700), chromedp.Navigate(server.URL+"/apps/install"), chromedp.WaitVisible(`input[name="package"]`)); err != nil {
+			t.Fatal(err)
+		}
+		var overflow bool
+		if err := chromedp.Run(ctx, chromedp.Evaluate(`document.documentElement.scrollWidth > innerWidth+1`, &overflow)); err != nil {
+			t.Fatal(err)
+		}
+		if overflow {
+			t.Fatalf("install page overflows at %d", width)
+		}
+		if dir := os.Getenv("UI_SCREENSHOTS"); dir != "" {
+			var image []byte
+			if err := chromedp.Run(ctx, chromedp.CaptureScreenshot(&image)); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.MkdirAll(dir, 0700); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.WriteFile(filepath.Join(dir, fmt.Sprintf("install-%d.png", width)), image, 0600); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if err := chromedp.Run(ctx, chromedp.SetUploadFiles(`input[name="package"]`, []string{packagePath}), chromedp.Click(`input[name="confirm"]`), chromedp.Click(`button[type="submit"]`), chromedp.WaitVisible(`iframe`)); err != nil {
+			t.Fatal(err)
+		}
+		if err := chromedp.Run(ctx, chromedp.Navigate(server.URL+"/invite"), chromedp.WaitVisible(`input[name="email"]`), chromedp.SendKeys(`input[name="email"]`, "partner@example.org"), chromedp.Click(`button[type="submit"]`), chromedp.WaitVisible(`input[readonly]`)); err != nil {
+			t.Fatal(err)
+		}
+		var status string
+		if err := chromedp.Run(ctx, chromedp.Text(`[role="status"]`, &status)); err != nil {
+			t.Fatal(err)
+		}
+		if status == "" {
+			t.Fatal("missing invitation delivery feedback")
+		}
+	}
+}

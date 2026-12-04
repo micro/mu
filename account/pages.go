@@ -22,6 +22,7 @@ import (
 	"strings"
 
 	"mu/internal/app"
+	"mu/internal/origin"
 	"mu/internal/push"
 	"mu/internal/sshaccess"
 	"sort"
@@ -129,49 +130,61 @@ func renderRequestInvitePage(w http.ResponseWriter, r *http.Request, message str
 
 // InviteHandler lets any logged-in user invite someone by email.
 func InviteHandler(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "private, no-store")
 	_, acc, err := auth.RequireSession(r)
 	if err != nil {
 		app.RedirectToLogin(w, r)
 		return
 	}
-
-	if r.Method == "POST" {
-		r.ParseForm()
-		email := strings.TrimSpace(r.FormValue("email"))
-		if email == "" {
-			app.BadRequest(w, r, "Email is required")
+	if r.Method != http.MethodGet && r.Method != http.MethodPost {
+		app.MethodNotAllowed(w, r)
+		return
+	}
+	auth.SetCSRFCookie(w, r)
+	if r.Method == http.MethodPost {
+		r.Body = http.MaxBytesReader(w, r.Body, 4096)
+		if err := r.ParseForm(); err != nil {
+			app.BadRequest(w, r, "Invalid invitation")
+			return
+		}
+		if !auth.StrictCSRF(r) {
+			app.Forbidden(w, r, "Reload and try again")
+			return
+		}
+		email := strings.TrimSpace(r.PostFormValue("email"))
+		if !app.ValidEmail(email) {
+			app.BadRequest(w, r, "Enter a valid email address")
+			return
+		}
+		if err := auth.CheckPostRate(acc.ID); err != nil {
+			app.RespondError(w, 429, err.Error())
 			return
 		}
 		code, err := auth.CreateInvite(email, acc.ID)
 		if err != nil {
-			app.ServerError(w, r, "Failed to create invite: "+err.Error())
+			app.ServerError(w, r, "Could not create invitation")
 			return
 		}
-		link := app.PublicURL() + "/signup?invite=" + code
+		link := origin.URL(r) + "/signup?invite=" + code
+		delivered := false
 		if app.EmailSender != nil {
 			plain := fmt.Sprintf("%s invited you to join Micro.\n\nSign up here: %s", acc.Name, link)
-			html := fmt.Sprintf(`<p>%s invited you to join Micro.</p><p><a href="%s">Sign up here</a></p>`, htmlpkg.EscapeString(acc.Name), link)
-			app.EmailSender(email, acc.Name+" invited you to Micro", plain, html, "")
+			message := fmt.Sprintf(`<p>%s invited you to join Micro.</p><p><a href="%s">Sign up here</a></p>`, htmlpkg.EscapeString(acc.Name), htmlpkg.EscapeString(link))
+			delivered = app.EmailSender(email, acc.Name+" invited you to Micro", plain, message, "") == nil
 		}
-		body := fmt.Sprintf(`<div class="card">
-<h4>Invite sent</h4>
-<p>Invite sent to <strong>%s</strong></p>
-<p><a href="/invite">Invite another</a> · <a href="/">Home</a></p>
-</div>`, htmlpkg.EscapeString(email))
-		app.Respond(w, r, app.Response{Title: "Invite Sent", Description: "Invite sent", HTML: body})
+		status := "Email could not be sent. Copy the invitation link and share it yourself."
+		if app.EmailSender == nil {
+			status = "Email is not configured. Copy the invitation link and share it yourself."
+		}
+		if delivered {
+			status = "The invitation email was sent. You can also share the link yourself."
+		}
+		body := fmt.Sprintf(`<div class="page-stack"><p>Invitation created for <strong>%s</strong>.</p><p role="status">%s</p><label class="field-label">Single-use invitation link<input type="text" readonly value="%s"></label><p>Anyone with this link can use it to create an account. Share it only with the person you are inviting.</p><div class="form-actions"><a href="/invite">Invite another</a><a href="/home">Home</a></div></div>`, htmlpkg.EscapeString(email), status, htmlpkg.EscapeString(link))
+		app.Respond(w, r, app.Response{Title: "Invitation created", HTML: body})
 		return
 	}
-
-	body := `<p><a href="/">Home</a></p>
-<div class="card">
-<h4>Invite someone to Micro</h4>
-<p class="text-sm">Enter their email — they'll get a signup link.</p>
-<form method="POST" action="/invite" class="form mt-2">
-	<input type="email" name="email" placeholder="friend@example.com" required class="form-input w-full">
-	<button type="submit" class="mt-2">Send invite</button>
-</form>
-</div>`
-	app.Respond(w, r, app.Response{Title: "Invite", Description: "Invite someone to Micro", HTML: body})
+	body := `<p>Create a single-use signup link. If email is configured, we will also try to send it.</p><form method="POST" action="/invite" class="form record-editor">` + app.CSRFField(auth.CSRFToken(r)) + `<label class="field-label">Email<input type="email" name="email" autocomplete="email" required></label><div class="form-actions"><button type="submit">Create invitation</button></div></form>`
+	app.Respond(w, r, app.Response{Title: "Invite someone", HTML: app.EditorPage("/home", "Home", body)})
 }
 
 // RequestInvite handles POST /request-invite — someone is asking to
