@@ -196,12 +196,7 @@ The AGPL includes source-sharing obligations:
   corresponding source to the users interacting with it.
 
 For a proprietary product based on Mu, a written commercial agreement can provide
-alternative terms for rights Micro is authorised to license. The
-[commercial licence tier](https://github.com/sponsors/micro/sponsorships?tier_id=680807)
-is **US$10,000/month**. The separate
-[support tier](https://github.com/sponsors/micro/sponsorships?tier_id=248798) is
-**US$1,000/month** and grants no additional licensing rights. Payment alone does
-not replace a commercial agreement or promise unlimited support.
+alternative terms for rights Micro is authorised to license.
 
 See [commercial licensing and support](COMMERCIAL.md) for scope and the proposed
 future runtime licensing boundary. That proposal is not yet in effect; the AGPL
