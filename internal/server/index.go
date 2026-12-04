@@ -45,7 +45,7 @@ func landingHTML() string {
 <h1>Micro</h1>
 <p class="landing-tagline">Your personal space.</p>
 ` + landingCanvas() + `
-<h2 class="landing-headline">Mail, apps and an assistant. Your personal workspace.</h2>
+<h2 class="landing-headline">Mail, apps and an assistant. Your personal space.</h2>
 <p class="landing-description">Run Mu on your own server, connect your domain and keep your everyday tools together. Open an app, ask Micro for help or share an activity with your family.</p>
 <div class="form-actions"><a class="btn" href="/install">Run Mu yourself</a><a class="btn" href="/home" data-open-assistant>Try Micro</a></div>
 </section>`

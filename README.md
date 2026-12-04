@@ -1,6 +1,6 @@
 # Mu
 
-A self-hosted personal workspace for mail, apps and assistants.
+A self-hosted personal space for mail, apps and assistants.
 
 ## Overview
 
@@ -19,10 +19,10 @@ without signing up. Private conversations and account data stay separate.
   Apps and agents use them through permission-checked APIs.
 - **Agents** combine instructions and permitted tools. Micro is the general-purpose
   agent; others can serve a particular task.
-- **Home and Inbox** bring apps, upcoming events and conversations into one workspace.
+- **Home and Inbox** bring apps, upcoming events and conversations into one space.
 
 Mu runs as one Go binary, using Go Micro as its underlying framework. The runtime
-web interface provides the full workspace. Android, desktop and the standalone
+web interface provides the full experience. Android, desktop and the standalone
 web client provide assistant access; APIs, MCP and SDKs connect other software.
 
 ## Get started
@@ -34,14 +34,14 @@ curl -fsSL https://raw.githubusercontent.com/micro/mu/main/install.sh | sh
 
 Open **http://localhost:8080** to create your account and configure your provider.
 See [Install Mu](docs/INSTALL.md), then [hosting and maintenance](docs/HOSTING.md)
-and [mail and custom domains](docs/CHANNELS.md) for an internet-facing workspace.
+and [mail and custom domains](docs/CHANNELS.md) for an internet-facing installation.
 
-## Why a personal workspace?
+## Why a personal space?
 
 A personal domain should not make your mail, files and everyday tools dependent
 on one provider's account. Mu aims to bring them together on infrastructure you
 control, with access from anywhere and assistants that use the tools you choose.
-It is for people who want a personal or family workspace they can run themselves,
+It is for people who want a personal or family space they can run themselves,
 including those using a business workspace primarily for custom-domain email.
 
 Self-hosting is one part of ownership. Backups, export and tested recovery are
@@ -50,7 +50,7 @@ the data needed for the operations you enable.
 
 ## What works today
 
-Mu provides a web workspace, accounts, mail with SMTP/IMAP, apps, agents and
+Mu provides a web interface, accounts, mail with SMTP/IMAP, apps, agents and
 service APIs. Custom-domain mail requires operator configuration of DNS, TLS,
 sender authentication and delivery; inbound filtering also affects which mail
 is accepted. See [mail and messaging](docs/CHANNELS.md) before moving a mailbox.
@@ -62,9 +62,9 @@ shared without a login; connected services keep their own access requirements.
 Mu is not yet a complete Google Workspace replacement. Guided mailbox migration,
 a browsable installable app catalogue, comprehensive export/restore workflows,
 child profiles and collaborative office editing are not promised here. The
-[workspace direction](docs/PERSONAL_WORKSPACE.md) records the next priorities.
+[product direction](docs/PERSONAL_WORKSPACE.md) records the next priorities.
 
-## Build on your workspace
+## Build on your space
 
 Connect an external assistant to **`https://YOUR_SERVER/mcp`** with a Services
 token restricted to the capabilities it needs. The server's `/tools` page lists
@@ -85,9 +85,9 @@ operations; it does not expose the service catalogue or app-authoring tools.
 
 ## Architecture
 
-Mu is an open runtime for personal assistants beneath the workspace. Services
+Mu is an open runtime for personal assistants beneath the personal space. Services
 own capabilities and data; apps provide interfaces; agents orchestrate permitted
-services. Home and Inbox compose these into the personal workspace. Services do
+services. Home and Inbox compose these into the personal space. Services do
 not depend on agents, and apps need not invoke an assistant to work.
 
 MUCP (Micro Communication Protocol) defines the client/runtime contracts, with

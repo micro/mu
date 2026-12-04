@@ -1,13 +1,13 @@
-# The personal workspace
+# The personal space
 
-Mu is a self-hosted personal workspace for mail, apps and assistants. The target is personal and family use, including people using a business workspace mainly for custom-domain email. This is a direction, not a claim of Google Workspace feature parity.
+Mu is a self-hosted personal space for mail, apps and assistants. The target is personal and family use, including people using a business workspace mainly for custom-domain email. This is a direction, not a claim of Google Workspace feature parity.
 
-Mu hosts the apps, agents, services and conversations. The interface connects them into one personal workspace. Home is the launcher; Micro is an action and creation interface within it.
+Mu hosts the apps, agents, services and conversations. The interface connects them into one personal space. Home is the launcher; Micro is an action and creation interface within it.
 
 ## Delivery priorities
 
 1. **Install and connect a domain.** A guided account/domain/TLS/mail setup with DNS checks, delivery tests, understandable errors and existing-mail migration guidance. A working HTTP page alone is not a working mail installation.
-2. **Keep the workspace recoverable.** Inventory data and external stores, provide consistent backups and usable exports, test restoration on another server, and document upgrades and rollback. The optional maintenance helper is not a full backup or self-management system.
+2. **Keep the personal space recoverable.** Inventory data and external stores, provide consistent backups and usable exports, test restoration on another server, and document upgrades and rollback. The optional maintenance helper is not a full backup or self-management system.
 3. **Find, add and create apps.** Build on the current JSON importer and generation flow with a browsable catalogue, dependency information, preview/testing and deliberate sharing. Preserve maintained sources and service permissions.
 4. **Bring your assistant.** Make MCP setup, token scopes and common app/mail/file tasks easy to discover. Keep HTTP/SDK parity and distinguish tool access from asking Mu's agent. Never put an admin credential into a normal app or agent flow.
 5. **Share with people.** Build on accounts, invitations and groups; define shared data ownership and child restrictions before presenting a household profile switcher as a security boundary.
