@@ -1,10 +1,10 @@
 # Mu
 
-An open runtime for personal assistants.
+A self-hosted personal space for mail, apps and assistants.
 
 ## Overview
 
-Mu is a personal server for apps, conversations and an assistant. Run it yourself
+Your personal space, on a server you control. Run Mu yourself
 and access it from your phone, tablet or computer, or try the hosted service at
 [micro.mu](https://micro.mu).
 
@@ -19,64 +19,81 @@ without signing up. Private conversations and account data stay separate.
   Apps and agents use them through permission-checked APIs.
 - **Agents** combine instructions and permitted tools. Micro is the general-purpose
   agent; others can serve a particular task.
-- **Home and Inbox** bring apps, upcoming events and conversations into one workspace.
+- **Home and Inbox** bring apps, upcoming events and conversations into one space.
 
 Mu runs as one Go binary, using Go Micro as its underlying framework. The runtime
-web interface provides the full workspace. Android, desktop and the standalone
+web interface provides the full experience. Android, desktop and the standalone
 web client provide assistant access; APIs, MCP and SDKs connect other software.
 
-## Architecture 
-
-```text
-      mobile / web / clients
-                |
-          assistant proto
-                |
-     MUCP over HTTPS + JSON (*)
-                |
-         Mu runtime (server)
-      +----------------------+
-      | Authenticated entry  |
-      |          |           |
-      | Agent + thread       |
-      |          |           |
-      | Permitted tools      |
-      |          |           |
-      | Services             |
-      +----------------------+
-```
-
-(*) MUCP uses readable JSON over HTTPS at `/`. Proto defines shared Go/Java
-message types; binary RPC and generated browser clients are not required.
-
-See [Architecture](docs/ARCHITECTURE.md) for the layers and assistant interaction,
-[MUCP](docs/MUCP.md) for the protocol and its specifications, and
-[contracts](proto/README.md) for the assistant interface.
-
-## Purpose
-
-Personal computers gave apps and files a home. Cloud services made them accessible
-from anywhere, but spread them across separate platforms. Assistants add a way to
-work with those tools through conversation.
-
-Mu aims to combine that accessibility with the control of a personal computer:
-a system you can host, extend and share selectively. You can use an app directly
-or ask an assistant to help. It is a server and workspace, not a replacement for
-your device’s operating system.
-
-Self-hosting gives you control of the runtime and its stored data. Model providers
-and connected services still receive the data needed for the operations you enable.
-
-## Install
+## Get started
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/micro/mu/main/install.sh | sh
 ~/.local/bin/mu --serve --address 127.0.0.1:8080
 ```
 
-See [Install Mu](docs/INSTALL.md) for the quick start.
+Open **http://localhost:8080** to create your account and configure your provider.
+See [Install Mu](docs/INSTALL.md), then [hosting and maintenance](docs/HOSTING.md)
+and [mail and custom domains](docs/CHANNELS.md) for an internet-facing installation.
 
-Optional [documentation](docs/README.md) covers hosting, configuration, mail and development.
+## Why a personal space?
+
+A personal domain should not make your mail, files and everyday tools dependent
+on one provider's account. Mu aims to bring them together on infrastructure you
+control, with access from anywhere and assistants that use the tools you choose.
+It is for people who want a personal or family space they can run themselves,
+including those using a business workspace primarily for custom-domain email.
+
+Self-hosting is one part of ownership. Backups, export and tested recovery are
+also necessary. External model providers and connected services still receive
+the data needed for the operations you enable.
+
+## What works today
+
+Mu provides a web interface, accounts, mail with SMTP/IMAP, apps, agents and
+service APIs. Custom-domain mail requires operator configuration of DNS, TLS,
+sender authentication and delivery; inbound filtering also affects which mail
+is accepted. See [mail and messaging](docs/CHANNELS.md) before moving a mailbox.
+
+Apps can be generated, manually authored or imported as JSON packages. Maintained
+examples live in [micro/xyz](https://github.com/micro/xyz). Public apps can be
+shared without a login; connected services keep their own access requirements.
+
+Mu is not yet a complete Google Workspace replacement. Guided mailbox migration,
+a browsable installable app catalogue, comprehensive export/restore workflows,
+child profiles and collaborative office editing are not promised here. The
+[product direction](docs/PERSONAL_WORKSPACE.md) records the next priorities.
+
+## Build on your space
+
+Connect an external assistant to **`https://YOUR_SERVER/mcp`** with a Services
+token restricted to the capabilities it needs. The server's `/tools` page lists
+its MCP tools and connection instructions. For app creation, discover
+`apps_create`, `apps_read`, `apps_edit`, `apps_build` and `apps_share`:
+Create saves supplied HTML, Build generates it, and Share explicitly publishes
+an app you own. Read returns source for owned apps so another assistant can edit it.
+
+MCP exposes tools to assistants. HTTP APIs and the
+[TypeScript](client/typescript) and [Python](client/python) SDKs let applications
+use the same services and permissions. Use the [Apps SDK](service/apps) for
+interfaces hosted within Mu. Service calls use `/api/v1/<service>/<method>`;
+`/api` on your server documents their contracts.
+
+To talk to Mu's assistant instead of calling services, use `/agent` or
+`/agent/NAME`. The focused `/mcp/assistant` endpoint carries assistant and Inbox
+operations; it does not expose the service catalogue or app-authoring tools.
+
+## Architecture
+
+Mu is an open runtime for personal assistants beneath the personal space. Services
+own capabilities and data; apps provide interfaces; agents orchestrate permitted
+services. Home and Inbox compose these into the personal space. Services do
+not depend on agents, and apps need not invoke an assistant to work.
+
+MUCP (Micro Communication Protocol) defines the client/runtime contracts, with
+readable JSON over HTTPS. MCP is a separate interface for external assistants to
+call tools. See [Architecture](docs/ARCHITECTURE.md), [MUCP](docs/MUCP.md) and the
+[proto contracts](proto/README.md) for implementation details.
 
 ## Clients
 

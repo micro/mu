@@ -46,14 +46,14 @@ func TestLandingHomeAndLegacyConversationRoutes(t *testing.T) {
 	}
 }
 
-func TestLandingOffersClients(t *testing.T) {
+func TestLandingOffersSelfHostingAndHostedTrial(t *testing.T) {
 	body := landingHTML()
 	for _, removed := range []string{"Today’s brief", "A short preview", "Activate your assistant", "From $12", "landing-scheduled", "landing-activation"} {
 		if strings.Contains(body, removed) {
 			t.Fatalf("landing still contains %q", removed)
 		}
 	}
-	for _, link := range []string{`href="/home"`, `href="/download"`, `>Open Micro</a>`} {
+	for _, link := range []string{`href="/home"`, `href="/install"`, `>Run Mu yourself</a>`, `>Try Micro</a>`} {
 		if !strings.Contains(body, link) {
 			t.Fatalf("missing entry %s", link)
 		}
