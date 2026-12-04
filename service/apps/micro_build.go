@@ -10,6 +10,7 @@ import (
 	"mu/internal/app"
 	"mu/internal/auth"
 	"mu/internal/event"
+	"mu/internal/quota"
 	"mu/service/apps/micro"
 
 	"github.com/google/uuid"
@@ -87,13 +88,20 @@ func emojiSVG(emoji string) string {
 // handleMicroGenerate processes a "describe an app" request (POST) — it generates a
 // micro-app from the description and redirects to the new app.
 func handleMicroGenerate(w http.ResponseWriter, r *http.Request) {
-	if r.Method != "POST" {
+	if r.Method != http.MethodPost && r.Method != http.MethodGet {
 		app.MethodNotAllowed(w, r)
 		return
 	}
 	_, acc, err := auth.RequireSession(r)
 	if err != nil {
 		app.Unauthorized(w, r)
+		return
+	}
+
+	if r.Method == http.MethodGet {
+		auth.SetCSRFCookie(w, r)
+		body := `<p>Describe a small app you want to use. Micro builds it privately; you can review it before sharing.</p><form method="POST" action="/apps/generate" class="form record-editor">` + app.CSRFField(auth.CSRFToken(r)) + `<input type="hidden" name="request_key" value="` + uuid.New().String() + `"><label class="field-label">What should the app do?<textarea name="description" rows="5" required maxlength="8000" placeholder="A number bonds game for my six-year-old, with spoken hints and a choice of difficulty"></textarea></label><p>` + fmt.Sprint(quota.OperationCost(quota.OpAppBuild)) + ` credits per build. Connected services may have separate usage costs.</p><div class="form-actions"><button type="submit">Generate app</button></div></form><p>Already have app code? See <a href="/developers#build-apps">creating apps with other assistants</a>.</p>`
+		app.Respond(w, r, app.Response{Title: "Generate an app", HTML: app.EditorPage("/apps", "Apps", body)})
 		return
 	}
 

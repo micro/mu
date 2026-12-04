@@ -65,7 +65,7 @@ func publicStatusAt(now time.Time, entries []*APILogEntry) PublicStatusResponse 
 func renderPublicStatusHTML(status PublicStatusResponse) string {
 	var sb strings.Builder
 	title := "Micro is reachable"
-	statusClass := "status-unknown"
+	statusClass := "status-ok" // Reachability is known; model health remains separately unknown.
 	guidance := "There are no recent completed agent requests to assess yet."
 	switch status.State {
 	case "operational":

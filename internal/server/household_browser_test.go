@@ -15,6 +15,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 )
@@ -39,6 +40,8 @@ func TestHouseholdInstallationBrowser(t *testing.T) {
 			http.ServeFile(w, r, filepath.Join("../app/html", filepath.Base(r.URL.Path)))
 		case "/session":
 			host402.SessionHandler(w, api.CredentialRequest(r))
+		case "/developers":
+			DevelopersHandler(w, r)
 		case "/invite":
 			account.InviteHandler(w, r)
 		default:
@@ -61,6 +64,30 @@ func TestHouseholdInstallationBrowser(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, width := range []int64{390, 1440} {
+		for _, route := range []string{"/developers", "/apps", "/apps/generate"} {
+			if err := chromedp.Run(ctx, emulation.SetDeviceMetricsOverride(width, 900, 1, width < 700), chromedp.Navigate(server.URL+route), chromedp.WaitVisible("h1")); err != nil {
+				t.Fatal(err)
+			}
+			var valid bool
+			if err := chromedp.Run(ctx, chromedp.Evaluate(`(()=>{if(document.documentElement.scrollWidth>innerWidth+1)return false; if(location.pathname==='/developers'){const cards=[...document.querySelectorAll('section.record-card')];return cards.length>=3 && cards.slice(1).every((c,i)=>c.getBoundingClientRect().top>cards[i].getBoundingClientRect().bottom)} if(location.pathname==='/apps')return !document.body.textContent.includes('More filters') && document.querySelector('a[href="/apps/generate"]').getBoundingClientRect().bottom < document.querySelector('input[name="q"]').getBoundingClientRect().top; return !!document.querySelector('textarea[name="description"]')})()`, &valid)); err != nil {
+				t.Fatal(err)
+			}
+			if !valid {
+				t.Fatalf("layout %s at %d", route, width)
+			}
+			if dir := os.Getenv("UI_SCREENSHOTS"); dir != "" {
+				var image []byte
+				if err := chromedp.Run(ctx, chromedp.CaptureScreenshot(&image)); err != nil {
+					t.Fatal(err)
+				}
+				if err := os.MkdirAll(dir, 0700); err != nil {
+					t.Fatal(err)
+				}
+				if err := os.WriteFile(filepath.Join(dir, fmt.Sprintf("discovery-%s-%d.png", strings.ReplaceAll(strings.Trim(route, "/"), "/", "-"), width)), image, 0600); err != nil {
+					t.Fatal(err)
+				}
+			}
+		}
 		if err := chromedp.Run(ctx, emulation.SetDeviceMetricsOverride(width, 900, 1, width < 700), chromedp.Navigate(server.URL+"/apps/-/install"), chromedp.WaitVisible(`input[name="package"]`)); err != nil {
 			t.Fatal(err)
 		}
