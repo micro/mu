@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync"
 	"testing"
 )
 
@@ -67,5 +68,38 @@ func TestInstallationRejectsMalformedPackages(t *testing.T) {
 	payload, _ := json.Marshal(CreateRequest{Name: "Big", HTML: strings.Repeat("x", MaxHTMLSize+1)})
 	if _, err := readInstallation(bytes.NewReader(payload)); err == nil {
 		t.Fatal("accepted oversized HTML")
+	}
+}
+
+func TestConcurrentInstallationsDoNotReplaceApps(t *testing.T) {
+	const owner = "concurrent_installer"
+	if err := auth.Create(&auth.Account{ID: owner, Name: "Installer"}); err != nil {
+		t.Fatal(err)
+	}
+	var wg sync.WaitGroup
+	slugs := make(chan string, 8)
+	for i := 0; i < 8; i++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			a, err := CreateApp(owner, "Concurrent", "concurrent-install", "", "", "<p>Local</p>", "", 0, false)
+			if err != nil {
+				t.Error(err)
+				return
+			}
+			slugs <- a.Slug
+		}()
+	}
+	wg.Wait()
+	close(slugs)
+	seen := map[string]bool{}
+	for slug := range slugs {
+		if seen[slug] {
+			t.Fatalf("app replaced: %s", slug)
+		}
+		seen[slug] = true
+	}
+	if len(seen) != 8 {
+		t.Fatalf("created %d apps", len(seen))
 	}
 }

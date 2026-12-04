@@ -81,6 +81,10 @@ func readInstallation(r io.Reader) (CreateRequest, error) {
 	if len(spec.Name) > 60 || len(spec.Description) > 1000 || len(spec.Tags) > 200 || len(spec.Icon) > 16384 || len(spec.HTML) > MaxHTMLSize {
 		return spec, fmt.Errorf("App package fields exceed their size limits")
 	}
+	switch spec.Slug {
+	case "install", "new", "generate", "builds":
+		return spec, fmt.Errorf("Choose a slug that is not a reserved app route")
+	}
 	// Package visibility and pricing cannot publish or charge on this instance.
 	spec.Public = false
 	spec.Private = true
