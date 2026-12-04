@@ -22,6 +22,11 @@ type page struct {
 }
 
 var pages = []page{
+	{Path: "/help/home", Filename: "HOME.md", Title: "Home"},
+	{Path: "/help/model", Filename: "MODEL.md", Title: "How the personal space fits together"},
+	{Path: "/help/personal-space", Filename: "PERSONAL_WORKSPACE.md", Title: "The personal space"},
+	{Path: "/help/family-apps", Filename: "FAMILY_APPS.md", Title: "Family apps"},
+	{Path: "/help/app-ui", Filename: "APPS_UI.md", Title: "App UI kit"},
 	{Path: "/help/app-installation", Filename: "APP_INSTALLATION.md", Title: "Install app packages"},
 	{Path: "/help/agent-apps", Filename: "AGENT_APPS.md", Title: "Agent apps"},
 	{Path: "/help/pay", Filename: "PAY.md", Title: "Mu Pay"},
