@@ -63,12 +63,11 @@ func CreateApp(authorID, name, slug, description, tags, html, icon string, price
 
 	// A taken slug gets a number rather than an error: the caller asked for a
 	// name, not for that exact URL, and refusing would make an agent guess.
-	mutex.RLock()
+	mutex.Lock()
 	base := slug
 	for i := 2; apps[slug] != nil; i++ {
 		slug = fmt.Sprintf("%s-%d", base, i)
 	}
-	mutex.RUnlock()
 
 	now := time.Now()
 	a := &App{
@@ -77,7 +76,6 @@ func CreateApp(authorID, name, slug, description, tags, html, icon string, price
 		Icon: icon, HTML: html, Tags: tags, Price: price, Public: public,
 		CreatedAt: now, UpdatedAt: now,
 	}
-	mutex.Lock()
 	if len(source) > 0 {
 		a.Source = source[0]
 	}
