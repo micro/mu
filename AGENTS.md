@@ -1,6 +1,6 @@
 # Mu
 
-**An open runtime for personal assistants.** One Go binary hosts agents, services,
+**A self-hosted personal workspace for mail, apps and assistants.** The underlying software remains an open runtime for personal assistants. One Go binary hosts agents, services,
 accounts and persistent threads. Micro is its general-purpose agent; Android and
 the standalone web app are clients. The broader web console composes Home, Inbox, Agents
 and Services for overview and management. Go Micro is the underlying framework.
