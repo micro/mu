@@ -4,18 +4,26 @@ An open runtime for personal assistants.
 
 ## Overview
 
-Mu brings together agents, connected services, accounts, permissions and persistent
-history. Run it yourself or use a hosted instance, then access your assistants
-through a focused client or the broader web console.
+Mu is a personal server for apps, conversations and an assistant. Run it yourself
+and access it from your phone, tablet or computer, or try the hosted service at
+[micro.mu](https://micro.mu).
 
-**Micro** is the general-purpose assistant. Other agents can have their own
-instructions and permitted tools. The Android app and standalone web client provide voice
-and text interaction; the web console provides Home, Inbox, Agents and Services
-for overview, configuration and direct access to capabilities.
+Open an app, catch up on your day, return to a conversation or ask **Micro**, the
+built-in assistant, for help. Share a public app by link so your family can use it
+without signing up. Private conversations and account data stay separate.
 
-Services supply mail, calendar, contacts, information, media and storage. Agents
-use those capabilities to carry out requests. Mu runs them together as one Go
-binary, using Go Micro as its underlying framework.
+- **Apps** are interfaces for learning, creating and everyday tasks. Generate one
+  from a description, import your own, or adapt an app from [micro/xyz](https://github.com/micro/xyz).
+  Review generated apps before sharing them.
+- **Services** supply capabilities such as mail, calendar, search, video and storage.
+  Apps and agents use them through permission-checked APIs.
+- **Agents** combine instructions and permitted tools. Micro is the general-purpose
+  agent; others can serve a particular task.
+- **Home and Inbox** bring apps, upcoming events and conversations into one workspace.
+
+Mu runs as one Go binary, using Go Micro as its underlying framework. The runtime
+web interface provides the full workspace. Android, desktop and the standalone
+web client provide assistant access; APIs, MCP and SDKs connect other software.
 
 ## Architecture 
 
@@ -47,10 +55,17 @@ See [Architecture](docs/ARCHITECTURE.md) for the layers and assistant interactio
 
 ## Purpose
 
-Mu is intended to provide a deliberate way to use connected services without an
-advertising-driven or engagement-driven experience. You choose the agents and
-connections. Self-hosting gives you control of the runtime; model providers and
-connected services still receive the data needed for the operations you enable.
+Personal computers gave apps and files a home. Cloud services made them accessible
+from anywhere, but spread them across separate platforms. Assistants add a way to
+work with those tools through conversation.
+
+Mu aims to combine that accessibility with the control of a personal computer:
+a system you can host, extend and share selectively. You can use an app directly
+or ask an assistant to help. It is a server and workspace, not a replacement for
+your device’s operating system.
+
+Self-hosting gives you control of the runtime and its stored data. Model providers
+and connected services still receive the data needed for the operations you enable.
 
 ## Install
 
