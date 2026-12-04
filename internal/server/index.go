@@ -43,10 +43,10 @@ func IndexHandler(w http.ResponseWriter, r *http.Request) {
 func landingHTML() string {
 	return `<section class="landing-introduction">
 <h1>Micro</h1>
-<p class="landing-tagline">A personal assistant</p>
+<p class="landing-tagline">Your personal space.</p>
 ` + landingCanvas() + `
-<h2 class="landing-headline">A home for your apps, conversations and everyday tools.</h2>
-<p class="landing-description">Ask Micro for help, open an app or catch up on your day. Powered by Mu, a personal server you can run yourself.</p>
+<h2 class="landing-headline">Apps, conversations and an assistant. Together.</h2>
+<p class="landing-description">Open an app, ask Micro for help or share an activity with your family. Use Micro here, or run Mu on your own server.</p>
 <div class="form-actions"><a class="btn" href="/home" data-open-assistant>Open Micro</a><a class="btn" href="/download">Download</a></div>
 </section>`
 }
