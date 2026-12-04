@@ -2,7 +2,7 @@ package server
 
 // What Micro does and the software behind it.
 //
-// Micro is the person-facing assistant. Mu is the runtime underneath it.
+// Mu hosts the personal space. Micro is its built-in assistant.
 // Keeping that distinction here matters because this is the one explanatory
 // page a stranger may read before using the product.
 
@@ -27,7 +27,7 @@ func AboutHandler(w http.ResponseWriter, r *http.Request) {
 <p>Apps give everyday tasks their own interface: a maths game for your child, a video playlist or a notebook. Share a public app by link so someone else can open it without signing up. Your private conversations and account stay separate.</p>
 <p>Generate an app from a description, bring one you made with another assistant, or adapt an app from the <a href="https://github.com/micro/xyz">open apps repository</a>. Try generated apps before sharing them. Apps can use the server’s services, subject to the visitor’s permissions.</p></section>
 <section class="record-card"><h2>Own the installation, keep it recoverable</h2>
-<p>Underneath the personal space, Mu is an open runtime for personal assistants. Apps provide interfaces, services provide capabilities such as search, files and video, and agents use permitted services to help with requests. Home and Inbox bring your activity together.</p>
+<p>Mu runs the accounts, data and tools that make up your personal space. Apps provide interfaces, services provide capabilities such as search, files and video, and agents use permitted services to help with requests. Home and Inbox bring your activity together.</p>
 <p>Self-hosting lets you choose where the runtime and its stored data live. External model providers and connected services still receive the information needed for requests you make through them.</p>
 <p>Running your own mail domain requires DNS, TLS and delivery configuration. Backups, exports and tested recovery matter as much as where the server runs; a guided migration and recovery experience is still work to do.</p><p><a href="/install">Install Mu</a> · <a href="/developers">Build apps and connect assistants</a></p></section>`)
 

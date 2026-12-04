@@ -1,8 +1,13 @@
 # Clients
 
-Clients are focused interfaces to Mu's agents. They do not run a second agent
-loop, own service permissions, or bypass account billing. The web console remains the broader overview and management interface. Micro is
-the general-purpose agent, not the name of every client or agent.
+Clients provide different ways into a Mu personal space. The full web interface
+includes Home, Inbox, Apps, Agents and Services. Android, desktop and the standalone
+web client currently focus on agents and selected views; mail clients use the mail
+service directly. These interfaces are not yet feature-equivalent.
+
+The server owns data, execution, permissions and billing. Clients do not run a
+second agent loop or gain authority by rendering a view. Micro is the built-in
+general-purpose assistant, not the name of the whole system or every client.
 
 The target architecture is client + MUCP + Mu runtime. Proto supplies shared types;
 the external binding uses human-readable JSON over HTTPS. A client need
@@ -69,7 +74,7 @@ Android releases provide the signed `mu-android.apk`. The React/TypeScript web c
 or from `mu-web.zip` using `node serve.mjs`. Mu also serves its build at `/app/`. The existing full-web Mu PWA starts at `/home` and keeps its original
 installation identity. `/assistant` is removed.
 
-The runtime PWA is the full Home/Inbox/Agents/Services experience. The web app
+The runtime PWA is the full Home/Inbox/Apps/Agents/Services experience. The web app
 has no PWA manifest. Hosted `/app/` reuses the website session with CSRF protection;
 independent apps use browser OAuth with S256 PKCE and scoped tokens. Server selection
 lives in Settings, with micro.mu as the independent-app default.

@@ -2,28 +2,63 @@
 
 A self-hosted personal space for mail, apps and assistants.
 
-## Overview
+## What is Mu?
 
-Your personal space, on a server you control. Run Mu yourself
-and access it from your phone, tablet or computer, or try the hosted service at
-[micro.mu](https://micro.mu).
+Mu brings your everyday tools together on a server you control. Open an app,
+read your mail, catch up on your day or ask **Micro**, the built-in assistant,
+for help. Access your space from a phone, tablet or computer.
 
-Open an app, catch up on your day, return to a conversation or ask **Micro**, the
-built-in assistant, for help. Share a public app by link so your family can use it
-without signing up. Private conversations and account data stay separate.
+Use apps for learning, creating and everyday tasks. Generate an app from a
+description, bring one you made elsewhere, or adapt one from
+[micro/xyz](https://github.com/micro/xyz). Share a public app by link without
+sharing your private conversations or account data.
 
-- **Apps** are interfaces for learning, creating and everyday tasks. Generate one
-  from a description, import your own, or adapt an app from [micro/xyz](https://github.com/micro/xyz).
-  Review generated apps before sharing them.
-- **Services** supply capabilities such as mail, calendar, search, video and storage.
-  Apps and agents use them through permission-checked APIs.
-- **Agents** combine instructions and permitted tools. Micro is the general-purpose
-  agent; others can serve a particular task.
-- **Home and Inbox** bring apps, upcoming events and conversations into one space.
+Run Mu yourself, or try the hosted service at [micro.mu](https://micro.mu).
 
-Mu runs as one Go binary, using Go Micro as its underlying framework. The runtime
-web interface provides the full experience. Android, desktop and the standalone
-web client provide assistant access; APIs, MCP and SDKs connect other software.
+## Why does it exist?
+
+Your email address, conversations and everyday tools can become tied to a
+provider's account. Losing access to that account can mean losing access to much
+more than one application. Mu gives you a place to bring these things together
+on infrastructure you control, with your own domain and a choice of services.
+
+Ownership does not require operating every piece of infrastructure. Mu can
+deliver outbound mail through an SMTP relay, and its assistant can read recent
+mail from a connected Gmail account. A complete connected-mailbox experience is
+still being built; adopting Mu need not start with moving your existing mailbox.
+
+Apps make the space useful directly. Assistants can help you use its capabilities
+or create new interfaces. You choose the tools and model providers rather than
+having the entire space depend on one assistant.
+
+Self-hosting also means responsibility for backups, updates and recovery.
+External providers still receive the data needed for the operations you enable.
+
+## How does it work?
+
+Mu runs as one Go binary. It hosts accounts, data, services, apps and agents,
+with a web interface that brings them together.
+
+| Part | What it does |
+| --- | --- |
+| Home | Open apps, return to recent activity and see previews of your day. |
+| Inbox | Read correspondence and agent conversations. |
+| Apps | Focused interfaces for activities such as learning or keeping a list. |
+| Services | Capabilities and data such as mail, events, files, search and video. |
+| Agents | Use instructions and permitted service tools to help with requests. Micro is the default. |
+
+Services own capabilities and data. Apps provide interfaces; agents add
+assistance. Home and Inbox compose the experience above those layers. Reading
+mail or using an app does not inherently require a model call.
+
+Accounts and groups control access. Hosted apps have their own storage and can
+use supported services through the Apps SDK. Private service access remains
+restricted; publishing an app shares its interface, not the author's data or
+credentials. Sharing a shopping-list app does not yet make the list collaborative.
+
+The full web interface provides the broadest experience. Other clients expose
+selected parts of the space. HTTP APIs, MCP and SDKs let other software and
+assistants connect to the same server.
 
 ## Get started
 
@@ -32,21 +67,9 @@ curl -fsSL https://raw.githubusercontent.com/micro/mu/main/install.sh | sh
 ~/.local/bin/mu --serve --address 127.0.0.1:8080
 ```
 
-Open **http://localhost:8080** to create your account and configure your provider.
+Open **http://localhost:8080** to create your account. Add a model provider when you want to use the assistant.
 See [Install Mu](docs/INSTALL.md), then [hosting and maintenance](docs/HOSTING.md)
 and [mail and custom domains](docs/CHANNELS.md) for an internet-facing installation.
-
-## Why a personal space?
-
-A personal domain should not make your mail, files and everyday tools dependent
-on one provider's account. Mu aims to bring them together on infrastructure you
-control, with access from anywhere and assistants that use the tools you choose.
-It is for people who want a personal or family space they can run themselves,
-including those using a business workspace primarily for custom-domain email.
-
-Self-hosting is one part of ownership. Backups, export and tested recovery are
-also necessary. External model providers and connected services still receive
-the data needed for the operations you enable.
 
 ## What works today
 
@@ -85,20 +108,25 @@ operations; it does not expose the service catalogue or app-authoring tools.
 
 ## Architecture
 
-Mu is an open runtime for personal assistants beneath the personal space. Services
-own capabilities and data; apps provide interfaces; agents orchestrate permitted
-services. Home and Inbox compose these into the personal space. Services do
-not depend on agents, and apps need not invoke an assistant to work.
+Go Micro supplies the underlying framework. Mu's runtime hosts the personal
+space and enforces its account, storage and service boundaries. Services remain
+independently callable; they do not depend on agent execution.
 
-MUCP (Micro Communication Protocol) defines the client/runtime contracts, with
-readable JSON over HTTPS. MCP is a separate interface for external assistants to
-call tools. See [Architecture](docs/ARCHITECTURE.md), [MUCP](docs/MUCP.md) and the
+MUCP (Micro Communication Protocol) carries typed client/server operations.
+Mu's product contracts describe Home, Inbox, assistant interactions and services.
+MCP is a separate interface for external assistants to call tools. See
+[Architecture](docs/ARCHITECTURE.md), [MUCP](docs/MUCP.md) and the
 [proto contracts](proto/README.md) for implementation details.
 
 ## Clients
 
-Use Mu through the API, CLI, web or mobile apps. See the [client map](client/README.md)
-for implementation details.
+Choose an interface for the part of your space you need. The full web interface
+provides Home, Inbox, Apps, Agents and Services. The Android, desktop and standalone
+web clients currently focus on assistant interactions and selected views; they do
+not yet reproduce every part of the full web interface. Mail clients connect
+through IMAP and SMTP. APIs and the CLI support scripts and integrations.
+
+See the [client map](client/README.md) for implementation details.
 
 ### API
 
@@ -114,9 +142,10 @@ back to continue. Requests and credentials belong in request bodies and headers.
 To embed an agent in your app and supply surrounding conversation messages, see
 [Agent integration](docs/AGENT-API.md).
 The [Mu runtime contracts](docs/MUCP-RUNTIME.md) provide Home, Inbox, agent and service discovery
-interfaces, with durable personal requests and typed results. Mu is its first
-runtime implementation. [Service contracts](proto/service) begin with Contacts;
-other services remain available through agent tools.
+interfaces, with durable personal requests and typed results. These are Mu's product contracts, separate from the general MUCP transport.
+[Service contracts](proto/service) describe individual capabilities; the
+[runtime profile](docs/MUCP-RUNTIME.md) identifies which direct MUCP bindings
+are implemented. Service HTTP APIs and MCP tools remain separately available.
 A separately configured x402 host provides paid service calls.
 
 ### CLI

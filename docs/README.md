@@ -1,6 +1,14 @@
 # Documentation
 
-[Install Micro](INSTALL.md) to get started. Everything else here is optional.
+Mu is a personal space for mail, apps and assistants on a server you control.
+[Install Mu](INSTALL.md) to get started, then follow the guides for the parts you
+want to use.
+
+- [Home](HOME.md) — navigate your space and return to apps and conversations.
+- [How the parts fit together](MODEL.md) — apps, services, assistants and ownership.
+- [Personal space direction](PERSONAL_WORKSPACE.md) — current boundaries and priorities.
+- [Family apps](FAMILY_APPS.md) — sharing interfaces, private data and planned child profiles.
+- [App UI kit](APPS_UI.md) — shared controls, storage and media interfaces.
 
 - [Hosting and maintenance](HOSTING.md) — servers, domains, TLS, updates and backups.
 - [Install app packages](APP_INSTALLATION.md) — add a private app through the browser.

@@ -11,7 +11,7 @@ Create `/etc/systemd/system/mu.service`:
 
 ```ini
 [Unit]
-Description=Mu Personal AI Platform
+Description=Mu personal space
 After=network.target
 # Docker, if this instance offers a shell or lets apps run commands. Wants
 # rather than Requires: a machine with no Docker should still serve everything
