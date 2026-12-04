@@ -4,6 +4,10 @@ Mu is a self-hosted personal space for mail, apps and assistants. The target is 
 
 Mu hosts the apps, agents, services and conversations. The interface connects them into one personal space. Home is the launcher; Micro is an action and creation interface within it.
 
+See [Mail, administration and app delivery](PERSONAL_SPACE_DELIVERY.md) for the
+source audit, proposed boundaries, delivery order and acceptance tests. Connecting
+an existing mailbox comes before migration or changing domain mail routing.
+
 ## Delivery priorities
 
 1. **Install and connect a domain.** A guided account/domain/TLS/mail setup with DNS checks, delivery tests, understandable errors and existing-mail migration guidance. A working HTTP page alone is not a working mail installation.
