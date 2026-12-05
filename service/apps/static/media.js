@@ -12,9 +12,13 @@
       function navigate(){player.src='/video?id='+encodeURIComponent(queue[index])+(args.audio?'&audio=1':'');previous.disabled=index===0;next.disabled=index===queue.length-1;}previous.onclick=function(){if(index>0){index--;navigate()}};next.onclick=function(){if(index<queue.length-1){index++;navigate()}};navigate();
       dialog.append(bar,player);document.body.append(dialog);close.onclick=function(){dialog.close()};dialog.addEventListener('close',function(){player.removeAttribute('src');dialog.remove();if(mediaDialog===dialog)mediaDialog=null;frame.focus()});dialog.showModal();close.focus();reply(target,id,{opened:true},null);return true;
     }
-    if(!window.confirm('Share recent videos for your account and recent video searches from this browser with '+SLUG+'? Searches may include other people who used this browser.')){reply(target,id,null,'History sharing declined');return true;}
+    var generation=accessGeneration;
+    requestPermission(id,'Share recent videos?','Share your recent videos and searches from this browser with '+SLUG+'. Searches may include other people who used this browser.','','Share').then(function(allowed){
+    if(!allowed){reply(target,id,null,'History sharing declined');return;}
+    if(csrf()!==pageCSRF||generation!==accessGeneration){reply(target,id,null,'Your sign-in or app changed. Reload this app.');return;}
     function read(key){try{var a=JSON.parse(localStorage.getItem(key)||'[]');return Array.isArray(a)?a:[]}catch(e){return []}}
     var videos=read('mu-video-recent:'+MEDIA_OWNER).filter(function(v){return v&&/^[A-Za-z0-9_-]{11}$/.test(v.id)&&typeof v.title==='string'}).slice(0,12).map(function(v){return{id:v.id,title:v.title.slice(0,240),channel:String(v.channel||'').slice(0,160)}});
     var searches=read('mu_recent_video_searches').map(function(v){return typeof v==='string'?v:v&&v.query}).filter(function(v){return typeof v==='string'&&v.trim()}).slice(0,10).map(function(v){return v.slice(0,256)});
-    reply(target,id,{videos:videos,searches:searches},null);return true;
+    reply(target,id,{videos:videos,searches:searches},null);
+    });return true;
   }

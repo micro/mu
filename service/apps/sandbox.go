@@ -388,6 +388,7 @@ func appBridgeJS(slug string, owner ...string) string {
   var revoke=document.getElementById('app-agent-revoke');
   function revokeAgent(){
     agentAllowed=false;
+    cancelPermissions();
     accessGeneration++;
     agentRequests.forEach(function(c){c.abort()});agentRequests.clear();
     if(access) access.hidden=true;
@@ -395,6 +396,7 @@ func appBridgeJS(slug string, owner ...string) string {
   }
   if(revoke) revoke.addEventListener('click',revokeAgent);
 
+  ` + appPermissionsJS + `
   ` + appAgentStreamJS + `
 
   function csrf(){var m=document.cookie.match(/(?:^|; )csrf_token=([^;]+)/);return m?decodeURIComponent(m[1]):'';}
@@ -434,9 +436,10 @@ func appBridgeJS(slug string, owner ...string) string {
     port.start();
   });
 
-  function handle(m,target){
+  async function handle(m,target){
     if(!m||(m.mu!=='call'&&m.mu!=='cancel')) return;
-    if(m.mu==='cancel'){cancelStream(m.id);return;}
+    if(m.mu==='cancel'){cancelPermissions(m.id);cancelStream(m.id);return;}
+    var requestConnection=connection,requestCSRF=csrf();
 
     var op=String(m.op||''), args=m.args||{};
     if(mediaRequest(op,args,target,m.id))return;
@@ -452,19 +455,21 @@ func appBridgeJS(slug string, owner ...string) string {
     var agentOp=op==='agent'||op==='agent.stream';
     if(agentOp&&csrf()!==pageCSRF){revokeAgent();reply(target,m.id,null,'Your sign-in changed. Reload this app before continuing.');return;}
     var publicRead=op==='sdk:service'&&PUBLIC_READS[String(args.service||'').toLowerCase()+'/'+String(args.method||'').toLowerCase()]===true;
-    if(op==='sdk:learn'&&!window.confirm('Ask a grown-up first. Send this question to the learning model using this account’s credits? It cannot read private account data or use tools. AI answers can be wrong.\n\n'+String(args.question||'').slice(0,1000))){reply(target,m.id,null,'Ask a grown-up before using online questions.');return;}
+    if(op==='sdk:learn'&&!await requestPermission(m.id,'Ask Micro together?','Ask a grown-up first. This question uses account credits and goes to the learning model, without private account data or tools.',String(args.question||'').slice(0,1000),'Send question')){reply(target,m.id,null,'Ask a grown-up before using online questions.');return;}
     var personal=op==='user'||(OPS[op]&&OPS[op].m==='POST')||(op==='sdk:service'&&!publicRead)||op==='sdk:ai'||op==='sdk:fetch';
     if(personal&&!(agentOp&&agentAllowed)){
       var detail=JSON.stringify(args);
       if(detail.length>16000){reply(target,m.id,null,'Request too large to review');return;}
-      var question=agentOp
-        ? 'Allow '+SLUG+' to use your agent while this page is open?\n\nThis app can send requests, receive answers, use your credits, and ask the agent to access private data or take actions with its tools. Data may go to the configured AI provider. Only allow an app you trust. You can revoke access at the top of this page.\n\nFirst request: '+detail
-        : 'Allow '+SLUG+' to use your account for '+op+'?\n\nThe result will be visible to this app. Requests may send private data to the configured AI provider and take actions using your tools.\n\n'+detail;
-      if(!window.confirm(question)){
-        reply(target,m.id,null,'Request declined');return;
-      }
+      var title=agentOp?'Allow '+SLUG+' to use Micro?':'Allow '+SLUG+' to use '+(op==='sdk:service'?String(args.service||'')+'.'+String(args.method||''):op)+'?';
+      var description=agentOp
+        ? 'For this page, the app can ask Micro to use your private data, take actions and spend credits. Requests may go to your AI provider. You can revoke access above.'
+        : 'The result will be shared with this app. This request may access account data, take actions or spend credits.';
+      if(!await requestPermission(m.id,title,description,detail,agentOp?'Allow for this page':'Allow request')){reply(target,m.id,null,'Request declined');return;}
+      if(connection!==requestConnection||csrf()!==requestCSRF){reply(target,m.id,null,'Your sign-in or app changed. Reload before continuing.');return;}
       if(agentOp){agentAllowed=true;if(access) access.hidden=false;}
     }
+    // Permission waits are asynchronous: never execute against a replaced app/session.
+    if(connection!==requestConnection||csrf()!==requestCSRF){reply(target,m.id,null,'Your sign-in or app changed. Reload before continuing.');return;}
 
     // The server-side proxy: caller bound from the session, app named in the
     // path. These were never the problem.
@@ -541,6 +546,7 @@ func sandboxPage(slug, title, owner, homeControl string) string {
 	b.WriteString(`</head><body class="app-frame-page">`)
 	b.WriteString(homeControl)
 	b.WriteString(`<div id="app-agent-access" class="access-notice section-actions" hidden><span>Agent access allowed for this page.</span><button id="app-agent-revoke" class="btn btn-quiet" type="button">Revoke access</button></div>`)
+	b.WriteString(`<section id="app-permission" class="app-permission" role="region" aria-labelledby="app-permission-title" hidden><h2 id="app-permission-title"></h2><p id="app-permission-body"></p><details id="app-permission-details"><summary>Request details</summary><pre id="app-permission-detail"></pre></details><div class="form-actions"><button id="app-permission-allow" type="button">Allow request</button><button id="app-permission-cancel" type="button">Cancel</button></div></section>`)
 	// The app itself, not /run. That word is retired — see embed.go — and the
 	// document is at the app's own address with raw=1.
 	b.WriteString(`<iframe id="app-frame" src="/apps/` + html.EscapeString(slug) +

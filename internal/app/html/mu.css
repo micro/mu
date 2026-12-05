@@ -1651,6 +1651,8 @@ a.traffic-row:focus-visible{outline:2px solid var(--text-primary);outline-offset
 .app-frame-root,.app-frame-page{margin:0;padding:0;height:100%;background:Canvas;color-scheme:light dark}
 .app-frame-page{display:flex;flex-direction:column}
 .app-home-bar{justify-content:space-between;padding:6px 16px;border-bottom:1px solid var(--border);background:var(--surface);flex-shrink:0}
+.app-permission{flex-shrink:0;max-height:50dvh;overflow:auto;padding:16px;background:var(--surface);border-bottom:1px solid var(--border)}
+.app-permission h2{font-size:1rem;margin:0 0 8px}.app-permission p{margin:8px 0}.app-permission pre{white-space:pre-wrap;overflow-wrap:anywhere}.app-permission details{margin:8px 0}
 .app-frame-page #app-frame{display:block;width:100%;flex:1;min-height:0;border:0;background:Canvas}
 
 /* Reference navigation stays beside the endpoint documentation on desktop. */
