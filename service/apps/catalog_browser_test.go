@@ -45,6 +45,12 @@ func TestCatalogBrowser(t *testing.T) {
 		switch r.URL.Path {
 		case "/apps/-/catalog":
 			serveCatalog(w, r, fetch)
+		case "/session":
+			auth.SetCSRFCookie(w, r)
+			w.Header().Set("Content-Type", "application/json")
+			json.NewEncoder(w).Encode(map[string]string{"account": owner, "type": "session"})
+		case "/mu.js":
+			http.ServeFile(w, r, "../../internal/app/html/mu.js")
 		case "/mu.css":
 			http.ServeFile(w, r, "../../internal/app/html/mu.css")
 		default:

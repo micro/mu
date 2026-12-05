@@ -7,8 +7,9 @@ free, appear on the installer's Home, and can be shared using the normal Share
 page. Existing apps and their data are never overwritten.
 
 Mu reads `https://raw.githubusercontent.com/micro/xyz/main/catalog.json` by default.
-Set `APPS_CATALOG_URL` to use another HTTPS catalogue. The index is fetched on the
-catalogue page, cached for an hour and saved locally. **Refresh** checks for new
+Set `APPS_CATALOG_URL` to use another HTTPS catalogue. The index is refreshed in the background when the catalogue is opened, cached
+for an hour and saved locally. Cached entries render immediately; an initial
+loading state makes one completion request, without polling. **Refresh** checks for new
 entries immediately; failed downloads retain the previous valid index with a
 notice. Failures have a one-minute retry backoff. No startup installs, background
 polling or runtime release is needed to discover new apps.

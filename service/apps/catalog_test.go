@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
@@ -40,7 +41,7 @@ func TestCatalogRefreshDiscoversAppsWithoutRuntimeChanges(t *testing.T) {
 		}
 		return json.Marshal(entries)
 	}
-	a, err := currentCatalog(context.Background(), false, fetch)
+	a, err := completedCatalog(false, fetch)
 	if err != nil || len(a.Entries) != 1 {
 		t.Fatalf("initial: %+v %v", a, err)
 	}
@@ -49,7 +50,7 @@ func TestCatalogRefreshDiscoversAppsWithoutRuntimeChanges(t *testing.T) {
 	if err != nil || len(a.Entries) != 1 || calls != 1 {
 		t.Fatal("cache was not reused")
 	}
-	a, err = currentCatalog(context.Background(), true, fetch)
+	a, err = completedCatalog(true, fetch)
 	if err != nil || len(a.Entries) != 2 || calls != 2 {
 		t.Fatal("refresh did not discover the new app")
 	}
@@ -57,7 +58,7 @@ func TestCatalogRefreshDiscoversAppsWithoutRuntimeChanges(t *testing.T) {
 		t.Fatal("relative package URL not resolved")
 	}
 	fail = true
-	stale, err := currentCatalog(context.Background(), true, fetch)
+	stale, err := completedCatalog(true, fetch)
 	if err == nil || len(stale.Entries) != 2 {
 		t.Fatal("failed refresh discarded saved catalogue")
 	}
@@ -136,6 +137,7 @@ func TestCatalogInstallBoundaries(t *testing.T) {
 				}
 				return packageBody, nil
 			}
+			_, _ = completedCatalog(false, fetch)
 			w := httptest.NewRecorder()
 			serveCatalog(w, r, fetch)
 			if w.Code != tc.want {
@@ -157,6 +159,7 @@ func TestCatalogBrowseDoesNotInstallApps(t *testing.T) {
 	t.Setenv("APPS_CATALOG_URL", "https://catalog.test/browse.json")
 	entry, _ := catalogTestData(t, "catalog-browse-only")
 	fetch := func(context.Context, string, int64) ([]byte, error) { return json.Marshal([]catalogEntry{entry}) }
+	_, _ = completedCatalog(false, fetch)
 	w := httptest.NewRecorder()
 	serveCatalog(w, httptest.NewRequest(http.MethodGet, "/apps/-/catalog", nil), fetch)
 	if w.Code != 200 || !strings.Contains(w.Body.String(), entry.Name) || strings.Contains(w.Body.String(), `value="install"`) {
@@ -198,4 +201,49 @@ func TestXYZCatalogPackages(t *testing.T) {
 			t.Fatal(entry.Slug, issues)
 		}
 	}
+}
+
+func completedCatalog(refresh bool, fetch catalogFetch) (catalogSnapshot, error) {
+	currentCatalog(context.Background(), refresh, fetch)
+	if err := awaitCatalog(context.Background()); err != nil {
+		return catalogSnapshot{}, err
+	}
+	catalogCache.Lock()
+	defer catalogCache.Unlock()
+	return catalogCache.snapshot, catalogCache.lastErr
+}
+func TestCatalogRefreshDoesNotBlockReaders(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	t.Setenv("APPS_CATALOG_URL", "https://catalog.test/nonblocking.json")
+	entry, _ := catalogTestData(t, "catalog-nonblocking")
+	initial := func(context.Context, string, int64) ([]byte, error) { return json.Marshal([]catalogEntry{entry}) }
+	completedCatalog(false, initial)
+	release := make(chan struct{})
+	started := make(chan struct{})
+	slow := func(ctx context.Context, _ string, _ int64) ([]byte, error) {
+		close(started)
+		select {
+		case <-release:
+			return json.Marshal([]catalogEntry{entry})
+		case <-ctx.Done():
+			return nil, ctx.Err()
+		}
+	}
+	snapshot, err := currentCatalog(context.Background(), true, slow)
+	if !errors.Is(err, errCatalogLoading) || len(snapshot.Entries) != 1 {
+		t.Fatal("refresh lost cached content")
+	}
+	<-started
+	read := make(chan catalogSnapshot, 1)
+	go func() { snapshot, _ := currentCatalog(context.Background(), false, slow); read <- snapshot }()
+	select {
+	case snapshot := <-read:
+		if len(snapshot.Entries) != 1 {
+			t.Fatal("reader lost cached catalogue")
+		}
+	case <-time.After(time.Second):
+		t.Fatal("reader blocked on network")
+	}
+	close(release)
+	awaitCatalog(context.Background())
 }

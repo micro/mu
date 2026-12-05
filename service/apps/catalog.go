@@ -6,6 +6,7 @@ import (
 	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"html"
 	"net/http"
@@ -44,6 +45,8 @@ var catalogCache struct {
 	sync.Mutex
 	snapshot  catalogSnapshot
 	attempted time.Time
+	loading   chan struct{}
+	lastErr   error
 }
 
 type catalogFetch func(context.Context, string, int64) ([]byte, error)
@@ -97,7 +100,12 @@ func parseCatalog(body []byte, source string) ([]catalogEntry, error) {
 	}
 	return entries, nil
 }
-func currentCatalog(ctx context.Context, refresh bool, fetch catalogFetch) (catalogSnapshot, error) {
+
+var errCatalogLoading = errors.New("catalogue loading")
+
+// Rendering only reads the snapshot. Each stale cache gets one bounded refresh;
+// neither slow network IO nor its completion holds the cache lock.
+func currentCatalog(_ context.Context, refresh bool, fetch catalogFetch) (catalogSnapshot, error) {
 	source := settings.Get("APPS_CATALOG_URL")
 	if source == "" {
 		source = defaultCatalogURL
@@ -107,6 +115,8 @@ func currentCatalog(ctx context.Context, refresh bool, fetch catalogFetch) (cata
 	if catalogCache.snapshot.URL != source {
 		catalogCache.snapshot = catalogSnapshot{URL: source}
 		catalogCache.attempted = time.Time{}
+		catalogCache.loading = nil
+		catalogCache.lastErr = nil
 		var saved catalogSnapshot
 		if data.LoadJSON(fmt.Sprintf("app-catalog/%x.json", sha256.Sum256([]byte(source))), &saved) == nil && saved.URL == source {
 			encoded, _ := json.Marshal(saved.Entries)
@@ -117,25 +127,56 @@ func currentCatalog(ctx context.Context, refresh bool, fetch catalogFetch) (cata
 		}
 	}
 	cached := catalogCache.snapshot
-	if !refresh && !cached.Fetched.IsZero() && time.Since(cached.Fetched) < time.Hour {
-		return cached, nil
+	if catalogCache.loading != nil {
+		return cached, errCatalogLoading
 	}
-	if time.Since(catalogCache.attempted) < time.Minute && catalogCache.attempted.After(cached.Fetched) {
-		return cached, fmt.Errorf("Catalogue refresh is temporarily unavailable. Try again shortly.")
+	if !refresh && !cached.Fetched.IsZero() && time.Since(cached.Fetched) < time.Hour {
+		return cached, catalogCache.lastErr
+	}
+	if catalogCache.lastErr != nil && time.Since(catalogCache.attempted) < time.Minute {
+		return cached, catalogCache.lastErr
 	}
 	catalogCache.attempted = time.Now()
-	body, err := fetch(ctx, source, 1<<20)
-	if err != nil {
-		return cached, err
+	done := make(chan struct{})
+	catalogCache.loading = done
+	go func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 12*time.Second)
+		defer cancel()
+		body, err := fetch(ctx, source, 1<<20)
+		var entries []catalogEntry
+		if err == nil {
+			entries, err = parseCatalog(body, source)
+		}
+		snapshot := catalogSnapshot{URL: source, Fetched: time.Now(), Entries: entries}
+		if err == nil {
+			_ = data.SaveJSON(fmt.Sprintf("app-catalog/%x.json", sha256.Sum256([]byte(source))), snapshot)
+		}
+		catalogCache.Lock()
+		defer catalogCache.Unlock()
+		if catalogCache.snapshot.URL == source && catalogCache.loading == done {
+			if err == nil {
+				catalogCache.snapshot = snapshot
+			}
+			catalogCache.lastErr = err
+			catalogCache.loading = nil
+		}
+		close(done)
+	}()
+	return cached, errCatalogLoading
+}
+func awaitCatalog(ctx context.Context) error {
+	catalogCache.Lock()
+	done := catalogCache.loading
+	catalogCache.Unlock()
+	if done == nil {
+		return nil
 	}
-	entries, err := parseCatalog(body, source)
-	if err != nil {
-		return cached, err
+	select {
+	case <-done:
+		return nil
+	case <-ctx.Done():
+		return ctx.Err()
 	}
-	snapshot := catalogSnapshot{URL: source, Fetched: time.Now(), Entries: entries}
-	catalogCache.snapshot = snapshot
-	_ = data.SaveJSON(fmt.Sprintf("app-catalog/%x.json", sha256.Sum256([]byte(source))), snapshot)
-	return snapshot, nil
 }
 func catalogHandler(w http.ResponseWriter, r *http.Request) { serveCatalog(w, r, fetchCatalog) }
 func serveCatalog(w http.ResponseWriter, r *http.Request, fetch catalogFetch) {
@@ -169,6 +210,14 @@ func serveCatalog(w http.ResponseWriter, r *http.Request, fetch catalogFetch) {
 		refresh = r.PostFormValue("action") == "refresh"
 	}
 	snapshot, loadErr := currentCatalog(r.Context(), refresh, fetch)
+	// One explicit asynchronous request waits for this refresh, without polling.
+	if r.Method == http.MethodGet && r.URL.Query().Get("wait") == "1" && errors.Is(loadErr, errCatalogLoading) {
+		if err := awaitCatalog(r.Context()); err != nil {
+			app.Error(w, r, http.StatusGatewayTimeout, "Catalogue refresh timed out. Please reload.")
+			return
+		}
+		snapshot, loadErr = currentCatalog(r.Context(), false, fetch)
+	}
 	if r.Method == http.MethodPost && !refresh {
 		var selected *catalogEntry
 		for i := range snapshot.Entries {
@@ -211,7 +260,9 @@ func serveCatalog(w http.ResponseWriter, r *http.Request, fetch catalogFetch) {
 		actions += app.ActionLink("/apps/-/install", "Import package") + `<form method="POST" action="/apps/-/catalog">` + app.CSRFField(auth.CSRFToken(r)) + `<button type="submit" name="action" value="refresh">Refresh</button></form>`
 	}
 	b.WriteString(app.CollectionControls("", actions, ""))
-	if loadErr != nil {
+	if errors.Is(loadErr, errCatalogLoading) {
+		b.WriteString(`<p role="status" data-app-catalog-loading>Loading the latest catalogue… <a href="/apps/-/catalog">Reload</a></p>`)
+	} else if loadErr != nil {
 		if snapshot.Fetched.IsZero() {
 			b.WriteString(`<p role="status">The catalogue is unavailable. Try again later. Apps already installed still work.</p>`)
 		} else {
