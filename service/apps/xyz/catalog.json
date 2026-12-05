@@ -1,0 +1,29 @@
+[
+  {
+    "slug": "pattern-play",
+    "name": "Pattern Play",
+    "description": "Spot patterns, complete sequences and make your own. Gentle visual play for ages 3–10.",
+    "tags": "kids,learning,logic",
+    "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><rect width=\"64\" height=\"64\" rx=\"16\" fill=\"#28664f\"/><text x=\"32\" y=\"44\" text-anchor=\"middle\" font-size=\"36\" fill=\"white\">◇</text></svg>",
+    "path": "apps/pattern-play/index.html",
+    "requires_mu": false
+  },
+  {
+    "slug": "quiet-time",
+    "name": "Quiet Time",
+    "description": "A small space to pause: gentle breathing, noticing your surroundings and quiet reflection.",
+    "tags": "adults,mindfulness,wellbeing",
+    "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><rect width=\"64\" height=\"64\" rx=\"16\" fill=\"#28664f\"/><text x=\"32\" y=\"44\" text-anchor=\"middle\" font-size=\"36\" fill=\"white\">◌</text></svg>",
+    "path": "apps/quiet-time/index.html",
+    "requires_mu": false
+  },
+  {
+    "slug": "shopping-list",
+    "name": "Shopping List",
+    "description": "A personal shopping list: add items, tick them off and clear completed items.",
+    "tags": "shopping,list,everyday",
+    "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><rect width=\"64\" height=\"64\" rx=\"16\" fill=\"#4e7564\"/><path d=\"M19 21h26v30H19zM25 22v-5a7 7 0 0114 0v5\" fill=\"none\" stroke=\"white\" stroke-width=\"3\"/></svg>",
+    "path": "apps/shopping-list/index.html",
+    "requires_mu": false
+  }
+]

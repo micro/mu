@@ -61,7 +61,11 @@ func workspace(owner, prompt string) string {
 	if count > 0 {
 		b.WriteString(` hidden`)
 	}
-	b.WriteString(`><a href="/apps">Browse apps</a> and add the ones you use to Home.</p>`)
+	if name, slug := apps.RecommendedHomeApp(); count == 0 && slug != "" {
+		b.WriteString(` class="section-actions"><a class="btn" href="/apps/` + html.EscapeString(slug) + `">Open ` + html.EscapeString(name) + `</a><a href="/apps">Browse apps</a></p>`)
+	} else {
+		b.WriteString(`><a href="/apps">Browse apps</a> and add the ones you use to Home.</p>`)
+	}
 
 	b.WriteString(`<template data-home-app-tiles>` + tiles.String() + `</template>`)
 	appsCard := app.SectionCard("home-apps", "Apps", "/apps", b.String())

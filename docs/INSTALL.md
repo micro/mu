@@ -20,9 +20,13 @@ If your terminal does not recognise `mu`, close and reopen it after installation
 
 ## 3. Open your space
 
-Go to <http://localhost:8080>. Create your account and choose an AI provider.
-You can skip the provider for now; the assistant needs one to answer questions.
-A hosted provider needs an API key; a local provider needs a running model.
+Go to <http://localhost:8080> and create your account. On Home, open Shopping List
+or browse Apps for more apps from [Micro XYZ](https://github.com/micro/xyz). Choose
+**Add to Home** on an app you want to keep nearby. These apps run on your instance
+without a model provider or mail setup.
+
+Connect an AI provider when you want to use the assistant. A hosted provider needs
+an API key; a local provider needs a running model.
 
 Keep the terminal open while using Mu. Press **Ctrl+C** to stop; run the same
 start command next time. Your data stays in `~/.mu`.
