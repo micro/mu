@@ -46,7 +46,7 @@ func workspace(owner, prompt string) string {
 		slug := html.EscapeString(record.Slug)
 		tile := `<a href="/apps/` + slug + `" class="launcher-tile" data-home-app="` + slug + `"` + marker + `><img src="/apps/` + slug + `/icon.svg?v=` + strconv.FormatInt(record.UpdatedAt.Unix(), 10) + `" width="48" height="48" alt=""><span>` + html.EscapeString(record.Name) + `</span></a>`
 		tiles.WriteString(tile)
-		if shortcut || count < 8 {
+		if count < 8 {
 			b.WriteString(tile)
 			count++
 		}
@@ -61,11 +61,7 @@ func workspace(owner, prompt string) string {
 	if count > 0 {
 		b.WriteString(` hidden`)
 	}
-	if name, slug := apps.RecommendedHomeApp(); count == 0 && slug != "" {
-		b.WriteString(` class="section-actions"><a class="btn" href="/apps/` + html.EscapeString(slug) + `">Open ` + html.EscapeString(name) + `</a><a href="/apps">Browse apps</a></p>`)
-	} else {
-		b.WriteString(`><a href="/apps">Browse apps</a> and add the ones you use to Home.</p>`)
-	}
+	b.WriteString(`><a href="/apps">Browse apps</a> and add the ones you use to Home, or <a href="/apps/-/catalog">find apps to install</a>.</p>`)
 
 	b.WriteString(`<template data-home-app-tiles>` + tiles.String() + `</template>`)
 	appsCard := app.SectionCard("home-apps", "Apps", "/apps", b.String())

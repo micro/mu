@@ -111,12 +111,12 @@ func appDirectory(w http.ResponseWriter, r *http.Request, list []*App, viewer *a
 		b.WriteString(`</select></label>`)
 		return b.String()
 	}
-	actions := ""
+	actions := app.ActionLink("/apps/-/catalog", "App catalogue")
 	if owner != "" {
-		actions = app.ActionLink("/apps/generate", "Generate app")
+		actions += app.ActionLink("/apps/generate", "Generate app")
 	}
 	if admin {
-		actions += app.ActionLink("/apps/new", "New app") + app.ActionLink("/apps/-/install", "Import app")
+		actions += app.ActionLink("/apps/new", "New app")
 	}
 	var search strings.Builder
 	fmt.Fprintf(&search, `<div class="search-bar"><input type="search" name="q" value="%s" placeholder="Search apps" aria-label="Search apps"><button type="submit">Search</button></div>`, html.EscapeString(v.query))
@@ -142,7 +142,7 @@ func appDirectory(w http.ResponseWriter, r *http.Request, list []*App, viewer *a
 	fmt.Fprintf(&b, `<p class="text-muted">%d of %d apps</p>`, len(shown), len(list))
 	if len(shown) == 0 {
 		if len(list) == 0 {
-			b.WriteString(`<div class="record-card"><p>No apps yet. Ask your assistant to build a tool for you.</p></div>`)
+			b.WriteString(`<div class="record-card"><p>No apps yet. <a href="/apps/-/catalog">Browse the app catalogue</a> to find apps to install.</p></div>`)
 		} else {
 			b.WriteString(`<div class="record-card"><p>No apps match these filters.</p><a href="/apps">Show all apps</a></div>`)
 		}

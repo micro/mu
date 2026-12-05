@@ -3,11 +3,9 @@ package apps
 import (
 	"embed"
 	"encoding/json"
-	"errors"
 	"fmt"
 	htmlpkg "html"
 	"net/http"
-	"os"
 	"regexp"
 	"sort"
 	"strings"
@@ -228,14 +226,8 @@ func Load() {
 		app.Log("apps", "service register failed: %v", err)
 	}
 
-	loadApps()
-	data.RegisterDeleter("app", DeleteApp)
-	loadBuilds()
-}
-
-func loadApps() {
-	// A missing app store is the first boot. Do not seed over a store that
-	// cannot be read, or a space whose owner intentionally deleted its apps.
+	// Load persisted apps if the file exists. A missing file is not an error —
+	// it just means a fresh install, which falls through to seeding below.
 	if b, err := data.LoadFile("apps.json"); err == nil {
 		var loaded []*App
 		if jerr := json.Unmarshal(b, &loaded); jerr != nil {
@@ -258,13 +250,13 @@ func loadApps() {
 			mutex.Unlock()
 			app.Log("apps", "Loaded %d apps", len(loaded))
 		}
-	} else if errors.Is(err, os.ErrNotExist) {
-		if err := seedXYZCatalog(); err != nil {
-			app.Log("apps", "Could not load the default apps: %v", err)
-		}
-	} else {
-		app.Log("apps", "Could not read apps.json: %v", err)
 	}
+
+	// Ensure the built-in apps exist. Runs every startup so newly-added
+	// built-ins reach existing instances too; it only fills gaps.
+
+	data.RegisterDeleter("app", DeleteApp)
+	loadBuilds()
 }
 
 // save persists all apps to disk.
@@ -371,6 +363,8 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 		handleList(w, r)
 	case isHomeShortcutPath(path, slug):
 		handleHomeShortcut(w, r, slug)
+	case path == "/-/catalog":
+		catalogHandler(w, r)
 	case path == "/-/install":
 		installHandler(w, r)
 	case path == "/new":

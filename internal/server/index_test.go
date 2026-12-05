@@ -1,12 +1,14 @@
 package server
 
 import (
-	"mu/internal/auth"
-	"mu/internal/thread"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
+
+	"mu/internal/auth"
+	"mu/internal/thread"
+	"mu/service/apps"
 )
 
 func TestLandingHomeAndLegacyConversationRoutes(t *testing.T) {
@@ -40,26 +42,60 @@ func TestLandingHomeAndLegacyConversationRoutes(t *testing.T) {
 		if w.Code != tc.code || w.Header().Get("Location") != tc.location {
 			t.Fatalf("%s: %d %q", tc.path, w.Code, w.Header().Get("Location"))
 		}
-		if !tc.signed && (!strings.Contains(w.Body.String(), "data-open-assistant") || !strings.Contains(w.Body.String(), `href="/pricing"`)) {
-			t.Fatal("landing lacks assistant entry or pricing navigation")
+		if !tc.signed && (!strings.Contains(w.Body.String(), `href="/signup">Get started</a>`) || !strings.Contains(w.Body.String(), `href="/pricing"`)) {
+			t.Fatal("landing lacks public app entry or pricing navigation")
 		}
 	}
 }
 
-func TestLandingOffersSelfHostingAndHostedTrial(t *testing.T) {
+func TestLandingHasOnePrimaryAction(t *testing.T) {
 	body := landingHTML()
 	for _, removed := range []string{"Today’s brief", "A short preview", "Activate your assistant", "From $12", "landing-scheduled", "landing-activation"} {
 		if strings.Contains(body, removed) {
 			t.Fatalf("landing still contains %q", removed)
 		}
 	}
-	for _, link := range []string{`href="/home"`, `href="/install"`, `>Run Mu yourself</a>`, `>Try Micro</a>`} {
+	for _, link := range []string{`class="landing-canvas"`, `>Your personal space.</h2>`, `>Inbox</h2>`, `>Ask Micro</span>`, `href="/signup">Get started</a>`, `href="/install">Install Mu</a>`} {
 		if !strings.Contains(body, link) {
 			t.Fatalf("missing entry %s", link)
 		}
 	}
+	if strings.Count(body, `class="btn"`) != 1 || strings.Contains(body, "Open my space") || strings.Contains(body, "Run Mu yourself") {
+		t.Fatal("landing has competing primary actions")
+	}
 	if strings.Contains(body, "data-demo-form") {
 		t.Fatal("landing still opens an anonymous demo")
+	}
+}
+
+func TestPublicLandingAppJourney(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	const owner, slug = "landing-app-author", "landing-test-shopping-list"
+	auth.SetAccountForTest(&auth.Account{ID: owner, Approved: true})
+	defer auth.RemoveAccountForTest(owner)
+	if _, err := apps.CreateApp(owner, "Shopping List", slug, "Keep a list for the shop.", "", "<h1>Shopping list ready</h1>", "", 0, true); err != nil {
+		t.Fatal(err)
+	}
+
+	// Walk the served pages and app document without a sign-in cookie.
+	for _, step := range []struct {
+		path  string
+		serve http.HandlerFunc
+		want  string
+	}{
+		{"/", IndexHandler, `href="/apps"`},
+		{"/apps", apps.Handler, `href="/apps/` + slug + `"`},
+		{"/apps/" + slug, apps.Handler, `id="app-frame" src="/apps/` + slug + `?raw=1"`},
+		{"/apps/" + slug + "?raw=1", apps.Handler, "<h1>Shopping list ready</h1>"},
+	} {
+		w := httptest.NewRecorder()
+		step.serve(w, httptest.NewRequest(http.MethodGet, step.path, nil))
+		if w.Code != http.StatusOK {
+			t.Fatalf("%s: got %d, want 200 without a session (location %q)", step.path, w.Code, w.Header().Get("Location"))
+		}
+		if !strings.Contains(w.Body.String(), step.want) {
+			t.Fatalf("%s: missing %q", step.path, step.want)
+		}
 	}
 }
 

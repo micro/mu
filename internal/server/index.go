@@ -39,14 +39,16 @@ func IndexHandler(w http.ResponseWriter, r *http.Request) {
 	fmt.Fprint(w, app.ConsoleHTML("Micro", landingHTML(), nil))
 }
 
-// The public front door separates using the assistant from running the runtime.
+// The public front door lets people try an app before creating an account.
 func landingHTML() string {
 	return `<section class="landing-introduction">
 <h1>Micro</h1>
-<p class="landing-tagline">Your personal space.</p>
-` + landingCanvas() + `
-<h2 class="landing-headline">Mail, apps and an assistant. Your personal space.</h2>
-<p class="landing-description">Run Mu on your own server, connect your domain and keep your everyday tools together. Open an app, ask Micro for help or share an activity with your family.</p>
-<div class="form-actions"><a class="btn" href="/install">Run Mu yourself</a><a class="btn" href="/home" data-open-assistant>Try Micro</a></div>
-</section>`
+<h2 class="landing-headline">Your personal space.</h2>
+<p class="landing-description">Apps, mail and an assistant, together.</p>
+<div class="form-actions"><a class="btn" href="/signup">Get started</a></div>
+` + landingCanvas() + `</section>
+<section class="landing-introduction"><h2>A space of your own</h2>
+<p>Open apps for everyday tasks, read your mail or ask Micro for help. Create your own apps and share them by link.</p>
+<p>Mu is open source and runs on your own server, with your own domain and data.</p>
+<p><a href="/install">Install Mu</a></p></section>`
 }
