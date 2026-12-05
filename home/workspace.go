@@ -4,7 +4,6 @@ import (
 	"context"
 	"html"
 
-	"mu/service/events"
 	"sort"
 	"strconv"
 	"strings"
@@ -13,6 +12,7 @@ import (
 	"mu/internal/app"
 	"mu/internal/service"
 	"mu/service/apps"
+	"mu/service/events"
 )
 
 // workspace shows apps kept on Home before the usual owned app tiles.
@@ -25,6 +25,9 @@ func workspace(owner, prompt string) string {
 	var b, tiles strings.Builder
 
 	shortcuts, shortcutErr := apps.HomeShortcuts(owner)
+	sort.SliceStable(shortcuts, func(i, j int) bool {
+		return strings.ToLower(shortcuts[i].Name) < strings.ToLower(shortcuts[j].Name)
+	})
 	if err != nil || shortcutErr != nil {
 		b.WriteString(`<p>Some apps could not be loaded. Please refresh Home.</p>`)
 	}

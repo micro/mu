@@ -1,10 +1,13 @@
 package home
 
 import (
-	"mu/internal/auth"
-	"mu/service/apps"
+	"net/http"
+	"net/http/httptest"
 	"strings"
 	"testing"
+
+	"mu/internal/auth"
+	"mu/service/apps"
 )
 
 func TestWorkspaceOnlyOffersOwnedFreeApps(t *testing.T) {
@@ -40,5 +43,52 @@ func TestWorkspaceOnlyOffersOwnedFreeApps(t *testing.T) {
 	empty := workspace("workspace-empty-owner", "Assistant")
 	if strings.Contains(empty, "workspace-free") || !strings.Contains(empty, ">Browse apps</a>") {
 		t.Fatal("empty collection is not isolated")
+	}
+}
+
+func TestWorkspaceSortsSavedShortcutsByDisplayedNameBeforeOwnedApps(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	const owner, author = "workspace-sort-owner", "workspace-sort-author"
+	for _, id := range []string{owner, author} {
+		auth.SetAccountForTest(&auth.Account{ID: id, Name: id, Approved: true})
+		defer auth.RemoveAccountForTest(id)
+	}
+	for _, a := range []struct {
+		author, name, slug string
+		public             bool
+	}{
+		{author, "alpha", "workspace-z-slug", true},
+		{author, "Zebra", "workspace-a-slug", true},
+		{owner, "Aardvark", "workspace-owned", false},
+	} {
+		if _, err := apps.CreateApp(a.author, a.name, a.slug, "", "", "<p>App</p>", "", 0, a.public); err != nil {
+			t.Fatal(err)
+		}
+	}
+	session, err := auth.CreateSession(owner)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer auth.EndSession(session.Token)
+	for _, slug := range []string{"workspace-z-slug", "workspace-a-slug"} {
+		r := httptest.NewRequest(http.MethodPost, "/apps/"+slug+"/home", strings.NewReader("shortcut=add"))
+		r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		r.AddCookie(&http.Cookie{Name: "session", Value: session.Token})
+		r.Header.Set("X-CSRF-Token", auth.CSRFToken(r))
+		w := httptest.NewRecorder()
+		apps.Handler(w, r)
+		if w.Code != http.StatusSeeOther {
+			t.Fatalf("adding %s to Home: got status %d", slug, w.Code)
+		}
+	}
+	// Check the visible grid, not the separate template used for recent apps.
+	grid, _, _ := strings.Cut(workspace(owner, ""), "<template")
+	last := -1
+	for _, slug := range []string{"workspace-z-slug", "workspace-a-slug", "workspace-owned"} {
+		index := strings.Index(grid, `data-home-app="`+slug+`"`)
+		if index <= last {
+			t.Fatalf("app %s should appear after the previous app: index %d, previous %d", slug, index, last)
+		}
+		last = index
 	}
 }
