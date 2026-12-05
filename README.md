@@ -196,17 +196,7 @@ The AGPL includes source-sharing obligations:
   corresponding source to the users interacting with it.
 
 For a proprietary product based on Mu, a written commercial agreement can provide
-alternative terms for rights Micro is authorised to license.
-
-See [commercial licensing and support](COMMERCIAL.md) for scope and the proposed
+alternative terms for rights Micro is authorised to license. See 
+[commercial licensing and support](COMMERCIAL.md) for scope and the proposed
 future runtime licensing boundary. That proposal is not yet in effect; the AGPL
 permissions above continue to apply.
-
-An independently written client connecting through MUCP or the API does not need
-a commercial licence merely to connect. The
-[protocol contracts and generated types](proto/README.md#licence), and the
-[MUCP specification](docs/MUCP.md), are Apache-2.0 licensed so independent clients
-and runtimes can reuse them, including in proprietary products. `proto/generate`
-remains AGPL. The reusable [TypeScript](client/typescript) and [Python](client/python) SDKs are also Apache-2.0. See [LICENSING.md](LICENSING.md) for the directory-level terms.
-This section summarises
-the options; the [licence](LICENSE) or your commercial agreement governs use.
