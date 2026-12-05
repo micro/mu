@@ -11,6 +11,7 @@ import (
 	"strings"
 
 	"mu/internal/app"
+	"mu/internal/auth"
 )
 
 func AboutHandler(w http.ResponseWriter, r *http.Request) {
@@ -31,7 +32,11 @@ func AboutHandler(w http.ResponseWriter, r *http.Request) {
 <p>Self-hosting lets you choose where the runtime and its stored data live. External model providers and connected services still receive the information needed for requests you make through them.</p>
 <p>Running your own mail domain requires DNS, TLS and delivery configuration. Backups, exports and tested recovery matter as much as where the server runs; a guided migration and recovery experience is still work to do.</p><p><a href="/install">Install Mu</a> · <a href="/developers">Build apps and connect assistants</a></p></section>`)
 
-	b.WriteString(`<div class="form-actions"><a class="btn" href="/home">Open Micro</a><a href="/pricing">View pricing</a></div></div>`)
+	action := `<a class="btn" href="/signup">Get started</a>`
+	if _, account := auth.TrySession(r); account != nil {
+		action = `<a class="btn" href="/home">Home</a>`
+	}
+	b.WriteString(`<div class="form-actions">` + action + `<a href="/pricing">View pricing</a></div></div>`)
 	app.Respond(w, r, app.Response{
 		Title:       "About",
 		Description: "A self-hosted personal space for mail, apps and assistants. Your domain, your server, your choice of tools.",
