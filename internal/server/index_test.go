@@ -40,23 +40,26 @@ func TestLandingHomeAndLegacyConversationRoutes(t *testing.T) {
 		if w.Code != tc.code || w.Header().Get("Location") != tc.location {
 			t.Fatalf("%s: %d %q", tc.path, w.Code, w.Header().Get("Location"))
 		}
-		if !tc.signed && (!strings.Contains(w.Body.String(), "data-open-assistant") || !strings.Contains(w.Body.String(), `href="/pricing"`)) {
-			t.Fatal("landing lacks assistant entry or pricing navigation")
+		if !tc.signed && (!strings.Contains(w.Body.String(), `href="/apps"`) || !strings.Contains(w.Body.String(), `href="/pricing"`)) {
+			t.Fatal("landing lacks app entry or pricing navigation")
 		}
 	}
 }
 
-func TestLandingOffersSelfHostingAndHostedTrial(t *testing.T) {
+func TestLandingOffersAppsBeforeSignIn(t *testing.T) {
 	body := landingHTML()
 	for _, removed := range []string{"Today’s brief", "A short preview", "Activate your assistant", "From $12", "landing-scheduled", "landing-activation"} {
 		if strings.Contains(body, removed) {
 			t.Fatalf("landing still contains %q", removed)
 		}
 	}
-	for _, link := range []string{`href="/home"`, `href="/install"`, `>Run Mu yourself</a>`, `>Try Micro</a>`} {
+	for _, link := range []string{`href="/home"`, `href="/install"`, `>Run Mu yourself</a>`, `>Try an app</a>`, `>Open my space</a>`} {
 		if !strings.Contains(body, link) {
 			t.Fatalf("missing entry %s", link)
 		}
+	}
+	if strings.Index(body, `href="/apps"`) > strings.Index(body, `href="/home"`) {
+		t.Fatal("sign-in path appears before the public app entry")
 	}
 	if strings.Contains(body, "data-demo-form") {
 		t.Fatal("landing still opens an anonymous demo")

@@ -1,6 +1,12 @@
-# Install a local app package
+# Add apps to your server
 
-The server operator can open **Apps → Install app** and upload a JSON package.
+Start with **Apps → Starter apps**. The operator can add a private copy of
+Shopping List or Pattern Play directly from Mu. These bundled XYZ apps need no
+upload, model, API token or separate asset host.
+
+## Import a local app package
+
+The server operator can open **Apps → Import app** and upload a JSON package.
 No model provider or API token is required to install the package through the
 website. Installation makes a new private app owned by the operator, free to
 open. It never replaces an existing app or imports another person's saved data.

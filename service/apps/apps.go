@@ -363,6 +363,8 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 		handleList(w, r)
 	case path == "/-/install":
 		installHandler(w, r)
+	case strings.HasPrefix(r.URL.Path, starterPath):
+		starterHandler(w, r, strings.TrimPrefix(r.URL.Path, starterPath))
 	case path == "/new":
 		handleNew(w, r)
 	case strings.HasPrefix(path, "/builds/"):

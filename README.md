@@ -1,6 +1,12 @@
 # Mu
 
-A self-hosted personal space for mail, apps and assistants.
+A self-hosted personal space for apps, with mail and an assistant when you need them.
+
+[**Try an app in your browser**](https://micro.mu/apps) · [**Run Mu yourself**](docs/INSTALL.md)
+
+Open a free public app before signing up. On your own server, start with
+**Apps → Starter apps** and add Shopping List or Pattern Play to Home. You
+don’t need to configure mail, connect a model or run a separate app installer.
 
 ## What is Mu?
 
@@ -67,7 +73,9 @@ curl -fsSL https://raw.githubusercontent.com/micro/mu/main/install.sh | sh
 ~/.local/bin/mu --serve --address 127.0.0.1:8080
 ```
 
-Open **http://localhost:8080** to create your account. Add a model provider when you want to use the assistant.
+Open **http://localhost:8080** to create the operator account, then open
+**Apps** and add a starter app to Home. Add a model provider only when you
+want to use the assistant.
 See [Install Mu](docs/INSTALL.md), then [hosting and maintenance](docs/HOSTING.md)
 and [mail and custom domains](docs/CHANNELS.md) for an internet-facing installation.
 

@@ -37,8 +37,11 @@ func TestWorkspaceOnlyOffersOwnedFreeApps(t *testing.T) {
 			t.Fatalf("unexpected %q", secret)
 		}
 	}
+	if strings.Index(body, "data-home-app=") > strings.Index(body, "data-home-prompt") {
+		t.Fatal("apps should appear before the assistant")
+	}
 	empty := workspace("workspace-empty-owner", "Assistant")
-	if strings.Contains(empty, "workspace-free") || !strings.Contains(empty, "Ask Micro to build") {
+	if strings.Contains(empty, "workspace-free") || !strings.Contains(empty, `href="/apps">Browse apps`) {
 		t.Fatal("empty collection is not isolated")
 	}
 }

@@ -45,12 +45,13 @@ func workspace(owner, prompt string) string {
 		if count > 0 {
 			b.WriteString(` hidden`)
 		}
-		b.WriteString(`>No apps here yet. Browse apps or Ask Micro to build something for you.</p>`)
+		b.WriteString(`>No apps on Home yet. <a href="/apps">Browse apps</a> to get started.</p>`)
 	}
 	b.WriteString(`<template data-home-app-tiles>` + tiles.String() + `</template>`)
 	appsCard := app.SectionCard("home-apps", "Apps", "/apps", b.String())
 	recentCard := app.SectionCard("home-recent", "Recent", "", `<div data-home-recent class="recent-list"></div><p data-home-no-recent class="text-muted">Recently opened apps, services and conversations appear here.</p>`)
-	return `<div data-home-workspace data-owner="` + html.EscapeString(owner) + `" class="home-launcher"><section aria-label="Ask Micro" data-home-prompt><div data-home-prompt-slot>` + prompt + `</div></section><div data-home-library><div class="home-launcher-main">` + appsCard + recentCard + `</div>` + homeWidgets(owner) + `</div></div>`
+	ask := `<section aria-label="Ask Micro" data-home-prompt><div data-home-prompt-slot>` + prompt + `</div></section>`
+	return `<div data-home-workspace data-owner="` + html.EscapeString(owner) + `" class="home-launcher"><div data-home-library><div class="home-launcher-main">` + appsCard + ask + recentCard + `</div>` + homeWidgets(owner) + `</div></div>`
 }
 
 // Home previews read local messages and cached calendar data only.
