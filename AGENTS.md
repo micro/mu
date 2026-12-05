@@ -770,3 +770,5 @@ Use the shared flat visual system throughout the runtime: warm tinted page backg
 The personal space direction and outstanding connectivity work are documented in docs/PERSONAL_WORKSPACE.md. Home combines Ask Micro, Upcoming and Inbox previews, Recent and the app launcher. Do not add background generation or polling to populate these surfaces.
 
 Home is a bounded launcher: shared Feed section cards, Apps then Recent in the main column and Upcoming/Inbox stacked independently beside them. On phones these columns stack with Apps first. Categories and app creation live on /apps, not Home.
+
+The Apps catalogue reads a configurable live HTTPS index (XYZ by default), caches metadata and downloads a checksummed JSON package only after explicit installation. Do not bundle selected XYZ apps into Mu or seed them at first boot. Installing reuses Apps creation, ownership and sandbox rules; refreshing the catalogue must not edit installed apps.

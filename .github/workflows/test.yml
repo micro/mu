@@ -111,7 +111,9 @@ jobs:
         if: github.event_name == 'pull_request'
         env:
           UI_SCREENSHOTS: ${{ runner.temp }}/assistant-screenshots
-        run: go test ./internal/server -run '^Test(GroupChatBrowser|HouseholdInstallationBrowser|LandingCanvasBrowser)$' -count=1 -timeout=5m
+        run: |
+          go test ./internal/server -run '^Test(GroupChatBrowser|HouseholdInstallationBrowser|LandingCanvasBrowser)$' -count=1 -timeout=5m
+          go test ./service/apps -run '^TestCatalogBrowser$' -count=1 -timeout=1m
 
       - name: Test focused assistant in Chrome
         if: github.event_name == 'pull_request'

@@ -46,3 +46,5 @@ and honest empty states.
 
 See [the personal space direction](PERSONAL_WORKSPACE.md) for priorities and
 [architecture](ARCHITECTURE.md) for package ownership.
+
+Find new apps through **Apps → App catalogue**. The catalogue reads the XYZ index; browsing does not install anything. An administrator can install an app, which appears on their Home and starts private. New catalogue entries do not require a Mu update.

@@ -363,6 +363,8 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 		handleList(w, r)
 	case isHomeShortcutPath(path, slug):
 		handleHomeShortcut(w, r, slug)
+	case path == "/-/catalog":
+		catalogHandler(w, r)
 	case path == "/-/install":
 		installHandler(w, r)
 	case path == "/new":

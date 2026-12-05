@@ -20,7 +20,9 @@ If your terminal does not recognise `mu`, close and reopen it after installation
 
 ## 3. Open your space
 
-Go to <http://localhost:8080>. Create your account and choose an AI provider.
+Go to <http://localhost:8080> and create your account. Open **Apps → App catalogue**, choose an app and select **Install**. It appears on Home and starts private. You can share it when you choose.
+
+Choose an AI provider when you want to use the assistant.
 You can skip the provider for now; the assistant needs one to answer questions.
 A hosted provider needs an API key; a local provider needs a running model.
 

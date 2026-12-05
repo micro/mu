@@ -2539,3 +2539,19 @@ root.querySelectorAll('time[data-event-time]').forEach(el=>{
  if(!isNaN(date.getTime()))el.textContent=date.toLocaleString(undefined,{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
 });
 }
+
+// A catalogue refresh has one completion request, never a polling loop.
+(function () {
+ if (typeof document === 'undefined') return;
+ const status = document.querySelector('[data-app-catalog-loading]');
+ if (!status) return;
+ fetch('/apps/-/catalog?wait=1', {credentials: 'same-origin', headers: {Accept: 'text/html'}, signal: AbortSignal.timeout(15000)})
+  .then(response => { if (!response.ok) throw new Error('Catalogue unavailable'); return response.text(); })
+  .then(body => {
+   const next = new DOMParser().parseFromString(body, 'text/html').querySelector('main');
+   const current = document.querySelector('main');
+   if (!next || !current) throw new Error('Catalogue unavailable');
+   current.replaceWith(document.importNode(next, true));
+  })
+  .catch(() => { status.textContent = 'The catalogue could not be refreshed. Reload this page to try again.'; });
+})();

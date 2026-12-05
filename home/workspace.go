@@ -61,7 +61,7 @@ func workspace(owner, prompt string) string {
 	if count > 0 {
 		b.WriteString(` hidden`)
 	}
-	b.WriteString(`><a href="/apps">Browse apps</a> and add the ones you use to Home.</p>`)
+	b.WriteString(`><a href="/apps">Browse apps</a> and add the ones you use to Home, or <a href="/apps/-/catalog">find apps to install</a>.</p>`)
 
 	b.WriteString(`<template data-home-app-tiles>` + tiles.String() + `</template>`)
 	appsCard := app.SectionCard("home-apps", "Apps", "/apps", b.String())

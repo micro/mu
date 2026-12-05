@@ -82,12 +82,14 @@ service APIs. Custom-domain mail requires operator configuration of DNS, TLS,
 sender authentication and delivery; inbound filtering also affects which mail
 is accepted. See [mail and messaging](docs/CHANNELS.md) before moving a mailbox.
 
+Browse the app catalogue from Apps to install published XYZ apps. The index refreshes independently of Mu releases; installation is explicit and apps start private.
+
 Apps can be generated, manually authored or imported as JSON packages. Maintained
 examples live in [micro/xyz](https://github.com/micro/xyz). Public apps can be
 shared without a login; connected services keep their own access requirements.
 
 Mu is not yet a complete Google Workspace replacement. Guided mailbox migration,
-a browsable installable app catalogue, comprehensive export/restore workflows,
+comprehensive export/restore workflows,
 child profiles and collaborative office editing are not promised here. The
 [product direction](docs/PERSONAL_WORKSPACE.md) records the next priorities.
 
