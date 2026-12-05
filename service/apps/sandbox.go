@@ -519,7 +519,7 @@ func jsString(s string) string {
 }
 
 // sandboxPage wraps an app in the frame that isolates it.
-func sandboxPage(slug, title, owner string, widget ...bool) string {
+func sandboxPage(slug, title, owner, homeControl string) string {
 	var b strings.Builder
 	b.WriteString(`<!doctype html><html class="app-frame-root"><head><meta charset="utf-8">`)
 	b.WriteString(`<meta name="viewport" content="width=device-width, initial-scale=1">`)
@@ -539,6 +539,7 @@ func sandboxPage(slug, title, owner string, widget ...bool) string {
 	b.WriteString(`<link rel="stylesheet" href="/mu.css">`)
 
 	b.WriteString(`</head><body class="app-frame-page">`)
+	b.WriteString(homeControl)
 	b.WriteString(`<div id="app-agent-access" class="access-notice section-actions" hidden><span>Agent access allowed for this page.</span><button id="app-agent-revoke" class="btn btn-quiet" type="button">Revoke access</button></div>`)
 	// The app itself, not /run. That word is retired — see embed.go — and the
 	// document is at the app's own address with raw=1.

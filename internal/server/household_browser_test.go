@@ -129,4 +129,5 @@ func TestHouseholdInstallationBrowser(t *testing.T) {
 			t.Fatal("missing invitation delivery feedback")
 		}
 	}
+	t.Run("KeepExistingAppOnHome", testKeepExistingAppOnHome)
 }

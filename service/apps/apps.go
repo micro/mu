@@ -361,6 +361,8 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 	switch {
 	case path == "" || path == "/":
 		handleList(w, r)
+	case isHomeShortcutPath(path, slug):
+		handleHomeShortcut(w, r, slug)
 	case path == "/-/install":
 		installHandler(w, r)
 	case path == "/new":
@@ -1210,7 +1212,12 @@ func handleApp(w http.ResponseWriter, r *http.Request, slug string) {
 	if _, viewer := auth.TrySession(r); viewer != nil {
 		owner = viewer.ID
 	}
-	w.Write([]byte(sandboxPage(a.Slug, a.Name, owner, r.URL.Query().Get("widget") == "1")))
+	widget := r.URL.Query().Get("widget") == "1"
+	control := ""
+	if !widget {
+		control = homeShortcutControl(r, slug, owner)
+	}
+	w.Write([]byte(sandboxPage(a.Slug, a.Name, owner, control)))
 }
 
 // injectSDK injects a script/HTML block after <head> or at the top of the document.
