@@ -2469,12 +2469,26 @@ if(typeof document!=='undefined')document.querySelector('[data-app-copy-link]')?
  }
  function read(){try{const data=JSON.parse(localStorage.getItem(key)||'[]');return Array.isArray(data)?data.map(safe).filter(Boolean).slice(0,limit):[]}catch{return []}}
  function remember(row){row=safe(row);if(!row)return;try{localStorage.setItem(key,JSON.stringify([row,...read().filter(x=>x.url!==row.url)].slice(0,limit)))}catch{}render()}
- function render(){const list=document.querySelector('[data-home-recent]');if(!list)return;list.replaceChildren();for(const row of read().slice(0,4)){
+ // Validate browser history against the live app, not the bounded Home grid.
+ // GET preserves unlisted-app access; no-store bypasses the icon's day-long cache.
+ const appChecks=new Map();
+ function checkApp(row){
+  if(appChecks.has(row.url))return appChecks.get(row.url);
+  appChecks.set(row.url,'pending');
+  fetch(row.icon,{credentials:'same-origin',cache:'no-store',redirect:'error',signal:AbortSignal.timeout(8000)}).then(response=>{
+   if(response.status===404||response.status===410){
+    try{localStorage.setItem(key,JSON.stringify(read().filter(item=>item.url!==row.url)))}catch{}
+    appChecks.set(row.url,'missing');
+   }else appChecks.set(row.url,response.ok?'available':'failed');
+  }).catch(()=>appChecks.set(row.url,'failed')).finally(render);
+  return 'pending';
+ }
+ function render(){const list=document.querySelector('[data-home-recent]');if(!list)return;list.replaceChildren();const rows=read().filter(row=>row.kind!=='app'||!['pending','missing'].includes(checkApp(row)));for(const row of rows.slice(0,4)){
   // Reuse the server-rendered Apps tile, including its current name and versioned icon.
   const templates=document.querySelector('[data-home-app-tiles]');
   const tile=row.kind==='app'&&Array.from(templates?.content.querySelectorAll('[data-home-app]')||[]).find(t=>t.getAttribute('href')===row.url);
-  if(tile){const link=tile.cloneNode(true);link.removeAttribute('data-home-app');link.className='recent-row';const kind=document.createElement('small');kind.className='text-muted';kind.textContent=kinds[row.kind];link.append(kind);list.append(link);continue;}
-  const link=document.createElement('a');link.className='recent-row';link.href=row.url;const img=document.createElement('img');img.src=row.icon;img.alt='';img.width=56;img.height=56;const label=document.createElement('span');label.textContent=row.title;const kind=document.createElement('small');kind.className='text-muted';kind.textContent=kinds[row.kind];link.append(img,label,kind);list.append(link);
+  if(tile&&appChecks.get(row.url)==='available'){const link=tile.cloneNode(true);link.removeAttribute('data-home-app');link.className='recent-row';const kind=document.createElement('small');kind.className='text-muted';kind.textContent=kinds[row.kind];link.append(kind);list.append(link);continue;}
+  const link=document.createElement('a');link.className='recent-row';link.href=row.url;const img=document.createElement('img');img.src=row.kind==='app'&&appChecks.get(row.url)==='failed'?'/apps.svg':row.icon;img.onerror=()=>{img.onerror=null;img.src='/apps.svg'};img.alt='';img.width=56;img.height=56;const label=document.createElement('span');label.textContent=row.title;const kind=document.createElement('small');kind.className='text-muted';kind.textContent=kinds[row.kind];link.append(img,label,kind);list.append(link);
  }document.querySelector('[data-home-no-recent]').hidden=list.children.length>0;const clear=document.querySelector('[data-recent-clear]');if(clear)clear.hidden=list.children.length===0;}
  function visit(){
   const marked=document.querySelector('[data-recent-kind]');if(marked){remember({kind:marked.dataset.recentKind,title:marked.dataset.recentTitle,url:marked.dataset.recentUrl,icon:marked.dataset.recentIcon});return;}
@@ -2494,7 +2508,7 @@ if(typeof document!=='undefined')document.querySelector('[data-app-copy-link]')?
  document.querySelector('[data-recent-clear]')?.addEventListener('click',()=>{try{localStorage.removeItem(key)}catch{}render()});
  document.addEventListener('mu:recent-thread',e=>remember({kind:'thread',title:e.detail?.title,url:e.detail?.url,icon:'/chat.png'}));
  document.addEventListener('mu:conversation',()=>{if(!document.querySelector('[data-home-workspace]'))visit()});
- window.addEventListener('pageshow',()=>{visit();render()});window.addEventListener('storage',e=>{if(e.key===key)render()});visit();render();
+ window.addEventListener('pageshow',e=>{if(e.persisted)appChecks.clear();visit();render()});window.addEventListener('storage',e=>{if(e.key===key)render()});visit();render();
 })();
 
 // Explicit dictation for Home. Never starts automatically or sends a prompt.
