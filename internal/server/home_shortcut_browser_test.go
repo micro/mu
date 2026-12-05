@@ -17,9 +17,9 @@ import (
 	"mu/service/apps"
 	host402 "mu/x402"
 
-	"github.com/chromedp/cdproto/cdp"
 	"github.com/chromedp/cdproto/emulation"
 	"github.com/chromedp/cdproto/network"
+	"github.com/chromedp/cdproto/page"
 	"github.com/chromedp/chromedp"
 )
 
@@ -37,12 +37,35 @@ func testKeepExistingAppOnHome(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
+	// Use a test-only message to exercise app storage without asking CDP to
+	// find elements inside an opaque iframe. Chrome can keep that iframe in
+	// another renderer process, where a parent DOM query cannot find it.
 	const fixture = `<!doctype html><html><head><title>Shopping List</title></head>
-<body><label>Item <input id="item"></label><button id="save">Add</button><p id="list"></p>
-<script>const item=document.querySelector('#item'),list=document.querySelector('#list');
-function render(){list.textContent=localStorage.getItem('list')||'Empty'}
-document.querySelector('#save').onclick=()=>{localStorage.setItem('list',item.value);render()};render();
+<body><p id="list"></p><script>
+const list = document.querySelector('#list');
+function render() {
+  list.textContent = localStorage.getItem('list') || 'Empty';
+  parent.postMessage({homeShortcutTestValue: list.textContent}, '*');
+}
+window.addEventListener('message', event => {
+  if (event.source !== parent || event.data?.homeShortcutTestCommand !== 'write') return;
+  localStorage.setItem('list', event.data.value);
+  render();
+});
+render();
 </script></body></html>`
+	const observeFixture = `
+if (window === top) {
+  window.__muHomeTestValue = null;
+  window.addEventListener('message', event => {
+    const frame = document.querySelector('#app-frame');
+    const value = event.data?.homeShortcutTestValue;
+    if (frame && event.source === frame.contentWindow && typeof value === 'string') {
+      window.__muHomeTestValue = value;
+    }
+  });
+}
+`
 	a, err := apps.CreateApp(owner, "Shopping List", "home-shopping-list", "", "", fixture, "", 0, true)
 	if err != nil {
 		t.Fatal(err)
@@ -90,31 +113,33 @@ document.querySelector('#save').onclick=()=>{localStorage.setItem('list',item.va
 		t.Cleanup(stop)
 		ctx, timeout := context.WithTimeout(root, 25*time.Second)
 		t.Cleanup(timeout)
-		if err := chromedp.Run(ctx, network.SetCookie("session", session.Token).WithURL(srv.URL), emulation.SetDeviceMetricsOverride(width, 900, 1, width < 700), chromedp.Navigate(srv.URL+entry)); err != nil {
+		if err := chromedp.Run(ctx, network.SetCookie("session", session.Token).WithURL(srv.URL),
+			emulation.SetDeviceMetricsOverride(width, 900, 1, width < 700),
+			chromedp.ActionFunc(func(ctx context.Context) error {
+				_, err := page.AddScriptToEvaluateOnNewDocument(observeFixture).Do(ctx)
+				return err
+			}),
+			chromedp.Navigate(srv.URL+entry),
+		); err != nil {
 			t.Fatal(err)
 		}
 		return ctx
 	}
-	frame := func(ctx context.Context) *cdp.Node {
-		t.Helper()
-		var nodes []*cdp.Node
-		if err := chromedp.Run(ctx, chromedp.Nodes("#app-frame", &nodes, chromedp.ByQuery, chromedp.NodeReady)); err != nil || len(nodes) != 1 {
-			t.Fatalf("can't find app iframe: %v", err)
-		}
-		return nodes[0]
-	}
 	listIs := func(ctx context.Context, want string) {
 		t.Helper()
-		var value string
-		if err := chromedp.Run(ctx, chromedp.Text("#list", &value, chromedp.ByQuery, chromedp.FromNode(frame(ctx)))); err != nil || value != want {
-			t.Fatalf("list=%q, wanted %q; error=%v", value, want, err)
+		expr := fmt.Sprintf("window.__muHomeTestValue === %q", want)
+		if err := chromedp.Run(ctx, chromedp.Poll(expr, nil, chromedp.WithPollingTimeout(5*time.Second))); err != nil {
+			var state string
+			_ = chromedp.Run(ctx, chromedp.Evaluate(`JSON.stringify([location.pathname, document.querySelector('#app-frame')?.getAttribute('src'), window.__muHomeTestValue])`, &state))
+			t.Fatalf("waiting for list %q: %v; page and app state: %s", want, err, state)
 		}
 	}
 	phone := browser(member, 390, path)
-	f := frame(phone)
-	if err := chromedp.Run(phone, chromedp.SendKeys("#item", "milk", chromedp.ByQuery, chromedp.FromNode(f)), chromedp.Click("#save", chromedp.ByQuery, chromedp.FromNode(f))); err != nil {
-		t.Fatal(err)
+	listIs(phone, "Empty")
+	if err := chromedp.Run(phone, chromedp.Evaluate(`document.querySelector('#app-frame').contentWindow.postMessage({homeShortcutTestCommand: 'write', value: 'milk'}, '*')`, nil)); err != nil {
+		t.Fatalf("requesting fixture save: %v", err)
 	}
+	listIs(phone, "milk")
 	select {
 	case code := <-writes:
 		if code != 200 {
