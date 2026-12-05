@@ -38,7 +38,7 @@ func TestWorkspaceOnlyOffersOwnedFreeApps(t *testing.T) {
 		}
 	}
 	empty := workspace("workspace-empty-owner", "Assistant")
-	if strings.Contains(empty, "workspace-free") || !strings.Contains(empty, "Ask Micro to build") {
+	if strings.Contains(empty, "workspace-free") || !strings.Contains(empty, ">Browse apps</a>") {
 		t.Fatal("empty collection is not isolated")
 	}
 }

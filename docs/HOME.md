@@ -4,6 +4,10 @@ Home is the launcher for your personal space at `/home`. It brings apps,
 recent activity and a view of the day together. The public `/` page introduces
 Mu; signed-in visitors continue to Home.
 
+Open a free public app and choose **Add to Home** to keep it on your account.
+It appears before the usual app tiles, including on another device. **Remove
+from Home** only removes the shortcut; it does not delete the app or its data.
+
 ## Layout
 
 Date and weather provide context. Ask Micro offers an explicit way to request

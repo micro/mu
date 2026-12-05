@@ -15,7 +15,7 @@ import (
 	"mu/service/apps"
 )
 
-// workspace offers owned apps as links alongside the assistant prompt.
+// workspace shows apps kept on Home before the usual owned app tiles.
 func workspace(owner, prompt string) string {
 	var saved apps.CollectionResponse
 	err := (apps.Server{}).Collection(service.WithAccount(context.Background(), owner), &apps.CollectionRequest{}, &saved)
@@ -24,29 +24,42 @@ func workspace(owner, prompt string) string {
 	})
 	var b, tiles strings.Builder
 
-	if err != nil {
-		b.WriteString(`<p>Your apps could not be loaded. Please refresh Home.</p>`)
-	} else {
-		b.WriteString(`<div class="launcher-grid">`)
-		count := 0
-		for _, a := range saved.Items {
-			record := apps.GetApp(a.Slug)
-			if record == nil || record.Price > 0 {
-				continue
-			}
-			tile := `<a href="/apps/` + html.EscapeString(a.Slug) + `" class="launcher-tile" data-home-app="` + html.EscapeString(a.Slug) + `"><img src="/apps/` + html.EscapeString(a.Slug) + `/icon.svg?v=` + strconv.FormatInt(record.UpdatedAt.Unix(), 10) + `" width="48" height="48" alt=""><span>` + html.EscapeString(a.Name) + `</span></a>`
-			tiles.WriteString(tile)
-			if count < 8 {
-				b.WriteString(tile)
-				count++
-			}
-		}
-		b.WriteString(`</div><p data-home-empty`)
-		if count > 0 {
-			b.WriteString(` hidden`)
-		}
-		b.WriteString(`>No apps here yet. Browse apps or Ask Micro to build something for you.</p>`)
+	shortcuts, shortcutErr := apps.HomeShortcuts(owner)
+	if err != nil || shortcutErr != nil {
+		b.WriteString(`<p>Some apps could not be loaded. Please refresh Home.</p>`)
 	}
+	b.WriteString(`<div class="launcher-grid">`)
+	count := 0
+	seen := make(map[string]bool)
+	add := func(record *apps.App, shortcut bool) {
+		if record == nil || record.Price > 0 || seen[record.Slug] {
+			return
+		}
+		seen[record.Slug] = true
+		marker := ""
+		if shortcut {
+			marker = ` data-home-saved-app`
+		}
+		slug := html.EscapeString(record.Slug)
+		tile := `<a href="/apps/` + slug + `" class="launcher-tile" data-home-app="` + slug + `"` + marker + `><img src="/apps/` + slug + `/icon.svg?v=` + strconv.FormatInt(record.UpdatedAt.Unix(), 10) + `" width="48" height="48" alt=""><span>` + html.EscapeString(record.Name) + `</span></a>`
+		tiles.WriteString(tile)
+		if shortcut || count < 8 {
+			b.WriteString(tile)
+			count++
+		}
+	}
+	for i := range shortcuts {
+		add(&shortcuts[i], true)
+	}
+	for _, a := range saved.Items {
+		add(apps.GetApp(a.Slug), false)
+	}
+	b.WriteString(`</div><p data-home-empty`)
+	if count > 0 {
+		b.WriteString(` hidden`)
+	}
+	b.WriteString(`><a href="/apps">Browse apps</a> and add the ones you use to Home.</p>`)
+
 	b.WriteString(`<template data-home-app-tiles>` + tiles.String() + `</template>`)
 	appsCard := app.SectionCard("home-apps", "Apps", "/apps", b.String())
 	recentCard := app.SectionCard("home-recent", "Recent", "", `<div data-home-recent class="recent-list"></div><p data-home-no-recent class="text-muted">Recently opened apps, services and conversations appear here.</p>`)
