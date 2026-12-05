@@ -1,8 +1,15 @@
 # Add apps to your server
 
-Start with **Apps → Starter apps**. The operator can add a private copy of
+Start with **Apps → Starter apps**. The operator can install a private copy of
 Shopping List or Pattern Play directly from Mu. These bundled XYZ apps need no
-upload, model, API token or separate asset host.
+upload, model, API token or separate asset host. The installed copy appears
+on the operator’s Home.
+
+Installing is not the same as saving a shortcut to a shared app. A future
+Home shortcut should let a signed-in family member return to an app they can
+already open, without copying its source or data, granting new access, or
+needing operator permissions. Until then, people can reopen a shared app from
+its link or from Recent on the device where they used it.
 
 ## Import a local app package
 

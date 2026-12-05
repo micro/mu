@@ -53,7 +53,7 @@ func TestLandingOffersAppsBeforeSignIn(t *testing.T) {
 			t.Fatalf("landing still contains %q", removed)
 		}
 	}
-	for _, link := range []string{`href="/home"`, `href="/install"`, `>Run Mu yourself</a>`, `>Try an app</a>`, `>Open my space</a>`} {
+	for _, link := range []string{`class="landing-canvas"`, `>Your personal space.</h2>`, `>Inbox</h2>`, `>Ask Micro</span>`, `href="/home"`, `href="/install"`, `>Run Mu yourself</a>`, `>Try an app</a>`, `>Open my space</a>`} {
 		if !strings.Contains(body, link) {
 			t.Fatalf("missing entry %s", link)
 		}

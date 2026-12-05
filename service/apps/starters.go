@@ -36,7 +36,7 @@ func starterPackage(slug string) (CreateRequest, bool) {
 
 func starterShelf() string {
 	var b strings.Builder
-	b.WriteString(`<section class="record-card"><h2>Starter apps</h2><p>Free apps from <a href="https://github.com/micro/xyz">Micro XYZ</a>, included with this server. Add a private copy to Home without a model or API key.</p><ul>`)
+	b.WriteString(`<section class="record-card"><h2>Starter apps</h2><p>Free apps from <a href="https://github.com/micro/xyz">Micro XYZ</a>, included with this server. Install a private copy on this server without a model or API key.</p><ul>`)
 	for _, slug := range starterSlugs {
 		if spec, ok := starterPackage(slug); ok {
 			fmt.Fprintf(&b, `<li><a href="%s%s">%s</a> · %s</li>`, starterPath, slug, html.EscapeString(spec.Name), html.EscapeString(spec.Description))
@@ -50,7 +50,7 @@ func starterHandler(w http.ResponseWriter, r *http.Request, slug string) {
 	w.Header().Set("Cache-Control", "private, no-store")
 	_, acc, err := auth.RequireAdmin(r)
 	if err != nil {
-		app.Forbidden(w, r, "Only the server operator can add a starter app")
+		app.Forbidden(w, r, "Only the server operator can install a starter app")
 		return
 	}
 	spec, ok := starterPackage(slug)
@@ -61,7 +61,7 @@ func starterHandler(w http.ResponseWriter, r *http.Request, slug string) {
 	switch r.Method {
 	case http.MethodGet:
 		auth.SetCSRFCookie(w, r)
-		body := `<p>` + html.EscapeString(spec.Description) + `</p><p>This adds a free, private copy to Home and opens it. It won’t replace existing apps or copy anyone’s data.</p><form method="POST" action="` + starterPath + slug + `" class="form record-editor">` + app.CSRFField(auth.CSRFToken(r)) + `<div class="form-actions"><button type="submit">Add to Home</button></div></form>`
+		body := `<p>` + html.EscapeString(spec.Description) + `</p><p>Install a free, private copy owned by you on this server. It will open now and appear on Home. It won’t replace existing apps or copy anyone’s data.</p><form method="POST" action="` + starterPath + slug + `" class="form record-editor">` + app.CSRFField(auth.CSRFToken(r)) + `<div class="form-actions"><button type="submit">Install private copy</button></div></form>`
 		app.Respond(w, r, app.Response{Title: spec.Name, HTML: app.EditorPage("/apps", "Apps", body)})
 	case http.MethodPost:
 		r.Body = http.MaxBytesReader(w, r.Body, 8192)

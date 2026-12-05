@@ -52,7 +52,7 @@ func TestStarterInstallationBoundaries(t *testing.T) {
 			if w.Code != tc.want {
 				t.Fatalf("status %d: %s", w.Code, w.Body.String())
 			}
-			if tc.method == "GET" && (!strings.Contains(w.Body.String(), "Add to Home") || !strings.Contains(w.Body.String(), "Pattern Play")) {
+			if tc.method == "GET" && (!strings.Contains(w.Body.String(), "Install private copy") || !strings.Contains(w.Body.String(), "Pattern Play")) {
 				t.Fatal("confirmation does not describe the app")
 			}
 			if tc.want == 303 {

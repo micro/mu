@@ -22,7 +22,7 @@ If your terminal does not recognise `mu`, close and reopen it after installation
 
 Go to <http://localhost:8080> and create the operator account. Skip model setup
 if you just want to use apps. Open **Apps → Starter apps**, choose **Shopping
-List** or **Pattern Play**, and select **Add to Home**. The app opens and stays
+List** or **Pattern Play**, and select **Install private copy**. The app opens and stays
 on Home for next time.
 
 Connect a model provider when you want to use the assistant. A hosted provider
