@@ -65,3 +65,22 @@ func TestHomeShortcutIsIdempotentAndRespectsAvailability(t *testing.T) {
 	}
 	request(a.Slug, "add", true, true, 404)
 }
+
+func TestAppNavigationDoesNotDependOnShortcutEligibility(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	const owner = "navigation-owner"
+	auth.SetAccountForTest(&auth.Account{ID: owner, Approved: true})
+	defer auth.RemoveAccountForTest(owner)
+	if _, err := CreateApp(owner, "Navigation", "navigation-test", "", "", "<p>App</p>", "", 0, true); err != nil {
+		t.Fatal(err)
+	}
+	for _, viewer := range []string{"", owner, "navigation-visitor"} {
+		body := homeShortcutControl(httptest.NewRequest(http.MethodGet, "/apps/navigation-test", nil), "navigation-test", viewer)
+		if !strings.Contains(body, `href="/apps">Apps</a>`) {
+			t.Fatalf("%q has no Apps navigation", viewer)
+		}
+		if (viewer == "" || viewer == owner) && strings.Contains(body, `name="shortcut"`) {
+			t.Fatalf("ineligible viewer %q offered a shortcut mutation", viewer)
+		}
+	}
+}

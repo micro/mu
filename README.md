@@ -3,7 +3,7 @@
 Your personal space, self-hosted. Open or make apps for everyday tasks,
 with mail and the Micro assistant in the same space.
 
-[**Try an app**](https://micro.mu/apps) · [**Run Mu yourself**](docs/INSTALL.md)
+[**Install Mu**](docs/INSTALL.md) · [**Explore apps**](https://micro.mu/apps)
 
 ## What is Mu?
 

@@ -76,19 +76,20 @@ func homeShortcutApp(slug, account string) (App, bool) {
 }
 
 func homeShortcutControl(r *http.Request, slug string, account string) string {
+	navigation := `<nav class="section-actions app-home-bar" aria-label="App navigation"><a href="/apps">Apps</a>`
 	a, ok := homeShortcutApp(slug, account)
 	if !ok {
-		return ""
+		return navigation + `</nav>`
 	}
 	ids, err := readHomeShortcuts(account)
 	if err != nil {
-		return ""
+		return navigation + `</nav>`
 	}
 	action, label := "add", "Add to Home"
 	if slices.Contains(ids, a.ID) {
 		action, label = "remove", "Remove from Home"
 	}
-	return `<nav class="section-actions app-home-bar" aria-label="App navigation"><a href="/home">Home</a><form method="POST" action="/apps/` +
+	return navigation + `<form method="POST" action="/apps/` +
 		html.EscapeString(a.Slug) + `/home">` + app.CSRFField(auth.CSRFToken(r)) +
 		`<button type="submit" class="btn btn-quiet" name="shortcut" value="` + action + `">` + label + `</button></form></nav>`
 }

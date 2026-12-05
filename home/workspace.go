@@ -46,7 +46,7 @@ func workspace(owner, prompt string) string {
 		slug := html.EscapeString(record.Slug)
 		tile := `<a href="/apps/` + slug + `" class="launcher-tile" data-home-app="` + slug + `"` + marker + `><img src="/apps/` + slug + `/icon.svg?v=` + strconv.FormatInt(record.UpdatedAt.Unix(), 10) + `" width="48" height="48" alt=""><span>` + html.EscapeString(record.Name) + `</span></a>`
 		tiles.WriteString(tile)
-		if shortcut || count < 8 {
+		if count < 8 {
 			b.WriteString(tile)
 			count++
 		}

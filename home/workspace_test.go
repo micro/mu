@@ -1,6 +1,7 @@
 package home
 
 import (
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -90,5 +91,43 @@ func TestWorkspaceSortsSavedShortcutsByDisplayedNameBeforeOwnedApps(t *testing.T
 			t.Fatalf("app %s should appear after the previous app: index %d, previous %d", slug, index, last)
 		}
 		last = index
+	}
+}
+
+func TestSavedAppsRespectHomeDisplayLimit(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	const owner, author = "bounded-home-owner", "bounded-home-author"
+	for _, id := range []string{owner, author} {
+		auth.SetAccountForTest(&auth.Account{ID: id, Approved: true})
+		defer auth.RemoveAccountForTest(id)
+	}
+	session, err := auth.CreateSession(owner)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer auth.EndSession(session.Token)
+	for i := 0; i < 10; i++ {
+		slug := fmt.Sprintf("bounded-home-%02d", i)
+		if _, err := apps.CreateApp(author, slug, slug, "", "", "<p>App</p>", "", 0, true); err != nil {
+			t.Fatal(err)
+		}
+		r := httptest.NewRequest(http.MethodPost, "/apps/"+slug+"/home", strings.NewReader("shortcut=add"))
+		r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		r.AddCookie(&http.Cookie{Name: "session", Value: session.Token})
+		r.Header.Set("X-CSRF-Token", auth.CSRFToken(r))
+		w := httptest.NewRecorder()
+		apps.Handler(w, r)
+		if w.Code != http.StatusSeeOther {
+			t.Fatalf("add: %d", w.Code)
+		}
+	}
+	body := workspace(owner, "")
+	grid, _, _ := strings.Cut(body, "<template")
+	if n := strings.Count(grid, `data-home-app=`); n != 8 {
+		t.Fatalf("Home displayed %d apps, want 8", n)
+	}
+	saved, err := apps.HomeShortcuts(owner)
+	if err != nil || len(saved) != 10 {
+		t.Fatalf("display limit changed saved apps: %d, %v", len(saved), err)
 	}
 }

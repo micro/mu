@@ -7,6 +7,7 @@ Mu; signed-in visitors continue to Home.
 Open a free public app and choose **Add to Home** to keep it on your account.
 It appears before the usual app tiles, including on another device. **Remove
 from Home** only removes the shortcut; it does not delete the app or its data.
+Home displays up to eight apps (six on phones), with saved apps first. The Apps link opens the full directory.
 
 ## Layout
 
