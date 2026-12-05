@@ -1650,6 +1650,7 @@ a.traffic-row:focus-visible{outline:2px solid var(--text-primary);outline-offset
 
 .app-frame-root,.app-frame-page{margin:0;padding:0;height:100%;background:Canvas;color-scheme:light dark}
 .app-frame-page{display:flex;flex-direction:column}
+.app-home-bar{justify-content:space-between;padding:6px 16px;border-bottom:1px solid var(--border);background:var(--surface);flex-shrink:0}
 .app-frame-page #app-frame{display:block;width:100%;flex:1;min-height:0;border:0;background:Canvas}
 
 /* Reference navigation stays beside the endpoint documentation on desktop. */
@@ -1805,7 +1806,7 @@ body>.page>header{background:var(--surface-raised)}
 .home-widgets .inbox-peek{margin:0}
 .home-widgets .peek-line{display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
 .home-widgets .compact-list-item>span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-@media(max-width:760px){.home-launcher [data-home-library]{grid-template-columns:minmax(0,1fr);gap:16px;margin-top:16px}.home-launcher-main,.home-widgets{gap:16px}.home-launcher #home-apps .launcher-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.home-launcher #home-apps .launcher-tile:nth-child(n+7){display:none}}
+@media(max-width:760px){.home-launcher [data-home-library]{grid-template-columns:minmax(0,1fr);gap:16px;margin-top:16px}.home-launcher-main,.home-widgets{gap:16px}.home-launcher #home-apps .launcher-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.home-launcher #home-apps .launcher-tile:nth-child(n+7):not([data-home-saved-app]){display:none}}
 .client-account{gap:24px}.client-account h1,.client-account p{margin:0}.client-account>.form-actions{padding-block:8px;gap:16px}
 .web-client .assistant-toolbar{display:flex!important;flex-wrap:wrap;gap:12px;margin-bottom:20px}
 .home-launcher [data-home-prompt] .composer .dictation-button{background:var(--surface);color:#285f47;flex:none}
@@ -1815,7 +1816,7 @@ body>.page>header{background:var(--surface-raised)}
 
 /* The landing canvas is composed from real runtime components, not a screenshot. */
 .landing-introduction:has(.landing-canvas){max-width:1040px}
-.landing-canvas{width:100%;margin:8px 0 28px;padding:24px;background:var(--surface);border-radius:28px;text-align:left;box-sizing:border-box}
+.landing-canvas{width:100%;margin:20px 0 28px;padding:24px;background:var(--surface);border-radius:28px;text-align:left;box-sizing:border-box}
 .canvas-heading{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:20px;font-size:.85rem}
 .canvas-widgets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
 .canvas-widgets .record-card{margin:0;border-radius:18px;padding:20px}
@@ -1823,14 +1824,14 @@ body>.page>header{background:var(--surface-raised)}
 .canvas-widgets .metadata-row{align-items:center}.canvas-widgets img{flex:none}
 .canvas-ask{margin:20px 0;padding:12px 18px;border-radius:28px;justify-content:space-between;font-size:1.2rem;text-decoration:none;color:var(--text-primary)}
 .canvas-send{display:flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:50%;background:#285f47;color:white}
-.canvas-apps{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}.canvas-apps .launcher-tile{padding:12px 4px;border-radius:16px}.canvas-apps .launcher-tile:hover{background:var(--page-bg)}
+.canvas-apps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.canvas-apps .launcher-tile{padding:12px 4px;border-radius:16px}.canvas-apps .launcher-tile:hover{background:var(--page-bg)}
 @media(max-width:600px){.landing-canvas{padding:16px;border-radius:22px}.canvas-widgets{grid-template-columns:minmax(0,1fr)}.canvas-widgets .record-card{padding:16px}.canvas-apps{gap:4px}.canvas-apps .launcher-tile{font-size:.8rem}.canvas-apps .launcher-tile img{width:36px;height:36px}}
 
 /* Disclosures need separation even inside wrappers without a layout gap. */
 details:not(.account-menu):not(.action-menu):not(.collection-disclosure){margin-block:var(--space-4)}
 .landing-introduction .landing-headline{max-width:760px;margin:12px auto;font-size:clamp(1.65rem,3.8vw,2.5rem);font-weight:600;line-height:1.2;letter-spacing:-.025em}
 .landing-introduction .landing-description{max-width:620px;margin:0 auto 20px;color:var(--text-secondary);font-size:1.05rem;line-height:1.6}
-.landing-introduction>h1{font-weight:600}.canvas-heading>span:first-child,.canvas-widgets h2{font-weight:600}
+.landing-introduction:has(.landing-canvas)>h1{font-weight:600}.canvas-heading>span:first-child,.canvas-widgets h2{font-weight:600}
 .landing-page main>.landing-introduction:has(.landing-canvas):first-child{padding-top:32px}
 
 /* Mixed recent destinations use readable rows, not launcher tiles. */

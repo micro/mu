@@ -6,7 +6,6 @@ import (
 	"github.com/chromedp/cdproto/emulation"
 	"github.com/chromedp/chromedp"
 	"mu/account"
-	"mu/home"
 	"mu/internal/api"
 	"mu/internal/app"
 	"mu/internal/auth"
@@ -43,8 +42,6 @@ func TestHouseholdInstallationBrowser(t *testing.T) {
 			host402.SessionHandler(w, api.CredentialRequest(r))
 		case "/developers":
 			DevelopersHandler(w, r)
-		case "/home":
-			home.Handler(w, r)
 		case "/invite":
 			account.InviteHandler(w, r)
 		default:
@@ -64,30 +61,6 @@ func TestHouseholdInstallationBrowser(t *testing.T) {
 	defer cancel()
 	packagePath := filepath.Join(t.TempDir(), "app.json")
 	if err := os.WriteFile(packagePath, []byte(`{"name":"Household test","html":"<h1>Installed locally</h1>"}`), 0600); err != nil {
-		t.Fatal(err)
-	}
-	// The operator can start without a package, model, token or mail.
-	if err := chromedp.Run(ctx,
-		emulation.SetDeviceMetricsOverride(390, 900, 1, true),
-		chromedp.Navigate(server.URL+"/apps?starters=1"),
-		chromedp.Click(`a[href="/apps/-/starter/shopping-list"]`),
-		chromedp.WaitVisible(`form[action="/apps/-/starter/shopping-list"] button`),
-		chromedp.Click(`form[action="/apps/-/starter/shopping-list"] button`),
-		chromedp.WaitVisible("#app-frame"),
-	); err != nil {
-		t.Fatal(err)
-	}
-	var installed string
-	if err := chromedp.Run(ctx, chromedp.Evaluate("location.pathname", &installed)); err != nil {
-		t.Fatal(err)
-	}
-	if !strings.HasPrefix(installed, "/apps/shopping-list") {
-		t.Fatalf("app did not open: %s", installed)
-	}
-	if err := chromedp.Run(ctx,
-		chromedp.Navigate(server.URL+"/home"),
-		chromedp.WaitVisible(`[data-home-app][href=`+fmt.Sprintf("%q", installed)+`]`),
-	); err != nil {
 		t.Fatal(err)
 	}
 	for _, width := range []int64{390, 1440} {
@@ -156,4 +129,5 @@ func TestHouseholdInstallationBrowser(t *testing.T) {
 			t.Fatal("missing invitation delivery feedback")
 		}
 	}
+	t.Run("KeepExistingAppOnHome", testKeepExistingAppOnHome)
 }

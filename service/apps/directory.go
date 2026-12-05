@@ -128,14 +128,6 @@ func appDirectory(w http.ResponseWriter, r *http.Request, list []*App, viewer *a
 	filters.WriteString(`</div><div class="app-directory-sort">` + selectHTML("Sort", "sort", v.order, [][2]string{{"", "Recently updated"}, {"name", "Name A–Z"}, {"newest", "Newest created"}, {"popular", "Most launched"}}) + `<button type="submit">Apply</button><a class="btn" href="/apps">Clear</a></div></div>`)
 	var b strings.Builder
 	b.WriteString(app.CollectionControls("", actions, ""))
-	if owner == "" && len(list) > 0 {
-		b.WriteString(`<p>Open a free public app without an account. Some apps may ask you to sign in for specific features.</p>`)
-	}
-	if admin && (len(list) == 0 || r.URL.Query().Get("starters") == "1") && r.FormValue("author") == "" {
-		b.WriteString(starterShelf())
-	} else if admin && r.FormValue("author") == "" {
-		b.WriteString(`<p><a href="/apps?starters=1">Starter apps</a></p>`)
-	}
 	// Submit category buttons before the fallback hidden field: PostFormValue
 	// chooses the clicked category while ordinary search/apply keeps selection.
 	b.WriteString(`<form method="POST" action="/apps" class="form app-directory-form">` + app.CSRFField(auth.CSRFToken(r)) + app.CollectionControls(search.String(), "", filters.String()))
@@ -150,7 +142,7 @@ func appDirectory(w http.ResponseWriter, r *http.Request, list []*App, viewer *a
 	fmt.Fprintf(&b, `<p class="text-muted">%d of %d apps</p>`, len(shown), len(list))
 	if len(shown) == 0 {
 		if len(list) == 0 {
-			b.WriteString(`<div class="record-card"><p>No published apps yet. The server operator can add a starter app.</p></div>`)
+			b.WriteString(`<div class="record-card"><p>No apps yet. Ask your assistant to build a tool for you.</p></div>`)
 		} else {
 			b.WriteString(`<div class="record-card"><p>No apps match these filters.</p><a href="/apps">Show all apps</a></div>`)
 		}

@@ -39,12 +39,12 @@ func IndexHandler(w http.ResponseWriter, r *http.Request) {
 	fmt.Fprint(w, app.ConsoleHTML("Micro", landingHTML(), nil))
 }
 
-// The public front door leads to apps before asking someone to sign in.
+// The public front door lets people try an app before creating an account.
 func landingHTML() string {
 	return `<section class="landing-introduction">
 <h1>Micro</h1>
 <h2 class="landing-headline">Your personal space.</h2>
-<p class="landing-description">Open small apps for everyday life, or make your own with Micro. Mail, reminders and services are part of the same space, on a server you can run yourself.</p>
-<div class="form-actions"><a class="btn" href="/apps">Try an app</a><a class="btn" href="/install">Run Mu yourself</a><a href="/home">Open my space</a></div>
+<p class="landing-description">Open apps for everyday tasks or make your own with Micro. Keep your apps, mail and assistant together in a space you can run yourself.</p>
+<div class="form-actions"><a class="btn" href="/apps">Try an app</a><a class="btn btn-quiet" href="/install">Run Mu yourself</a><a href="/home">Open my space</a></div>
 ` + landingCanvas() + `</section>`
 }

@@ -1,13 +1,9 @@
 # Mu
 
-Your personal space, self-hosted. Open or make apps for everyday life,
-with mail, services and the Micro assistant in the same space.
+Your personal space, self-hosted. Open or make apps for everyday tasks,
+with mail and the Micro assistant in the same space.
 
-[**Try an app in your browser**](https://micro.mu/apps) · [**Run Mu yourself**](docs/INSTALL.md)
-
-Open a free public app before signing up. On your own server, start with
-**Apps → Starter apps** and install a private copy of Shopping List or Pattern Play. You
-don’t need to configure mail, connect a model or run a separate app installer.
+[**Try an app**](https://micro.mu/apps) · [**Run Mu yourself**](docs/INSTALL.md)
 
 ## What is Mu?
 
@@ -20,7 +16,8 @@ description, bring one you made elsewhere, or adapt one from
 [micro/xyz](https://github.com/micro/xyz). Share a public app by link without
 sharing your private conversations or account data.
 
-Run Mu yourself, or try the hosted service at [micro.mu](https://micro.mu).
+Try a free public app without signing in. Sign in to add an app to Home and
+find it again on your other devices.
 
 ## Why does it exist?
 
@@ -74,9 +71,7 @@ curl -fsSL https://raw.githubusercontent.com/micro/mu/main/install.sh | sh
 ~/.local/bin/mu --serve --address 127.0.0.1:8080
 ```
 
-Open **http://localhost:8080** to create the operator account, then open
-**Apps** and install a starter app. It will appear on Home. Add a model provider only when you
-want to use the assistant.
+Open **http://localhost:8080** to create your account. Add a model provider when you want to use the assistant.
 See [Install Mu](docs/INSTALL.md), then [hosting and maintenance](docs/HOSTING.md)
 and [mail and custom domains](docs/CHANNELS.md) for an internet-facing installation.
 
