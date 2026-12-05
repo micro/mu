@@ -2483,11 +2483,11 @@ if(typeof document!=='undefined')document.querySelector('[data-app-copy-link]')?
   }).catch(()=>appChecks.set(row.url,'failed')).finally(render);
   return 'pending';
  }
- function render(){const list=document.querySelector('[data-home-recent]');if(!list)return;list.replaceChildren();const rows=read().filter(row=>row.kind!=='app'||!['pending','missing'].includes(checkApp(row)));for(const row of rows.slice(0,4)){
+ function render(){const list=document.querySelector('[data-home-recent]');if(!list)return;list.replaceChildren();const rows=read().filter(row=>row.kind!=='app'||checkApp(row)!=='missing');for(const row of rows.slice(0,4)){
   // Reuse the server-rendered Apps tile, including its current name and versioned icon.
   const templates=document.querySelector('[data-home-app-tiles]');
   const tile=row.kind==='app'&&Array.from(templates?.content.querySelectorAll('[data-home-app]')||[]).find(t=>t.getAttribute('href')===row.url);
-  if(tile&&appChecks.get(row.url)==='available'){const link=tile.cloneNode(true);link.removeAttribute('data-home-app');link.className='recent-row';const kind=document.createElement('small');kind.className='text-muted';kind.textContent=kinds[row.kind];link.append(kind);list.append(link);continue;}
+  if(tile&&appChecks.get(row.url)!=='failed'){const link=tile.cloneNode(true);link.removeAttribute('data-home-app');link.className='recent-row';const img=link.querySelector('img');if(img)img.onerror=()=>{img.onerror=null;img.src='/apps.svg'};const kind=document.createElement('small');kind.className='text-muted';kind.textContent=kinds[row.kind];link.append(kind);list.append(link);continue;}
   const link=document.createElement('a');link.className='recent-row';link.href=row.url;const img=document.createElement('img');img.src=row.kind==='app'&&appChecks.get(row.url)==='failed'?'/apps.svg':row.icon;img.onerror=()=>{img.onerror=null;img.src='/apps.svg'};img.alt='';img.width=56;img.height=56;const label=document.createElement('span');label.textContent=row.title;const kind=document.createElement('small');kind.className='text-muted';kind.textContent=kinds[row.kind];link.append(img,label,kind);list.append(link);
  }document.querySelector('[data-home-no-recent]').hidden=list.children.length>0;const clear=document.querySelector('[data-recent-clear]');if(clear)clear.hidden=list.children.length===0;}
  function visit(){

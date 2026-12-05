@@ -1,5 +1,5 @@
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');const source='//'+fs.readFileSync(__dirname+'/html/mu.js','utf8').split('// Account-separated local launch history.')[1];
-function run(path,options={}){const store=options.store||new Map(),list={children:[],replaceChildren(){this.children=[]},append(x){this.children.push(x)}},clear={},empty={},events={};const context={dataset:{recentOwner:options.owner||'a'}},services={textContent:JSON.stringify([{url:'/video',title:'Video',icon:'/video.svg'}])};const marked=options.app?{dataset:{recentKind:'app',recentTitle:'Maths',recentUrl:'/apps/maths',recentIcon:'/apps/maths/icon.svg'}}:null;const form=options.thread?{dataset:{thread:options.thread,agentName:'Micro'}}:null;const elements={'[data-home-app-tiles]':options.tiles?{content:{querySelectorAll:()=>options.tiles}}:null,'[data-recent-owner]':context,'[data-recent-services]':services,'[data-recent-kind]':marked,'[data-home-recent]':list,'[data-home-no-recent]':empty,'[data-recent-clear]':clear,'#command-form':form};clear.addEventListener=(k,f)=>clear[k]=f;const c={URL,AbortSignal,fetch:options.fetch||(()=>Promise.resolve({ok:true,status:200})),location:new URL('https://micro.test'+path),document:{title:'A thread | Mu',querySelector:s=>elements[s]||null,querySelectorAll:()=>[],createElement:()=>({children:[],append(...x){this.children.push(...x)}}),addEventListener:(k,f)=>events[k]=f},window:{addEventListener:(k,f)=>events[k]=f},localStorage:{getItem:k=>store.get(k)||null,setItem:(k,v)=>store.set(k,v),removeItem:k=>store.delete(k)}};vm.runInNewContext(source,c);return{store,list,clear,events}}
+function run(path,options={}){const store=options.store||new Map(),list={children:[],replaceChildren(){this.children=[]},append(x){this.children.push(x)}},clear={},empty={},events={};const context={dataset:{recentOwner:options.owner||'a'}},services={textContent:JSON.stringify([{url:'/video',title:'Video',icon:'/video.svg'}])};const marked=options.app?{dataset:{recentKind:'app',recentTitle:'Maths',recentUrl:'/apps/maths',recentIcon:'/apps/maths/icon.svg'}}:null;const form=options.thread?{dataset:{thread:options.thread,agentName:'Micro'}}:null;const elements={'[data-home-app-tiles]':options.tiles?{content:{querySelectorAll:()=>options.tiles}}:null,'[data-recent-owner]':context,'[data-recent-services]':services,'[data-recent-kind]':marked,'[data-home-recent]':list,'[data-home-no-recent]':empty,'[data-recent-clear]':clear,'#command-form':form};clear.addEventListener=(k,f)=>clear[k]=f;const c={URL,AbortSignal,fetch:options.fetch||(()=>Promise.resolve({ok:true,status:200})),location:new URL('https://micro.test'+path),document:{title:'A thread | Mu',querySelector:s=>elements[s]||null,querySelectorAll:()=>[],createElement:()=>({children:[],append(...x){this.children.push(...x)}}),addEventListener:(k,f)=>events[k]=f},window:{addEventListener:(k,f)=>events[k]=f},localStorage:{getItem:k=>store.get(k)||null,setItem:(k,v)=>store.set(k,v),removeItem:k=>store.delete(k)}};vm.runInNewContext(source,c);return{store,list,clear,empty,events}}
 test('records apps, services, agents and opaque thread destinations',()=>{const store=new Map();run('/apps/maths',{store,app:true});run('/video?query=private-text',{store});run('/agent/micro',{store,thread:'thread-123'});const rows=JSON.parse(store.get('mu-recent:a'));assert.deepEqual(rows.map(x=>x.kind),['thread','agent','service','app']);assert(rows.some(x=>x.url==='/agent/micro?session=thread-123'));assert(!JSON.stringify(rows).includes('private-text'))});
 test('history stays account scoped and can be cleared',()=>{const store=new Map();run('/video',{store});const other=run('/home',{store,owner:'b'});assert.equal(other.list.children.length,0);const own=run('/home',{store});assert.equal(own.list.children.length,1);own.clear.click();assert.equal(own.list.children.length,0);assert(!store.has('mu-recent:a'))});
 test('deduplicates and rejects unsafe stored destinations',()=>{const store=new Map([['mu-recent:a',JSON.stringify([{kind:'app',title:'bad',url:'https://evil.test/apps/x'},{kind:'service',title:'logout',url:'/logout'},{kind:'thread',title:'bad',url:'/inbox?id=hello&token=secret'}])]]);run('/video',{store});run('/video',{store});const rows=JSON.parse(store.get('mu-recent:a'));assert.equal(rows.filter(x=>x.url==='/video').length,1);assert(!JSON.stringify(rows).includes('secret'));assert(!JSON.stringify(rows).includes('evil.test'));assert(!JSON.stringify(rows).includes('logout'))});
@@ -43,7 +43,7 @@ test('old history resolves resource icons instead of generic saved icons',async(
 
 test('Recent reuses current Apps tiles after icon and name changes',async()=>{
  const store=new Map([['mu-recent:a',JSON.stringify([{kind:'app',title:'Old maths',url:'/apps/maths',icon:'/icon-192.png'}])]]);
- function tile(version){return {getAttribute:()=>'/apps/maths',cloneNode:()=>({children:[{src:'/apps/maths/icon.svg?v='+version},{textContent:'Little Maths'}],removeAttribute(){},append(x){this.children.push(x)}})}}
+ function tile(version){return {getAttribute:()=>'/apps/maths',cloneNode:()=>({children:[{src:'/apps/maths/icon.svg?v='+version},{textContent:'Little Maths'}],querySelector(){return this.children[0]},removeAttribute(){},append(x){this.children.push(x)}})}}
  for(const version of ['1','2']){
   const home=run('/home',{store,tiles:[tile(version)]});
   await new Promise(setImmediate);
@@ -88,7 +88,7 @@ test('validation does not restore history cleared while requests are in flight',
 test('returning to Home through browser history rechecks cached app tiles',async()=>{
  let status=200,calls=0;
  const store=new Map([['mu-recent:a',JSON.stringify([{kind:'app',title:'Maths',url:'/apps/maths'}])]]);
- const tile={getAttribute:()=>'/apps/maths',cloneNode:()=>({children:[],removeAttribute(){},append(x){this.children.push(x)}})};
+ const tile={getAttribute:()=>'/apps/maths',cloneNode:()=>({children:[],querySelector(){return this.children[0]},removeAttribute(){},append(x){this.children.push(x)}})};
  const home=run('/home',{store,tiles:[tile],fetch:async()=>{calls++;return{ok:status===200,status}}});
  await new Promise(setImmediate);
  assert.equal(home.list.children.length,1);
@@ -96,5 +96,28 @@ test('returning to Home through browser history rechecks cached app tiles',async
  await new Promise(setImmediate);
  assert.equal(calls,2);
  assert.equal(home.list.children.length,0);
+ assert.deepEqual(JSON.parse(store.get('mu-recent:a')),[]);
+});
+
+for(const withTile of [false,true])test(`cached Recent apps remain visible during slow validation (tile=${withTile})`,async()=>{
+ let resolve;
+ const store=new Map([['mu-recent:a',JSON.stringify([{kind:'app',title:'Maths',url:'/apps/maths'}])]]);
+ const tile={getAttribute:()=>'/apps/maths',cloneNode:()=>({href:'/apps/maths',children:[{src:'/apps/maths/icon.svg?v=1'}],querySelector(){return this.children[0]},removeAttribute(){},append(x){this.children.push(x)}})};
+ const home=run('/home',{store,tiles:withTile?[tile]:undefined,fetch:()=>new Promise(r=>resolve=r)});
+ const visible=()=>{
+  assert.equal(home.list.children.length,1);
+  assert.equal(home.list.children[0].href,'/apps/maths');
+  assert.equal(home.empty.hidden,true);
+  assert.equal(home.clear.hidden,false);
+ };
+ visible();
+ assert.equal(home.list.children[0].children[0].src,withTile?'/apps/maths/icon.svg?v=1':'/apps/maths/icon.svg');
+ const img=home.list.children[0].children[0];img.onerror();assert.equal(img.src,'/apps.svg');
+ resolve({ok:true,status:200});await new Promise(setImmediate);
+ home.events.pageshow({persisted:true});visible();
+ resolve({ok:false,status:404});await new Promise(setImmediate);
+ assert.equal(home.list.children.length,0);
+ assert.equal(home.empty.hidden,false);
+ assert.equal(home.clear.hidden,true);
  assert.deepEqual(JSON.parse(store.get('mu-recent:a')),[]);
 });
