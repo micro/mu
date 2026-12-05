@@ -1,6 +1,9 @@
 # Mu
 
-A self-hosted personal space for mail, apps and assistants.
+Your personal space, self-hosted. Open or make apps for everyday tasks,
+with mail and the Micro assistant in the same space.
+
+[**Try an app**](https://micro.mu/apps) · [**Run Mu yourself**](docs/INSTALL.md)
 
 ## What is Mu?
 
@@ -13,7 +16,8 @@ description, bring one you made elsewhere, or adapt one from
 [micro/xyz](https://github.com/micro/xyz). Share a public app by link without
 sharing your private conversations or account data.
 
-Run Mu yourself, or try the hosted service at [micro.mu](https://micro.mu).
+Try a free public app without signing in. Sign in to add an app to Home and
+find it again on your other devices.
 
 ## Why does it exist?
 

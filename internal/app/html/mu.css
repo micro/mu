@@ -1824,7 +1824,7 @@ body>.page>header{background:var(--surface-raised)}
 .canvas-widgets .metadata-row{align-items:center}.canvas-widgets img{flex:none}
 .canvas-ask{margin:20px 0;padding:12px 18px;border-radius:28px;justify-content:space-between;font-size:1.2rem;text-decoration:none;color:var(--text-primary)}
 .canvas-send{display:flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:50%;background:#285f47;color:white}
-.canvas-apps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.canvas-apps .launcher-tile{padding:12px 4px;border-radius:16px}.canvas-apps .launcher-tile:hover{background:var(--page-bg)}
+.canvas-apps{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}.canvas-apps .launcher-tile{padding:12px 4px;border-radius:16px}.canvas-apps .launcher-tile:hover{background:var(--page-bg)}
 @media(max-width:600px){.landing-canvas{padding:16px;border-radius:22px}.canvas-widgets{grid-template-columns:minmax(0,1fr)}.canvas-widgets .record-card{padding:16px}.canvas-apps{gap:4px}.canvas-apps .launcher-tile{font-size:.8rem}.canvas-apps .launcher-tile img{width:36px;height:36px}}
 
 /* Disclosures need separation even inside wrappers without a layout gap. */
