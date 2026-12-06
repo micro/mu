@@ -1,34 +1,59 @@
 # Mu
 
-Your personal space, self-hosted. Open or make apps for everyday tasks,
-with mail and the Micro assistant in the same space.
+Your personal workspace, self-hosted. Mail, calendar, tasks, docs, files and chat,
+with an assistant to help across them and apps for everyday activities.
 
-[**Install Mu**](docs/INSTALL.md) · [**Explore apps**](https://micro.mu/apps)
+[**Install Mu**](docs/INSTALL.md) · [**Explore services**](https://micro.mu/services) · [**Explore apps**](https://micro.mu/apps)
 
-![Public apps available on Micro](docs/images/apps.png)
+## What do you get?
 
-<details>
-<summary>Inside an app: Reading Practice</summary>
+Mu brings your everyday tools together on a server you control. Access your
+workspace from a phone, tablet or computer.
 
-![Reading Practice app](docs/images/reading-practice.png)
+| Tool | What you can do |
+| --- | --- |
+| Mail | Read correspondence in Inbox and connect an existing Gmail account. |
+| Calendar | Track events and view your connected Google Calendar. |
+| Tasks | Keep track of what needs doing. |
+| Docs and files | Write documents and store your files. |
+| Chat | Talk to people in rooms and private conversations. |
+| Assistant | Ask **Micro**, the built-in assistant, for help using the services you allow. |
 
-</details>
+Create an account on your installation and start with its built-in tools.
+Connect external accounts when you need them, and add a model provider to use
+the assistant. Mail hosting and external connections require configuration;
+see [what works today](#what-works-today) for the current limits.
 
-Screenshots of the public app list and Reading Practice on micro.mu. Available apps depend on the installation.
+## Services and apps
 
-## What is Mu?
+**Services** provide the workspace's core capabilities and data: mail, events,
+tasks, docs, files and chat, alongside tools such as search and weather. You can
+use their web interfaces directly, call their APIs or give an agent permission
+to use them.
 
-Mu brings your everyday tools together on a server you control. Open an app,
-read your mail, catch up on your day or ask **Micro**, the built-in assistant,
-for help. Access your space from a phone, tablet or computer.
+**Apps** extend the workspace with focused experiences, such as meal planning,
+reading practice or a focus timer. They can use the services you permit, but
+you do not need to install an app to use the core workspace tools.
 
-Use apps for learning, creating and everyday tasks. Generate an app from a
-description, bring one you made elsewhere, or adapt one from
-[micro/xyz](https://github.com/micro/xyz). Share a public app by link without
-sharing your private conversations or account data.
+Explore the [services](https://micro.mu/services) or browse
+[public apps](https://micro.mu/apps). Generate an app from a description,
+bring one you made elsewhere, or install one from the catalogue maintained in
+[micro/xyz](https://github.com/micro/xyz). Publishing an app shares its interface,
+not your private conversations or account data.
 
 Try a free public app without signing in. Sign in to add an app to Home and
 find it again on your other devices.
+
+<details>
+<summary>App examples: public apps and Reading Practice</summary>
+
+![Public apps available on Micro](docs/images/apps.png)
+
+![Reading Practice app](docs/images/reading-practice.png)
+
+Screenshots from micro.mu. Available apps depend on the installation.
+
+</details>
 
 ## Why does it exist?
 
@@ -44,9 +69,10 @@ them to AI just by viewing them. Existing assistant access to recent Gmail is
 also available through the mail service. Sending, attachments and older mail
 still open in Gmail; adopting Mu need not start with moving your mailbox.
 
-Apps make the space useful directly. Assistants can help you use its capabilities
-or create new interfaces. You choose the tools and model providers rather than
-having the entire space depend on one assistant.
+The core tools are useful on their own. Apps offer focused experiences, and
+assistants can help you use services or create new interfaces. You choose the
+tools and model providers rather than having the entire space depend on one
+assistant.
 
 Self-hosting also means responsibility for backups, updates and recovery.
 External providers still receive the data needed for the operations you enable.
@@ -60,8 +86,8 @@ with a web interface that brings them together.
 | --- | --- |
 | Home | Open apps, return to recent activity and see previews of your day. |
 | Inbox | Read correspondence and agent conversations. |
-| Apps | Focused interfaces for activities such as learning or keeping a list. |
-| Services | Capabilities and data such as mail, events, files, search and video. |
+| Services | Core workspace tools and data, plus capabilities such as search and weather. |
+| Apps | Focused experiences that extend the workspace, such as learning or meal planning. |
 | Agents | Use instructions and permitted service tools to help with requests. Micro is the default. |
 
 Services own capabilities and data. Apps provide interfaces; agents add
