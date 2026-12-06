@@ -99,6 +99,9 @@ func boxTag(accountID, agentID string) string {
 func Handler(w http.ResponseWriter, r *http.Request) {
 	if r.URL.Path == "/inbox" && !app.WantsJSON(r) && !app.SendsJSON(r) {
 		switch r.URL.Query().Get("view") {
+		case "gmail":
+			mail.GmailHandler(w, r)
+			return
 		case "junk":
 			mail.JunkHandler(w, r)
 			return

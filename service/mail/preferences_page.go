@@ -45,6 +45,7 @@ func mailPreferencesNav(active string) string {
 	return app.ViewNavigation("Inbox views", active, []app.ViewLink{
 		{Key: "all", Label: "All", URL: "/inbox"}, {Key: "unread", Label: "Unread", URL: "/inbox?filter=unread"},
 		{Key: "saved", Label: "Saved", URL: "/inbox?filter=saved"}, {Key: "sent", Label: "Sent", URL: "/inbox?filter=sent"},
+		{Key: "gmail", Label: "Gmail", URL: "/inbox?view=gmail"},
 		{Key: "junk", Label: "Junk", URL: junkURL}, {Key: "settings", Label: "Settings", URL: senderSettingsURL},
 	}, false)
 }

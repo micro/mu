@@ -578,6 +578,10 @@ func save(facts ...event.Record) error {
 // - Threading: uses In-Reply-To and References headers, no quoted text bloat
 // - Display: emails shown as-is in thread view, full conversation visible
 func Handler(w http.ResponseWriter, r *http.Request) {
+	if r.URL.Query().Get("view") == "gmail" {
+		GmailHandler(w, r)
+		return
+	}
 	if r.URL.Query().Get("view") == "filtered" || r.URL.Query().Get("view") == "junk" {
 		JunkHandler(w, r)
 		return
