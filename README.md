@@ -1,8 +1,11 @@
 # Mu
 
-Mu is a self-hosted personal workspace for your mail, calendar, tasks, docs,
-files and chat. Use the tools directly, add apps for everyday activities, or
-ask **Micro**, the built-in assistant, for help.
+Mu is a self-hosted personal workspace
+
+## Overview
+
+Mu includes apps, agents and services which enable access mail, calendar, tasks, docs,
+files and chat. Use the tools directly, add apps for everyday activities, or ask **Micro**, the built-in assistant, for help.
 
 It is for people who want their everyday tools on a server they control,
 with their own domain and a choice of model providers.
