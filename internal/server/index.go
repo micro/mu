@@ -48,7 +48,6 @@ func landingHTML() string {
 <div class="form-actions"><a class="btn" href="/signup">Get started</a></div>
 ` + landingCanvas() + `</section>
 <section class="landing-introduction"><h2>A space of your own</h2>
-<p>Open apps for everyday tasks, read your mail or ask Micro for help. Create your own apps and share them by link.</p>
 <p>Mu is open source and runs on your own server, with your own domain and data.</p>
 <p><a href="/install">Install Mu</a></p></section>`
 }

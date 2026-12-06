@@ -50,12 +50,12 @@ func TestLandingHomeAndLegacyConversationRoutes(t *testing.T) {
 
 func TestLandingHasOnePrimaryAction(t *testing.T) {
 	body := landingHTML()
-	for _, removed := range []string{"Today’s brief", "A short preview", "Activate your assistant", "From $12", "landing-scheduled", "landing-activation"} {
+	for _, removed := range []string{"Today’s brief", "A short preview", "Activate your assistant", "From $12", "landing-scheduled", "landing-activation", "canvas-apps", "canvas-widgets", "canvas-ask", ">Upcoming</h2>"} {
 		if strings.Contains(body, removed) {
 			t.Fatalf("landing still contains %q", removed)
 		}
 	}
-	for _, link := range []string{`class="landing-canvas"`, `>Your personal space.</h2>`, `>Inbox</h2>`, `>Ask Micro</span>`, `href="/signup">Get started</a>`, `href="/install">Install Mu</a>`} {
+	for _, link := range []string{`class="landing-canvas"`, `>Your personal space.</h2>`, `id="landing-includes"`, `mail, files, documents, notes and plans`, `Ask Micro, your assistant`, `href="/signup">Get started</a>`, `href="/install">Install Mu</a>`} {
 		if !strings.Contains(body, link) {
 			t.Fatalf("missing entry %s", link)
 		}
@@ -83,7 +83,7 @@ func TestPublicLandingAppJourney(t *testing.T) {
 		serve http.HandlerFunc
 		want  string
 	}{
-		{"/", IndexHandler, `href="/apps"`},
+		{"/", IndexHandler, `href="/signup"`},
 		{"/apps", apps.Handler, `href="/apps/` + slug + `"`},
 		{"/apps/" + slug, apps.Handler, `id="app-frame" src="/apps/` + slug + `?raw=1"`},
 		{"/apps/" + slug + "?raw=1", apps.Handler, "<h1>Shopping list ready</h1>"},
