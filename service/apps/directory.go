@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"html"
 	"net/http"
+	"net/url"
 	"sort"
 	"strings"
 
@@ -77,6 +78,22 @@ func appDirectory(w http.ResponseWriter, r *http.Request, list []*App, viewer *a
 		}
 		if !auth.StrictCSRF(r) {
 			http.Error(w, "Reload the page and try again", 403)
+			return
+		}
+		// A filter-only submission must not become a POST history entry.
+		// Keep typed searches in the body, but make ordinary views reloadable.
+		if strings.TrimSpace(r.PostFormValue("q")) == "" {
+			values := url.Values{}
+			for _, key := range []string{"category", "scope", "tag", "pricing", "sort", "author"} {
+				if value := strings.TrimSpace(r.PostFormValue(key)); value != "" {
+					values.Set(key, value)
+				}
+			}
+			target := "/apps"
+			if query := values.Encode(); query != "" {
+				target += "?" + query
+			}
+			http.Redirect(w, r, target, http.StatusSeeOther)
 			return
 		}
 	}

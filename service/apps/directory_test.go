@@ -86,3 +86,38 @@ func TestKidsCategoryDoesNotExposeOtherApps(t *testing.T) {
 		t.Fatalf("other category: %+v", got)
 	}
 }
+
+func TestDirectoryFilterRedirect(t *testing.T) {
+	list := []*App{{Slug: "kids-app", Name: "Kids App", Tags: "kids", Public: true}, {Slug: "other-app", Name: "Other App", Public: true}}
+	for _, tc := range []struct{ body, location string }{
+		{"category=kids&category=other&sort=name&_csrf=secret", "/apps?category=kids&sort=name"},
+		{"category=other&scope=mine&tag=reading&pricing=free&sort=newest&author=owner", "/apps?author=owner&category=other&pricing=free&scope=mine&sort=newest&tag=reading"},
+		{"category=&category=kids", "/apps"},
+	} {
+		r := httptest.NewRequest(http.MethodPost, "/apps", strings.NewReader(tc.body))
+		r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		w := httptest.NewRecorder()
+		appDirectory(w, r, list, nil)
+		if w.Code != http.StatusSeeOther || w.Header().Get("Location") != tc.location {
+			t.Fatalf("redirect: %d %s", w.Code, w.Header().Get("Location"))
+		}
+		// Both the redirect and a later Back/reload are ordinary GET requests.
+		for i := 0; i < 2; i++ {
+			w = httptest.NewRecorder()
+			appDirectory(w, httptest.NewRequest(http.MethodGet, tc.location, nil), list, nil)
+			if w.Code != 200 {
+				t.Fatal(w.Code)
+			}
+			if tc.location == "/apps?category=kids&sort=name" && (!strings.Contains(w.Body.String(), "Kids App") || strings.Contains(w.Body.String(), "Other App")) {
+				t.Fatal("filtered view was not restored")
+			}
+		}
+	}
+	r := httptest.NewRequest(http.MethodPost, "/apps", strings.NewReader("q=private+words&category=kids"))
+	r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	w := httptest.NewRecorder()
+	appDirectory(w, r, list, nil)
+	if w.Code != 200 || w.Header().Get("Location") != "" {
+		t.Fatal("typed search must stay out of URLs")
+	}
+}

@@ -89,7 +89,7 @@ func TestAnonymousDirectoryFilters(t *testing.T) {
 	r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	w := httptest.NewRecorder()
 	appDirectory(w, r, []*App{{Name: "Maths", Slug: "maths", Tags: "kids", Public: true}}, nil)
-	if w.Code != 200 || !strings.Contains(w.Body.String(), "Maths") {
+	if w.Code != http.StatusSeeOther || w.Header().Get("Location") != "/apps?category=kids&sort=name" {
 		t.Fatalf("anonymous filter: %d", w.Code)
 	}
 }
