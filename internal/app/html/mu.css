@@ -618,12 +618,15 @@ details.record-card>:last-child{margin-bottom:0}
 .sms-conversation-head{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .sms-name{font-weight:var(--font-weight-medium)}.sms-preview{color:var(--text-muted);font-size:.875rem}
 .sms-verify{margin-block:20px}.sms-verify p{max-width:var(--reading-width)}
+.room-picker{flex-direction:row;align-items:flex-end;flex-shrink:0;margin-bottom:12px}
+.room-picker>.field-label{flex:1;min-width:0}
+.room-picker>button{align-self:flex-end;flex-shrink:0}
 .room-layout{display:flex;flex-direction:column;flex:1;min-height:0}
 body:has(.room-layout,.conversation-layout){height:var(--workspace-height,100dvh);min-height:0;overflow:hidden}
 body:has(.room-layout,.conversation-layout)>.page{display:flex;flex-direction:column;overflow:hidden}
 main:has(.room-layout,.conversation-layout){display:flex;flex-direction:column;flex:1;min-height:0;padding-bottom:12px}
 body.signed-in:has(.room-layout,.conversation-layout)>footer{display:none}
-.room-toolbar{display:flex;flex-direction:column;gap:var(--space-3);flex-shrink:0;max-height:30dvh;overflow:auto}
+.room-toolbar{display:flex;flex-direction:column;align-items:stretch;gap:var(--space-3);flex-shrink:0;max-height:30dvh;overflow:auto}
 .room-main{display:flex;flex-direction:column;flex:1;min-height:0;border:1px solid var(--border);border-radius:6px;overflow:hidden}
 .room-main>.room-toolbar{min-height:0;padding:10px 12px;border-bottom:1px solid var(--border);font-size:.85rem}
 .room-roster,#chat-users{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
