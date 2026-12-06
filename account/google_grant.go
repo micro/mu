@@ -46,10 +46,17 @@ type grant struct {
 // grants are the capabilities that can be asked for, keyed by the path segment
 // that asks for them.
 var grants = map[string]grant{
-	"gmail":    {scope: google.GmailScope, ret: "/account", verb: "Gmail"},
+	"gmail":    {scope: google.GmailScope, ret: "/inbox?view=gmail", verb: "Gmail"},
 	"drive":    {scope: google.DriveScope, ret: "/account", verb: "Drive"},
 	"calendar": {scope: google.CalendarScope, ret: "/events", verb: "calendar"},
 	"contacts": {scope: google.ContactsScope, ret: "/contacts", verb: "contacts"},
+}
+
+func googleGrantReturn(ret string) string {
+	if strings.Contains(ret, "?") {
+		return ret + "&"
+	}
+	return ret + "?"
 }
 
 // GoogleGrantConnect starts a grant: /oauth2/google/<what>.
@@ -157,29 +164,29 @@ func finishGoogleGrant(w http.ResponseWriter, r *http.Request, what, code string
 	tok, err := googleExchangeFull(code, googleRedirectURI(r))
 	if err != nil {
 		app.Log("auth", "google %s exchange failed for %s: %v", g.verb, acc.ID, err)
-		http.Redirect(w, r, g.ret+"?connection=failed", http.StatusSeeOther)
+		http.Redirect(w, r, googleGrantReturn(g.ret)+"connection=failed", http.StatusSeeOther)
 		return
 	}
 	// The consent screen lets somebody approve sign-in and decline the tickbox
 	// that matters. That is a choice, not a failure, and it must not be stored
 	// as a connection that then answers nothing.
 	if !scopeGranted(tok.Scope, g.scope) {
-		http.Redirect(w, r, g.ret+"?connection=declined", http.StatusSeeOther)
+		http.Redirect(w, r, googleGrantReturn(g.ret)+"connection=declined", http.StatusSeeOther)
 		return
 	}
 	if tok.RefreshToken == "" {
 		app.Log("auth", "google %s grant for %s carried no refresh token", g.verb, acc.ID)
-		http.Redirect(w, r, g.ret+"?connection=failed", http.StatusSeeOther)
+		http.Redirect(w, r, googleGrantReturn(g.ret)+"connection=failed", http.StatusSeeOther)
 		return
 	}
 
 	info, err := googleUserInfo(tok.AccessToken)
 	if err != nil || info == nil || info.Email == "" || !info.EmailVerified {
-		http.Redirect(w, r, g.ret+"?connection=failed", http.StatusSeeOther)
+		http.Redirect(w, r, googleGrantReturn(g.ret)+"connection=failed", http.StatusSeeOther)
 		return
 	}
 	google.Store(acc.ID, info.Email, tok.RefreshToken, strings.Fields(tok.Scope))
-	http.Redirect(w, r, g.ret+"?connection=connected", http.StatusSeeOther)
+	http.Redirect(w, r, googleGrantReturn(g.ret)+"connection=connected", http.StatusSeeOther)
 }
 
 // scopeGranted checks for an exact scope in the space-separated set Google
@@ -252,7 +259,7 @@ func renderGoogleCard(r *http.Request, acc *auth.Account, status string) string 
 	}
 
 	var b strings.Builder
-	b.WriteString(`<div class="card" id="google"><h4>Google</h4>` + googleSignIn(r, acc) + `<h5>Service access</h5><p>Read-only access for your assistant.</p>`)
+	b.WriteString(`<div class="card" id="google"><h4>Google</h4>` + googleSignIn(r, acc) + `<h5>Service access</h5><p>Read-only Google connections.</p>`)
 
 	switch status {
 	case "disconnected":
@@ -284,12 +291,15 @@ func renderGoogleCard(r *http.Request, acc *auth.Account, status string) string 
 		b.WriteString(`<div class="connection-row"><div><strong>` + item.label + `</strong><p>` + item.purpose + `</p></div>`)
 		if google.HasScope(acc.ID, grants[item.key].scope) {
 			b.WriteString(`<span class="connection-state">Connected</span>`)
+			if item.key == "gmail" {
+				b.WriteString(`<a href="/inbox?view=gmail">Read Gmail</a>`)
+			}
 		} else {
 			b.WriteString(`<a class="btn" aria-label="Connect ` + item.label + `" href="/oauth2/google/` + item.key + `">Connect</a>`)
 		}
 		b.WriteString(`</div>`)
 	}
-	b.WriteString(`</div><p class="text-sm text-muted">Information used to answer you is sent to this instance’s configured AI provider.</p><details class="disclosure"><summary>What Micro can access</summary><p>Your assistant and scheduled tasks can use these connections. Mail and files are not bulk imported. Gmail is limited to messages received in the last seven days; searches return headers, and reading a message shares up to 8,000 characters. Recent messages may quote older correspondence.</p></details>`)
+	b.WriteString(`</div><p class="text-sm text-muted">Reading Gmail in Inbox does not send messages to AI. Information used by your assistant to answer you is sent to this instance’s configured AI provider.</p><details class="disclosure"><summary>What Micro can access</summary><p>Your assistant and scheduled tasks can use these connections. Mail and files are not bulk imported. Gmail is limited to messages received in the last seven days; searches return headers, and reading a message shares up to 8,000 characters. Recent messages may quote older correspondence.</p></details>`)
 
 	list := google.Grants(acc.ID)
 	if len(list) == 0 {

@@ -56,6 +56,7 @@ func priority(w http.ResponseWriter, r *http.Request, owner string) {
 		{Key: "unread", Label: "Unread", URL: r.URL.Path + "?filter=unread"},
 		{Key: "saved", Label: "Saved", URL: r.URL.Path + "?filter=saved"},
 		{Key: "sent", Label: "Sent", URL: r.URL.Path + "?filter=sent"},
+		{Key: "gmail", Label: "Gmail", URL: "/inbox?view=gmail"},
 		{Key: "junk", Label: "Junk", URL: "/inbox?view=junk"},
 		{Key: "settings", Label: "Settings", URL: "/inbox?view=mail-settings"},
 	}, false)

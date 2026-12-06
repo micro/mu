@@ -38,9 +38,11 @@ more than one application. Mu gives you a place to bring these things together
 on infrastructure you control, with your own domain and a choice of services.
 
 Ownership does not require operating every piece of infrastructure. Mu can
-deliver outbound mail through an SMTP relay, and its assistant can read recent
-mail from a connected Gmail account. A complete connected-mailbox experience is
-still being built; adopting Mu need not start with moving your existing mailbox.
+deliver outbound mail through an SMTP relay. Connect Gmail to browse and read
+messages from the last seven days in Inbox, without importing them or sending
+them to AI just by viewing them. Existing assistant access to recent Gmail is
+also available through the mail service. Sending, attachments and older mail
+still open in Gmail; adopting Mu need not start with moving your mailbox.
 
 Apps make the space useful directly. Assistants can help you use its capabilities
 or create new interfaces. You choose the tools and model providers rather than
