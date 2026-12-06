@@ -2,11 +2,11 @@ package mail
 
 import (
 	"context"
+	"errors"
 	"html"
 	"net/http"
 	"net/url"
 	"strings"
-	"time"
 
 	"mu/internal/app"
 	"mu/internal/auth"
@@ -15,10 +15,10 @@ import (
 
 const gmailURL = "/inbox?view=gmail"
 
-// GmailHandler reads Google directly. It never imports mail into threads or
+// GmailHandler renders an account-scoped memory cache. It never imports mail into threads or
 // invokes an agent; opening a message does not mark it read at Google.
 func GmailHandler(w http.ResponseWriter, r *http.Request) {
-	gmailPage(w, r, google.SearchGmail, google.ReadGmail)
+	gmailPage(w, r, gmailViews.search, gmailViews.read)
 }
 
 func gmailPage(w http.ResponseWriter, r *http.Request,
@@ -44,11 +44,19 @@ func gmailPage(w http.ResponseWriter, r *http.Request,
 		return
 	}
 	b.WriteString(`<p>` + html.EscapeString(google.ConnectedEmail(acc.ID)) + ` · Read-only · Last seven days</p><p class="text-muted">Reading here does not send mail to an AI provider or mark it read in Gmail.</p>`)
-	ctx, cancel := context.WithTimeout(r.Context(), 30*time.Second)
-	defer cancel()
+	ctx := r.Context()
 	if id := r.URL.Query().Get("message"); id != "" {
+		if len(id) > 2000 {
+			app.BadRequest(w, r, "Message ID is too long")
+			return
+		}
 		b.WriteString(`<p><a href="` + gmailURL + `">Back to Gmail</a></p>`)
 		message, err := read(ctx, acc.ID, id)
+		if errors.Is(err, errGmailLoading) {
+			b.WriteString(`<p role="status">Loading message. <a href="` + gmailURL + `&amp;message=` + url.QueryEscape(id) + `">Refresh</a></p>`)
+			render()
+			return
+		}
 		if err != nil {
 			b.WriteString(`<p role="alert">Could not read this message. Try again or check your Google connection in <a href="/account#google">Account</a>.</p>`)
 			render()
@@ -79,6 +87,15 @@ func gmailPage(w http.ResponseWriter, r *http.Request,
 	csrf := app.CSRFField(auth.CSRFToken(r))
 	b.WriteString(`<form method="POST" action="` + gmailURL + `" class="search-bar">` + csrf + `<input type="search" name="q" aria-label="Search Gmail" placeholder="Search recent Gmail" value="` + html.EscapeString(query) + `"><button type="submit">Search</button></form>`)
 	result, err := search(ctx, acc.ID, query, page, 20)
+	if errors.Is(err, errGmailLoading) {
+		if query == "" {
+			b.WriteString(`<p role="status">Loading Gmail. <a href="` + gmailURL + `&amp;page=` + url.QueryEscape(page) + `">Refresh</a></p>`)
+		} else {
+			b.WriteString(`<p role="status">Loading Gmail. Submit your search again shortly.</p>`)
+		}
+		render()
+		return
+	}
 	if err != nil {
 		b.WriteString(`<p role="alert">Could not load Gmail. Try again or check your Google connection in <a href="/account#google">Account</a>.</p>`)
 		render()

@@ -215,6 +215,17 @@ func ConnectedEmail(accountID string) string {
 	return ""
 }
 
+// ConnectionVersion identifies the current grant without exposing its credentials.
+// Cached private views use it to discard results after reconnecting.
+func ConnectionVersion(accountID string) time.Time {
+	mu.RLock()
+	defer mu.RUnlock()
+	if c := conns[accountID]; c != nil {
+		return c.Connected
+	}
+	return time.Time{}
+}
+
 // Store records a grant. An empty refresh token is ignored rather than stored:
 // Google only returns one on the first consent, and overwriting a good token
 // with "" would silently disconnect someone who re-authorised.
