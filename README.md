@@ -1,14 +1,15 @@
 # Mu
 
-Your personal workspace, self-hosted. Mail, calendar, tasks, docs, files and chat,
-with an assistant to help across them and apps for everyday activities.
+Mu is a self-hosted personal workspace for your mail, calendar, tasks, docs,
+files and chat. Use the tools directly, add apps for everyday activities, or
+ask **Micro**, the built-in assistant, for help.
 
-[**Install Mu**](docs/INSTALL.md) · [**Explore services**](https://micro.mu/services) · [**Explore apps**](https://micro.mu/apps)
+It is for people who want their everyday tools on a server they control,
+with their own domain and a choice of model providers.
 
-## What do you get?
+[**Try Micro**](https://micro.mu) · [**Install Mu**](docs/INSTALL.md) · [**Documentation**](docs/README.md)
 
-Mu brings your everyday tools together on a server you control. Access your
-workspace from a phone, tablet or computer.
+## What you get
 
 | Tool | What you can do |
 | --- | --- |
@@ -17,231 +18,97 @@ workspace from a phone, tablet or computer.
 | Tasks | Keep track of what needs doing. |
 | Docs and files | Write documents and store your files. |
 | Chat | Talk to people in rooms and private conversations. |
-| Assistant | Ask **Micro**, the built-in assistant, for help using the services you allow. |
+| Assistant | Ask Micro for help using the services you allow. |
 
-Create an account on your installation and start with its built-in tools.
-Connect external accounts when you need them, and add a model provider to use
-the assistant. Mail hosting and external connections require configuration;
-see [what works today](#what-works-today) for the current limits.
+The web interface brings these tools together on phones, tablets and computers.
+Home opens your apps and recent activity; Inbox brings together correspondence
+and agent conversations.
 
-## Services and apps
-
-**Services** provide the workspace's core capabilities and data: mail, events,
-tasks, docs, files and chat, alongside tools such as search and weather. You can
-use their web interfaces directly, call their APIs or give an agent permission
-to use them.
-
-**Apps** extend the workspace with focused experiences, such as meal planning,
-reading practice or a focus timer. They can use the services you permit, but
-you do not need to install an app to use the core workspace tools.
-
-Explore the [services](https://micro.mu/services) or browse
-[public apps](https://micro.mu/apps). Generate an app from a description,
-bring one you made elsewhere, or install one from the catalogue maintained in
-[micro/xyz](https://github.com/micro/xyz). Publishing an app shares its interface,
-not your private conversations or account data.
-
-Try a free public app without signing in. Sign in to add an app to Home and
-find it again on your other devices.
-
-<details>
-<summary>App examples: public apps and Reading Practice</summary>
-
-![Public apps available on Micro](docs/images/apps.png)
-
-![Reading Practice app](docs/images/reading-practice.png)
-
-Screenshots from micro.mu. Available apps depend on the installation.
-
-</details>
-
-## Why does it exist?
-
-Your email address, conversations and everyday tools can become tied to a
-provider's account. Losing access to that account can mean losing access to much
-more than one application. Mu gives you a place to bring these things together
-on infrastructure you control, with your own domain and a choice of services.
-
-Ownership does not require operating every piece of infrastructure. Mu can
-deliver outbound mail through an SMTP relay. Connect Gmail to browse and read
-messages from the last seven days in Inbox, without importing them or sending
-them to AI just by viewing them. Existing assistant access to recent Gmail is
-also available through the mail service. Sending, attachments and older mail
-still open in Gmail; adopting Mu need not start with moving your mailbox.
-
-The core tools are useful on their own. Apps offer focused experiences, and
-assistants can help you use services or create new interfaces. You choose the
-tools and model providers rather than having the entire space depend on one
-assistant.
-
-Self-hosting also means responsibility for backups, updates and recovery.
-External providers still receive the data needed for the operations you enable.
-
-## How does it work?
-
-Mu runs as one Go binary. It hosts accounts, data, services, apps and agents,
-with a web interface that brings them together.
-
-| Part | What it does |
-| --- | --- |
-| Home | Open apps, return to recent activity and see previews of your day. |
-| Inbox | Read correspondence and agent conversations. |
-| Services | Core workspace tools and data, plus capabilities such as search and weather. |
-| Apps | Focused experiences that extend the workspace, such as learning or meal planning. |
-| Agents | Use instructions and permitted service tools to help with requests. Micro is the default. |
-
-Services own capabilities and data. Apps provide interfaces; agents add
-assistance. Home and Inbox compose the experience above those layers. Reading
-mail or using an app does not inherently require a model call.
-
-Accounts and groups control access. Hosted apps have their own storage and can
-use supported services through the Apps SDK. Private service access remains
-restricted; publishing an app shares its interface, not the author's data or
-credentials. Sharing a shopping-list app does not yet make the list collaborative.
-
-The full web interface provides the broadest experience. Other clients expose
-selected parts of the space. HTTP APIs, MCP and SDKs let other software and
-assistants connect to the same server.
+[Explore services](https://micro.mu/services) · [Explore apps](https://micro.mu/apps)
 
 ## Get started
+
+Use the hosted version at [micro.mu](https://micro.mu), or run your own server:
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/micro/mu/main/install.sh | sh
 ~/.local/bin/mu --serve --address 127.0.0.1:8080
 ```
 
-Open **http://localhost:8080** to create your account. Add a model provider when you want to use the assistant.
-See [Install Mu](docs/INSTALL.md), then [hosting and maintenance](docs/HOSTING.md)
-and [mail and custom domains](docs/CHANNELS.md) for an internet-facing installation.
+Open **http://localhost:8080** and create your account. Start with the built-in
+tools, connect external accounts when needed, and add a model provider when you
+want to use the assistant. Reading mail and using the core tools do not require
+an AI model.
+
+See [installation](docs/INSTALL.md) for setup,
+[hosting and maintenance](docs/HOSTING.md) for an internet-facing server,
+and [mail and messaging](docs/CHANNELS.md) for mail configuration.
+
+## How it fits together
+
+Mu runs as one Go binary, hosting accounts, data and a shared web interface.
+
+- **Services** provide capabilities and data, including the core workspace tools,
+  search and weather. Use them through their web pages or APIs.
+- **Apps** provide focused experiences, such as meal planning, reading practice
+  or a focus timer. Create, import or install them from the catalogue in Apps.
+- **Agents** use instructions and permitted service tools to help with requests.
+  Micro is the default assistant; you can configure others.
+
+You do not need to install an app to use the core services. Apps and agents can
+use the services you permit. Publishing an app shares its interface, not your
+private data or credentials; it does not automatically make its data collaborative.
+
+<details>
+<summary>App examples</summary>
+
+![Public apps available on Micro](docs/images/apps.png)
+
+![Reading Practice app](docs/images/reading-practice.png)
+
+Examples from micro.mu. Available apps depend on the installation.
+Maintained app packages live in [micro/xyz](https://github.com/micro/xyz).
+
+</details>
 
 ## What works today
 
-Mu provides a web interface, accounts, mail with SMTP/IMAP, apps, agents and
-service APIs. Custom-domain mail requires operator configuration of DNS, TLS,
-sender authentication and delivery; inbound filtering also affects which mail
-is accepted. See [mail and messaging](docs/CHANNELS.md) before moving a mailbox.
+The full web interface provides the broadest experience. It includes the core
+tools above, app creation and installation, agents, and service APIs. Android,
+desktop and standalone web clients cover selected features; see the
+[client map](client/README.md).
 
-Browse the app catalogue from Apps to install published XYZ apps. The index refreshes independently of Mu releases; installation is explicit and apps start private.
-
-Apps can be generated, manually authored or imported as JSON packages. Maintained
-examples live in [micro/xyz](https://github.com/micro/xyz). Public apps can be
-shared without a login; connected services keep their own access requirements.
+Connected Gmail supports browsing and reading the last seven days in Inbox.
+Sending, attachments and older mail open in Gmail. Viewing messages does not
+send them to AI; the mail service also supports assistant access to recent Gmail.
+Hosting your own mailbox requires DNS, TLS and delivery configuration.
 
 Mu is not yet a complete Google Workspace replacement. Guided mailbox migration,
-comprehensive export/restore workflows,
-child profiles and collaborative office editing are not promised here. The
-[product direction](docs/PERSONAL_WORKSPACE.md) records the next priorities.
+comprehensive export and restore, child profiles and collaborative office editing
+remain gaps. See the [product direction](docs/PERSONAL_WORKSPACE.md).
+Self-hosting means managing updates, backups and recovery; external providers
+receive the data needed for the operations you enable.
 
-## Build on your space
+## Build on Mu
 
-Connect an external assistant to **`https://YOUR_SERVER/mcp`** with a Services
-token restricted to the capabilities it needs. The server's `/tools` page lists
-its MCP tools and connection instructions. For app creation, discover
-`apps_create`, `apps_read`, `apps_edit`, `apps_build` and `apps_share`:
-Create saves supplied HTML, Build generates it, and Share explicitly publishes
-an app you own. Read returns source for owned apps so another assistant can edit it.
+Services are available through HTTP APIs and MCP, with account permissions
+applied to calls. Connect external assistants to `/mcp` using a Services token
+restricted to the capabilities they need. Your server's `/tools` page provides
+connection instructions and `/api` documents service contracts.
 
-MCP exposes tools to assistants. HTTP APIs and the
-[TypeScript](client/typescript) and [Python](client/python) SDKs let applications
-use the same services and permissions. Use the [Apps SDK](service/apps) for
-interfaces hosted within Mu. Service calls use `/api/v1/<service>/<method>`;
-`/api` on your server documents their contracts.
+- [Developer guide](https://micro.mu/developers) — API usage and client commands.
+- [TypeScript](client/typescript) and [Python](client/python) SDKs — call Mu from your software.
+- [Apps SDK](service/apps) — build interfaces hosted within Mu.
+- [Agent integration](docs/AGENT-API.md) — embed or communicate with an agent.
+- [Architecture](docs/ARCHITECTURE.md) and [MUCP](docs/MUCP.md) — runtime design and protocol.
 
-To talk to Mu's assistant instead of calling services, use `/agent` or
-`/agent/NAME`. The focused `/mcp/assistant` endpoint carries assistant and Inbox
-operations; it does not expose the service catalogue or app-authoring tools.
+## Contribute
 
-## Architecture
+See [CONTRIBUTING.md](CONTRIBUTING.md) for development and contribution guidance.
+Report bugs and discuss changes in [GitHub issues](https://github.com/micro/mu/issues).
 
-Go Micro supplies the underlying framework. Mu's runtime hosts the personal
-space and enforces its account, storage and service boundaries. Services remain
-independently callable; they do not depend on agent execution.
+## Licence and support
 
-MUCP (Micro Communication Protocol) carries typed client/server operations.
-Mu's product contracts describe Home, Inbox, assistant interactions and services.
-MCP is a separate interface for external assistants to call tools. See
-[Architecture](docs/ARCHITECTURE.md), [MUCP](docs/MUCP.md) and the
-[proto contracts](proto/README.md) for implementation details.
-
-## Clients
-
-Choose an interface for the part of your space you need. The full web interface
-provides Home, Inbox, Apps, Agents and Services. The Android, desktop and standalone
-web clients currently focus on assistant interactions and selected views; they do
-not yet reproduce every part of the full web interface. Mail clients connect
-through IMAP and SMTP. APIs and the CLI support scripts and integrations.
-
-See the [client map](client/README.md) for implementation details.
-
-### API
-
-```bash
-curl "$MU_URL/agent" \
-  -H "Authorization: Bearer $MU_TOKEN" \
-  -H 'Content-Type: application/json' \
-  -d '{"prompt":"What needs my attention?"}'
-```
-
-The response includes `text` and `thread`; send the thread identifier
-back to continue. Requests and credentials belong in request bodies and headers.
-To embed an agent in your app and supply surrounding conversation messages, see
-[Agent integration](docs/AGENT-API.md).
-The [Mu runtime contracts](docs/MUCP-RUNTIME.md) provide Home, Inbox, agent and service discovery
-interfaces, with durable personal requests and typed results. These are Mu's product contracts, separate from the general MUCP transport.
-[Service contracts](proto/service) describe individual capabilities; the
-[runtime profile](docs/MUCP-RUNTIME.md) identifies which direct MUCP bindings
-are implemented. Service HTTP APIs and MCP tools remain separately available.
-A separately configured x402 host provides paid service calls.
-
-### CLI
-
-The binary acts as a client. It defaults to the hosted instance; set
-`MU_URL` or use `mu login https://your.host` for your own server.
-
-```bash
-mu ask "What needs my attention?"
-mu inbox list
-mu help
-```
-
-Use the [TypeScript SDK](client/typescript) or [Python SDK](client/python) to call
-Mu from your own applications and agents.
-
-The standalone [Mu CLI](client/cli/README.md) connects to a remote runtime with
-`mu-cli login`, `mu-cli ask` and `mu-cli chat`, without installing the server.
-
-### Web
-
-Open **http://localhost:8080** to create your account and choose an AI provider.
-
-The full web experience at `/home` installs as the **Mu PWA**.
-The separate [React/TypeScript client](client/web/README.md) runs independently
-with `npm run dev` or from the `mu-web.zip` release using `node serve.mjs`.
-Mu also serves its production build at `/app/`, reusing your website sign-in.
-[Desktop apps](client/desktop/README.md) package this client for Windows, Mac and Linux.
-
-### Mobile
-
-The [Android app](client/android/README.md) provides voice and text interaction
-with your agents. It connects to micro.mu by default; choose your own server in Settings.
-Use the web client on iPhone and iPad, or install the runtime PWA for the full web experience.
-Find available apps on the [downloads page](https://micro.mu/download).
-
-## Commercial
-
-Mu’s runtime and client applications are available under the [GNU AGPL v3](LICENSE),
-which permits personal and commercial use, including charging for a hosted service. No commercial licence
-is required when you comply with the AGPL.
-
-The AGPL includes source-sharing obligations:
-
-- When distributing Mu or a covered derivative, provide the corresponding source
-  to recipients as required by the licence.
-- When running a modified version over a network, prominently offer its
-  corresponding source to the users interacting with it.
-
-For a proprietary product based on Mu, a written commercial agreement can provide
-alternative terms for rights Micro is authorised to license. See 
-[commercial licensing and support](COMMERCIAL.md) for scope and the proposed
-future runtime licensing boundary. That proposal is not yet in effect; the AGPL
-permissions above continue to apply.
+Mu is available under the [GNU AGPL v3](LICENSE), including for commercial use
+under its terms. See [commercial licensing and support](COMMERCIAL.md) for
+alternative licensing and support options, or [sponsor the project](https://github.com/sponsors/asim).
