@@ -5,6 +5,17 @@ with mail and the Micro assistant in the same space.
 
 [**Install Mu**](docs/INSTALL.md) · [**Explore apps**](https://micro.mu/apps)
 
+![Public apps available on Micro](docs/images/apps.png)
+
+<details>
+<summary>Inside an app: Reading Practice</summary>
+
+![Reading Practice app](docs/images/reading-practice.png)
+
+</details>
+
+Screenshots of the public app list and Reading Practice on micro.mu. Available apps depend on the installation.
+
 ## What is Mu?
 
 Mu brings your everyday tools together on a server you control. Open an app,

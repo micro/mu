@@ -41,40 +41,25 @@ func TestLandingCanvasBrowser(t *testing.T) {
 	for _, width := range []int64{320, 390, 768, 1440} {
 		t.Run(fmt.Sprintf("%dpx", width), func(t *testing.T) {
 			var layout struct {
-				Width int64
-				Items []struct {
-					Label      string
-					Left, Top  float64
-					FitsInTile bool
-				}
+				Width              int64
+				NavigationCount    int
 				HorizontalOverflow bool
 			}
 			err := chromedp.Run(ctx,
 				emulation.SetDeviceMetricsOverride(width, 900, 1, width < 600),
 				chromedp.Navigate(server.URL),
-				chromedp.WaitVisible(".canvas-apps .launcher-tile", chromedp.ByQuery),
+				chromedp.WaitVisible("#landing-includes", chromedp.ByQuery),
 				chromedp.Evaluate(`(() => ({
 					width: window.innerWidth,
-					items: Array.from(document.querySelectorAll(".canvas-apps .launcher-tile"), tile => {
-						const {left, top, right} = tile.getBoundingClientRect();
-						const label = tile.querySelector("span");
-						const box = label.getBoundingClientRect();
-						return {label: label.textContent, left, top, fitsInTile: box.left >= left && box.right <= right};
-					}),
+					navigationCount: document.querySelectorAll(".landing-canvas nav, .canvas-apps, .canvas-ask, .canvas-widgets").length,
 					horizontalOverflow: document.documentElement.scrollWidth > window.innerWidth + 1
 				}))()`, &layout),
 			)
 			if err != nil {
 				t.Fatal(err)
 			}
-			want := [...]string{"Home", "Apps", "Inbox", "Agents", "Services"}
-			if layout.Width != width || len(layout.Items) != len(want) || layout.HorizontalOverflow {
-				t.Fatalf("unexpected landing preview layout: %+v", layout)
-			}
-			for i, item := range layout.Items {
-				if item.Label != want[i] || item.Top != layout.Items[0].Top || !item.FitsInTile || i > 0 && item.Left <= layout.Items[i-1].Left {
-					t.Fatalf("expected all five app links to fit in one ordered row: %+v", layout.Items)
-				}
+			if layout.Width != width || layout.NavigationCount != 0 || layout.HorizontalOverflow {
+				t.Fatalf("unexpected product explanation layout: %+v", layout)
 			}
 		})
 	}
