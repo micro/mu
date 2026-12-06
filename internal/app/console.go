@@ -1,11 +1,9 @@
 package app
 
 import (
-	"fmt"
 	"html"
 	"mu/internal/auth"
 	"mu/internal/group"
-	"mu/internal/quota"
 	"mu/internal/service"
 	"net/url"
 	"strings"
@@ -23,7 +21,7 @@ func shellHTML(title, body string, acc *auth.Account, returnTo ...string) string
 	}
 	links := `<a href="` + html.EscapeString(login) + `">Sign in</a><a href="/pricing">Pricing</a>`
 	if acc != nil {
-		links = `<details class="account-menu"><summary aria-label="Main menu" title="` + html.EscapeString(acc.ID) + `">` + Avatar(acc) + `</summary><div class="account-menu-links">` + accountMenuSummary(acc) + `<a href="/account">Account</a><a href="/@` + html.EscapeString(acc.ID) + `">Profile</a>`
+		links = `<details class="account-menu"><summary aria-label="Main menu" title="` + html.EscapeString(acc.ID) + `">` + Avatar(acc) + `</summary><div class="account-menu-links"><a href="/account">Account</a><a href="/@` + html.EscapeString(acc.ID) + `">Profile</a>`
 		if acc.Admin {
 			links += `<a href="/admin">Admin</a>`
 		}
@@ -124,22 +122,3 @@ func runtimeNavigation(path string) string {
 	return b.String()
 }
 
-func accountMenuSummary(acc *auth.Account) string {
-	balance := "Unlimited"
-	if quota.Charging() && !acc.Admin {
-		balance = formatCredits(quota.BalanceOf(acc.ID)) + " credits"
-	}
-	plan := auth.Plan(acc.ID)
-	switch plan {
-	case "pro":
-		plan = "Pro"
-	case "starter":
-		plan = "Starter"
-	default:
-		plan = "Free"
-	}
-	if acc.Admin {
-		plan = "Admin"
-	}
-	return fmt.Sprintf(`<a href="/account#balance">Balance: %s</a><a href="/account#subscription">Plan: %s</a>`, html.EscapeString(balance), html.EscapeString(plan))
-}
