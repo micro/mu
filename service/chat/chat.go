@@ -45,7 +45,7 @@ var Template = `
 <p class="room-status" id="room-status" role="status"></p>
 <form class="form form-inline" id="chat-form">
 <input id="topic" name="topic" type="hidden">
-<textarea id="prompt" name="prompt" rows="1" placeholder="Say something" autocomplete="off"></textarea>
+<textarea id="prompt" name="prompt" rows="1" aria-label="Message" placeholder="Say something" autocomplete="off"></textarea>
 <button>Send</button>
 </form></div></div>`
 
@@ -93,28 +93,7 @@ const (
 // place the id is spelled, and the two would agree until one changed.
 const Lobby = lobbyID
 
-// channels is the row of rooms across the top of one, so there is a way out of
-// the room you are in that is not the back button.
-//
-// All first, then the topics this instance follows, then whatever else has
-// somebody in it right now. That last group is the reason this is not a static
-// list: an article's discussion room is where the conversation actually is on
-// the day somebody starts one, and it existed nowhere a person could find it
-// except the article.
-//
-// The same .head row news and video use for their topics, because switching
-// channel and switching topic are the same gesture and there is no reason for
-// this page to invent a second look for it. All is /chat itself, the way All is
-// /news itself: the page that has everything on it, and the thing the row falls
-// back to.
-//
-// # The lobby is not on it
-//
-// It was the first tab, on the argument that a chat needs somewhere to put you.
-// It has somewhere now, and it is not this page: the lobby is the panel over
-// Home, beside the strip that says who is here. Two entrances to one room meant
-// the tab was a way to leave the page you were reading to go to the room you
-// could already see, and the row is for rooms you cannot.
+// channels keeps room navigation compact without exposing private rooms.
 func channels(current string) string {
 	mutex.RLock()
 	names := append([]string(nil), topics...)
@@ -122,59 +101,51 @@ func channels(current string) string {
 	sort.Strings(names)
 
 	var b strings.Builder
-	b.WriteString(`<div id="topics">`)
-
-	tab := func(id, label string) {
-		if id == current {
-			b.WriteString(`<span class="head head-on">` + htmlpkg.EscapeString(label) + `</span>`)
+	b.WriteString(`<form action="/chat" method="GET" class="form room-picker"><input type="hidden" name="view" value="rooms"><label class="field-label">Room<select name="id" autocomplete="off" data-submit-on-change>`)
+	seen := map[string]bool{}
+	option := func(id, label string) {
+		if seen[id] {
 			return
 		}
-		href := "/chat"
-		if id != "" {
-			href += "?id=" + url.QueryEscape(id)
+		seen[id] = true
+		selected := ""
+		if id == current {
+			selected = " selected"
 		}
-		b.WriteString(`<a class="head" href="` + href + `">` +
-			htmlpkg.EscapeString(label) + `</a>`)
+		b.WriteString(`<option value="` + htmlpkg.EscapeString(id) + `"` + selected + `>` + htmlpkg.EscapeString(label) + `</option>`)
 	}
-
-	tab("", "All")
+	option("", "All rooms")
+	option(Lobby, "General")
 	for _, topic := range names {
-		tab("chat_"+topic, roomName(topic))
+		option("chat_"+topic, roomName(topic))
 	}
 
-	// And anything live that is not a topic — an article or a video somebody is
-	// discussing. Capped, newest first: this is a way to what is happening, not
-	// a second catalogue. Listable keeps somebody's conversation out of everybody
-	// else's tab row — see the note there.
-	var live []*Room
+	var live []RoomInfo
 	roomsMutex.RLock()
 	for _, room := range rooms {
 		room.mutex.RLock()
-		if !strings.HasPrefix(room.ID, "chat_") && Listable(room.ID) &&
-			(len(room.Clients) > 0 || len(room.Messages) > 0) {
-			live = append(live, room)
+		if !strings.HasPrefix(room.ID, "chat_") && Listable(room.ID) && (len(room.Clients) > 0 || len(room.Messages) > 0) {
+			live = append(live, RoomInfo{ID: room.ID, Title: room.Title, LastActivity: room.LastActivity})
 		}
 		room.mutex.RUnlock()
 	}
 	roomsMutex.RUnlock()
 	sort.Slice(live, func(i, j int) bool { return live[i].LastActivity.After(live[j].LastActivity) })
-	if len(live) > liveTabs {
-		live = live[:liveTabs]
-	}
 	for _, room := range live {
-		room.mutex.RLock()
-		id, title := room.ID, roomName(room.Title)
-		room.mutex.RUnlock()
-		tab(id, trimTo(title, 28))
+		option(room.ID, roomName(room.Title))
 	}
-
-	b.WriteString(`</div>`)
+	// The caller has already checked access to the current room. Keep it selected
+	// even when it is private or has no activity yet.
+	if current != "" && !seen[current] {
+		title := roomName(roomState(current).Title)
+		if title == "" {
+			title = "Current chat"
+		}
+		option(current, title)
+	}
+	b.WriteString(`</select></label><button type="submit">Open</button></form>`)
 	return b.String()
 }
-
-// liveTabs caps how many item rooms reach the channel row. Four is a row on a
-// phone; past that it wraps to a second line and stops reading as navigation.
-const liveTabs = 4
 
 // trimTo shortens a channel label. An article's title is a headline and a
 // channel is a word or two, so the whole headline in a tab row is one tab.
