@@ -246,7 +246,7 @@ func consoleBody(owner, selected, session, agentName, description, initial, head
 		token = csrf[0]
 	}
 	toolbar += app.ConversationSave(session, saved, token, basePath+"?session="+url.QueryEscape(session))
-	toolbar += `</div></details></div>`
+	toolbar += `<p class="action-menu-note">Chats are kept automatically.<br>Bookmarks appear in Inbox → Saved.</p></div></details></div>`
 	if session != "" {
 		attached += app.ConversationActivity("/agent?view=activity-status&thread=" + url.QueryEscape(session))
 	}
