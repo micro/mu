@@ -33,3 +33,34 @@ a personal list until group-scoped app storage is implemented.
 
 Full repository browsing, asset bundles, group app sharing and restricted child
 accounts are tracked in [#2232](https://github.com/micro/mu/issues/2232).
+
+## Updating installed apps
+
+**Apps → App updates** shows the installed and available catalogue versions.
+Update replaces code in the existing app: its URL, owner, visibility, price and
+per-user saved data stay in place. Previous code is retained in Version history.
+An app update can still change how that code interprets saved data; publishers
+must keep their storage formats compatible.
+
+Catalogue installs record their source and package checksum. Older copies with
+a matching catalogue slug can be linked using **Replace code and link updates**.
+This explicitly replaces local code and retains saved data; unrelated apps are
+not silently matched or overwritten.
+
+Automatic updates are off by default. Enable them per app to trust its catalogue
+source to deliver code updates. Mu checks hourly while running, verifies package
+checksums, and skips locally edited apps. Restoring an old version disables
+automatic updates. Network/checksum failures leave the existing app working.
+Changing the configured catalogue does not transfer existing update consent.
+
+App permissions remain controlled by the host. Non-mutating service reads and
+browser video history can be approved for the open app page; writes still ask
+individually. Reloading, replacing the app frame, changing sign-in or revoking
+access clears those grants. Updating an app does not grant it access to mail or
+other account-scoped services.
+
+For publishers, commit the generator/source, rebuilt HTML, catalogue index and
+new hashed package together in XYZ. Keep old packages for cached catalogues.
+Opted-in installations then receive changes without a manual Apps.Edit call.
+Changing Mu's runtime source is separate: it still needs a server deployment or
+a released binary.

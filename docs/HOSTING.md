@@ -308,6 +308,17 @@ that sets `HOME` itself still gets exactly what it asked for. See
 
 ## Updating
 
+There are two independent update paths:
+
+- **Mu runtime:** micro.mu already deploys successful main-branch builds through
+  GitHub Actions. Self-hosted operators can use the source update below; binary
+  installs use published GitHub releases. A source merge does not publish a
+  new binary release.
+- **Installed apps:** use **Apps → App updates**. Enable automatic updates per
+  catalogue app to receive checked packages hourly without republishing it.
+  See [app installation](APP_INSTALLATION.md#updating-installed-apps).
+
+
 ```bash
 cd mu
 git pull origin main

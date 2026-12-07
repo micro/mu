@@ -1,6 +1,7 @@
 package apps
 
 import (
+	"mu/internal/service"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -12,6 +13,11 @@ func TestAppPermissions(t *testing.T) {
 	node, err := exec.LookPath("node")
 	if err != nil {
 		t.Skip("node unavailable")
+	}
+	if err := service.Register(service.Spec{Name: "permissionfixture", Handler: &ContractReadServer{}, Endpoints: map[string]service.Endpoint{
+		"Read": {Cost: "test", Needs: service.Caller}, "Write": {Writes: true, Needs: service.Caller},
+	}}); err != nil {
+		t.Fatal(err)
 	}
 	fixture := filepath.Join(t.TempDir(), "bridge.js")
 	source := strings.TrimSuffix(strings.TrimPrefix(appBridgeJS("example", "owner"), "<script>"), "</script>")

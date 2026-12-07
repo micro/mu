@@ -73,15 +73,16 @@ type AppTab struct {
 }
 
 type App struct {
-	Source      string `json:"source,omitempty"` // Opaque provenance supplied by the authenticated caller.
-	ID          string `json:"id"`
-	Slug        string `json:"slug"`
-	Name        string `json:"name"`
-	Description string `json:"description"`
-	AuthorID    string `json:"author_id"`
-	Author      string `json:"author"`
-	Icon        string `json:"icon"`
-	HTML        string `json:"html"` // Raw mode: complete HTML
+	Installation *Installation `json:"installation,omitempty"`
+	Source       string        `json:"source,omitempty"` // Opaque provenance supplied by the authenticated caller.
+	ID           string        `json:"id"`
+	Slug         string        `json:"slug"`
+	Name         string        `json:"name"`
+	Description  string        `json:"description"`
+	AuthorID     string        `json:"author_id"`
+	Author       string        `json:"author"`
+	Icon         string        `json:"icon"`
+	HTML         string        `json:"html"` // Raw mode: complete HTML
 	// Spec is the micro-app spec the HTML was rendered from. Kept so the app
 	// can be edited structurally instead of by re-deriving intent from markup.
 	// Nil for apps built before specs were stored, and for raw HTML apps.
@@ -257,6 +258,7 @@ func Load() {
 
 	data.RegisterDeleter("app", DeleteApp)
 	loadBuilds()
+	startAppUpdates()
 }
 
 // save persists all apps to disk.
@@ -365,6 +367,8 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 		handleHomeShortcut(w, r, slug)
 	case path == "/-/catalog":
 		catalogHandler(w, r)
+	case path == "/-/updates":
+		updatesHandler(w, r)
 	case path == "/-/install":
 		installHandler(w, r)
 	case path == "/new":
@@ -761,6 +765,7 @@ func handleView(w http.ResponseWriter, r *http.Request, slug string) {
 		copy := *a
 		if _, viewer := auth.TrySession(r); viewer == nil || viewer.ID != a.AuthorID {
 			copy.Source = ""
+			copy.Installation = nil
 			copy.Versions = nil
 		}
 		app.RespondJSON(w, &copy)
@@ -903,6 +908,9 @@ func handleVersions(w http.ResponseWriter, r *http.Request, slug string) {
 		mutex.Lock()
 		for _, v := range a.Versions {
 			if v.Number == num {
+				if a.Installation != nil {
+					a.Installation.Auto = false
+				}
 				a.HTML = v.HTML
 				a.Name = v.Name
 				// Restore the spec with the markup so a later AI edit works

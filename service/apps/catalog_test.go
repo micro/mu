@@ -145,7 +145,7 @@ func TestCatalogInstallBoundaries(t *testing.T) {
 			}
 			a := GetApp(entry.Slug)
 			if tc.want == 303 {
-				if a == nil || a.AuthorID != owner || a.Public || a.Unlisted || a.Price != 0 {
+				if a == nil || a.AuthorID != owner || a.Public || a.Unlisted || a.Price != 0 || a.Installation == nil || a.Installation.SHA256 != entry.SHA256 || a.Installation.Auto {
 					t.Fatalf("wrong install ownership or visibility: %+v", a)
 				}
 			} else if a != nil {
