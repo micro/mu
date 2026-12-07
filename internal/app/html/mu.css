@@ -859,6 +859,9 @@ body.signed-in:has(.room-layout,.conversation-layout)>footer{display:none}
 /* Leave room to anchor the question before a short or pending answer grows. */
 .assistant-workspace #responses>.turn:last-child{min-height:100%}
 .assistant-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;flex-shrink:0;padding:8px 0 16px;font-size:1rem}
+.assistant-toolbar>.assistant-name{flex:1;min-width:0;overflow-wrap:anywhere}
+.assistant-toolbar>.action-menu{margin:0}
+.assistant-toolbar .action-menu-items{inset-inline-start:auto;inset-inline-end:0}
 .assistant-thread-title{font-size:1rem;font-weight:var(--font-weight-medium);margin:0 0 12px;flex-shrink:0;overflow-wrap:anywhere}
 .assistant-workspace .conversation.is-active .prompt-panel{margin:0 auto;order:2;padding-bottom:env(safe-area-inset-bottom)}
 .assistant-workspace #responses{order:1}
