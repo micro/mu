@@ -10,6 +10,8 @@ Open a terminal and run:
 curl -fsSL https://micro.mu/install.sh | sh
 ```
 
+The installer downloads the latest published release, including when Go is installed.
+
 ## 2. Start
 
 ```sh
