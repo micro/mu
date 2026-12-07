@@ -85,6 +85,7 @@ jobs:
         run: |
           test "$(dist/mu-linux-amd64 version)" = "mu $TAG"
           python3 proto/conformance/deployment.py "$PWD/dist/mu-linux-amd64"
+          sh scripts/release/check.sh "$PWD/dist/mu-linux-amd64"
 
       - name: Build standalone CLI
         working-directory: client/cli
