@@ -19,6 +19,14 @@ import (
 
 type meterKey struct{}
 
+type callTimeoutKey struct{}
+
+// WithCallTimeout bounds each HTTP response from the metered model endpoint,
+// including reading its body. It does not consume the next tool call's budget.
+func WithCallTimeout(ctx context.Context, timeout time.Duration) context.Context {
+	return context.WithValue(ctx, callTimeoutKey{}, timeout)
+}
+
 // CallMeter collects one native run's provider calls, including tool follow-ups
 // and completed attempts before a failure. It contains no prompts or answers.
 type CallMeter struct {
@@ -96,21 +104,29 @@ func (t meterTransport) RoundTrip(req *http.Request) (*http.Response, error) {
 	if m == nil || req.Method != http.MethodPost || req.URL.String() != m.endpoint {
 		return t.next.RoundTrip(req)
 	}
+	cancel := func() {}
+	if timeout, _ := req.Context().Value(callTimeoutKey{}).(time.Duration); timeout > 0 {
+		var ctx context.Context
+		ctx, cancel = context.WithTimeout(req.Context(), timeout)
+		req = req.Clone(ctx)
+	}
 	start := time.Now()
 	resp, err := t.next.RoundTrip(req)
 	if err != nil {
+		cancel()
 		m.add(nil, false, time.Since(start))
 		return resp, err
 	}
 	// The live bridge returns JSON after collecting SSE. Preserve other bodies
 	// byte-for-byte and let their readers consume them normally.
-	resp.Body = &meterBody{ReadCloser: resp.Body, meter: m, start: start,
+	resp.Body = &meterBody{ReadCloser: resp.Body, meter: m, start: start, cancel: cancel,
 		json: resp.StatusCode == http.StatusOK && !strings.Contains(resp.Header.Get("Content-Type"), "text/event-stream")}
 	return resp, nil
 }
 
 type meterBody struct {
 	io.ReadCloser
+	cancel               context.CancelFunc
 	meter                *CallMeter
 	start                time.Time
 	buf                  bytes.Buffer
@@ -134,6 +150,9 @@ func (b *meterBody) Read(p []byte) (int, error) {
 }
 
 func (b *meterBody) Close() error {
+	if b.cancel != nil {
+		defer b.cancel()
+	}
 	// json.Decoder may stop after the object without reading EOF.
 	b.finish(b.json && json.Valid(b.buf.Bytes()))
 	return b.ReadCloser.Close()

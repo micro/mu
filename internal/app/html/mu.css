@@ -1778,6 +1778,11 @@ a.traffic-row:focus-visible{outline:2px solid var(--text-primary);outline-offset
 .app-media-player::backdrop{background:#0009}
 
 /* Shared flat surfaces: page tint supplies contrast, controls retain definition. */
+:is(.ib-item,.conversation-row,.ib-conv,.assistant-workspace #responses,.conversation-panel,.room-main){background:var(--surface-raised);box-shadow:var(--surface-shadow);border:0;border-radius:var(--border-radius)}
+:is(.ib-item,.conversation-row,.ib-conv,.assistant-workspace #responses){padding:var(--space-4);box-sizing:border-box}
+.ib-conv .ib-msg.card{background:transparent;box-shadow:none;padding:0}
+.preview-rows>.conversation-row{background:transparent;box-shadow:none;border-radius:0;padding-inline:0}
+
 body{background:var(--page-bg);color:var(--text-primary)}
 body>.page>header{background:var(--surface-raised)}
 .runtime-navigation{background:var(--surface-raised)}

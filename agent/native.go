@@ -417,11 +417,9 @@ func buildNativeAgent(accountID, prompt string, opts QueryOpts, wrappers ...gmai
 		// calling the same tool with the same arguments forever, and that is
 		// this: repeat it three times and it is refused.
 		gmagent.LoopLimit(3),
-		// Bounds on the provider rather than on the work.
-		//
-		// Neither of these was set, so a provider that accepted the connection
-		// and then went quiet is bounded; a failed attempt returns to the caller.
-		gmagent.ModelCallTimeout(90 * time.Second),
+		// Generate includes the provider's complete tool loop. The run context
+		// bounds that loop; individual HTTP responses have their own deadline.
+		gmagent.ModelCallTimeout(0),
 		gmagent.ModelRetry(1, 0),
 		gmagent.WrapTool(toolWrappers...),
 	}
@@ -654,14 +652,9 @@ var unservedLocal sync.Once
 // expensive part and the building would have been one call.
 const maxSteps = 40
 
-// turnTimeout is the longest one question may take, whatever it is doing.
-//
-// Five minutes is chosen against the work rather than the transport: twenty
-// steps of ordinary tool calls finish inside one, and the questions this is
-// for — read the mail, search the web, put it in the calendar — are seconds of
-// model time and seconds of network. A run still going at five minutes is
-// stuck, not thorough.
-const turnTimeout = 5 * time.Minute
+// turnTimeout bounds the whole request, including model rounds and tools.
+// Individual model HTTP responses retain a separate 90-second deadline.
+const turnTimeout = 10 * time.Minute
 
 func nativeAgentInstanceName() string {
 	return fmt.Sprintf("assistant-%d-%d", time.Now().UTC().UnixNano(), nativeAgentSeq.Add(1))
@@ -813,6 +806,7 @@ func runNative(accountID, prompt string, opts QueryOpts) (answer string, runErr 
 		}()
 	}
 	ctx, meter := model.MeterCalls(ctx, run.provider, run.baseURL, run.model)
+	ctx = model.WithCallTimeout(ctx, 90*time.Second)
 	// Failed runs still incurred provider costs.
 	defer recordRunCost(run.runs, run.name, costCaller(opts), accountID, run.provider, meter)
 
