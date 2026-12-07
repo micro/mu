@@ -95,6 +95,20 @@ function harness() {
     wc.viewVersion = 1; await waiting.advance(300000);
   }
 
+  // Queued chats show real tool progress and then replace it with the answer.
+  const progress = harness(), pc = progress.context;
+  pc.viewVersion = 0; pc.thread = 'test'; pc.answer = {};
+  let progressState = {waiting: true, status: 'Queued.'};
+  pc.fetch = async () => ({ok: true, json: async () => progressState});
+  vm.runInContext(waitingSource + "\nwaitForAnswer(answer, 'message');", pc);
+  await progress.settle(); assert.equal(pc.answer.textContent, 'Queued.');
+  progressState = {waiting: true, steps: [{label: 'Checking your calendar', status: 'running'}]};
+  await progress.advance(3000); assert.equal(pc.answer.textContent, 'Checking your calendar');
+  progressState = {waiting: true, steps: [{label: '<route>', status: 'done'}]};
+  await progress.advance(3000); assert.equal(pc.answer.textContent, '<route> — finished. Preparing reply…');
+  progressState = {waiting: false, answer_html: 'Your route'};
+  await progress.advance(3000); assert.equal(pc.answer.innerHTML, 'Your route');
+
   // Returning online or visible interrupts even the longest reconnect delay.
   for (const event of ['online', 'visibilitychange']) {
     const wake = harness(), wc = wake.context; let requests = 0;

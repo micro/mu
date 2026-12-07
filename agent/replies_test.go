@@ -110,9 +110,13 @@ func TestReplyQueueRecovery(t *testing.T) {
 		if err := SubmitReply(other, th.ID, "once", ref); err == nil {
 			t.Fatal("foreign owner accepted")
 		}
-		processReply(func(r AskRequest) (Answer, error) { return Answer{}, fmt.Errorf("failed without model") })
+		processReply(func(r AskRequest) (Answer, error) { return Answer{}, fmt.Errorf("provider call timed out") })
 		if Pending(owner, th.ID) {
 			t.Fatal("failed execution left permanently pending")
+		}
+		msgs := thread.Messages(owner, th.ID, 0)
+		if !strings.Contains(msgs[len(msgs)-1].Text, "took too long") {
+			t.Fatal("failure reason hidden from conversation")
 		}
 	})
 }

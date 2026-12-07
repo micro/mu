@@ -261,7 +261,7 @@ func processReply(ask func(AskRequest) (Answer, error)) {
 			}
 			if err != nil {
 				app.Log("agent", "queued reply %s failed: %v", job.ID, err)
-				if err = AnsweredOnce(job.Account, job.Thread, "The reply could not be completed. Review the conversation before trying again.", "", "reply-error:"+job.ID); err != nil {
+				if err = AnsweredOnce(job.Account, job.Thread, agentErrorMessage(err), "", "reply-error:"+job.ID); err != nil {
 					markReply(job, "interrupted")
 					return
 				}

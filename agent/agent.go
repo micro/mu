@@ -641,7 +641,7 @@ func agentErrorMessage(err error) string {
 	if errors.Is(err, ErrNoProvider) {
 		return "The agent has no AI provider configured. Set a provider key in /admin/config."
 	}
-	return "Could not generate response: " + model.FailureMessage(err)
+	return "Could not generate response: " + model.ProviderErrorDetail(model.FailureMessage(err))
 }
 
 func handleQuery(w http.ResponseWriter, r *http.Request) {
