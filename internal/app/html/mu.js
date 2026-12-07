@@ -166,7 +166,7 @@ document.addEventListener('submit', function(e) {
   if (form.matches('[data-app-chat], .app-directory-form')) return;
   if (form.matches('[data-demo-form]') && new URL(action, location.href).pathname === '/') return;
   // Sign-in and invitation forms must remain usable without a session.
-  if (['/login','/signup','/request-invite','/invite','/forms/submit'].includes(new URL(action, location.href).pathname)) return;
+  if (['/setup','/login','/signup','/request-invite','/invite','/forms/submit'].includes(new URL(action, location.href).pathname)) return;
   if (verifiedForms.has(form)) { verifiedForms.delete(form); return; }
   e.preventDefault();
   e.stopImmediatePropagation();

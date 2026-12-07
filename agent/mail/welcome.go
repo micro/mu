@@ -1,39 +1,8 @@
 package mail
 
-// The first thing in a new account's inbox is the agent saying hello.
-//
-// Signing up used to end on the home screen, in front of a grid of news and
-// markets cards and a banner suggesting you go and connect something over MCP.
-// Every one of those is a page to read. Nothing had happened *to* you, and the
-// product's claim is that you hand work to an agent and it answers on the
-// conversation you asked in — which is a claim best made by doing it.
-//
-// So it is a message, from the agent, in the inbox, before anything else. Not
-// a page and not a modal: the point is that the inbox is where things turn up,
-// and the way to teach that is for something to turn up in it. Reply and the
-// agent answers, because the address it comes from is the one that wakes it —
-// so the first interaction is the product working rather than a tour of it.
-//
-// # What it says
-//
-// Four things, and no more: your own address, that replying works, where the
-// tools are, and that talking is free while paid tools need credit. Plus who
-// to write to when something is wrong, which is the operator.
-//
-// The operator's address is on it deliberately, and it is not the same
-// decision as the one taken on public profiles — where an account's address
-// was being published to anybody who opened the page, and is not any more. This
-// is one address, of the person who chose to run the instance, in a private
-// message to somebody who just joined it. Somebody running a service is
-// contactable; that is what running a service means.
-//
-// # Why not a template file
-//
-// Because it is four sentences that have to agree with the product — the
-// address scheme, the price of talking, the name of the tools page — and a
-// template in a separate file is where those quietly stop agreeing. It is also
-// deliberately not written by the model: a welcome that varies per account
-// cannot be checked, and the one thing it must do is be correct.
+// New accounts receive a local welcome explaining the workspace and whether
+// the assistant is configured. Keep this deterministic: first-run instructions
+// must not promise capabilities that this instance cannot yet provide.
 
 import (
 	"fmt"
@@ -44,6 +13,7 @@ import (
 	"mu/internal/app"
 	"mu/internal/auth"
 	"mu/internal/event"
+	"mu/internal/model"
 	"mu/internal/origin"
 	"mu/service/mail"
 )
@@ -83,7 +53,7 @@ func greet(accountID, name string) {
 		Display:   "Micro",
 		From:      mail.SharedAgentAddress(),
 		To:        accountID,
-		Subject:   "Welcome — you can reply to this",
+		Subject:   "Welcome to Mu",
 		Body:      welcomeBody(accountID, name),
 		MessageID: id,
 	}); err != nil {
@@ -100,6 +70,10 @@ func greet(accountID, name string) {
 // its address was asim@localhost". Here that would be the first sentence of
 // the first message somebody ever gets.
 func welcomeBody(accountID, name string) string {
+	return welcomeBodyWithModel(accountID, name, model.Configured())
+}
+
+func welcomeBodyWithModel(accountID, name string, configured bool) string {
 	domain := mail.Domain()
 	who := strings.TrimSpace(name)
 	if who == "" || strings.EqualFold(who, accountID) {
@@ -109,14 +83,15 @@ func welcomeBody(accountID, name string) string {
 	}
 
 	var b strings.Builder
-	fmt.Fprintf(&b, "<p>Hello%s — I'm your agent.</p>", html.EscapeString(who))
-
-	// The one instruction, first, because it is the only one that has to be
-	// followed for any of the rest to matter.
-	b.WriteString("<p><b>Reply to this message and I'll answer.</b> " +
-		"That is the whole product: you write, I go and do it, the answer comes " +
-		"back on this conversation. It works from here, from your mail client, " +
-		"or from the chat on the home screen — same agent, same memory.</p>")
+	fmt.Fprintf(&b, "<p>Hello%s — welcome to Mu.</p>", html.EscapeString(who))
+	b.WriteString("<p>Open your apps from " + link("/home") + ", read conversations in " + link("/inbox") + ", or use calendar, docs and files from " + link("/services") + ". Find more apps in " + link("/apps/-/catalog") + ".</p>")
+	if configured {
+		b.WriteString("<p>Reply here or open " + link("/agent/micro") + " to ask Micro for help. It can use the tools enabled on this server. Model calls and paid services may use credits.</p>")
+	} else if acc, err := auth.GetAccount(accountID); err == nil && acc.Admin {
+		b.WriteString("<p>The assistant needs an AI provider before it can answer. Set one up at " + link("/admin/config") + " when you’re ready. Your workspace works without it.</p>")
+	} else {
+		b.WriteString("<p>The assistant is not configured yet. The server operator needs to connect an AI provider before it can answer. Your workspace works without it.</p>")
+	}
 
 	// Their address. It is the thing they now have that they did not have an
 	// hour ago, and nothing else on the site says it as plainly.
@@ -137,23 +112,6 @@ func welcomeBody(accountID, name string) string {
 			"you can make at %s.</p>",
 			html.EscapeString(accountID), html.EscapeString(accountID), link("/agents"))
 	}
-
-	// What it can reach for.
-	tools := ""
-	if app.ToolCountFunc != nil {
-		tools = fmt.Sprintf(" All %d of them, on this one server.", app.ToolCountFunc())
-	}
-	fmt.Fprintf(&b, "<p>I have tools: news, mail, search, weather, markets, "+
-		"video, places, files, contacts, calendar, documents.%s They are listed "+
-		"at %s, which is also where you connect your own agent — Claude, or "+
-		"anything that speaks MCP — to the same set.</p>",
-		tools, link("/tools"))
-
-	// Money, said once and without ceremony.
-	b.WriteString("<p>Talking to me is free. Tools that cost us something to run — " +
-		"a model call, a paid third party — cost credits, and you can top up at " +
-		link("/account/topup") + " when you need to. Reading and listing and " +
-		"anything this instance stores itself stays free.</p>")
 
 	// And a person, when the agent is not the answer.
 	if op := operatorAddress(); op != "" {
