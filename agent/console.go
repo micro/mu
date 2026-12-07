@@ -226,7 +226,7 @@ func consoleBody(owner, selected, session, agentName, description, initial, head
 			attached = `<section class="record-card"><h2>Brief</h2><p>` + html.EscapeString(entry.Text) + `</p><a href="/brief?id=` + entry.ID() + `">Sources and details</a></section>`
 		}
 	}
-	toolbar := `<div class="assistant-toolbar form-actions" role="group" aria-label="Chat actions"><a class="btn" href="` + html.EscapeString(basePath) + `?new=1">New chat</a><a class="btn" href="/agent?view=chats&amp;agent=` + url.QueryEscape(SlugFor(owner, selected)) + `">` + html.EscapeString(agentName) + ` chats</a>`
+	toolbar := `<div class="assistant-toolbar"><span class="assistant-name">` + html.EscapeString(agentName) + `</span><details class="action-menu"><summary class="mini-btn" aria-label="Chat actions">⋯</summary><div class="action-menu-items"><a class="menu-item" href="` + html.EscapeString(basePath) + `?new=1">New chat</a><a class="menu-item" href="/agent?view=chats&amp;agent=` + url.QueryEscape(SlugFor(owner, selected)) + `">` + html.EscapeString(agentName) + ` chats</a>`
 	launch := ""
 	if server := origin.Self(); server != "" {
 		ref := SlugFor(owner, selected)
@@ -234,7 +234,7 @@ func consoleBody(owner, selected, session, agentName, description, initial, head
 			ref = selected
 		}
 		target := "intent://open?server=" + url.QueryEscape(server) + "&agent=" + url.QueryEscape(ref) + "#Intent;scheme=micro-agent;S.browser_fallback_url=" + url.QueryEscape(server+"/agent/"+ref) + ";end"
-		launch = `<a class="btn android-agent-link" hidden href="` + html.EscapeString(target) + `">Open in Android</a>`
+		launch = `<a class="menu-item android-agent-link" hidden href="` + html.EscapeString(target) + `">Open in Android</a>`
 		toolbar += launch
 	}
 
@@ -246,7 +246,7 @@ func consoleBody(owner, selected, session, agentName, description, initial, head
 		token = csrf[0]
 	}
 	toolbar += app.ConversationSave(session, saved, token, basePath+"?session="+url.QueryEscape(session))
-	toolbar += `</div>`
+	toolbar += `</div></details></div>`
 	if session != "" {
 		attached += app.ConversationActivity("/agent?view=activity-status&thread=" + url.QueryEscape(session))
 	}
