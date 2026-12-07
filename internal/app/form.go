@@ -353,9 +353,9 @@ func AgentViews(active string) string {
 
 // ConversationSave is shared by the Inbox reader and the agent conversation.
 func ConversationSave(id string, saved bool, csrf, back string) string {
-	action, label := "save", "Save"
+	action, label := "save", "Add to Saved"
 	if saved {
-		action, label = "unsave", "Unsave"
+		action, label = "unsave", "Remove from Saved"
 	}
 	hidden := ""
 	if id == "" {

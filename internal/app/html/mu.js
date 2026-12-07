@@ -1720,14 +1720,12 @@ document.querySelectorAll('[data-local-timezone]').forEach(field=>{
 });
 formatEventTimes(document);
 
-// Native disclosure keeps account links usable without JavaScript.
+// Native disclosures work without JavaScript; dismiss menus consistently.
 if(typeof document!=='undefined'){
- const accountMenu=document.querySelector('.account-menu');
- if(accountMenu){
-  document.addEventListener('click',event=>{if(!accountMenu.contains(event.target))accountMenu.open=false;});
-  document.addEventListener('keydown',event=>{if(event.key==='Escape'&&accountMenu.open){accountMenu.open=false;accountMenu.querySelector('summary').focus();}});
-  document.addEventListener('focusin',event=>{if(!accountMenu.contains(event.target))accountMenu.open=false;});
- }
+ const menus=()=>document.querySelectorAll('.account-menu[open],.action-menu[open]');
+ document.addEventListener('click',event=>{menus().forEach(menu=>{if(!menu.contains(event.target))menu.open=false;});});
+ document.addEventListener('keydown',event=>{if(event.key==='Escape')menus().forEach(menu=>{menu.open=false;menu.querySelector('summary').focus();});});
+ document.addEventListener('focusin',event=>{menus().forEach(menu=>{if(!menu.contains(event.target))menu.open=false;});});
 }
 
 // Fill Home's cold cache after paint; leave its composer and draft untouched.

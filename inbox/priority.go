@@ -63,9 +63,9 @@ func priority(w http.ResponseWriter, r *http.Request, owner string) {
 	controls := `<div class="form-actions"><a class="btn" href="/inbox/new">New message</a><a class="btn" href="/agent?view=new-chat">New chat</a></div>` + searchBox(box, strings.TrimSpace(r.PostFormValue("q")), auth.CSRFToken(r), messageFilter(r))
 	b.WriteString(app.PageControls(inboxDescription, filters, controls))
 	if r.Method == http.MethodGet {
-		b.WriteString(`<div data-inbox-list>`)
+		b.WriteString(`<div class="conversation-list" data-inbox-list>`)
 	} else {
-		b.WriteString(`<div>`)
+		b.WriteString(`<div class="conversation-list">`)
 	}
 	b.WriteString(waitingHTML(r, owner))
 	if box == "" && messageFilter(r) == "all" {
@@ -98,7 +98,7 @@ func priority(w http.ResponseWriter, r *http.Request, owner string) {
 		pager := app.Paginate(r, len(entries), shown)
 		if len(entries) == 0 {
 			if messageFilter(r) == "saved" {
-				b.WriteString(`<p class="text-muted">No saved conversations. Open a conversation and choose Save to keep it here.</p>`)
+				b.WriteString(`<p class="text-muted">No saved conversations. Open a conversation and choose Add to Saved to bookmark it here.</p>`)
 			} else if messageFilter(r) == "sent" {
 				b.WriteString(`<p class="text-muted">Conversations you have sent messages to will appear here.</p>`)
 			} else if unreadOnly(r) {
