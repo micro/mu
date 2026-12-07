@@ -85,6 +85,7 @@ jobs:
         run: |
           test "$(dist/mu-linux-amd64 version)" = "mu $TAG"
           python3 proto/conformance/deployment.py "$PWD/dist/mu-linux-amd64"
+          sh scripts/release/check.sh "$PWD/dist/mu-linux-amd64"
 
       - name: Build standalone CLI
         working-directory: client/cli
@@ -154,10 +155,15 @@ jobs:
         run: |
           # Creates the tag (at this commit) and release if missing; on a
           # re-run, just overwrites the attached binaries.
+          if [ -f "docs/releases/${TAG}.md" ]; then
+            set -- --notes-file "docs/releases/${TAG}.md"
+          else
+            set -- --generate-notes
+          fi
           gh release create "${TAG}" dist/* \
             --target "${GITHUB_SHA}" \
             --title "${TAG}" \
-            --generate-notes \
+            "$@" \
           || gh release upload "${TAG}" dist/* --clobber
 
   desktop:

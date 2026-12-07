@@ -119,6 +119,7 @@ jobs:
           go test ./internal/setup -run '^TestFirstAccountSetupWithoutSession$' -count=1 -timeout=2m
           go test ./service/apps -run '^TestAppUpdatesBrowser$' -count=1 -timeout=2m
           go test ./service/apps -run '^TestCatalogBrowser$' -count=1 -timeout=1m
+          go test ./service/mail -run '^TestGmailReaderBrowser$' -count=1 -timeout=2m
 
       - name: Test focused assistant in Chrome
         if: github.event_name == 'pull_request'
@@ -153,6 +154,10 @@ jobs:
             echo "Building ${os}/${arch}"
             CGO_ENABLED=0 GOOS="${os}" GOARCH="${arch}" go build -trimpath -o "$RUNNER_TEMP/mu-build/mu-${os}-${arch}" .
           done
+
+      - name: Test fresh installation and v2 upgrade
+        if: github.event_name == 'pull_request'
+        run: sh scripts/release/check.sh "$RUNNER_TEMP/mu-build/mu-linux-amd64"
 
       - name: Test release binary crash recovery
         if: github.event_name == 'pull_request'
