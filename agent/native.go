@@ -1192,6 +1192,14 @@ func nativeToolLabel(name string, in map[string]any) (label string, show bool) {
 		svc = parts[0]
 	}
 	switch svc {
+	case "events":
+		return "Checking your calendar", true
+	case "routes":
+		return "Checking routes and travel times", true
+	case "transit":
+		return "Checking public transport", true
+	case "places":
+		return "Finding locations", true
 	case "weather":
 		return "🌤 Checking the weather", true
 	case "news":

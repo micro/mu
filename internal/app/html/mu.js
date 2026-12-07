@@ -414,7 +414,10 @@ async function waitForAnswer(answer,messageID,version=viewVersion,targetThread=t
    if(result){
     failures=0;
     if(!result.waiting){if(result.error)throw Error(result.error);answer.innerHTML=result.answer_html||'';return;}
-    answer.textContent='Working…';
+    const steps=Array.isArray(result.steps)?result.steps:[];
+    const active=steps.filter(step=>step.status==='running').map(step=>step.label).filter(Boolean);
+    const latest=steps[steps.length-1];
+    answer.textContent=active.length?active.join(' · '):latest?.label?latest.label+' — finished. Preparing reply…':result.status||'Working…';
    }else {failures++;answer.textContent='Reconnecting…';}
   }
   await muPollWait(failures?Math.min(60000*2**(failures-1),300000):muPollDelay(started,3000));

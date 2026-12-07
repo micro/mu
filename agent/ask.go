@@ -29,9 +29,11 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"mu/internal/app"
 	"mu/internal/result"
 	"strings"
 	"sync"
+	"time"
 
 	"mu/internal/group"
 	"mu/internal/notes"
@@ -399,6 +401,19 @@ func Ask(r AskRequest) (Answer, error) {
 		}
 	}
 
+	via := r.Via
+	via.Client, via.Thread = th.Client, th.Key
+	id := rootID
+	if id == "" {
+		id = newFlowID()
+	}
+	if err := saveFlow(&Flow{ID: id, AccountID: r.Account, Agent: r.Agent,
+		Source: r.Client, Trigger: r.Trigger, Prompt: r.Text, Via: via,
+		ThreadID: threadID(th), Status: "running", CreatedAt: time.Now()}); err != nil {
+		return Answer{Thread: threadID(th)}, err
+	}
+	opts.Stream = recordedProgress(id, opts.Stream)
+
 	var resultMu sync.Mutex
 	var results []result.Item
 	opts.OnStep = func(step Step) {
@@ -411,19 +426,21 @@ func Ask(r AskRequest) (Answer, error) {
 	items := append([]result.Item(nil), results...)
 	resultMu.Unlock()
 
-	via := r.Via
-	via.Client, via.Thread = th.Client, th.Key
-
-	// The workflow record: how the answer was produced, which is a different
-	// question with a different lifetime from what was said.
-	id := Record(Recorded{
-		Account: r.Account, Agent: r.Agent,
-		Source: r.Client, Trigger: r.Trigger,
-		Prompt: r.Text, Answer: answer, Err: err,
-		Via: via,
-		// Empty on every turn but the first of a conversation this function
-		// started, which is the one whose id the thread was keyed with.
-		ID: rootID,
+	updateFlow(id, func(f *Flow) {
+		f.Answer = answer
+		if answer != "" {
+			f.HTML = `<div class="card" id="agent-response">` + app.RenderString(answer) + `</div>`
+		}
+		f.Status = "done"
+		if err != nil {
+			f.Status, f.Error = "error", err.Error()
+		}
+		for i := range f.Steps {
+			if f.Steps[i].Status == "running" {
+				f.Steps[i].Status = f.Status
+				f.Steps[i].Finished = time.Now().UTC()
+			}
+		}
 	})
 
 	answerRef := r.AnswerRef
