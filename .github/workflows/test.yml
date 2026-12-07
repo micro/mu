@@ -119,6 +119,7 @@ jobs:
           go test ./internal/setup -run '^TestFirstAccountSetupWithoutSession$' -count=1 -timeout=2m
           go test ./service/apps -run '^TestAppUpdatesBrowser$' -count=1 -timeout=2m
           go test ./service/apps -run '^TestCatalogBrowser$' -count=1 -timeout=1m
+          go test ./service/mail -run '^TestGmailReaderBrowser$' -count=1 -timeout=2m
 
       - name: Test focused assistant in Chrome
         if: github.event_name == 'pull_request'

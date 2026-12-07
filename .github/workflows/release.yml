@@ -155,10 +155,15 @@ jobs:
         run: |
           # Creates the tag (at this commit) and release if missing; on a
           # re-run, just overwrites the attached binaries.
+          if [ -f "docs/releases/${TAG}.md" ]; then
+            set -- --notes-file "docs/releases/${TAG}.md"
+          else
+            set -- --generate-notes
+          fi
           gh release create "${TAG}" dist/* \
             --target "${GITHUB_SHA}" \
             --title "${TAG}" \
-            --generate-notes \
+            "$@" \
           || gh release upload "${TAG}" dist/* --clobber
 
   desktop:
