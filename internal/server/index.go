@@ -39,15 +39,16 @@ func IndexHandler(w http.ResponseWriter, r *http.Request) {
 	fmt.Fprint(w, app.ConsoleHTML("Micro", landingHTML(), nil))
 }
 
-// The public front door lets people try an app before creating an account.
+// landingHTML introduces the workspace before its implementation details.
 func landingHTML() string {
 	return `<section class="landing-introduction">
-<h1>Micro</h1>
-<h2 class="landing-headline">Your personal space.</h2>
-<p class="landing-description">Apps, mail and an assistant, together.</p>
+<h1 class="landing-headline">Your personal workspace.</h1>
+<p class="landing-description">Keep your everyday tools together. Read your mail, organise your day, open an app or ask Micro for help.</p>
 <div class="form-actions"><a class="btn" href="/signup">Get started</a></div>
-` + landingCanvas() + `</section>
-<section class="landing-introduction"><h2>A space of your own</h2>
-<p>Mu is open source and runs on your own server, with your own domain and data.</p>
-<p><a href="/install">Install Mu</a></p></section>`
+</section>` + landingCanvas() + `
+<section class="landing-section" aria-labelledby="landing-preview-title"><h2 id="landing-preview-title">One workspace, your everyday tools</h2>
+<figure class="landing-preview"><img src="/workspace-preview.png" width="1200" height="820" loading="lazy" alt="Mu’s Services page with Home, Inbox, Agents, Apps and Services navigation beside the service catalogue."><figcaption>Services in Mu. An example installation; available tools depend on your setup.</figcaption></figure></section>
+<section class="landing-section landing-hosting"><h2>Run it yourself</h2>
+<p>Mu is open source. Host your workspace on your own server, with your own domain and data.</p>
+<a href="/install">Install Mu</a></section>`
 }

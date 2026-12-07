@@ -55,12 +55,12 @@ func TestLandingHasOnePrimaryAction(t *testing.T) {
 			t.Fatalf("landing still contains %q", removed)
 		}
 	}
-	for _, link := range []string{`class="landing-canvas"`, `>Your personal space.</h2>`, `id="landing-includes"`, `mail, files, documents, notes and plans`, `Ask Micro, your assistant`, `href="/signup">Get started</a>`, `href="/install">Install Mu</a>`} {
+	for _, link := range []string{`class="landing-areas"`, `>Your personal workspace.</h1>`, `id="landing-includes"`, `<dt>Home</dt>`, `<dt>Inbox</dt>`, `<dt>Agents</dt>`, `<dt>Apps</dt>`, `<dt>Services</dt>`, `src="/workspace-preview.png"`, `href="/signup">Get started</a>`, `href="/install">Install Mu</a>`} {
 		if !strings.Contains(body, link) {
 			t.Fatalf("missing entry %s", link)
 		}
 	}
-	if strings.Count(body, `class="btn"`) != 1 || strings.Contains(body, "Open my space") || strings.Contains(body, "Run Mu yourself") {
+	if strings.Count(body, `class="btn"`) != 1 || strings.Contains(body, "Open my space") {
 		t.Fatal("landing has competing primary actions")
 	}
 	if strings.Contains(body, "data-demo-form") {
