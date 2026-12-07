@@ -22,6 +22,8 @@ func TestLandingCanvasBrowser(t *testing.T) {
 		switch r.URL.Path {
 		case "/":
 			IndexHandler(w, r)
+		case "/workspace-preview.png":
+			http.ServeFile(w, r, "../app/html/workspace-preview.png")
 		case "/mu.css":
 			http.ServeFile(w, r, "../app/html/mu.css")
 		default:
@@ -43,6 +45,7 @@ func TestLandingCanvasBrowser(t *testing.T) {
 			var layout struct {
 				Width              int64
 				NavigationCount    int
+				AreaCount          int
 				HorizontalOverflow bool
 			}
 			err := chromedp.Run(ctx,
@@ -51,6 +54,7 @@ func TestLandingCanvasBrowser(t *testing.T) {
 				chromedp.WaitVisible("#landing-includes", chromedp.ByQuery),
 				chromedp.Evaluate(`(() => ({
 					width: window.innerWidth,
+					areaCount: document.querySelectorAll(".landing-areas dt").length,
 					navigationCount: document.querySelectorAll(".landing-canvas nav, .canvas-apps, .canvas-ask, .canvas-widgets").length,
 					horizontalOverflow: document.documentElement.scrollWidth > window.innerWidth + 1
 				}))()`, &layout),
@@ -58,7 +62,7 @@ func TestLandingCanvasBrowser(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if layout.Width != width || layout.NavigationCount != 0 || layout.HorizontalOverflow {
+			if layout.Width != width || layout.NavigationCount != 0 || layout.AreaCount != 5 || layout.HorizontalOverflow {
 				t.Fatalf("unexpected product explanation layout: %+v", layout)
 			}
 		})

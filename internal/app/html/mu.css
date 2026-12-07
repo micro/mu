@@ -1822,25 +1822,22 @@ body>.page>header{background:var(--surface-raised)}
 .dictation-status{font-size:.8rem;margin:8px 12px 0}.dictation-status:empty{display:none}
 .landing-preview{width:100%;margin:16px 0 24px}.landing-preview img{display:block;width:100%;height:auto;border-radius:12px;box-shadow:var(--surface-shadow)}.landing-preview figcaption{font-size:.75rem;color:var(--text-secondary);margin-top:8px}
 
-/* The landing canvas is composed from real runtime components, not a screenshot. */
-.landing-introduction:has(.landing-canvas){max-width:1040px}
-.landing-canvas{width:100%;margin:20px 0 28px;padding:24px;background:var(--surface);border-radius:28px;text-align:left;box-sizing:border-box}
-.canvas-heading{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:20px;font-size:.85rem}
-.canvas-widgets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
-.canvas-widgets .record-card{margin:0;border-radius:18px;padding:20px}
-.canvas-widgets h2{font-size:1rem;margin:0}.canvas-widgets h3{font-size:1rem;margin:0}.canvas-widgets ul{margin:0;padding-left:18px}.canvas-widgets a{margin-top:auto}
-.canvas-widgets .metadata-row{align-items:center}.canvas-widgets img{flex:none}
-.canvas-ask{margin:20px 0;padding:12px 18px;border-radius:28px;justify-content:space-between;font-size:1.2rem;text-decoration:none;color:var(--text-primary)}
-.canvas-send{display:flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:50%;background:#285f47;color:white}
-.canvas-apps{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}.canvas-apps .launcher-tile{padding:12px 4px;border-radius:16px}.canvas-apps .launcher-tile:hover{background:var(--page-bg)}
-@media(max-width:600px){.landing-canvas{padding:16px;border-radius:22px}.canvas-widgets{grid-template-columns:minmax(0,1fr)}.canvas-widgets .record-card{padding:16px}.canvas-apps{gap:4px}.canvas-apps .launcher-tile{font-size:.8rem}.canvas-apps .launcher-tile img{width:36px;height:36px}}
-
 /* Disclosures need separation even inside wrappers without a layout gap. */
 details:not(.account-menu):not(.action-menu):not(.collection-disclosure){margin-block:var(--space-4)}
-.landing-introduction .landing-headline{max-width:760px;margin:12px auto;font-size:clamp(1.65rem,3.8vw,2.5rem);font-weight:600;line-height:1.2;letter-spacing:-.025em}
-.landing-introduction .landing-description{max-width:620px;margin:0 auto 20px;color:var(--text-secondary);font-size:1.05rem;line-height:1.6}
-.landing-introduction:has(.landing-canvas)>h1{font-weight:600}.canvas-heading>span:first-child,.canvas-widgets h2{font-weight:600}
-.landing-page main>.landing-introduction:has(.landing-canvas):first-child{padding-top:32px}
+/* The public page explains the product in four consistently aligned sections. */
+.landing-page.document-page main{width:100%;max-width:1040px;margin-inline:auto;padding:0 24px;box-sizing:border-box;gap:48px}
+.landing-page main>.landing-introduction:first-child{max-width:720px;padding:56px 0 0}
+.landing-introduction .landing-headline{font-size:clamp(2rem,4.5vw,3.25rem);font-weight:600;line-height:1.12;letter-spacing:-.025em;margin:0 0 20px}
+.landing-introduction .landing-description{max-width:580px;font-size:1.1rem;line-height:1.65;color:var(--text-secondary);margin:0}
+.landing-introduction .form-actions{margin:24px 0 0}
+.landing-section{width:100%;margin:0;padding:0;box-sizing:border-box}
+.landing-section>h2{font-size:1.35rem;font-weight:600;margin:0 0 20px}
+.landing-areas{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:24px;margin:0}
+.landing-areas>div{min-width:0}.landing-areas dt{font-size:1rem;color:var(--text-primary);font-weight:600;margin-bottom:8px}.landing-areas dd{margin:0;color:var(--text-secondary);line-height:1.65}
+.landing-section .landing-preview{margin:0}.landing-hosting{border-top:1px solid var(--border);padding:28px 0 36px}.landing-hosting p{max-width:620px;margin:0 0 12px}
+@media(max-width:800px){.landing-areas{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:480px){.landing-page main{gap:32px}.landing-page main>.landing-introduction:first-child{padding-top:32px}.landing-areas{grid-template-columns:1fr;gap:20px}}
+
 
 /* Mixed recent destinations use readable rows, not launcher tiles. */
 .recent-list{display:flex;flex-direction:column;gap:0}
