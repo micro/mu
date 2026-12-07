@@ -1,5 +1,5 @@
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
-function setup(bridge=false){const nodes={},listeners={},sent=[],requests=[];let token='same';function el(){return{hidden:true,textContent:'',addEventListener(k,f){this[k]=f},focus(){},contentWindow:{}}}const get=id=>nodes[id]??=el();const frame=get('app-frame');const context={SLUG:'example',frame,document:{getElementById:get,get cookie(){return 'csrf_token='+token}},window:{addEventListener(k,f){listeners[k]=f}},Promise,Set,Map,AbortController,console,fetch:async(url,options)=>{requests.push({url,options});return{ok:true,json:async()=>({answer:'Done'})}},setTimeout,clearTimeout};vm.createContext(context);
+function setup(bridge=false){const nodes={},listeners={},sent=[],requests=[];let token='same';function el(){return{hidden:true,textContent:'',addEventListener(k,f){this[k]=f},focus(){},contentWindow:{}}}const get=id=>nodes[id]??=el();const frame=get('app-frame');const context={SLUG:'example',frame,access:get('app-agent-access'),document:{getElementById:get,get cookie(){return 'csrf_token='+token}},window:{addEventListener(k,f){listeners[k]=f}},Promise,Set,Map,AbortController,console,fetch:async(url,options)=>{requests.push({url,options});return{ok:true,json:async()=>({answer:'Done'})}},setTimeout,clearTimeout};vm.createContext(context);
 const source=bridge?fs.readFileSync(process.env.APP_BRIDGE_FIXTURE,'utf8'):fs.readFileSync(__dirname+'/permissions.js','utf8');vm.runInContext(source,context);
 function connect(){const port={postMessage:m=>sent.push(m),start(){},close(){}};listeners.message({source:frame.contentWindow,data:{mu:'connect'},ports:[port]});return port}
 return{context,get,sent,requests,listeners,connect,setToken:v=>token=v};}
@@ -11,4 +11,36 @@ if(process.env.APP_BRIDGE_FIXTURE){
  test('SDK requests wait for approval and session changes prevent dispatch',async()=>{const s=setup(true),port=s.connect();port.onmessage({data:{mu:'call',id:1,op:'sdk:service',args:{service:'weather',method:'Lookup',args:{place:'London'}}}});assert.equal(s.requests.length,0);assert.equal(s.get('app-permission').hidden,false);s.setToken('changed');s.get('app-permission-allow').click();await tick();assert.equal(s.requests.length,0);assert.match(s.sent[0].error,/changed/)});
  test('SDK cancellation prevents a queued request from executing',async()=>{const s=setup(true),port=s.connect();port.onmessage({data:{mu:'call',id:1,op:'sdk:ai',args:{prompt:'Hello'}}});port.onmessage({data:{mu:'cancel',id:1}});await tick();assert.equal(s.requests.length,0);assert.match(s.sent[0].error,/declined/)});
  test('agent approval lasts only until revoke or iframe replacement',async()=>{const s=setup(true),port=s.connect();const call=id=>port.onmessage({data:{mu:'call',id,op:'agent',args:{body:{prompt:'Hello'}}}});call(1);s.get('app-permission-allow').click();await tick();assert.equal(s.requests.length,1);call(2);await tick();assert.equal(s.requests.length,2);s.get('app-agent-revoke').click();call(3);assert.equal(s.requests.length,2);s.connect();await tick();assert.equal(s.requests.length,2);assert.match(s.sent.at(-1).error,/declined/)});
+}
+
+test('read grants coalesce queued requests and reset when revoked',async()=>{
+ const s=setup(),ask=id=>s.context.requestPermission(id,'Read','Repeated reads','','Allow for this page','service:video/search');
+ const first=ask(1),second=ask(2);s.get('app-permission-allow').click();
+ assert.equal(await first,true);assert.equal(await second,true);
+ assert.equal(await ask(3),true);assert.equal(s.get('app-permission').hidden,true);
+ const other=s.context.requestPermission(4,'Other','','','','service:weather/lookup');
+ assert.equal(s.get('app-permission').hidden,false);s.context.cancelPermissions();
+ assert.equal(await other,false);
+ const again=ask(5);assert.equal(s.get('app-permission').hidden,false);
+ s.get('app-permission-cancel').click();assert.equal(await again,false);
+});
+test('one-off writes are not remembered and grants do not cross app instances',async()=>{
+ const s=setup();const first=s.context.requestPermission(1,'Write','');s.get('app-permission-allow').click();await first;
+ const second=s.context.requestPermission(2,'Write','');assert.equal(s.get('app-permission').hidden,false);s.context.cancelPermissions();await second;
+ const other=setup(),pending=other.context.requestPermission(1,'Read','','','','service:video/search');
+ assert.equal(other.get('app-permission').hidden,false);other.context.cancelPermissions();assert.equal(await pending,false);
+});
+
+if(process.env.APP_BRIDGE_FIXTURE){
+ test('service read approval is scoped by method and cannot approve writes',async()=>{
+  const s=setup(true),port=s.connect();
+  const call=(id,method)=>port.onmessage({data:{mu:'call',id,op:'sdk:service',args:{service:'permissionfixture',method,args:{query:'different '+id}}}});
+  call(1,'Read');assert.equal(s.requests.length,0);s.get('app-permission-allow').click();await tick();
+  call(2,'Read');await tick();assert.equal(s.requests.length,2);assert.equal(s.get('app-permission').hidden,true);
+  call(3,'Write');assert.equal(s.requests.length,2);s.get('app-permission-allow').click();await tick();assert.equal(s.requests.length,3);
+  call(4,'Write');assert.equal(s.get('app-permission').hidden,false);s.get('app-permission-cancel').click();await tick();
+  s.get('app-agent-revoke').click();call(5,'Read');assert.equal(s.get('app-permission').hidden,false);
+  s.get('app-permission-allow').click();s.get('app-agent-revoke').click();await tick();
+  assert.equal(s.requests.length,3);
+ });
 }

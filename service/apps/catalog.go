@@ -250,6 +250,7 @@ func serveCatalog(w http.ResponseWriter, r *http.Request, fetch catalogFetch) {
 			app.BadRequest(w, r, err.Error())
 			return
 		}
+		recordInstallation(installed.Slug, snapshot.URL, *selected)
 		http.Redirect(w, r, "/apps/"+installed.Slug, http.StatusSeeOther)
 		return
 	}
@@ -257,7 +258,7 @@ func serveCatalog(w http.ResponseWriter, r *http.Request, fetch catalogFetch) {
 	b.WriteString(`<p>Browse apps to install on your server. Installed apps start private and appear on Home; you can share them when you choose.</p>`)
 	actions := app.ActionLink("/apps", "Apps")
 	if admin {
-		actions += app.ActionLink("/apps/-/install", "Import package") + `<form method="POST" action="/apps/-/catalog">` + app.CSRFField(auth.CSRFToken(r)) + `<button type="submit" name="action" value="refresh">Refresh</button></form>`
+		actions += app.ActionLink("/apps/-/updates", "App updates") + app.ActionLink("/apps/-/install", "Import package") + `<form method="POST" action="/apps/-/catalog">` + app.CSRFField(auth.CSRFToken(r)) + `<button type="submit" name="action" value="refresh">Refresh</button></form>`
 	}
 	b.WriteString(app.CollectionControls("", actions, ""))
 	if errors.Is(loadErr, errCatalogLoading) {
@@ -282,7 +283,20 @@ func serveCatalog(w http.ResponseWriter, r *http.Request, fetch catalogFetch) {
 			if e.Requirements != "" {
 				fmt.Fprintf(&b, `<p class="text-muted">%s</p>`, html.EscapeString(e.Requirements))
 			}
+			installedSlug := ""
 			if admin {
+				mutex.RLock()
+				for _, a := range apps {
+					if a.AuthorID == viewer.ID && a.Installation != nil && a.Installation.Catalog == snapshot.URL && a.Installation.Slug == e.Slug {
+						installedSlug = a.Slug
+						break
+					}
+				}
+				mutex.RUnlock()
+			}
+			if installedSlug != "" {
+				fmt.Fprintf(&b, `<div class="form-actions"><a href="/apps/%s">Open</a><a href="/apps/-/updates">Updates</a></div>`, html.EscapeString(installedSlug))
+			} else if admin {
 				fmt.Fprintf(&b, `<form method="POST" action="/apps/-/catalog" class="form-actions">%s<input type="hidden" name="action" value="install"><input type="hidden" name="slug" value="%s"><input type="hidden" name="sha256" value="%s"><button type="submit">Install</button></form>`, app.CSRFField(auth.CSRFToken(r)), html.EscapeString(e.Slug), e.SHA256)
 			}
 			b.WriteString(`</article>`)

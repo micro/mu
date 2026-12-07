@@ -238,3 +238,21 @@ func publicServiceReads() string {
 	b, _ := json.Marshal(out)
 	return string(b)
 }
+
+// repeatableServiceReads lists only non-mutating, non-account-scoped methods.
+// Each still needs an explicit page-scoped grant if it uses caller credits.
+func repeatableServiceReads() string {
+	out := map[string]bool{}
+	for _, spec := range service.Specs() {
+		if !sdkServiceAllowed(spec.Name) {
+			continue
+		}
+		for method, ep := range spec.Endpoints {
+			if !ep.Writes && !ep.Destructive {
+				out[spec.Name+"/"+strings.ToLower(method)] = true
+			}
+		}
+	}
+	b, _ := json.Marshal(out)
+	return string(b)
+}

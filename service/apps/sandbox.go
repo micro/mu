@@ -375,6 +375,7 @@ func appBridgeJS(slug string, owner ...string) string {
 	return `<script>
 (function(){
   ` + bridgeTable() + `
+  var REPEATABLE_READS=` + repeatableServiceReads() + `;
   var PUBLIC_READS=` + publicServiceReads() + `;
   var SLUG=` + jsString(slug) + `;
   var MEDIA_OWNER=` + jsString(mediaOwner) + `;
@@ -439,7 +440,7 @@ func appBridgeJS(slug string, owner ...string) string {
   async function handle(m,target){
     if(!m||(m.mu!=='call'&&m.mu!=='cancel')) return;
     if(m.mu==='cancel'){cancelPermissions(m.id);cancelStream(m.id);return;}
-    var requestConnection=connection,requestCSRF=csrf();
+    var requestConnection=connection,requestCSRF=csrf(),requestGeneration=accessGeneration;
 
     var op=String(m.op||''), args=m.args||{};
     if(mediaRequest(op,args,target,m.id))return;
@@ -451,11 +452,13 @@ func appBridgeJS(slug string, owner ...string) string {
     }
     // Only the trusted parent can grant account access. Agent access lasts
     // for this open page, never localStorage or a grant shared with other apps.
-    // All other account operations still require their own approval.
+    // Read grants are scoped to a service method; writes still require approval.
     var agentOp=op==='agent'||op==='agent.stream';
-    if(agentOp&&csrf()!==pageCSRF){revokeAgent();reply(target,m.id,null,'Your sign-in changed. Reload this app before continuing.');return;}
+    if(csrf()!==pageCSRF){revokeAgent();reply(target,m.id,null,'Your sign-in changed. Reload this app before continuing.');return;}
     var publicRead=op==='sdk:service'&&PUBLIC_READS[String(args.service||'').toLowerCase()+'/'+String(args.method||'').toLowerCase()]===true;
     if(op==='sdk:learn'&&!await requestPermission(m.id,'Ask Micro together?','Ask a grown-up first. This question uses account credits and goes to the learning model, without private account data or tools.',String(args.question||'').slice(0,1000),'Send question')){reply(target,m.id,null,'Ask a grown-up before using online questions.');return;}
+    var serviceKey=String(args.service||'').toLowerCase()+'/'+String(args.method||'').toLowerCase();
+    var readScope=op==='sdk:service'&&REPEATABLE_READS[serviceKey]===true?'service:'+serviceKey:'';
     var personal=op==='user'||(OPS[op]&&OPS[op].m==='POST')||(op==='sdk:service'&&!publicRead)||op==='sdk:ai'||op==='sdk:fetch';
     if(personal&&!(agentOp&&agentAllowed)){
       var detail=JSON.stringify(args);
@@ -463,13 +466,14 @@ func appBridgeJS(slug string, owner ...string) string {
       var title=agentOp?'Allow '+SLUG+' to use Micro?':'Allow '+SLUG+' to use '+(op==='sdk:service'?String(args.service||'')+'.'+String(args.method||''):op)+'?';
       var description=agentOp
         ? 'For this page, the app can ask Micro to use your private data, take actions and spend credits. Requests may go to your AI provider. You can revoke access above.'
+        : readScope ? 'Allow repeated reads from this service method while this app is open. Results are shared with the app and requests may spend credits. Revoke access above at any time.'
         : 'The result will be shared with this app. This request may access account data, take actions or spend credits.';
-      if(!await requestPermission(m.id,title,description,detail,agentOp?'Allow for this page':'Allow request')){reply(target,m.id,null,'Request declined');return;}
-      if(connection!==requestConnection||csrf()!==requestCSRF){reply(target,m.id,null,'Your sign-in or app changed. Reload before continuing.');return;}
+      if(!await requestPermission(m.id,title,description,detail,(agentOp||readScope)?'Allow for this page':'Allow request',readScope)){reply(target,m.id,null,'Request declined');return;}
+      if(connection!==requestConnection||csrf()!==requestCSRF||accessGeneration!==requestGeneration){reply(target,m.id,null,'Your sign-in or app changed. Reload before continuing.');return;}
       if(agentOp){agentAllowed=true;if(access) access.hidden=false;}
     }
     // Permission waits are asynchronous: never execute against a replaced app/session.
-    if(connection!==requestConnection||csrf()!==requestCSRF){reply(target,m.id,null,'Your sign-in or app changed. Reload before continuing.');return;}
+    if(connection!==requestConnection||csrf()!==requestCSRF||accessGeneration!==requestGeneration){reply(target,m.id,null,'Your sign-in or app changed. Reload before continuing.');return;}
 
     // The server-side proxy: caller bound from the session, app named in the
     // path. These were never the problem.
@@ -545,7 +549,7 @@ func sandboxPage(slug, title, owner, homeControl string) string {
 
 	b.WriteString(`</head><body class="app-frame-page">`)
 	b.WriteString(homeControl)
-	b.WriteString(`<div id="app-agent-access" class="access-notice section-actions" hidden><span>Agent access allowed for this page.</span><button id="app-agent-revoke" class="btn btn-quiet" type="button">Revoke access</button></div>`)
+	b.WriteString(`<div id="app-agent-access" class="access-notice section-actions" hidden><span>App permissions allowed for this page.</span><button id="app-agent-revoke" class="btn btn-quiet" type="button">Revoke access</button></div>`)
 	b.WriteString(`<section id="app-permission" class="app-permission" role="region" aria-labelledby="app-permission-title" hidden><h2 id="app-permission-title"></h2><p id="app-permission-body"></p><details id="app-permission-details"><summary>Request details</summary><pre id="app-permission-detail"></pre></details><div class="form-actions"><button id="app-permission-allow" type="button">Allow request</button><button id="app-permission-cancel" type="button">Cancel</button></div></section>`)
 	// The app itself, not /run. That word is retired — see embed.go — and the
 	// document is at the app's own address with raw=1.

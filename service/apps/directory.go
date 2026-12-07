@@ -133,7 +133,7 @@ func appDirectory(w http.ResponseWriter, r *http.Request, list []*App, viewer *a
 		actions += app.ActionLink("/apps/generate", "Generate app")
 	}
 	if admin {
-		actions += app.ActionLink("/apps/new", "New app")
+		actions += app.ActionLink("/apps/-/updates", "App updates") + app.ActionLink("/apps/new", "New app")
 	}
 	var search strings.Builder
 	fmt.Fprintf(&search, `<div class="search-bar"><input type="search" name="q" value="%s" placeholder="Search apps" aria-label="Search apps"><button type="submit">Search</button></div>`, html.EscapeString(v.query))

@@ -13,7 +13,7 @@
       dialog.append(bar,player);document.body.append(dialog);close.onclick=function(){dialog.close()};dialog.addEventListener('close',function(){player.removeAttribute('src');dialog.remove();if(mediaDialog===dialog)mediaDialog=null;frame.focus()});dialog.showModal();close.focus();reply(target,id,{opened:true},null);return true;
     }
     var generation=accessGeneration;
-    requestPermission(id,'Share recent videos?','Share your recent videos and searches from this browser with '+SLUG+'. Searches may include other people who used this browser.','','Share').then(function(allowed){
+    requestPermission(id,'Share recent videos?','Share your recent videos and searches from this browser with '+SLUG+'. Allow while this app is open; revoke access above at any time. Searches may include other people who used this browser.','','Allow for this page','media.recent').then(function(allowed){
     if(!allowed){reply(target,id,null,'History sharing declined');return;}
     if(csrf()!==pageCSRF||generation!==accessGeneration){reply(target,id,null,'Your sign-in or app changed. Reload this app.');return;}
     function read(key){try{var a=JSON.parse(localStorage.getItem(key)||'[]');return Array.isArray(a)?a:[]}catch(e){return []}}
