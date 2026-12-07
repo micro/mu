@@ -30,6 +30,9 @@ jobs:
         if: github.event_name == 'pull_request'
         run: python3 -m unittest discover -s .github/scripts -p 'test_*.py'
 
+      - name: Test published-release installer
+        run: python3 scripts/install/test.py
+
       - name: Test host maintenance policy
         if: github.event_name == 'pull_request'
         run: |

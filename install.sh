@@ -18,44 +18,32 @@ esac
 
 echo "Installing Mu for ${OS}/${ARCH}..."
 
-# Check for Go
-if command -v go >/dev/null 2>&1; then
-  echo "Go found — building from source..."
-  TMPDIR=$(mktemp -d)
-  git clone --depth 1 https://github.com/${REPO}.git "$TMPDIR/mu" 2>/dev/null
-  cd "$TMPDIR/mu"
-  go build -o mu .
-  mkdir -p "$BIN_DIR"
-  mv mu "$BIN_DIR/mu"
-  rm -rf "$TMPDIR"
-else
-  # Download prebuilt binary from GitHub releases
-  echo "Downloading prebuilt binary..."
-  LATEST=$(curl -fsSL "https://api.github.com/repos/${REPO}/releases/latest" | grep '"tag_name"' | head -1 | cut -d'"' -f4)
-  if [ -z "$LATEST" ]; then
-    echo "No releases found. Install Go and run: go install github.com/${REPO}@latest"
-    exit 1
-  fi
-  URL="https://github.com/${REPO}/releases/download/${LATEST}/mu-${OS}-${ARCH}"
-  mkdir -p "$BIN_DIR"
-  # Say what went wrong. A release can exist and still have no binary attached
-  # to it — v1.5.0 did, because the cross-compile step failed before the upload
-  # ran — and with -s and set -e the only thing on screen was "Downloading
-  # prebuilt binary..." followed by nothing at all. The person then has a
-  # working internet connection, a real release, and no idea why they have no
-  # mu. Every branch here now ends in a sentence and a way forward.
-  if ! curl -fsSL "$URL" -o "$BIN_DIR/mu"; then
-    rm -f "$BIN_DIR/mu"
-    echo ""
-    echo "No ${OS}/${ARCH} binary in ${LATEST}."
-    echo "  ${URL}"
-    echo ""
-    echo "Install Go 1.26+ and run:  go install github.com/${REPO}@latest"
-    echo "Or report it:              https://github.com/${REPO}/issues"
-    exit 1
-  fi
-  chmod +x "$BIN_DIR/mu"
+# Install the same published version whether or not Go is available.
+case "$OS" in
+  linux|darwin) ;;
+  *) echo "Unsupported operating system: $OS (use WSL2 on Windows)"; exit 1 ;;
+esac
+LATEST=$(curl -fsSL "https://api.github.com/repos/${REPO}/releases/latest" | grep '"tag_name"' | head -1 | cut -d'"' -f4)
+if ! printf '%s\n' "$LATEST" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$'; then
+  echo "Could not find a published Mu release. Try again later."
+  exit 1
 fi
+URL="https://github.com/${REPO}/releases/download/${LATEST}/mu-${OS}-${ARCH}"
+mkdir -p "$BIN_DIR"
+# Download alongside the destination, then rename atomically. A failed update
+# must leave the existing executable intact.
+DOWNLOAD=$(mktemp "$BIN_DIR/.mu-download.XXXXXX")
+trap 'rm -f "$DOWNLOAD"' EXIT
+trap 'exit 1' HUP INT TERM
+echo "Downloading Mu ${LATEST}..."
+if ! curl -fsSL "$URL" -o "$DOWNLOAD" || [ ! -s "$DOWNLOAD" ]; then
+  echo "Could not download ${LATEST} for ${OS}/${ARCH}. Your existing installation is unchanged."
+  echo "  ${URL}"
+  exit 1
+fi
+chmod +x "$DOWNLOAD"
+mv -f "$DOWNLOAD" "$BIN_DIR/mu"
+trap - EXIT HUP INT TERM
 
 # Create data directory
 mkdir -p "$INSTALL_DIR"
