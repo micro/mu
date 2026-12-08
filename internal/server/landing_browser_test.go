@@ -52,6 +52,12 @@ func TestLandingCanvasBrowser(t *testing.T) {
 				emulation.SetDeviceMetricsOverride(width, 900, 1, width < 600),
 				chromedp.Navigate(server.URL),
 				chromedp.WaitVisible("#landing-includes", chromedp.ByQuery),
+				chromedp.ScrollIntoView(".landing-preview img", chromedp.ByQuery),
+				chromedp.Poll(`(() => {
+					const img = document.querySelector(".landing-preview img");
+					return img.naturalWidth === Number(img.getAttribute("width")) &&
+						img.naturalHeight === Number(img.getAttribute("height"));
+				})()`, nil),
 				chromedp.Evaluate(`(() => ({
 					width: window.innerWidth,
 					areaCount: document.querySelectorAll(".landing-areas dt").length,
