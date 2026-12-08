@@ -46,8 +46,8 @@ func landingHTML() string {
 <p class="landing-description">Keep your everyday tools together. Read your mail, organise your day, open an app or ask Micro for help.</p>
 <div class="form-actions"><a class="btn" href="/signup">Get started</a></div>
 </section>` + landingCanvas() + `
-<section class="landing-section" aria-labelledby="landing-preview-title"><h2 id="landing-preview-title">One workspace, your everyday tools</h2>
-<figure class="landing-preview"><img src="/workspace-preview.png" width="1200" height="820" loading="lazy" alt="Mu’s Services page with Home, Inbox, Agents, Apps and Services navigation beside the service catalogue."><figcaption>Services in Mu. An example installation; available tools depend on your setup.</figcaption></figure></section>
+<section class="landing-section" aria-labelledby="landing-preview-title"><h2 id="landing-preview-title">Home in Mu</h2>
+<figure class="landing-preview"><img src="/workspace-preview.png" width="1200" height="800" loading="lazy" alt="Mu’s Home Overview showing Ask Micro, apps, recently opened apps, upcoming events and Inbox messages."><figcaption>Home Overview with sample apps, events and messages.</figcaption></figure></section>
 <section class="landing-section landing-hosting"><h2>Run it yourself</h2>
 <p>Mu is open source. Host your workspace on your own server, with your own domain and data.</p>
 <a href="/install">Install Mu</a></section>`
