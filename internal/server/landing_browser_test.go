@@ -22,8 +22,8 @@ func TestLandingCanvasBrowser(t *testing.T) {
 		switch r.URL.Path {
 		case "/":
 			IndexHandler(w, r)
-		case "/workspace-preview.png":
-			http.ServeFile(w, r, "../app/html/workspace-preview.png")
+		case "/workspace-preview.png", "/feed-preview.png":
+			http.ServeFile(w, r, "../app/html"+r.URL.Path)
 		case "/mu.css":
 			http.ServeFile(w, r, "../app/html/mu.css")
 		default:
@@ -52,11 +52,12 @@ func TestLandingCanvasBrowser(t *testing.T) {
 				emulation.SetDeviceMetricsOverride(width, 900, 1, width < 600),
 				chromedp.Navigate(server.URL),
 				chromedp.WaitVisible("#landing-includes", chromedp.ByQuery),
-				chromedp.ScrollIntoView(".landing-preview img", chromedp.ByQuery),
+				chromedp.ScrollIntoView(`img[src="/feed-preview.png"]`, chromedp.ByQuery),
 				chromedp.Poll(`(() => {
-					const img = document.querySelector(".landing-preview img");
-					return img.naturalWidth === Number(img.getAttribute("width")) &&
-						img.naturalHeight === Number(img.getAttribute("height"));
+					const images = document.querySelectorAll(".landing-preview img");
+					return images.length === 2 && [...images].every(img =>
+						img.naturalWidth === Number(img.getAttribute("width")) &&
+						img.naturalHeight === Number(img.getAttribute("height")));
 				})()`, nil),
 				chromedp.Evaluate(`(() => ({
 					width: window.innerWidth,
