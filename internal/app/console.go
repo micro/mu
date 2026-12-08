@@ -53,11 +53,7 @@ func shellHTML(title, body string, acc *auth.Account, returnTo ...string) string
 	if strings.Contains(body, `class="landing-introduction"`) {
 		pageClass = "document-page landing-page"
 	}
-	workspaceEntry := strings.Contains(body, `class="workspace-entry"`)
-	if workspaceEntry {
-		pageClass += " workspace-entry-page"
-		links = ""
-	}
+	publicAppHub := strings.Contains(body, `class="public-app-hub"`)
 
 	if acc != nil {
 		pageClass += " signed-in"
@@ -73,7 +69,7 @@ func shellHTML(title, body string, acc *auth.Account, returnTo ...string) string
 	if publicPage || strings.Contains(body, `class="landing-introduction"`) {
 		pageClass += " public-page"
 	}
-	if workspaceEntry {
+	if publicAppHub {
 		footer = `<footer aria-label="Site information"><a href="/privacy">Privacy</a><a href="/status">Status</a></footer>`
 	} else if acc == nil || publicPage {
 		footer = `<footer aria-label="Site information">` + strings.ReplaceAll(FooterLinks(), " · ", "") + `</footer>`
