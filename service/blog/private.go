@@ -20,9 +20,16 @@ func (p *Post) isDraft() bool {
 
 func postView(p *Post) string {
 	if p.Private && !p.isDraft() {
-		return "editorial"
+		return "reading"
 	}
-	return publication(p.Editorial, p.Community)
+	view := publication(p.Editorial, p.Community)
+	if view == "editorial" {
+		if generatedPost(p) {
+			return "reading"
+		}
+		return "announcements"
+	}
+	return view
 }
 
 // privatePostItems is called with mutex held. Its output belongs only to the
@@ -41,7 +48,7 @@ func privatePostItems(owner string) []listItem {
 		if at.IsZero() {
 			at = p.CreatedAt
 		}
-		items = append(items, listItem{At: at, Editorial: true, ID: p.ID, AuthorID: p.AuthorID, HTML: body, Tags: p.Tags, Search: strings.ToLower(p.Title + " " + p.Content + " " + p.Tags + " " + p.Author)})
+		items = append(items, listItem{At: at, View: postView(p), ID: p.ID, AuthorID: p.AuthorID, HTML: body, Tags: p.Tags, Search: strings.ToLower(p.Title + " " + p.Content + " " + p.Tags + " " + p.Author)})
 	}
 	return items
 }

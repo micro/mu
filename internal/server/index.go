@@ -6,6 +6,7 @@ import (
 	"mu/agent"
 	"mu/internal/app"
 	"mu/internal/auth"
+	"mu/internal/origin"
 	"mu/service/apps"
 	"net/http"
 	"net/url"
@@ -15,7 +16,13 @@ import (
 
 func hostedWorkspace(r *http.Request) bool {
 	host := (&url.URL{Host: r.Host}).Hostname()
-	return strings.EqualFold(host, "micro.mu")
+	if strings.EqualFold(host, "micro.mu") {
+		return true
+	}
+	// The production reverse proxy may forward an internal Host header.
+	// The configured public origin remains authoritative for that instance.
+	public, err := url.Parse(origin.Self())
+	return err == nil && strings.EqualFold(public.Hostname(), "micro.mu") && !origin.IsX402Host(r)
 }
 
 // IndexHandler opens the workspace or its public app hub on the hosted service.

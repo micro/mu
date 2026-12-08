@@ -3,6 +3,7 @@ package blog
 import (
 	"encoding/json"
 	"fmt"
+	"mu/internal/auth"
 	"net/http/httptest"
 	"strings"
 	"testing"
@@ -11,12 +12,15 @@ import (
 func TestPublicationViews(t *testing.T) {
 	old := postsItems
 	t.Cleanup(func() { postsItems = old })
-	postsItems = []listItem{{Editorial: true, HTML: "<p>Editorial marker</p>"}, {HTML: "<p>Legacy marker</p>"}}
+	postsItems = []listItem{{View: "announcements", HTML: "<p>Announcement marker</p>"}, {View: "reading", HTML: "<p>Reading marker</p>"}, {View: "archive", HTML: "<p>Legacy marker</p>"}}
 	for i := 0; i < 21; i++ {
-		postsItems = append(postsItems, listItem{Community: true, HTML: fmt.Sprintf("<p>Community marker %02d</p>", i)})
+		postsItems = append(postsItems, listItem{View: "community", HTML: fmt.Sprintf("<p>Community marker %02d</p>", i)})
 	}
 	for _, tc := range []struct{ path, want, absent string }{
-		{"/blog", "Editorial marker", "Community marker"},
+		{"/blog", "Announcement marker", "Reading marker"},
+		{"/blog?view=announcements", "Announcement marker", "Reading marker"},
+		{"/blog?view=reading", "Reading marker", "Announcement marker"},
+		{"/blog?view=editorial", "Reading marker", "Announcement marker"},
 		{"/blog?view=archive", "Legacy marker", "Community marker"},
 		{"/blog?view=community", "Community marker 00", "Legacy marker"},
 		{"/blog?view=community&page=2", "Community marker 20", "Community marker 00"},
@@ -64,5 +68,23 @@ func TestLegacyPublicationMetadata(t *testing.T) {
 	}
 	if returnTo("/@alice") != "/@alice" {
 		t.Fatal("explicit profile return changed")
+	}
+}
+
+func TestAnnouncementsAndReadingUseExistingPlacement(t *testing.T) {
+	for _, tc := range []struct {
+		post Post
+		want string
+	}{
+		{Post{Editorial: true, AuthorID: "maintainer", Tags: "release"}, "announcements"},
+		{Post{Editorial: true, AuthorID: auth.MicroID, Tags: "digest"}, "reading"},
+		{Post{Editorial: true, AuthorID: auth.MicroID, Tags: "opinion,tech"}, "reading"},
+		{Post{AuthorID: auth.MicroID, Tags: "digest"}, "archive"},
+		{Post{Private: true, Published: true}, "reading"},
+		{Post{Community: true, AuthorID: "reader", Tags: "digest"}, "community"},
+	} {
+		if got := postView(&tc.post); got != tc.want {
+			t.Errorf("post from %q tagged %q: got %q, want %q", tc.post.AuthorID, tc.post.Tags, got, tc.want)
+		}
 	}
 }
