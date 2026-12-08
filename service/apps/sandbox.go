@@ -192,7 +192,7 @@ const appShimJS = `<script>
     ai:function(p,o){return proxy('ai',{prompt:p,options:o||{}}).then(function(j){return j.result||j})},
     agent:function(p){return ask('agent',{body:{prompt:p}}).then(function(j){return j.answer||j})},
     user:function(){return ask('user',{})},
-    media:{play:function(id,options){return ask('media.play',{id:id,audio:!!(options&&options.audio),queue:options&&options.queue})},recent:function(){return ask('media.recent',{})}},
+    media:{play:function(id,options){return ask('media.play',{id:id,audio:!!(options&&options.audio),queue:options&&options.queue,title:options&&options.title})},recent:function(){return ask('media.recent',{})}},
 
     store:{
       set:function(k,v){return proxy('store',{op:'set',key:k,value:v})},
