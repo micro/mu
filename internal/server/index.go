@@ -2,6 +2,7 @@ package server
 
 import (
 	"fmt"
+	"mu/account"
 	"mu/agent"
 	"mu/internal/app"
 	"mu/internal/auth"
@@ -9,8 +10,6 @@ import (
 	"net/url"
 	"strings"
 )
-
-const heyMicroSite = "https://heymicro.org"
 
 func hostedWorkspace(r *http.Request) bool {
 	host := (&url.URL{Host: r.Host}).Hostname()
@@ -44,11 +43,11 @@ func IndexHandler(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, "/home", http.StatusSeeOther)
 		return
 	}
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	if hostedWorkspace(r) {
-		http.Redirect(w, r, "/login", http.StatusSeeOther)
+		account.Login(w, r)
 		return
 	}
-	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	fmt.Fprint(w, app.ConsoleHTML("Micro", landingHTML(), nil))
 }
 
@@ -65,5 +64,5 @@ func landingHTML() string {
 <figure class="landing-preview"><img src="/feed-preview.png" width="1440" height="1300" loading="lazy" alt="Mu’s Home Feed with Blog, News, Prayer, Markets, Images and Video cards."><figcaption>Home Feed with sample content. Image credits: NASA and the Library of Congress.</figcaption></figure></section>
 <section class="landing-section landing-hosting"><h2>Run it yourself</h2>
 <p>Mu is open source. Host your workspace on your own server, with your own domain and data.</p>
-<a href="/install">Install Mu</a></section>`
+<div class="form-actions"><a href="/install">Install Mu</a><a href="/pricing">Pricing</a></div></section>`
 }

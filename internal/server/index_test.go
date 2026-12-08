@@ -135,10 +135,10 @@ func TestHostedWorkspaceEntryPoints(t *testing.T) {
 		handler                http.HandlerFunc
 		code                   int
 	}{
-		{"/", "text/html", "/login", IndexHandler, 303},
-		{"/pricing", "text/html", "https://heymicro.org/pricing/", PricingHandler, 303},
+		{"/", "text/html", "", IndexHandler, 200},
+		{"/pricing", "text/html", "/login?redirect=%2Faccount%23subscription", PricingHandler, 303},
 		{"/pricing", "application/json", "", PricingHandler, 200},
-		{"/about", "text/html", "https://heymicro.org/manifesto/", AboutHandler, 303},
+		{"/about", "text/html", "/", AboutHandler, 303},
 	} {
 		req := httptest.NewRequest(http.MethodGet, "https://micro.mu"+tc.path, nil)
 		req.Header.Set("Accept", tc.accept)
@@ -146,6 +146,13 @@ func TestHostedWorkspaceEntryPoints(t *testing.T) {
 		tc.handler(w, req)
 		if w.Code != tc.code || w.Header().Get("Location") != tc.location {
 			t.Fatalf("%s (%s): got %d %q", tc.path, tc.accept, w.Code, w.Header().Get("Location"))
+		}
+		if tc.path == "/" {
+			body := w.Body.String()
+			if !strings.Contains(body, `id="login" action="/login"`) || strings.Contains(body, "heymicro.org") ||
+				strings.Contains(body, `href="/pricing"`) || strings.Contains(body, `landing-introduction`) {
+				t.Fatal("hosted root must show the sign-in entry without marketing or a pricing link")
+			}
 		}
 		if tc.accept == "application/json" && !strings.Contains(w.Header().Get("Content-Type"), "application/json") {
 			t.Fatal("pricing endpoint did not return JSON")

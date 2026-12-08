@@ -19,7 +19,7 @@ func shellHTML(title, body string, acc *auth.Account, returnTo ...string) string
 	if len(returnTo) > 0 && strings.HasPrefix(returnTo[0], "/") && !strings.HasPrefix(returnTo[0], "//") {
 		login += "?redirect=" + url.QueryEscape(returnTo[0])
 	}
-	links := `<a href="` + html.EscapeString(login) + `">Sign in</a><a href="/pricing">Pricing</a>`
+	links := `<a href="` + html.EscapeString(login) + `">Sign in</a>`
 	if acc != nil {
 		links = `<details class="account-menu"><summary aria-label="Main menu" title="` + html.EscapeString(acc.ID) + `">` + Avatar(acc) + `</summary><div class="account-menu-links"><a href="/account">Account</a><a href="/@` + html.EscapeString(acc.ID) + `">Profile</a>`
 		if acc.Admin {
@@ -121,4 +121,3 @@ func runtimeNavigation(path string) string {
 	b.WriteString(`</nav>`)
 	return b.String()
 }
-

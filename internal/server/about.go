@@ -16,7 +16,7 @@ import (
 
 func AboutHandler(w http.ResponseWriter, r *http.Request) {
 	if hostedWorkspace(r) && (r.Method == http.MethodGet || r.Method == http.MethodHead) {
-		http.Redirect(w, r, heyMicroSite+"/manifesto/", http.StatusSeeOther)
+		http.Redirect(w, r, "/", http.StatusSeeOther)
 		return
 	}
 	var b strings.Builder

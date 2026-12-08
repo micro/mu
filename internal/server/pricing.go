@@ -19,7 +19,11 @@ func PricingHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if hostedWorkspace(r) && (r.Method == http.MethodGet || r.Method == http.MethodHead) {
-		http.Redirect(w, r, heyMicroSite+"/pricing/", http.StatusSeeOther)
+		destination := "/account#subscription"
+		if _, acc := auth.TrySession(r); acc == nil {
+			destination = "/login?redirect=%2Faccount%23subscription"
+		}
+		http.Redirect(w, r, destination, http.StatusSeeOther)
 		return
 	}
 	var b strings.Builder
