@@ -59,14 +59,13 @@ var postsPreviewHtml string
 // author next to each item costs nothing and lets a viewer who has hidden or
 // blocked something get a list without it.
 type listItem struct {
-	At        time.Time
-	Community bool
-	Editorial bool
-	ID        string
-	AuthorID  string
-	HTML      string
-	Search    string
-	Tags      string
+	At       time.Time
+	View     string
+	ID       string
+	AuthorID string
+	HTML     string
+	Search   string
+	Tags     string
 }
 
 // postsItems is every visible post, rendered, newest first.
@@ -548,7 +547,7 @@ func updateCacheUnlocked() {
 		if at.IsZero() {
 			at = post.CreatedAt
 		}
-		items = append(items, listItem{At: at, Community: post.Community, Editorial: post.Editorial, ID: post.ID, AuthorID: post.AuthorID, HTML: item, Tags: post.Tags, Search: strings.ToLower(post.Title + " " + post.Content + " " + post.Tags + " " + post.Author)})
+		items = append(items, listItem{At: at, View: postView(post), ID: post.ID, AuthorID: post.AuthorID, HTML: item, Tags: post.Tags, Search: strings.ToLower(post.Title + " " + post.Content + " " + post.Tags + " " + post.Author)})
 	}
 
 	postsItems = items
@@ -619,8 +618,12 @@ func handleGetBlog(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	view := r.URL.Query().Get("view")
-	if view != "community" && view != "archive" {
-		view = "editorial"
+	switch view {
+	case "announcements", "reading", "community", "archive":
+	case "editorial":
+		view = "reading"
+	default:
+		view = "announcements"
 	}
 	tag := strings.TrimSpace(r.URL.Query().Get("tag"))
 	query := strings.TrimSpace(r.URL.Query().Get("q"))
@@ -678,7 +681,7 @@ func handleGetBlog(w http.ResponseWriter, r *http.Request) {
 	// round gives a page of nineteen because one of the twenty was blocked.
 	var selected []listItem
 	for _, item := range items {
-		if (publication(item.Editorial, item.Community) == view || tag != "" && !r.URL.Query().Has("view")) && hasTag(item.Tags, tag) {
+		if (item.View == view || tag != "" && !r.URL.Query().Has("view")) && hasTag(item.Tags, tag) {
 			selected = append(selected, item)
 		}
 	}
@@ -720,8 +723,10 @@ func handleGetBlog(w http.ResponseWriter, r *http.Request) {
 	case written > 0:
 		list = "<p>Nothing to show — you have hidden everything here.</p>"
 	default:
-		list = `<p class="text-muted">No editorial posts yet.</p>`
-		if view == "community" {
+		list = `<p class="text-muted">No announcements yet.</p>`
+		if view == "reading" {
+			list = `<p class="text-muted">No reading posts yet.</p>`
+		} else if view == "community" {
 			list = `<p class="text-muted">No community posts yet.</p>`
 		} else if view == "archive" {
 			list = `<p class="text-muted">No archived posts.</p>`
@@ -880,15 +885,17 @@ func handleGetBlog(w http.ResponseWriter, r *http.Request) {
 			actions = `<a href="/blog?view=drafts">Drafts</a><a class="btn" href="/blog?write=true">New post</a>`
 		}
 		var nav string
-		for _, tab := range []struct{ view, label, href string }{{"editorial", "Editorial", "/blog"}, {"community", "Community", "/blog?view=community"}, {"archive", "Archive", "/blog?view=archive"}} {
+		for _, tab := range []struct{ view, label, href string }{{"announcements", "Announcements", "/blog?view=announcements"}, {"reading", "Reading", "/blog?view=reading"}, {"community", "Community", "/blog?view=community"}, {"archive", "Archive", "/blog?view=archive"}} {
 			current := ""
 			if view == tab.view && (tag == "" || r.URL.Query().Has("view")) {
 				current = ` aria-current="page"`
 			}
 			nav += `<a href="` + tab.href + `"` + current + `>` + tab.label + `</a>`
 		}
-		description := "Daily digests, topic reading and writing about Micro."
-		if view == "community" {
+		description := "Releases and project updates from Mu."
+		if view == "reading" {
+			description = "AI-generated digests and commentary."
+		} else if view == "community" {
 			description = "Posts from the community."
 		} else if view == "archive" {
 			description = "Archived posts."
@@ -1378,7 +1385,7 @@ func PostHandler(w http.ResponseWriter, r *http.Request) {
 	if r.Method == http.MethodPost && r.FormValue("publication") != "" {
 		_, acc := auth.TrySession(r)
 		if acc == nil || !acc.Admin {
-			app.Forbidden(w, r, "Only admins can select editorial posts")
+			app.Forbidden(w, r, "Only admins can change publication")
 			return
 		}
 		if !auth.StrictCSRF(r) {
@@ -1510,10 +1517,7 @@ func PostHandler(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 
-		destination := "/blog"
-		if view := publication(post.Editorial, post.Community); view != "editorial" {
-			destination += "?view=" + view
-		}
+		destination := "/blog?view=" + postView(post)
 		http.Redirect(w, r, destination, http.StatusSeeOther)
 		return
 	}
@@ -1607,13 +1611,9 @@ func PostHandler(w http.ResponseWriter, r *http.Request) {
 	editButton := app.ItemControls(userID, isAdmin, "post", post.ID, post.AuthorID, "/blog/post?id="+post.ID+"&edit=true", "/blog/post?id="+post.ID)
 
 	var contentSB strings.Builder
-	back, backLabel := "/blog", "Editorial"
-	if !post.Editorial {
-		back, backLabel = "/blog?view=archive", "Archive"
-		if post.Community {
-			back, backLabel = "/blog?view=community", "Community"
-		}
-	}
+	view := postView(post)
+	back := "/blog?view=" + view
+	backLabel := map[string]string{"announcements": "Announcements", "reading": "Reading", "community": "Community", "archive": "Archive"}[view]
 	if post.Private {
 		back, backLabel = "/blog", "Blog"
 		if post.isDraft() {
@@ -1649,8 +1649,11 @@ func PostHandler(w http.ResponseWriter, r *http.Request) {
 		contentSB.WriteString(app.ReadingActionItems(r, post.ID))
 	}
 	contentSB.WriteString(editButton + `</div>`)
-	if isAdmin {
-		action, label := "editorial", "Add to editorial"
+	if isAdmin && !post.Private {
+		action, label := "editorial", "Add to Announcements"
+		if generatedPost(post) {
+			label = "Add to Reading"
+		}
 		if post.Editorial {
 			action, label = "archive", "Move to archive"
 		}
@@ -2029,7 +2032,7 @@ func selectEditorial(id string, selected bool) error {
 		return fmt.Errorf("post not found")
 	}
 	if selected && post.Private {
-		return fmt.Errorf("make the post public before adding it to editorial")
+		return fmt.Errorf("make the post public before changing its publication")
 	}
 	previous, previousCommunity := post.Editorial, post.Community
 	post.Editorial = selected

@@ -179,3 +179,13 @@ func TestHostedWorkspaceEntryPoints(t *testing.T) {
 		}
 	}
 }
+
+func TestHostedWorkspaceBehindReverseProxy(t *testing.T) {
+	t.Setenv("MU_DOMAIN", "micro.mu")
+	req := httptest.NewRequest(http.MethodGet, "http://127.0.0.1:8080/", nil)
+	w := httptest.NewRecorder()
+	IndexHandler(w, req)
+	if w.Code != http.StatusOK || !strings.Contains(w.Body.String(), "public-app-hub") {
+		t.Fatal("configured hosted origin must show the public hub behind a reverse proxy")
+	}
+}
