@@ -34,15 +34,15 @@ func TestGoogleCalendarRemindersOptIn(t *testing.T) {
 			{UID: "later", Title: "Tomorrow", Start: start.Add(24 * time.Hour)},
 		}
 	}
-	checkGoogleCalendarReminders(owner, map[string]time.Time{})
+	checkGoogleCalendarReminders(owner)
 	if calls != 0 {
 		t.Fatalf("calendar queried before opt-in")
 	}
 	if err := google.SetCalendarReminders(owner, true); err != nil {
 		t.Fatal(err)
 	}
-	checkGoogleCalendarReminders(owner, map[string]time.Time{})
-	checkGoogleCalendarReminders(owner, map[string]time.Time{}) // Simulate loss of in-memory deduplication.
+	checkGoogleCalendarReminders(owner)
+	checkGoogleCalendarReminders(owner)
 	threads := thread.List(owner, 0)
 	if len(threads) != 1 || threads[0].Subject != "Upcoming: Dentist" || !thread.Arrived(threads[0]) || !thread.Unread(threads[0]) {
 		t.Fatalf("unexpected Inbox reminders: %+v", threads)
@@ -53,11 +53,21 @@ func TestGoogleCalendarRemindersOptIn(t *testing.T) {
 	if thread.Get(other, threads[0].ID) != nil {
 		t.Fatal("another account can read the reminder")
 	}
+	thread.Delete(owner, threads[0].ID)
+	if err := thread.Flush(); err != nil {
+		t.Fatal(err)
+	}
+	// Each check loads its receipts from disk, with no in-memory deduplication state.
+	checkGoogleCalendarReminders(owner)
+	if remaining := thread.List(owner, 0); len(remaining) != 0 {
+		t.Fatalf("dismissed reminder reappeared: %+v", remaining)
+	}
+
 	if err := google.SetCalendarReminders(owner, false); err != nil {
 		t.Fatal(err)
 	}
-	checkGoogleCalendarReminders(owner, map[string]time.Time{})
-	if calls != 2 {
+	checkGoogleCalendarReminders(owner)
+	if calls != 3 {
 		t.Fatalf("calendar queried after disabling; %d total queries", calls)
 	}
 }
