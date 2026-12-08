@@ -64,8 +64,9 @@ func workspace(owner, prompt string) string {
 	b.WriteString(`><a href="/apps">Browse apps</a> and add the ones you use to Home, or <a href="/apps/-/catalog">find apps to install</a>.</p>`)
 
 	b.WriteString(`<template data-home-app-tiles>` + tiles.String() + `</template>`)
-	appsCard := app.SectionCard("home-apps", "Apps", "/apps", b.String())
+	appsCard := app.SectionCard("home-apps", `<a href="/apps">Apps</a>`, "", b.String())
 	recentCard := app.SectionCard("home-recent", "Recent", "", `<div data-home-recent class="recent-list"></div><p data-home-no-recent class="text-muted">Recently opened apps, services and conversations appear here.</p>`)
+	recentCard = strings.Replace(recentCard, `id="home-recent"`, `id="home-recent" hidden`, 1)
 	return `<div data-home-workspace data-owner="` + html.EscapeString(owner) + `" class="home-launcher"><section aria-label="Ask Micro" data-home-prompt><div data-home-prompt-slot>` + prompt + `</div></section><div data-home-library><div class="home-launcher-main">` + appsCard + recentCard + `</div>` + homeWidgets(owner) + `</div></div>`
 }
 

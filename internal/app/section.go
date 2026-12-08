@@ -10,7 +10,7 @@ func SectionLink(label, href string) string {
 // PreviewCard uses the same heading and container as Feed cards.
 func PreviewCard(id, title, href, body string) string {
 	heading := `<a class="card-head-link" href="` + html.EscapeString(href) + `">` + html.EscapeString(title) + `</a>`
-	return SectionCard(id, heading, href, `<div class="preview-rows">`+body+`</div>`)
+	return SectionCard(id, heading, "", `<div class="preview-rows">`+body+`</div>`)
 }
 
 // SectionCard groups a trusted heading, navigation and body inside one bordered section.
