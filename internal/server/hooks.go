@@ -154,6 +154,9 @@ func wireHooks() {
 		}
 	}
 
+	if google.Configured() {
+		watchGoogleCalendarReminders()
+	}
 	watchScheduleEvents()
 	watchGroupMessages()
 

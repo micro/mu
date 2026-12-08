@@ -3,7 +3,6 @@ package home
 import (
 	"context"
 	"html"
-
 	"sort"
 	"strconv"
 	"strings"
@@ -46,7 +45,7 @@ func workspace(owner, prompt string) string {
 		slug := html.EscapeString(record.Slug)
 		tile := `<a href="/apps/` + slug + `" class="launcher-tile" data-home-app="` + slug + `"` + marker + `><img src="/apps/` + slug + `/icon.svg?v=` + strconv.FormatInt(record.UpdatedAt.Unix(), 10) + `" width="48" height="48" alt=""><span>` + html.EscapeString(record.Name) + `</span></a>`
 		tiles.WriteString(tile)
-		if count < 8 {
+		if shortcut || count < 8 {
 			b.WriteString(tile)
 			count++
 		}
@@ -61,10 +60,10 @@ func workspace(owner, prompt string) string {
 	if count > 0 {
 		b.WriteString(` hidden`)
 	}
-	b.WriteString(`><a href="/apps">Browse apps</a> and add the ones you use to Home, or <a href="/apps/-/catalog">find apps to install</a>.</p>`)
+	b.WriteString(`><a href="/apps">Browse apps</a> and pin the ones you use to Home, or <a href="/apps/-/catalog">find apps to install</a>.</p>`)
 
 	b.WriteString(`<template data-home-app-tiles>` + tiles.String() + `</template>`)
-	appsCard := app.SectionCard("home-apps", `<a href="/apps">Apps</a>`, "", b.String())
+	appsCard := app.SectionCard("home-apps", "Apps", "", b.String()+app.SectionLink("All apps", "/apps"))
 	recentCard := app.SectionCard("home-recent", "Recent", "", `<div data-home-recent class="recent-list"></div><p data-home-no-recent class="text-muted">Recently opened apps, services and conversations appear here.</p>`)
 	recentCard = strings.Replace(recentCard, `id="home-recent"`, `id="home-recent" hidden`, 1)
 	return `<div data-home-workspace data-owner="` + html.EscapeString(owner) + `" class="home-launcher"><section aria-label="Ask Micro" data-home-prompt><div data-home-prompt-slot>` + prompt + `</div></section><div data-home-library><div class="home-launcher-main">` + appsCard + recentCard + `</div>` + homeWidgets(owner) + `</div></div>`

@@ -35,9 +35,8 @@ func readHomeShortcuts(account string) ([]string, error) {
 }
 
 func canKeepOnHome(a *App, account string) bool {
-	// Owned apps already appear on Home. An unlisted app's outer shell can
-	// be link-visible, but its runtime document isn't public.
-	return a != nil && a.ID != "" && account != "" && a.AuthorID != account && !a.Official && a.Public && a.Price == 0
+	return a != nil && a.ID != "" && account != "" && a.Price == 0 &&
+		(a.AuthorID == account || (!a.Official && a.Public))
 }
 
 func HomeShortcuts(account string) ([]App, error) {
@@ -85,9 +84,9 @@ func homeShortcutControl(r *http.Request, slug string, account string) string {
 	if err != nil {
 		return navigation + `</nav>`
 	}
-	action, label := "add", "Add to Home"
+	action, label := "add", "Pin to Home"
 	if slices.Contains(ids, a.ID) {
-		action, label = "remove", "Remove from Home"
+		action, label = "remove", "Unpin from Home"
 	}
 	return navigation + `<form method="POST" action="/apps/` +
 		html.EscapeString(a.Slug) + `/home">` + app.CSRFField(auth.CSRFToken(r)) +

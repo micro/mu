@@ -48,7 +48,7 @@ type grant struct {
 var grants = map[string]grant{
 	"gmail":    {scope: google.GmailScope, ret: "/inbox?view=gmail", verb: "Gmail"},
 	"drive":    {scope: google.DriveScope, ret: "/account", verb: "Drive"},
-	"calendar": {scope: google.CalendarScope, ret: "/events", verb: "calendar"},
+	"calendar": {scope: google.CalendarScope, ret: "/events?view=settings", verb: "calendar"},
 	"contacts": {scope: google.ContactsScope, ret: "/contacts", verb: "contacts"},
 }
 
@@ -277,10 +277,10 @@ func renderGoogleCard(r *http.Request, acc *auth.Account, status string) string 
 		fmt.Fprintf(&b, `<p>%d services connected</p>`, grantsCount)
 	}
 	open := ""
-	if status != "" {
+	if status != "" || r.URL.Query().Get("view") == "google-access" {
 		open = " open"
 	}
-	b.WriteString(`<details class="disclosure"` + open + `><summary>Manage service access</summary>`)
+	b.WriteString(`<details class="disclosure" id="google-access"` + open + `><summary>Manage service access</summary>`)
 	b.WriteString(`<div class="connection-list">`)
 	for _, item := range []struct{ key, label, purpose string }{
 		{"gmail", "Gmail", "Find and read recent email."},
@@ -292,7 +292,9 @@ func renderGoogleCard(r *http.Request, acc *auth.Account, status string) string 
 		if google.HasScope(acc.ID, grants[item.key].scope) {
 			b.WriteString(`<span class="connection-state">Connected</span>`)
 			if item.key == "gmail" {
-				b.WriteString(`<a href="/inbox?view=gmail">Read Gmail</a>`)
+				b.WriteString(`<a href="/inbox?view=mail-settings#gmail">Gmail settings</a>`)
+			} else if item.key == "calendar" {
+				b.WriteString(`<a href="/events?view=settings">Calendar settings</a>`)
 			}
 		} else {
 			b.WriteString(`<a class="btn" aria-label="Connect ` + item.label + `" href="/oauth2/google/` + item.key + `">Connect</a>`)

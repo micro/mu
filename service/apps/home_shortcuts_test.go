@@ -79,8 +79,8 @@ func TestAppNavigationDoesNotDependOnShortcutEligibility(t *testing.T) {
 		if !strings.Contains(body, `href="/apps">Apps</a>`) {
 			t.Fatalf("%q has no Apps navigation", viewer)
 		}
-		if (viewer == "" || viewer == owner) && strings.Contains(body, `name="shortcut"`) {
-			t.Fatalf("ineligible viewer %q offered a shortcut mutation", viewer)
+		if (viewer != "") != strings.Contains(body, `name="shortcut"`) {
+			t.Fatalf("unexpected shortcut control for %q", viewer)
 		}
 	}
 }

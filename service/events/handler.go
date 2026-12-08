@@ -13,6 +13,8 @@ import (
 	"mu/internal/google"
 )
 
+const calendarSettingsURL = "/events?view=settings"
+
 // Handler serves the /events page: schedule a reminder, see what's upcoming,
 // and cancel. GET with an Accept: application/json header returns the caller's
 // upcoming events as JSON.
@@ -32,10 +34,21 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 				return
 			}
 			if err := google.SetCalendars(owner, r.PostForm["calendars"]); err != nil {
-				http.Redirect(w, r, "/events?calendar=failed", http.StatusSeeOther)
+				http.Redirect(w, r, calendarSettingsURL+"&calendar=failed", http.StatusSeeOther)
 				return
 			}
-			http.Redirect(w, r, "/events?calendar=saved", http.StatusSeeOther)
+			http.Redirect(w, r, calendarSettingsURL+"&calendar=saved", http.StatusSeeOther)
+			return
+		case "calendar-reminders":
+			if !auth.StrictCSRF(r) {
+				app.Forbidden(w, r, "Invalid form token")
+				return
+			}
+			status := "reminders-saved"
+			if err := google.SetCalendarReminders(owner, r.PostFormValue("enabled") == "yes"); err != nil {
+				status = "failed"
+			}
+			http.Redirect(w, r, calendarSettingsURL+"&calendar="+status, http.StatusSeeOther)
 			return
 		case "cancel":
 			Cancel(owner, r.FormValue("id"))
@@ -70,11 +83,22 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 	csrf := auth.CSRFToken(r)
 	var b strings.Builder
 
+	if r.URL.Query().Get("view") == "settings" {
+		status := r.URL.Query().Get("calendar")
+		if status == "" {
+			status = r.URL.Query().Get("connection")
+		}
+		body := `<div class="page-col page-stack"><div class="form-actions"><a href="/events">All events</a></div>` +
+			calendarCard(owner, status, csrf) + `<p>Reminders you schedule in Mu appear in Inbox and on subscribed devices.</p></div>`
+		app.Respond(w, r, app.Response{Title: "Calendar settings", HTML: body})
+		return
+	}
+
 	if r.URL.Query().Get("new") == "1" {
 		app.Respond(w, r, app.Response{Title: "New event", HTML: eventForm(csrf)})
 		return
 	}
-	b.WriteString(`<div class="page-col page-stack">` + app.PageControls(Spec.Description, "", `<div class="form-actions"><a class="btn" href="/events?new=1">New event</a></div>`))
+	b.WriteString(`<div class="page-col page-stack">` + app.PageControls(Spec.Description, "", `<div class="form-actions"><a class="btn" href="/events?new=1">New event</a><a class="btn btn-quiet" href="`+calendarSettingsURL+`">Calendar settings</a></div>`))
 
 	up := Upcoming(owner)
 	ext := Overview(owner, 0)
@@ -96,7 +120,6 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 		b.WriteString(`</div>`)
 	}
 
-	b.WriteString(calendarCard(owner, r.URL.Query().Get("calendar"), csrf))
 	b.WriteString(`</div>`)
 
 	app.Respond(w, r, app.Response{Title: "Events", Description: "Your scheduled reminders and events", HTML: b.String()})
@@ -179,18 +202,15 @@ func externalRow(x External) string {
 </div>`, html.EscapeString(externalURL(x)), html.EscapeString(x.Title), html.EscapeString(when), where, html.EscapeString(source))
 }
 
-// calendarCard is the ask, and afterwards the receipt.
-//
-// It sits below the list rather than above it, because someone arriving at
-// /events came to see their events. An empty page that leads with a permission
-// request is a product asking before it has done anything.
 func calendarCard(owner, status, csrf string) string {
 	if !CanConnectExternal() {
-		return ""
+		return `<p class="text-muted">Google Calendar connections are unavailable on this server.</p>`
 	}
 
 	note := ""
 	switch status {
+	case "reminders-saved":
+		note = `<p class="notice ok">Reminder settings saved.</p>`
 	case "saved":
 		note = `<p class="notice ok">Calendar selection saved.</p>`
 	case "connected":
@@ -217,10 +237,13 @@ func calendarCard(owner, status, csrf string) string {
 		b.WriteString(`<h4 class="m-0 mb-2 text-base">` + html.EscapeString(ExternalName) + who + `</h4>`)
 		b.WriteString(`<p class="text-sm text-secondary m-0 mb-3">Read-only. Mu can see what's on it, and cannot change it.</p>`)
 		b.WriteString(calendarsHTML(owner, csrf))
-		// No disconnect here. Withdrawing access is one action covering
-		// everything granted — Google revokes the whole grant at once — so it
-		// belongs with the rest of the inventory rather than repeated on every
-		// page that happens to use a piece of it.
+		checked := ""
+		if google.CalendarReminders(owner) {
+			checked = " checked"
+		}
+		b.WriteString(`<form method="POST" action="/events" class="form page-section"><input type="hidden" name="_csrf" value="` + html.EscapeString(csrf) +
+			`"><input type="hidden" name="action" value="calendar-reminders"><label class="check-label"><input type="checkbox" name="enabled" value="yes"` + checked +
+			`><span>Send upcoming Google Calendar events to Inbox</span></label><p class="text-sm text-muted">Mu checks the selected calendars and sends a reminder shortly before timed events.</p><div class="form-actions"><button type="submit">Save reminders</button><a href="/account?view=google-access#google-access">Manage Google access</a></div></form>`)
 	} else {
 		b.WriteString(`<h4 class="m-0 mb-2 text-base">Connect your ` + html.EscapeString(ExternalName) + `</h4>`)
 		b.WriteString(`<p class="text-sm text-secondary m-0 mb-3">Right now "when am I free" only counts what you scheduled here. Connect Google Calendar and choose which calendars to include. Read-only — Mu can see what's on it, and cannot change it.</p>`)

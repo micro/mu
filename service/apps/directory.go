@@ -117,7 +117,7 @@ func appDirectory(w http.ResponseWriter, r *http.Request, list []*App, viewer *a
 	}
 	selectHTML := func(label, name, value string, options [][2]string) string {
 		var b strings.Builder
-		fmt.Fprintf(&b, `<label class="field-label">%s<select name="%s">`, html.EscapeString(label), name)
+		fmt.Fprintf(&b, `<label class="field-label"><span class="sr-only">%s</span><select name="%s" data-app-sort>`, html.EscapeString(label), name)
 		for _, o := range options {
 			selected := ""
 			if o[0] == value {
@@ -143,18 +143,16 @@ func appDirectory(w http.ResponseWriter, r *http.Request, list []*App, viewer *a
 	for _, category := range [][2]string{{"", "All apps"}, {"kids", "Kids"}, {"other", "Other apps"}} {
 		fmt.Fprintf(&filters, `<button type="submit" name="category" value="%s" aria-pressed="%t">%s</button>`, category[0], category[0] == v.category, category[1])
 	}
-	sortOpen := ""
-	if v.order != "" {
-		sortOpen = " open"
-	}
-	filters.WriteString(`</div><details class="app-directory-sort-options"` + sortOpen + `><summary>Sort apps</summary><div class="app-directory-sort">` + selectHTML("Sort", "sort", v.order, [][2]string{{"", "Recently updated"}, {"name", "Name A–Z"}, {"newest", "Newest created"}, {"popular", "Most launched"}}) + `<button type="submit">Apply</button><a href="/apps">Reset</a></div></details></div>`)
+	filters.WriteString(`</div><div class="app-directory-sort">` + selectHTML("Sort apps", "sort", v.order, [][2]string{{"", "Recently updated"}, {"name", "Name A–Z"}, {"newest", "Newest created"}, {"popular", "Most launched"}}) + `<noscript><button type="submit">Apply sort</button></noscript></div></div>`)
 	var b strings.Builder
 	b.WriteString(`<p class="text-muted">Open your apps, or find more in the catalogue.</p>`)
 	// Submit category buttons before the fallback hidden field: PostFormValue
 	// chooses the clicked category while ordinary search/apply keeps selection.
 	b.WriteString(`<form method="POST" action="/apps" class="form app-directory-form">` + app.CSRFField(auth.CSRFToken(r)) + app.CollectionControls(search.String(), actions, filters.String()))
-	if author := r.FormValue("author"); author != "" {
-		fmt.Fprintf(&b, `<input type="hidden" name="author" value="%s">`, html.EscapeString(author))
+	for _, key := range []string{"author", "scope", "tag", "pricing"} {
+		if value := field(key); value != "" {
+			fmt.Fprintf(&b, `<input type="hidden" name="%s" value="%s">`, key, html.EscapeString(value))
+		}
 	}
 	fmt.Fprintf(&b, `<input type="hidden" name="category" value="%s"></form>`, html.EscapeString(v.category))
 	if v.category == "kids" {

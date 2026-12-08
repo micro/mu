@@ -56,7 +56,8 @@ type Connection struct {
 	Scopes       []string  `json:"scopes,omitempty"`
 	Connected    time.Time `json:"connected"`
 	// Nil preserves the primary-calendar default; an empty list selects none.
-	Calendars []string `json:"calendars"`
+	Calendars         []string `json:"calendars"`
+	CalendarReminders bool     `json:"calendar_reminders,omitempty"`
 }
 
 var (
@@ -153,6 +154,9 @@ func dropScope(accountID, scope string) {
 		}
 	}
 	c.Scopes = kept
+	if scope == CalendarScope {
+		c.CalendarReminders = false
+	}
 	save()
 }
 
@@ -236,16 +240,19 @@ func Store(accountID, email, refreshToken string, scopes []string) {
 	mu.Lock()
 	defer mu.Unlock()
 	var calendars []string
+	var reminders bool
 	if old := conns[accountID]; old != nil && (old.Email == "" || email == "" || strings.EqualFold(old.Email, email)) {
 		calendars = old.Calendars
+		reminders = old.CalendarReminders
 	}
 	conns[accountID] = &Connection{
-		Calendars:    calendars,
-		AccountID:    accountID,
-		Email:        email,
-		RefreshToken: refreshToken,
-		Scopes:       scopes,
-		Connected:    time.Now(),
+		Calendars:         calendars,
+		CalendarReminders: reminders,
+		AccountID:         accountID,
+		Email:             email,
+		RefreshToken:      refreshToken,
+		Scopes:            scopes,
+		Connected:         time.Now(),
 	}
 	delete(access, accountID)
 	save()
