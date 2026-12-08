@@ -13,8 +13,13 @@ import (
 )
 
 func PricingHandler(w http.ResponseWriter, r *http.Request) {
+	w.Header().Add("Vary", "Accept")
 	if app.WantsJSON(r) {
 		pricingHandlerJSON(w, r)
+		return
+	}
+	if hostedWorkspace(r) && (r.Method == http.MethodGet || r.Method == http.MethodHead) {
+		http.Redirect(w, r, heyMicroSite+"/pricing/", http.StatusSeeOther)
 		return
 	}
 	var b strings.Builder

@@ -15,6 +15,10 @@ import (
 )
 
 func AboutHandler(w http.ResponseWriter, r *http.Request) {
+	if hostedWorkspace(r) && (r.Method == http.MethodGet || r.Method == http.MethodHead) {
+		http.Redirect(w, r, heyMicroSite+"/manifesto/", http.StatusSeeOther)
+		return
+	}
 	var b strings.Builder
 	b.WriteString(app.Column())
 	b.WriteString(`<section class="record-card"><h2>Your personal space</h2>

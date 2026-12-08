@@ -128,3 +128,27 @@ func TestRootProtocolDispatch(t *testing.T) {
 		t.Fatal("ordinary root POST gained protocol token access")
 	}
 }
+
+func TestHostedWorkspaceEntryPoints(t *testing.T) {
+	for _, tc := range []struct {
+		path, accept, location string
+		handler                http.HandlerFunc
+		code                   int
+	}{
+		{"/", "text/html", "/login", IndexHandler, 303},
+		{"/pricing", "text/html", "https://heymicro.org/pricing/", PricingHandler, 303},
+		{"/pricing", "application/json", "", PricingHandler, 200},
+		{"/about", "text/html", "https://heymicro.org/manifesto/", AboutHandler, 303},
+	} {
+		req := httptest.NewRequest(http.MethodGet, "https://micro.mu"+tc.path, nil)
+		req.Header.Set("Accept", tc.accept)
+		w := httptest.NewRecorder()
+		tc.handler(w, req)
+		if w.Code != tc.code || w.Header().Get("Location") != tc.location {
+			t.Fatalf("%s (%s): got %d %q", tc.path, tc.accept, w.Code, w.Header().Get("Location"))
+		}
+		if tc.accept == "application/json" && !strings.Contains(w.Header().Get("Content-Type"), "application/json") {
+			t.Fatal("pricing endpoint did not return JSON")
+		}
+	}
+}

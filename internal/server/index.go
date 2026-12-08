@@ -6,10 +6,19 @@ import (
 	"mu/internal/app"
 	"mu/internal/auth"
 	"net/http"
+	"net/url"
+	"strings"
 )
 
-// IndexHandler owns the public front door. Legacy conversation URLs remain
-// usable, but signed-in visits without a conversation go to Home.
+const heyMicroSite = "https://heymicro.org"
+
+func hostedWorkspace(r *http.Request) bool {
+	host := (&url.URL{Host: r.Host}).Hostname()
+	return strings.EqualFold(host, "micro.mu")
+}
+
+// IndexHandler opens the workspace or its sign-in page on the hosted service.
+// Self-hosted instances retain their landing page and legacy conversation URLs.
 func IndexHandler(w http.ResponseWriter, r *http.Request) {
 	if mucpRootRequest(r) {
 		MUCPHandler(w, r)
@@ -33,6 +42,10 @@ func IndexHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	if _, acc := auth.TrySession(r); acc != nil {
 		http.Redirect(w, r, "/home", http.StatusSeeOther)
+		return
+	}
+	if hostedWorkspace(r) {
+		http.Redirect(w, r, "/login", http.StatusSeeOther)
 		return
 	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
