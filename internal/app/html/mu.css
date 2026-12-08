@@ -652,8 +652,8 @@ body.signed-in:has(.room-layout,.conversation-layout)>footer{display:none}
 .mail-reply-box{margin-top:20px;padding:16px;border:1px solid var(--border);border-radius:6px}
 .mail-form{display:grid;gap:12px}
 .mail-thread-item{display:grid;gap:6px;padding:14px 0;border-bottom:1px solid var(--border)}
-.mail-thread-row,.mail-addr-line{display:flex;align-items:baseline;flex-wrap:wrap;gap:8px 12px}
-.mail-thread-preview,.mail-addr{font-size:.875rem;color:var(--text-muted)}
+.mail-thread-row{display:flex;align-items:baseline;flex-wrap:wrap;gap:8px 12px}
+.mail-thread-preview{font-size:.875rem;color:var(--text-muted)}
 .thread-preview .list-link{text-decoration:none}.mail-unread .mail-thread-subject{font-weight:var(--font-weight-medium)}
 .contact-name{font-weight:var(--font-weight-medium)}.contacts-table{width:100%}
 .contact-meta{margin-top:5px}.thin-row{padding-block:12px;border-bottom:1px solid var(--border)}

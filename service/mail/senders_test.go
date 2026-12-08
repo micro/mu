@@ -212,7 +212,7 @@ func TestMailPreferencesPagesAndIsolation(t *testing.T) {
 		handler(w, r)
 		return w
 	}
-	w := get(senderSettingsURL, SenderSettingsHandler)
+	w := get(SettingsURL, SettingsHandler)
 	for _, want := range []string{"Email address or domain", "Allowed senders", "No personal allowed senders", `name="_csrf"`} {
 		if !strings.Contains(w.Body.String(), want) {
 			t.Fatal("missing settings content", want)
@@ -222,7 +222,7 @@ func TestMailPreferencesPagesAndIsolation(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer changeAllowedSender(owner, "example.org", true)
-	w = get(senderSettingsURL, SenderSettingsHandler)
+	w = get(SettingsURL, SettingsHandler)
 	if w.Code != 200 || !strings.Contains(w.Body.String(), "example.org") || !strings.Contains(w.Body.String(), "Remove") {
 		t.Fatal(w.Code, w.Body.String())
 	}

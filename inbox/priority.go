@@ -7,6 +7,7 @@ import (
 	"mu/internal/auth"
 	"mu/internal/thread"
 	"mu/service/alerts"
+	"mu/service/mail"
 	"net/http"
 	"net/url"
 	"sort"
@@ -58,9 +59,8 @@ func priority(w http.ResponseWriter, r *http.Request, owner string) {
 		{Key: "sent", Label: "Sent", URL: r.URL.Path + "?filter=sent"},
 		{Key: "gmail", Label: "Gmail", URL: "/inbox?view=gmail"},
 		{Key: "junk", Label: "Junk", URL: "/inbox?view=junk"},
-		{Key: "settings", Label: "Settings", URL: "/inbox?view=mail-settings"},
 	}, false)
-	controls := `<div class="form-actions"><a class="btn" href="/inbox/new">New message</a><a class="btn" href="/agent?view=new-chat">New chat</a></div>` + searchBox(box, strings.TrimSpace(r.PostFormValue("q")), auth.CSRFToken(r), messageFilter(r))
+	controls := `<div class="form-actions"><a class="btn" href="/inbox/new">New message</a><a class="btn" href="/agent?view=new-chat">New chat</a><a class="btn btn-quiet" href="` + mail.SettingsURL + `">Mail settings</a></div>` + searchBox(box, strings.TrimSpace(r.PostFormValue("q")), auth.CSRFToken(r), messageFilter(r))
 	b.WriteString(app.PageControls(inboxDescription, filters, controls))
 	if r.Method == http.MethodGet {
 		b.WriteString(`<div class="conversation-list" data-inbox-list>`)

@@ -89,11 +89,9 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 		case "/files":
 			files.Handler(w, r)
 		case "/inbox":
-			if r.URL.Query().Get("view") == "mail-settings" {
-				mail.SenderSettingsHandler(w, r)
-			} else {
-				inbox.Handler(w, r)
-			}
+			inbox.Handler(w, r)
+		case "/mail":
+			mail.Handler(w, r)
 		case "/events":
 			events.Handler(w, r)
 		case "/agent", "/agent/micro":
@@ -128,7 +126,7 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 		}
 	}
 	for _, width := range []int64{320, 390, 768, 1440} {
-		for _, route := range []string{"/apps", "/home", "/account", "/services", "/agents", "/inbox", "/inbox?view=mail-settings", "/events?view=settings", "/docs", "/files", "/agent/micro?new=1"} {
+		for _, route := range []string{"/apps", "/home", "/account", "/services", "/agents", "/inbox", "/mail", "/mail?view=settings", "/events?view=settings", "/docs", "/files", "/agent/micro?new=1"} {
 			if err := chromedp.Run(ctx, emulation.SetDeviceMetricsOverride(width, 900, 1, width < 600), chromedp.Navigate(srv.URL+route), chromedp.WaitVisible("main", chromedp.ByQuery)); err != nil {
 				t.Fatal(err)
 			}
@@ -200,6 +198,20 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 
 				check()
 				capture(fmt.Sprintf("workspace-%d-apps-empty", width))
+			}
+			if route == "/mail" || route == "/mail?view=settings" {
+				var controls bool
+				if err := chromedp.Run(ctx, chromedp.Evaluate(`(() => {
+					const main = document.querySelector('main');
+					if ([...main.querySelectorAll('summary')].some(summary => /Mail (options|settings)/.test(summary.textContent))) return false;
+					if (location.search) {
+						return !!main.querySelector('a[href="/mail"]') && !!main.querySelector('#gmail') &&
+							!!main.querySelector('code') && !!main.querySelector('#allowed-sender');
+					}
+					return !!main.querySelector('a[href="/mail?view=settings"]') && !main.querySelector('#allowed-sender');
+				})()`, &controls)); err != nil || !controls {
+					t.Fatalf("%s at %dpx: unexpected mail settings layout (%v)", route, width, err)
+				}
 			}
 			if route == "/account" {
 				var flat bool

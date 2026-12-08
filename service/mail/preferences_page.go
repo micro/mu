@@ -14,7 +14,9 @@ import (
 )
 
 const junkURL = "/inbox?view=junk"
-const senderSettingsURL = "/inbox?view=mail-settings"
+
+// SettingsURL is the dedicated mail settings page.
+const SettingsURL = "/mail?view=settings"
 
 func mailPreferencesSession(w http.ResponseWriter, r *http.Request) (*auth.Account, bool) {
 	_, acc, err := auth.RequireSession(r)
@@ -47,12 +49,12 @@ func mailPreferencesNav(active string) string {
 		{Key: "all", Label: "All", URL: "/inbox"}, {Key: "unread", Label: "Unread", URL: "/inbox?filter=unread"},
 		{Key: "saved", Label: "Saved", URL: "/inbox?filter=saved"}, {Key: "sent", Label: "Sent", URL: "/inbox?filter=sent"},
 		{Key: "gmail", Label: "Gmail", URL: "/inbox?view=gmail"},
-		{Key: "junk", Label: "Junk", URL: junkURL}, {Key: "settings", Label: "Settings", URL: senderSettingsURL},
+		{Key: "junk", Label: "Junk", URL: junkURL},
 	}, false)
 }
 
-// SenderSettingsHandler manages delivery preferences for the signed-in mailbox.
-func SenderSettingsHandler(w http.ResponseWriter, r *http.Request) {
+// SettingsHandler manages mail connections and delivery preferences for the signed-in mailbox.
+func SettingsHandler(w http.ResponseWriter, r *http.Request) {
 	acc, ok := mailPreferencesSession(w, r)
 	if !ok {
 		return
@@ -67,7 +69,7 @@ func SenderSettingsHandler(w http.ResponseWriter, r *http.Request) {
 			app.BadRequest(w, r, err.Error())
 			return
 		}
-		http.Redirect(w, r, senderSettingsURL, http.StatusSeeOther)
+		http.Redirect(w, r, SettingsURL, http.StatusSeeOther)
 		return
 	}
 	rules, err := allowedSenders(acc.ID)
@@ -77,22 +79,31 @@ func SenderSettingsHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	csrf := app.CSRFField(auth.CSRFToken(r))
 	var b strings.Builder
-	b.WriteString(mailPreferencesNav("settings") + `<div class="page-stack"><section class="section-stack" id="gmail"><h2>Gmail</h2>`)
+	b.WriteString(`<div class="page-col page-stack"><div class="form-actions"><a href="/mail">Back to mail</a></div>`)
+	b.WriteString(mailAddressSettings(acc.ID))
+	b.WriteString(`<section class="section-stack" id="gmail"><h2>Gmail</h2>`)
 	b.WriteString(gmailConnectionSettings(acc.ID))
 	b.WriteString(`</section><section class="section-stack"><h2>Allowed senders</h2><p>Allow an email address or exact domain for your mailbox. Authenticated mail from these senders goes to Inbox. This does not give them access to your assistant.</p>`)
-	b.WriteString(`<form method="POST" action="` + senderSettingsURL + `" class="form record-editor">` + csrf + `<input type="hidden" name="action" value="allow"><label for="allowed-sender">Email address or domain</label><input type="text" id="allowed-sender" name="sender" autocapitalize="none" spellcheck="false" placeholder="person@example.com or peerlist.io" maxlength="254" required><div class="form-actions"><button type="submit">Allow sender</button></div></form>`)
+	b.WriteString(`<form method="POST" action="` + SettingsURL + `" class="form record-editor">` + csrf + `<input type="hidden" name="action" value="allow"><label for="allowed-sender">Email address or domain</label><input type="text" id="allowed-sender" name="sender" autocapitalize="none" spellcheck="false" placeholder="person@example.com or peerlist.io" maxlength="254" required><div class="form-actions"><button type="submit">Allow sender</button></div></form>`)
 	if len(rules) == 0 {
 		b.WriteString(`<p class="text-muted">No personal allowed senders yet.</p>`)
 	} else {
 		b.WriteString(`<div class="collection-list">`)
 		for _, rule := range rules {
 			display := strings.TrimPrefix(rule, "@")
-			fmt.Fprintf(&b, `<div class="collection-item"><span>%s</span><form method="POST" action="%s" class="form-action">%s<input type="hidden" name="action" value="remove"><input type="hidden" name="sender" value="%s"><button class="btn-secondary" type="submit">Remove</button></form></div>`, html.EscapeString(display), senderSettingsURL, csrf, html.EscapeString(rule))
+			fmt.Fprintf(&b, `<div class="collection-item"><span>%s</span><form method="POST" action="%s" class="form-action">%s<input type="hidden" name="action" value="remove"><input type="hidden" name="sender" value="%s"><button class="btn-secondary" type="submit">Remove</button></form></div>`, html.EscapeString(display), SettingsURL, csrf, html.EscapeString(rule))
 		}
 		b.WriteString(`</div>`)
 	}
 	b.WriteString(`</section><p><a href="/inbox/imap">Mail client settings</a></p></div>`)
-	app.Respond(w, r, app.Response{Title: "Inbox settings", HTML: b.String()})
+	app.Respond(w, r, app.Response{Title: "Mail settings", HTML: b.String()})
+}
+
+func mailAddressSettings(owner string) string {
+	return `<section class="section-stack"><h2>Mail address</h2><p>Your address <code>` +
+		html.EscapeString(AliasFor(owner, "")) + `</code></p><p>Add a tag to create an address such as <code>` +
+		html.EscapeString(AliasFor(owner, "research")) + `</code>. Mail sent there arrives in your mailbox under that tag.</p>` +
+		`<p>Replies to mail you sent, senders you’ve written to, and trusted domains can reach your mailbox. Add other authenticated senders under Allowed senders.</p></section>`
 }
 
 func gmailConnectionSettings(owner string) string {

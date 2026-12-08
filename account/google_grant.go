@@ -292,7 +292,7 @@ func renderGoogleCard(r *http.Request, acc *auth.Account, status string) string 
 		if google.HasScope(acc.ID, grants[item.key].scope) {
 			b.WriteString(`<span class="connection-state">Connected</span>`)
 			if item.key == "gmail" {
-				b.WriteString(`<a href="/inbox?view=mail-settings#gmail">Gmail settings</a>`)
+				b.WriteString(`<a href="/mail?view=settings#gmail">Gmail settings</a>`)
 			} else if item.key == "calendar" {
 				b.WriteString(`<a href="/events?view=settings">Calendar settings</a>`)
 			}
