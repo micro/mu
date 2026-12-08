@@ -151,7 +151,7 @@ func conversationPane(accountID string, t *thread.Thread, msgs []thread.Message,
 	// the sentence would be repeating a button six pixels above it, with the
 	// same link inside it. Everything else that cannot be answered here still
 	// needs saying.
-	if to == "" && room(t) == "" && t.Client != thread.WebClient {
+	if to == "" && room(t) == "" && t.Client != thread.WebClient && t.Client != "calendar" {
 		b.WriteString(`<p class="ib-note text-sm text-muted">This happened on ` +
 			html.EscapeString(app.ClientName(t.Client)) + `, so a reply carries on there — answer it ` +
 			`the way it arrived and the agent picks it up in the same thread.` +

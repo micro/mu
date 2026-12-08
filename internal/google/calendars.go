@@ -124,3 +124,41 @@ func SetCalendars(accountID string, ids []string) error {
 	}
 	return nil
 }
+
+// CalendarReminders reports whether the current calendar grant allows Inbox reminders.
+func CalendarReminders(accountID string) bool {
+	mu.RLock()
+	defer mu.RUnlock()
+	c := conns[accountID]
+	return c != nil && c.CalendarReminders && connectionScope(c, CalendarScope)
+}
+
+// CalendarReminderAccounts lists only accounts that opted in and still have calendar access.
+func CalendarReminderAccounts() []string {
+	mu.RLock()
+	defer mu.RUnlock()
+	var owners []string
+	for id, c := range conns {
+		if c.CalendarReminders && connectionScope(c, CalendarScope) {
+			owners = append(owners, id)
+		}
+	}
+	return owners
+}
+
+// SetCalendarReminders saves the preference on the current Google grant.
+func SetCalendarReminders(accountID string, enabled bool) error {
+	mu.Lock()
+	defer mu.Unlock()
+	c := conns[accountID]
+	if c == nil || !connectionScope(c, CalendarScope) {
+		return ErrNotConnected
+	}
+	previous := c.CalendarReminders
+	c.CalendarReminders = enabled
+	if err := save(); err != nil {
+		c.CalendarReminders = previous
+		return err
+	}
+	return nil
+}

@@ -12,9 +12,11 @@ import (
 	"mu/internal/persist"
 	"mu/internal/push"
 	"mu/internal/service"
+	"mu/internal/thread"
 	"mu/service/chat"
 	"mu/service/events"
 	"mu/service/mail"
+	"net/url"
 	"os"
 	"strings"
 	"time"
@@ -92,12 +94,18 @@ func watchScheduleEvents() {
 					if !current {
 						return nil
 					}
+					title, _ := e.Data["title"].(string)
+					note, _ := e.Data["note"].(string)
+					link := "/events?id=" + url.QueryEscape(e.Resource)
+					if !strings.HasPrefix(e.Account, "group:") {
+						if err := recordCalendarReminder(e.Account, e.ID, "Upcoming: "+title, note, link); err != nil {
+							return err
+						}
+					}
 					if err := persist.Write(key, []byte(`"attempted"`)); err != nil {
 						return err
 					}
-					title, _ := e.Data["title"].(string)
-					note, _ := e.Data["note"].(string)
-					push.Send(e.Account, push.Notification{Title: "Upcoming: " + title, Body: note, URL: "/events"})
+					push.Send(e.Account, push.Notification{Title: "Upcoming: " + title, Body: note, URL: link})
 					return nil
 				}
 				if e.Type == event.ScheduleDue {
@@ -109,10 +117,17 @@ func watchScheduleEvents() {
 					}
 					title, _ := e.Data["title"].(string)
 					note, _ := e.Data["note"].(string)
+					g, shared := group.FromScope(e.Account)
+					link := "/events?id=" + url.QueryEscape(e.Resource)
+					if !strings.HasPrefix(e.Account, "group:") {
+						if err := recordCalendarReminder(e.Account, e.ID, "Reminder: "+title, note, link); err != nil {
+							return err
+						}
+					}
 					if err := persist.Write(key, []byte(`"attempted"`)); err != nil {
 						return err
 					}
-					if g, ok := group.FromScope(e.Account); ok {
+					if shared {
 						_ = chat.DeliverGroup(group.RoomPrefix+g.ID, "micro", title+"\n\n"+note)
 						for member := range g.Members {
 							if g.Muted[member] {
@@ -121,7 +136,7 @@ func watchScheduleEvents() {
 							push.Send(member, push.Notification{Title: title, Body: note, URL: "/groups?id=" + g.ID + "&tab=events"})
 						}
 					} else {
-						push.Send(e.Account, push.Notification{Title: "⏰ " + title, Body: note, URL: "/events"})
+						push.Send(e.Account, push.Notification{Title: "⏰ " + title, Body: note, URL: link})
 					}
 					return nil
 				}
@@ -143,4 +158,21 @@ func watchScheduleEvents() {
 			time.Sleep(5 * time.Second)
 		}
 	}()
+}
+
+// A stable, account-scoped thread and message reference make replay idempotent.
+func recordCalendarReminder(owner, ref, title, note, link string) error {
+	th := thread.Open(owner, "calendar", "reminder:"+ref)
+	if th == nil {
+		return fmt.Errorf("could not open calendar reminder")
+	}
+	thread.Name(owner, th.ID, title)
+	body := "[View events](" + link + ")"
+	if note != "" {
+		body = note + "\n\n" + body
+	}
+	if thread.Add(thread.Message{Account: owner, Thread: th.ID, Role: thread.RoleAgent, Text: body, Ref: ref}) == "" {
+		return fmt.Errorf("could not record calendar reminder")
+	}
+	return thread.Flush()
 }

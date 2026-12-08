@@ -1750,7 +1750,6 @@ a.traffic-row:focus-visible{outline:2px solid var(--text-primary);outline-offset
 .builder .editor-layout{min-width:0}
 @media(max-width:600px){
  .app-directory-toolbar{gap:12px}
- .app-directory-sort{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:end}
  .app-directory-toolbar>.form-actions{flex-wrap:nowrap}
  .app-directory-toolbar>.form-actions>button{flex:1;min-width:0;padding-inline:8px}
  .app-directory-grid{grid-template-columns:minmax(0,1fr);gap:12px}
@@ -1868,9 +1867,6 @@ details:not(.account-menu):not(.action-menu):not(.collection-disclosure){margin-
 .record-actions-menu>.action-menu-items{inset-inline-start:auto;inset-inline-end:0}
 .app-directory-card:has(.action-menu[open]){position:relative;z-index:31}
 .app-directory-card>.form-actions{justify-content:space-between}
-.app-directory-sort-options{margin:0;max-width:100%;min-width:0}
-.app-directory-sort-options>summary{font-size:.875rem}
-.app-directory-sort-options .app-directory-sort{margin-top:12px}
 .account-group>.card{background:transparent;box-shadow:none;border-radius:0;margin:0;padding:20px 0}
 .account-group>.card+.card{border-top:1px solid var(--border)}
 .account-group>.card:last-child{padding-bottom:0}
@@ -1879,4 +1875,3 @@ details:not(.account-menu):not(.action-menu):not(.collection-disclosure){margin-
 
 .app-directory-card .directory-heading{flex-wrap:nowrap;align-items:flex-start}
 .app-directory-card .directory-heading>h2{flex:1;min-width:0;overflow-wrap:anywhere}
-.app-directory-sort-options>summary{padding-block:4px}

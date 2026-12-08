@@ -139,6 +139,8 @@ func ClientName(client string) string {
 	switch client {
 	case "web":
 		return "Assistant"
+	case "calendar":
+		return "Calendar"
 	case "mail":
 		// "Mail", not "Email". The service is mail, the route is /inbox, the
 		// address is a mail address, and the docs say Mail — a second word for

@@ -23,7 +23,9 @@ import (
 	"mu/internal/thread"
 	"mu/service/apps"
 	"mu/service/docs"
+	"mu/service/events"
 	"mu/service/files"
+	"mu/service/mail"
 	host402 "mu/x402"
 	"strings"
 )
@@ -84,7 +86,13 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 		case "/files":
 			files.Handler(w, r)
 		case "/inbox":
-			inbox.Handler(w, r)
+			if r.URL.Query().Get("view") == "mail-settings" {
+				mail.SenderSettingsHandler(w, r)
+			} else {
+				inbox.Handler(w, r)
+			}
+		case "/events":
+			events.Handler(w, r)
 		case "/agent", "/agent/micro":
 			agent.ConsoleHandler(w, r)
 		default:
@@ -117,7 +125,7 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 		}
 	}
 	for _, width := range []int64{320, 390, 768, 1440} {
-		for _, route := range []string{"/apps", "/home", "/account", "/services", "/agents", "/inbox", "/docs", "/files", "/agent/micro?new=1"} {
+		for _, route := range []string{"/apps", "/home", "/account", "/services", "/agents", "/inbox", "/inbox?view=mail-settings", "/events?view=settings", "/docs", "/files", "/agent/micro?new=1"} {
 			if err := chromedp.Run(ctx, emulation.SetDeviceMetricsOverride(width, 900, 1, width < 600), chromedp.Navigate(srv.URL+route), chromedp.WaitVisible("main", chromedp.ByQuery)); err != nil {
 				t.Fatal(err)
 			}
@@ -151,13 +159,21 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 				if !contained {
 					t.Fatal("App action menu escapes screen")
 				}
-				if err := chromedp.Run(ctx, chromedp.Click("h1", chromedp.ByQuery), chromedp.Click(".app-directory-sort-options summary", chromedp.ByQuery)); err != nil {
+				if err := chromedp.Run(ctx, chromedp.Click("h1", chromedp.ByQuery), chromedp.WaitVisible("[data-app-sort]", chromedp.ByQuery)); err != nil {
 					t.Fatal(err)
 				}
 				check()
 				if err := chromedp.Run(ctx, chromedp.Click(`button[name="category"][value="kids"]`, chromedp.ByQuery), chromedp.WaitVisible(`button[aria-pressed="true"][value="kids"]`, chromedp.ByQuery)); err != nil {
 					t.Fatal(err)
 				}
+				if _, err := chromedp.RunResponse(ctx, chromedp.Evaluate(`setTimeout(()=>{const sort=document.querySelector('[data-app-sort]');sort.value='name';sort.dispatchEvent(new Event('change',{bubbles:true}));},0)`, nil)); err != nil {
+					t.Fatal(err)
+				}
+				var location string
+				if err := chromedp.Run(ctx, chromedp.Location(&location)); err != nil || !strings.HasSuffix(location, "/apps?category=kids&sort=name") {
+					t.Fatalf("app sort did not retain the category: %q, %v", location, err)
+				}
+
 				check()
 				capture(fmt.Sprintf("workspace-%d-apps-empty", width))
 			}

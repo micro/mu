@@ -10,6 +10,7 @@ import (
 
 	"mu/internal/app"
 	"mu/internal/auth"
+	"mu/internal/google"
 )
 
 const junkURL = "/inbox?view=junk"
@@ -76,18 +77,37 @@ func SenderSettingsHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	csrf := app.CSRFField(auth.CSRFToken(r))
 	var b strings.Builder
-	b.WriteString(mailPreferencesNav("settings") + `<h2>Allowed senders</h2><p>Allow an email address or exact domain for your mailbox. Authenticated mail from these senders goes to Inbox. This does not give them access to your assistant.</p>`)
+	b.WriteString(mailPreferencesNav("settings") + `<div class="page-stack"><section class="section-stack" id="gmail"><h2>Gmail</h2>`)
+	b.WriteString(gmailConnectionSettings(acc.ID))
+	b.WriteString(`</section><section class="section-stack"><h2>Allowed senders</h2><p>Allow an email address or exact domain for your mailbox. Authenticated mail from these senders goes to Inbox. This does not give them access to your assistant.</p>`)
 	b.WriteString(`<form method="POST" action="` + senderSettingsURL + `" class="form record-editor">` + csrf + `<input type="hidden" name="action" value="allow"><label for="allowed-sender">Email address or domain</label><input type="text" id="allowed-sender" name="sender" autocapitalize="none" spellcheck="false" placeholder="person@example.com or peerlist.io" maxlength="254" required><div class="form-actions"><button type="submit">Allow sender</button></div></form>`)
 	if len(rules) == 0 {
 		b.WriteString(`<p class="text-muted">No personal allowed senders yet.</p>`)
+	} else {
+		b.WriteString(`<div class="collection-list">`)
+		for _, rule := range rules {
+			display := strings.TrimPrefix(rule, "@")
+			fmt.Fprintf(&b, `<div class="collection-item"><span>%s</span><form method="POST" action="%s" class="form-action">%s<input type="hidden" name="action" value="remove"><input type="hidden" name="sender" value="%s"><button class="btn-secondary" type="submit">Remove</button></form></div>`, html.EscapeString(display), senderSettingsURL, csrf, html.EscapeString(rule))
+		}
+		b.WriteString(`</div>`)
 	}
-	b.WriteString(`<div class="collection-list">`)
-	for _, rule := range rules {
-		display := strings.TrimPrefix(rule, "@")
-		fmt.Fprintf(&b, `<div class="collection-item"><span>%s</span><form method="POST" action="%s" class="form-action">%s<input type="hidden" name="action" value="remove"><input type="hidden" name="sender" value="%s"><button class="btn-secondary" type="submit">Remove</button></form></div>`, html.EscapeString(display), senderSettingsURL, csrf, html.EscapeString(rule))
-	}
-	b.WriteString(`</div><p><a href="/inbox/imap">Mail client settings</a></p>`)
+	b.WriteString(`</section><p><a href="/inbox/imap">Mail client settings</a></p></div>`)
 	app.Respond(w, r, app.Response{Title: "Inbox settings", HTML: b.String()})
+}
+
+func gmailConnectionSettings(owner string) string {
+	if google.HasScope(owner, google.GmailScope) {
+		account := google.ConnectedEmail(owner)
+		status := "Connected · Read-only"
+		if account != "" {
+			status = account + " · Read-only"
+		}
+		return `<p>` + html.EscapeString(status) + `</p><div class="form-actions"><a class="btn" href="` + gmailURL + `">Open Gmail</a><a href="/account?view=google-access#google-access">Manage Google access</a></div>`
+	}
+	if !google.Configured() {
+		return `<p class="text-muted">Google connections are unavailable on this server.</p>`
+	}
+	return `<p>Connect Gmail to read recent messages in Inbox and let your assistant access recent mail when you ask.</p><div class="form-actions"><a class="btn" href="/oauth2/google/gmail">Connect Gmail</a></div>`
 }
 
 func junkMessage(owner, id string) *Message {

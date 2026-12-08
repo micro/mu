@@ -94,7 +94,7 @@ func TestWorkspaceSortsSavedShortcutsByDisplayedNameBeforeOwnedApps(t *testing.T
 	}
 }
 
-func TestSavedAppsRespectHomeDisplayLimit(t *testing.T) {
+func TestHomeDisplaysEveryExplicitPin(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
 	const owner, author = "bounded-home-owner", "bounded-home-author"
 	for _, id := range []string{owner, author} {
@@ -108,7 +108,7 @@ func TestSavedAppsRespectHomeDisplayLimit(t *testing.T) {
 	defer auth.EndSession(session.Token)
 	for i := 0; i < 10; i++ {
 		slug := fmt.Sprintf("bounded-home-%02d", i)
-		if _, err := apps.CreateApp(author, slug, slug, "", "", "<p>App</p>", "", 0, true); err != nil {
+		if _, err := apps.CreateApp(owner, slug, slug, "", "", "<p>App</p>", "", 0, true); err != nil {
 			t.Fatal(err)
 		}
 		r := httptest.NewRequest(http.MethodPost, "/apps/"+slug+"/home", strings.NewReader("shortcut=add"))
@@ -123,8 +123,8 @@ func TestSavedAppsRespectHomeDisplayLimit(t *testing.T) {
 	}
 	body := workspace(owner, "")
 	grid, _, _ := strings.Cut(body, "<template")
-	if n := strings.Count(grid, `data-home-app=`); n != 8 {
-		t.Fatalf("Home displayed %d apps, want 8", n)
+	if n := strings.Count(grid, `data-home-saved-app`); n != 10 {
+		t.Fatalf("Home displayed %d pins, want 10", n)
 	}
 	saved, err := apps.HomeShortcuts(owner)
 	if err != nil || len(saved) != 10 {

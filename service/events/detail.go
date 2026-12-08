@@ -41,7 +41,7 @@ func detailHandler(w http.ResponseWriter, r *http.Request, owner, id string) {
 	if e.Prompt != "" {
 		body += `<p>Micro will attempt this instruction at the scheduled time and deliver the outcome:</p><div class="pre-wrap">` + html.EscapeString(e.Prompt) + `</div>`
 	} else {
-		body += `<p>A reminder will be sent to your subscribed devices. No agent work is scheduled.</p>`
+		body += `<p>A reminder will appear in Inbox and on your subscribed devices.</p>`
 	}
 	if e.Note != "" {
 		body += `<div class="pre-wrap">` + html.EscapeString(e.Note) + `</div>`
