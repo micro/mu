@@ -105,19 +105,20 @@ func runtimeNavigation(path string) string {
 	}
 	var b strings.Builder
 	b.WriteString(`<nav class="runtime-navigation" aria-label="Main navigation">`)
-	for _, item := range []struct{ path, label, tone, shape string }{
-		{"/home", "Home", "green", `M3 10 12 3l9 7M5 9v12h5v-7h4v7h5V9`},
-		{"/inbox", "Inbox", "blue", `M4 4h16l2 11v5H2v-5L4 4ZM2 15h6l2 3h4l2-3h6`},
-		{"/agents", "Agents", "violet", `M4 4h16v12H9l-5 4V4ZM8 8h8M8 12h5`},
-		{"/apps", "Apps", "amber", `M3 3h7v7H3V3ZM14 3h7v7h-7V3ZM3 14h7v7H3v-7ZM14 14h7v7h-7v-7Z`},
-		{"/services", "Services", "rose", `M4 5h16v5H4zM4 14h16v5H4zM7 7h1M7 16h1`},
+	for _, item := range []struct{ path, label, shape string }{
+		{"/home", "Home", `M3 10 12 3l9 7M5 9v12h5v-7h4v7h5V9`},
+		{"/inbox", "Inbox", `M4 4h16l2 11v5H2v-5L4 4ZM2 15h6l2 3h4l2-3h6`},
+		{"/agents", "Agents", `M4 4h16v12H9l-5 4V4ZM8 8h8M8 12h5`},
+		{"/apps", "Apps", `M3 3h7v7H3V3ZM14 3h7v7h-7V3ZM3 14h7v7H3v-7ZM14 14h7v7h-7v-7Z`},
+		{"/services", "Services", `M4 5h16v5H4zM4 14h16v5H4zM7 7h1M7 16h1`},
 	} {
 		current := ""
 		if active == item.label {
 			current = ` aria-current="page"`
 		}
-		b.WriteString(`<a href="` + item.path + `" data-icon-tone="` + item.tone + `"` + current + `><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="` + item.shape + `"/></svg><span>` + item.label + `</span></a>`)
+		b.WriteString(`<a href="` + item.path + `"` + current + `><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="` + item.shape + `"/></svg><span>` + item.label + `</span></a>`)
 	}
 	b.WriteString(`</nav>`)
 	return b.String()
 }
+
