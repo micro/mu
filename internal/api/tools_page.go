@@ -197,8 +197,8 @@ func serviceGrid(r *http.Request) string {
 		close := `</a>`
 		b.WriteString(open)
 		b.WriteString(`<span class="directory-heading">` +
-			`<img src="/` + html.EscapeString(s.NavIcon()) + `?` + app.Version + `" alt="">` +
-			`<span class="directory-heading">` + html.EscapeString(s.NavLabel()) + `</span></span>`)
+			app.ServiceIcon(s) +
+			`<span>` + html.EscapeString(s.NavLabel()) + `</span></span>`)
 		b.WriteString(`<span class="directory-description">` + html.EscapeString(s.Description) + `</span>`)
 
 		b.WriteString(close)

@@ -45,6 +45,6 @@ func Preview(owner string, external []External) string {
 	if count == 0 {
 		b.WriteString(`<p class="text-muted">No upcoming events to show.</p>`)
 	}
-	b.WriteString(`</div><div class="form-actions"><a href="` + calendarSettingsURL + `">Calendar settings</a></div>`)
+	b.WriteString(`</div>`)
 	return app.PreviewCard("home-events-card", "Upcoming", "/events", b.String())
 }
