@@ -6,10 +6,17 @@ import (
 	"mu/internal/app"
 	"mu/internal/auth"
 	"net/http"
+	"net/url"
+	"strings"
 )
 
-// IndexHandler owns the public front door. Legacy conversation URLs remain
-// usable, but signed-in visits without a conversation go to Home.
+func hostedWorkspace(r *http.Request) bool {
+	host := (&url.URL{Host: r.Host}).Hostname()
+	return strings.EqualFold(host, "micro.mu")
+}
+
+// IndexHandler opens the workspace or its sign-in page on the hosted service.
+// Self-hosted instances retain their landing page and legacy conversation URLs.
 func IndexHandler(w http.ResponseWriter, r *http.Request) {
 	if mucpRootRequest(r) {
 		MUCPHandler(w, r)
@@ -36,7 +43,21 @@ func IndexHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	if hostedWorkspace(r) {
+		fmt.Fprint(w, app.ConsoleHTML("Workspace", hostedEntryHTML(), nil))
+		return
+	}
 	fmt.Fprint(w, app.ConsoleHTML("Micro", landingHTML(), nil))
+}
+
+func hostedEntryHTML() string {
+	return `<section class="workspace-entry" aria-label="Open Mu">
+<h1>Open your workspace</h1>
+<div class="workspace-entry-choices">
+<a href="/login"><span class="workspace-entry-icon"><img src="/account.png" alt="" width="40" height="40"></span><strong>Sign in</strong><span>Your mail, apps and plans</span></a>
+<a href="/apps?pricing=free"><span class="workspace-entry-icon"><img src="/apps.svg" alt="" width="40" height="40"></span><strong>Try public apps</strong><span>Browse free apps</span></a>
+</div>
+</section>`
 }
 
 // landingHTML introduces the workspace before its implementation details.
@@ -52,5 +73,5 @@ func landingHTML() string {
 <figure class="landing-preview"><img src="/feed-preview.png" width="1440" height="1300" loading="lazy" alt="Mu’s Home Feed with Blog, News, Prayer, Markets, Images and Video cards."><figcaption>Home Feed with sample content. Image credits: NASA and the Library of Congress.</figcaption></figure></section>
 <section class="landing-section landing-hosting"><h2>Run it yourself</h2>
 <p>Mu is open source. Host your workspace on your own server, with your own domain and data.</p>
-<a href="/install">Install Mu</a></section>`
+<div class="form-actions"><a href="/install">Install Mu</a><a href="/pricing">Pricing</a></div></section>`
 }

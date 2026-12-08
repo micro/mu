@@ -21,8 +21,11 @@ func TestLandingCanvasBrowser(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case "/":
+			if r.URL.Query().Has("hosted-test") {
+				r.Host = "micro.mu"
+			}
 			IndexHandler(w, r)
-		case "/workspace-preview.png", "/feed-preview.png":
+		case "/workspace-preview.png", "/feed-preview.png", "/account.png", "/apps.svg":
 			http.ServeFile(w, r, "../app/html"+r.URL.Path)
 		case "/mu.css":
 			http.ServeFile(w, r, "../app/html/mu.css")
@@ -71,6 +74,20 @@ func TestLandingCanvasBrowser(t *testing.T) {
 			}
 			if layout.Width != width || layout.NavigationCount != 0 || layout.AreaCount != 5 || layout.HorizontalOverflow {
 				t.Fatalf("unexpected product explanation layout: %+v", layout)
+			}
+			if err := chromedp.Run(ctx,
+				chromedp.Navigate(server.URL+"/?hosted-test"),
+				chromedp.WaitVisible(".workspace-entry-choices", chromedp.ByQuery),
+				chromedp.Poll(`(() => {
+					const links = [...document.querySelectorAll(".workspace-entry-choices a")];
+					return links.length === 2 && links[0].getAttribute("href") === "/login" &&
+						links[1].getAttribute("href") === "/apps?pricing=free" &&
+						links.every(link => link.querySelector("img").naturalWidth > 0) &&
+						document.documentElement.scrollWidth <= innerWidth &&
+						!document.querySelector('a[href*="heymicro.org"], a[href="/pricing"]');
+				})()`, nil),
+			); err != nil {
+				t.Fatalf("hosted workspace entry: %v", err)
 			}
 		})
 	}

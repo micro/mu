@@ -13,8 +13,17 @@ import (
 )
 
 func PricingHandler(w http.ResponseWriter, r *http.Request) {
+	w.Header().Add("Vary", "Accept")
 	if app.WantsJSON(r) {
 		pricingHandlerJSON(w, r)
+		return
+	}
+	if hostedWorkspace(r) && (r.Method == http.MethodGet || r.Method == http.MethodHead) {
+		destination := "/account#subscription"
+		if _, acc := auth.TrySession(r); acc == nil {
+			destination = "/login?redirect=%2Faccount%23subscription"
+		}
+		http.Redirect(w, r, destination, http.StatusSeeOther)
 		return
 	}
 	var b strings.Builder

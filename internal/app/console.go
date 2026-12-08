@@ -19,7 +19,7 @@ func shellHTML(title, body string, acc *auth.Account, returnTo ...string) string
 	if len(returnTo) > 0 && strings.HasPrefix(returnTo[0], "/") && !strings.HasPrefix(returnTo[0], "//") {
 		login += "?redirect=" + url.QueryEscape(returnTo[0])
 	}
-	links := `<a href="` + html.EscapeString(login) + `">Sign in</a><a href="/pricing">Pricing</a>`
+	links := `<a href="` + html.EscapeString(login) + `">Sign in</a>`
 	if acc != nil {
 		links = `<details class="account-menu"><summary aria-label="Main menu" title="` + html.EscapeString(acc.ID) + `">` + Avatar(acc) + `</summary><div class="account-menu-links"><a href="/account">Account</a><a href="/@` + html.EscapeString(acc.ID) + `">Profile</a>`
 		if acc.Admin {
@@ -53,6 +53,12 @@ func shellHTML(title, body string, acc *auth.Account, returnTo ...string) string
 	if strings.Contains(body, `class="landing-introduction"`) {
 		pageClass = "document-page landing-page"
 	}
+	workspaceEntry := strings.Contains(body, `class="workspace-entry"`)
+	if workspaceEntry {
+		pageClass += " workspace-entry-page"
+		links = ""
+	}
+
 	if acc != nil {
 		pageClass += " signed-in"
 	}
@@ -67,7 +73,9 @@ func shellHTML(title, body string, acc *auth.Account, returnTo ...string) string
 	if publicPage || strings.Contains(body, `class="landing-introduction"`) {
 		pageClass += " public-page"
 	}
-	if acc == nil || publicPage {
+	if workspaceEntry {
+		footer = `<footer aria-label="Site information"><a href="/privacy">Privacy</a><a href="/status">Status</a></footer>`
+	} else if acc == nil || publicPage {
 		footer = `<footer aria-label="Site information">` + strings.ReplaceAll(FooterLinks(), " · ", "") + `</footer>`
 	}
 	brandPath := "/"
@@ -121,4 +129,3 @@ func runtimeNavigation(path string) string {
 	b.WriteString(`</nav>`)
 	return b.String()
 }
-
