@@ -22,10 +22,13 @@ import (
 	"mu/internal/service"
 	"mu/internal/thread"
 	"mu/service/apps"
+	"mu/service/contacts"
 	"mu/service/docs"
 	"mu/service/events"
 	"mu/service/files"
+	"mu/service/images"
 	"mu/service/mail"
+	"mu/service/news"
 	host402 "mu/x402"
 	"strings"
 )
@@ -38,7 +41,7 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 	const owner = "workspace_ui_fixture"
 	auth.SetAccountForTest(&auth.Account{ID: owner, Approved: true, Admin: true})
 	defer auth.RemoveAccountForTest(owner)
-	for _, spec := range []service.Spec{docs.Spec, files.Spec} {
+	for _, spec := range []service.Spec{docs.Spec, files.Spec, contacts.Spec, images.Spec, news.Spec} {
 		if _, ok := service.SpecFor(spec.Name); !ok {
 			if err := service.Register(spec); err != nil {
 				t.Fatal(err)
@@ -141,6 +144,27 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 			}
 			check()
 			capture(fmt.Sprintf("workspace-%d-%s", width, strings.NewReplacer("/", "", "?", "-", "=", "-").Replace(route)))
+			if route == "/home" || route == "/services" {
+				var verified bool
+				expression := `(() => {
+					const icons = [...document.querySelectorAll('.runtime-navigation svg')];
+					if (new Set(icons.map(icon => getComputedStyle(icon).color)).size !== 5) return false;
+					const apps = document.querySelector('#home-apps');
+					if (apps) {
+						const upcoming = document.querySelector('#home-events-card');
+						return !!apps.querySelector('h4 a[href="/apps"]') &&
+							!!upcoming?.querySelector('h4 a[href="/events"]') &&
+							!upcoming.querySelector('a[href="/events?view=settings"]') &&
+							!apps.querySelector('.section-link,.section-more');
+					}
+					const directory = [...document.querySelectorAll('.directory-card .service-icon')];
+					return directory.length >= 5 &&
+						new Set(directory.map(icon => getComputedStyle(icon).backgroundColor)).size >= 3;
+				})()`
+				if err := chromedp.Run(ctx, chromedp.Evaluate(expression, &verified)); err != nil || !verified {
+					t.Fatalf("%s at %dpx: icon colors or card links differ from expected (%v)", route, width, err)
+				}
+			}
 			if route == "/apps" {
 				if err := chromedp.Run(ctx, chromedp.Click(".collection-head .action-menu summary", chromedp.ByQuery), chromedp.WaitVisible(".collection-head .action-menu-items", chromedp.ByQuery)); err != nil {
 					t.Fatal(err)

@@ -173,7 +173,7 @@ func pinnedApps(acc *auth.Account) string {
 	})
 	var b strings.Builder
 	for _, spec := range services {
-		b.WriteString(`<a href="` + html.EscapeString(spec.Page) + `"><span class="service-shortcut-icon"><img src="/` + html.EscapeString(spec.NavIcon()) + `?` + app.Version + `" width="28" height="28" alt=""></span><span>` + html.EscapeString(spec.NavLabel()) + `</span></a>`)
+		b.WriteString(`<a href="` + html.EscapeString(spec.Page) + `">` + app.ServiceIcon(spec) + `<span>` + html.EscapeString(spec.NavLabel()) + `</span></a>`)
 	}
 	b.WriteString(`<a href="/services"><span class="service-shortcut-icon" aria-hidden="true">+</span><span>All services</span></a>`)
 	return `<nav class="service-shortcuts" aria-label="Services">` + b.String() + `</nav>`

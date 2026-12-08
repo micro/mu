@@ -373,6 +373,14 @@ main{overflow-wrap:anywhere}
 .directory-heading{display:flex;align-items:center;gap:8px;font-weight:var(--font-weight-medium)}
 .directory-heading>h3{flex:1;min-width:0}
 .directory-heading img,.directory-icon{width:24px;height:24px;flex:none;object-fit:contain}
+.service-icon{display:inline-grid;place-items:center;flex:none;width:36px;height:36px;border-radius:10px;background:var(--icon-surface)}
+.service-icon img{width:22px;height:22px;object-fit:contain}
+[data-icon-tone="green"]{--icon-ink:#28644b;--icon-surface:#e3efe4}
+[data-icon-tone="blue"]{--icon-ink:#255d8d;--icon-surface:#e3edf7}
+[data-icon-tone="violet"]{--icon-ink:#66509a;--icon-surface:#eee8f8}
+[data-icon-tone="amber"]{--icon-ink:#8b5417;--icon-surface:#f7ead6}
+[data-icon-tone="rose"]{--icon-ink:#934c60;--icon-surface:#f7e7ec}
+[data-icon-tone="slate"]{--icon-ink:#47566d;--icon-surface:#e8ecf2}
 .directory-description{display:block;color:#666;margin-top:4px}
 
 .view-switch{margin-block:8px}
@@ -1255,7 +1263,7 @@ body.signed-in:has(.room-layout,.conversation-layout)>footer{display:none}
 .runtime-navigation a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-width:0;min-height:52px;padding:6px 4px;border-radius:10px;text-decoration:none;color:var(--text-secondary);font-size:.75rem}
 .runtime-navigation a[aria-current="page"]{color:#285f47;background:#e8f0df}
 .runtime-navigation a:hover{background:var(--surface);color:#285f47}
-.runtime-navigation svg{flex:none;width:22px;height:22px}
+.runtime-navigation svg{flex:none;width:22px;height:22px;color:var(--icon-ink,currentColor)}
 .signed-in{padding-bottom:env(safe-area-inset-bottom)}
 .signed-in>.page,.signed-in>footer{margin-left:calc(92px + env(safe-area-inset-left))}
 .signed-in>.page>header{padding-block:4px;min-height:48px;flex-wrap:nowrap;background:transparent;border-bottom:1px solid var(--border)}
@@ -1463,6 +1471,8 @@ body:not(.signed-in) .desktop-navigation{flex-wrap:wrap}
 .service-shortcuts{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-start;min-width:0;padding:2px}
 .service-shortcuts>a{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;gap:8px;min-width:88px;max-width:100%;padding:4px 8px;border-radius:8px;text-align:center;font-size:.875rem;font-weight:400}
 .service-shortcuts>a:hover .service-shortcut-icon{background:var(--surface)}
+.service-shortcuts .service-icon{width:56px;height:56px;border-radius:14px}
+.service-shortcuts .service-icon img{width:28px;height:28px}
 .service-shortcut-icon{display:flex;align-items:center;justify-content:center;width:56px;height:56px;border:1px solid var(--border);border-radius:14px;background:var(--bg,#fff)}
 .service-shortcuts img{width:28px;height:28px;object-fit:contain}
 .service-shortcuts span{white-space:normal;overflow-wrap:anywhere}
