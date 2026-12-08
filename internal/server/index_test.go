@@ -149,7 +149,7 @@ func TestHostedWorkspaceEntryPoints(t *testing.T) {
 		}
 		if tc.path == "/" {
 			body := w.Body.String()
-			if !strings.Contains(body, `id="login" action="/login"`) || strings.Contains(body, "heymicro.org") ||
+			if !strings.Contains(body, `href="/login"`) || !strings.Contains(body, `href="/apps?pricing=free"`) || strings.Contains(body, "heymicro.org") ||
 				strings.Contains(body, `href="/pricing"`) || strings.Contains(body, `landing-introduction`) {
 				t.Fatal("hosted root must show the sign-in entry without marketing or a pricing link")
 			}

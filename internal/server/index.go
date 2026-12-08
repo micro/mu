@@ -2,7 +2,6 @@ package server
 
 import (
 	"fmt"
-	"mu/account"
 	"mu/agent"
 	"mu/internal/app"
 	"mu/internal/auth"
@@ -45,10 +44,20 @@ func IndexHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	if hostedWorkspace(r) {
-		account.Login(w, r)
+		fmt.Fprint(w, app.ConsoleHTML("Workspace", hostedEntryHTML(), nil))
 		return
 	}
 	fmt.Fprint(w, app.ConsoleHTML("Micro", landingHTML(), nil))
+}
+
+func hostedEntryHTML() string {
+	return `<section class="workspace-entry" aria-label="Open Mu">
+<h1>Open your workspace</h1>
+<div class="workspace-entry-choices">
+<a href="/login"><span class="workspace-entry-icon"><img src="/account.png" alt="" width="40" height="40"></span><strong>Sign in</strong><span>Your mail, apps and plans</span></a>
+<a href="/apps?pricing=free"><span class="workspace-entry-icon"><img src="/apps.svg" alt="" width="40" height="40"></span><strong>Try public apps</strong><span>Browse free apps</span></a>
+</div>
+</section>`
 }
 
 // landingHTML introduces the workspace before its implementation details.
