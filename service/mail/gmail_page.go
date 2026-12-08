@@ -35,7 +35,7 @@ func gmailPage(w http.ResponseWriter, r *http.Request,
 	if !google.HasScope(acc.ID, google.GmailScope) {
 		b.WriteString(`<p>Read recent Gmail messages here without importing them into Mu.</p>`)
 		if google.Configured() {
-			b.WriteString(`<a class="btn" href="` + senderSettingsURL + `#gmail">Connect Gmail</a>`)
+			b.WriteString(`<a class="btn" href="` + SettingsURL + `#gmail">Connect Gmail</a>`)
 		} else {
 			b.WriteString(`<p>Google connections are not configured on this server.</p>`)
 		}
@@ -43,7 +43,7 @@ func gmailPage(w http.ResponseWriter, r *http.Request,
 		render()
 		return
 	}
-	b.WriteString(`<p>` + html.EscapeString(google.ConnectedEmail(acc.ID)) + ` · Read-only · Last seven days</p><p><a href="` + senderSettingsURL + `#gmail">Gmail settings</a></p><p class="text-muted">Reading here does not send mail to an AI provider or mark it read in Gmail.</p>`)
+	b.WriteString(`<p>` + html.EscapeString(google.ConnectedEmail(acc.ID)) + ` · Read-only · Last seven days</p><p><a href="` + SettingsURL + `#gmail">Gmail settings</a></p><p class="text-muted">Reading here does not send mail to an AI provider or mark it read in Gmail.</p>`)
 	ctx := r.Context()
 	if id := r.URL.Query().Get("message"); id != "" {
 		if len(id) > 2000 {
@@ -58,7 +58,7 @@ func gmailPage(w http.ResponseWriter, r *http.Request,
 			return
 		}
 		if err != nil {
-			b.WriteString(`<p role="alert">Could not read this message. Try again or check your Google connection in <a href="` + senderSettingsURL + `#gmail">Inbox settings</a>.</p>`)
+			b.WriteString(`<p role="alert">Could not read this message. Try again or check your Google connection in <a href="` + SettingsURL + `#gmail">Mail settings</a>.</p>`)
 			render()
 			return
 		}
@@ -97,7 +97,7 @@ func gmailPage(w http.ResponseWriter, r *http.Request,
 		return
 	}
 	if err != nil {
-		b.WriteString(`<p role="alert">Could not load Gmail. Try again or check your Google connection in <a href="` + senderSettingsURL + `#gmail">Inbox settings</a>.</p>`)
+		b.WriteString(`<p role="alert">Could not load Gmail. Try again or check your Google connection in <a href="` + SettingsURL + `#gmail">Mail settings</a>.</p>`)
 		render()
 		return
 	}

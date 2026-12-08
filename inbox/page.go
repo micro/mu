@@ -106,7 +106,7 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 			mail.JunkHandler(w, r)
 			return
 		case "mail-settings":
-			mail.SenderSettingsHandler(w, r)
+			mail.SettingsHandler(w, r)
 			return
 		}
 	}

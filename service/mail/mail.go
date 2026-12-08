@@ -587,7 +587,7 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if r.URL.Query().Get("view") == "settings" {
-		SenderSettingsHandler(w, r)
+		SettingsHandler(w, r)
 		return
 	}
 	_, acc, err := auth.RequireSession(r)
@@ -1348,7 +1348,7 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 		}
 		navigation.WriteString(`<option value="` + folder.value + `"` + selected + `>` + folder.label + `</option>`)
 	}
-	navigation.WriteString(`</select><noscript><button>Open</button></noscript></form><a class="btn" href="/mail?compose=true">Compose</a>`)
+	navigation.WriteString(`</select><noscript><button>Open</button></noscript></form><a class="btn" href="/mail?compose=true">Compose</a><a class="btn btn-quiet" href="` + SettingsURL + `">Mail settings</a>`)
 
 	readAction := ""
 	if unreadCount > 0 && view != "sent" && view != "filtered" {
@@ -1358,11 +1358,7 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 	// Search bar
 	searchBar := mailSearchBar(searchTerm(r), auth.CSRFToken(r))
 
-	optionsOpen := ""
-	if viewTag != "" {
-		optionsOpen = " open"
-	}
-	pageHTML := navigation.String() + searchBar + `<details class="disclosure"` + optionsOpen + `><summary>Mail options</summary>` + tagFilter(userInbox, acc.ID, viewTag) + addressPanel(acc.ID) + `</details><div id="mailbox" class="compact-list">` + content + `</div>`
+	pageHTML := navigation.String() + searchBar + tagFilter(userInbox, acc.ID, viewTag) + `<div id="mailbox" class="compact-list">` + content + `</div>`
 
 	app.Respond(w, r, app.Response{Title: title, Description: "Your messages", HTML: pageHTML})
 }
@@ -1407,38 +1403,6 @@ func tagFilter(inbox *Inbox, accountID, active string) string {
 	b.WriteString(`</div>
 `)
 	return b.String()
-}
-
-// addressPanel answers the three questions this page never answered.
-//
-// It is a real SMTP server with DKIM, which is most of the reason mail is here
-// at all — and none of it was visible. The inbox showed messages and a compose
-// button, so somebody could use it for a while without ever learning they had
-// an address, let alone what it was. Worse, they could give it out and watch
-// mail vanish, because inbound is deliberately strict and the page said
-// nothing about that either.
-//
-// Three facts, once, at the top:
-//
-//   - the address, so it can be copied;
-//   - the plus-address convention, because an agent with its own address is
-//     the thing this service can do that a wrapper cannot, and nobody guesses
-//     it unamed;
-//   - what actually gets delivered, because a filter nobody knows about is
-//     indistinguishable from mail being broken.
-func addressPanel(accountID string) string {
-	addr := AliasFor(accountID, "")
-	agentAddr := AliasFor(accountID, "research")
-
-	return `<details class="disclosure"><summary>Mail settings</summary><div class="mail-addr">` +
-		`<div class="mail-addr-line">Your address <code>` + html.EscapeString(addr) + `</code></div>` +
-		`<p>Give an agent its own by adding a tag: <code>` + html.EscapeString(agentAddr) + `</code> ` +
-		`lands in this inbox, marked so that agent can ask for only its own mail. No second account needed.</p>` +
-		`<p><strong>What gets delivered.</strong> Replies to mail you sent, anything from an address you have ` +
-		`written to, and known product domains. Everything else is refused at the door — so a newsletter you ` +
-		`never signed up for will not arrive, and neither will a first message from someone you have not mailed.</p>` +
-		`</div></details>
-`
 }
 
 // renderThreadPreview renders a thread preview showing the latest message but linking to root
