@@ -1,0 +1,175 @@
+package server
+
+import (
+	"context"
+	"fmt"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"testing"
+	"time"
+
+	"github.com/chromedp/cdproto/emulation"
+	"github.com/chromedp/chromedp"
+	"mu/account"
+	"mu/agent"
+	"mu/home"
+	"mu/inbox"
+	"mu/internal/api"
+	"mu/internal/app"
+	"mu/internal/auth"
+	"mu/internal/service"
+	"mu/internal/thread"
+	"mu/service/apps"
+	"mu/service/docs"
+	"mu/service/files"
+	host402 "mu/x402"
+	"strings"
+)
+
+func TestWorkspaceLayoutBrowser(t *testing.T) {
+	chrome := os.Getenv("CHROME_PATH")
+	if testing.Short() || chrome == "" {
+		t.Skip("requires Chrome")
+	}
+	const owner = "workspace_ui_fixture"
+	auth.SetAccountForTest(&auth.Account{ID: owner, Approved: true, Admin: true})
+	defer auth.RemoveAccountForTest(owner)
+	for _, spec := range []service.Spec{docs.Spec, files.Spec} {
+		if _, ok := service.SpecFor(spec.Name); !ok {
+			if err := service.Register(spec); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	for i, name := range []string{"Shopping List", "Reading Practice", "Quiet Time", "An app with a long name that should wrap on a small phone"} {
+		if _, err := apps.CreateApp(owner, name, fmt.Sprintf("layout-app-%d", i), "A focused tool for everyday use.", "", "<p>Example</p>", "", 0, false); err != nil {
+			t.Fatal(err)
+		}
+	}
+	session, err := auth.CreateSession(owner)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer auth.EndSession(session.Token)
+	for i, subject := range []string{"Your morning brief", "Train tickets for Saturday", "School trip confirmation"} {
+		th := thread.OpenAt(owner, "mail", fmt.Sprintf("ui-mail-%d", i), time.Now().Add(-time.Duration(i+1)*time.Hour))
+		thread.Name(owner, th.ID, subject)
+		thread.Add(thread.Message{Account: owner, Thread: th.ID, From: "alex@example.test", Role: thread.RolePerson, Text: "Here are the details for your upcoming plans. Everything is ready for you to review."})
+	}
+	chat := thread.Open(owner, thread.WebClient, "ui-chat")
+	thread.Name(owner, chat.ID, "Planning Saturday")
+	thread.Add(thread.Message{Account: owner, Thread: chat.ID, Role: thread.RolePerson, Text: "Help me plan a day out by train."})
+	thread.Add(thread.Message{Account: owner, Thread: chat.ID, Role: thread.RoleAgent, Text: "Which town would you like to visit, and what time do you need to be home?"})
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		r.AddCookie(&http.Cookie{Name: "session", Value: session.Token})
+		w, done := app.TimeRequest(w, r)
+		defer done()
+		switch r.URL.Path {
+		case "/session":
+			host402.SessionHandler(w, api.CredentialRequest(r))
+		case "/home":
+			home.Handler(w, r)
+		case "/apps":
+			apps.Handler(w, r)
+		case "/agents":
+			agent.RosterHandler(w, r)
+		case "/services":
+			api.ToolsPageHandler(w, r)
+		case "/account":
+			account.Account(w, r)
+		case "/docs":
+			docs.Handler(w, r)
+		case "/files":
+			files.Handler(w, r)
+		case "/inbox":
+			inbox.Handler(w, r)
+		case "/agent", "/agent/micro":
+			agent.ConsoleHandler(w, r)
+		default:
+			if strings.HasPrefix(r.URL.Path, "/apps/") {
+				apps.Handler(w, r)
+				return
+			}
+			app.Serve().ServeHTTP(w, r)
+		}
+	}))
+	defer srv.Close()
+	alloc, stop := chromedp.NewExecAllocator(context.Background(), append(chromedp.DefaultExecAllocatorOptions[:], chromedp.ExecPath(chrome), chromedp.Flag("no-sandbox", true))...)
+	defer stop()
+	ctx, closeBrowser := chromedp.NewContext(alloc)
+	defer closeBrowser()
+	ctx, cancel := context.WithTimeout(ctx, 60*time.Second)
+	defer cancel()
+	capture := func(name string) {
+		if dir := os.Getenv("UI_SCREENSHOTS"); dir != "" {
+			if err := os.MkdirAll(dir, 0700); err != nil {
+				t.Fatal(err)
+			}
+			var image []byte
+			if err := chromedp.Run(ctx, chromedp.CaptureScreenshot(&image)); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.WriteFile(filepath.Join(dir, name+".png"), image, 0600); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	for _, width := range []int64{320, 390, 768, 1440} {
+		for _, route := range []string{"/apps", "/home", "/account", "/services", "/agents", "/inbox", "/docs", "/files", "/agent/micro?new=1"} {
+			if err := chromedp.Run(ctx, emulation.SetDeviceMetricsOverride(width, 900, 1, width < 600), chromedp.Navigate(srv.URL+route), chromedp.WaitVisible("main", chromedp.ByQuery)); err != nil {
+				t.Fatal(err)
+			}
+			check := func() {
+				t.Helper()
+				var valid bool
+				if err := chromedp.Run(ctx, chromedp.Evaluate(fmt.Sprintf(`(()=>{const n=document.querySelector('.runtime-navigation').getBoundingClientRect();return innerWidth===%d&&document.documentElement.scrollWidth<=%d+1&&n.left>=0&&n.right<=%d+1&&n.top>=0&&n.bottom<=900+1})()`, width, width, width), &valid)); err != nil {
+					t.Fatal(err)
+				}
+				if !valid {
+					t.Fatalf("%s at %dpx: viewport expanded or navigation escaped visible screen", route, width)
+				}
+			}
+			check()
+			capture(fmt.Sprintf("workspace-%d-%s", width, strings.NewReplacer("/", "", "?", "-", "=", "-").Replace(route)))
+			if route == "/apps" {
+				if err := chromedp.Run(ctx, chromedp.Click(".collection-head .action-menu summary", chromedp.ByQuery), chromedp.WaitVisible(".collection-head .action-menu-items", chromedp.ByQuery)); err != nil {
+					t.Fatal(err)
+				}
+				check()
+				capture(fmt.Sprintf("workspace-%d-apps-manage", width))
+				if err := chromedp.Run(ctx, chromedp.Click("h1", chromedp.ByQuery), chromedp.Click(".app-directory-card .action-menu summary", chromedp.ByQuery), chromedp.WaitVisible(".app-directory-card .action-menu-items", chromedp.ByQuery)); err != nil {
+					t.Fatal(err)
+				}
+				check()
+				capture(fmt.Sprintf("workspace-%d-app-actions", width))
+				var contained bool
+				if err := chromedp.Run(ctx, chromedp.Evaluate(`(()=>{const r=document.querySelector('.app-directory-card .action-menu[open] .action-menu-items').getBoundingClientRect();return r.left>=0&&r.right<=innerWidth})()`, &contained)); err != nil {
+					t.Fatal(err)
+				}
+				if !contained {
+					t.Fatal("App action menu escapes screen")
+				}
+				if err := chromedp.Run(ctx, chromedp.Click("h1", chromedp.ByQuery), chromedp.Click(".app-directory-sort-options summary", chromedp.ByQuery)); err != nil {
+					t.Fatal(err)
+				}
+				check()
+				if err := chromedp.Run(ctx, chromedp.Click(`button[name="category"][value="kids"]`, chromedp.ByQuery), chromedp.WaitVisible(`button[aria-pressed="true"][value="kids"]`, chromedp.ByQuery)); err != nil {
+					t.Fatal(err)
+				}
+				check()
+				capture(fmt.Sprintf("workspace-%d-apps-empty", width))
+			}
+			if route == "/account" {
+				var flat bool
+				if err := chromedp.Run(ctx, chromedp.Evaluate(`[...document.querySelectorAll('.account-group>.card')].every(e=>getComputedStyle(e).boxShadow==='none')`, &flat)); err != nil {
+					t.Fatal(err)
+				}
+				if !flat {
+					t.Fatal("Account settings must not nest raised cards")
+				}
+			}
+		}
+	}
+}

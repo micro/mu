@@ -115,7 +115,7 @@ jobs:
         env:
           UI_SCREENSHOTS: ${{ runner.temp }}/assistant-screenshots
         run: |
-          go test ./internal/server -run '^Test(GroupChatBrowser|HouseholdInstallationBrowser|LandingCanvasBrowser|ConversationSurfacesBrowser)$' -count=1 -timeout=5m
+          go test ./internal/server -run '^Test(GroupChatBrowser|HouseholdInstallationBrowser|LandingCanvasBrowser|ConversationSurfacesBrowser|WorkspaceLayoutBrowser)$' -count=1 -timeout=5m
           go test ./internal/setup -run '^TestFirstAccountSetupWithoutSession$' -count=1 -timeout=2m
           go test ./service/apps -run '^TestAppUpdatesBrowser$' -count=1 -timeout=2m
           go test ./service/apps -run '^Test(CatalogBrowser|PlaylistTitlesBrowser)$' -count=1 -timeout=1m
