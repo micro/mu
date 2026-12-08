@@ -2,11 +2,14 @@ package server
 
 import (
 	"fmt"
+	"html"
 	"mu/agent"
 	"mu/internal/app"
 	"mu/internal/auth"
+	"mu/service/apps"
 	"net/http"
 	"net/url"
+	"strconv"
 	"strings"
 )
 
@@ -15,7 +18,7 @@ func hostedWorkspace(r *http.Request) bool {
 	return strings.EqualFold(host, "micro.mu")
 }
 
-// IndexHandler opens the workspace or its sign-in page on the hosted service.
+// IndexHandler opens the workspace or its public app hub on the hosted service.
 // Self-hosted instances retain their landing page and legacy conversation URLs.
 func IndexHandler(w http.ResponseWriter, r *http.Request) {
 	if mucpRootRequest(r) {
@@ -44,20 +47,33 @@ func IndexHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	if hostedWorkspace(r) {
-		fmt.Fprint(w, app.ConsoleHTML("Workspace", hostedEntryHTML(), nil))
+		fmt.Fprint(w, app.ConsoleHTML("Public apps", publicHubHTML(), nil))
 		return
 	}
 	fmt.Fprint(w, app.ConsoleHTML("Micro", landingHTML(), nil))
 }
 
-func hostedEntryHTML() string {
-	return `<section class="workspace-entry" aria-label="Open Mu">
-<h1>Open your workspace</h1>
-<div class="workspace-entry-choices">
-<a href="/login"><span class="workspace-entry-icon"><img src="/account.png" alt="" width="40" height="40"></span><strong>Sign in</strong><span>Your mail, apps and plans</span></a>
-<a href="/apps?pricing=free"><span class="workspace-entry-icon"><img src="/apps.svg" alt="" width="40" height="40"></span><strong>Try public apps</strong><span>Browse free apps</span></a>
-</div>
-</section>`
+func publicHubHTML() string {
+	var tiles strings.Builder
+	shown := 0
+	for _, record := range apps.Public() {
+		if record.Price != 0 {
+			continue
+		}
+		slug := html.EscapeString(url.PathEscape(record.Slug))
+		fmt.Fprintf(&tiles, `<a href="/apps/%s" class="launcher-tile"><img src="/apps/%s/icon.svg?v=%s" alt="" width="44" height="44"><span>%s</span></a>`,
+			slug, slug, strconv.FormatInt(record.UpdatedAt.Unix(), 10), html.EscapeString(record.Name))
+		shown++
+		if shown == 8 {
+			break
+		}
+	}
+	body := `<p class="text-muted">No public apps are available yet.</p>`
+	if shown > 0 {
+		body = `<div class="launcher-grid">` + tiles.String() + `</div>`
+	}
+	return `<section class="public-app-hub"><div class="form-actions"><h1>Public apps</h1>
+<a href="/apps?pricing=free" class="btn btn-quiet">See all apps</a></div>` + body + `</section>`
 }
 
 // landingHTML introduces the workspace before its implementation details.

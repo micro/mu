@@ -11,12 +11,21 @@ import (
 
 	"github.com/chromedp/cdproto/emulation"
 	"github.com/chromedp/chromedp"
+	"mu/internal/auth"
+	"mu/service/apps"
 )
 
 func TestLandingCanvasBrowser(t *testing.T) {
 	browser := os.Getenv("CHROME_PATH")
 	if testing.Short() || browser == "" {
 		t.Skip("browser test requires CHROME_PATH")
+	}
+	t.Setenv("HOME", t.TempDir())
+	const owner = "public-hub-browser-fixture"
+	auth.SetAccountForTest(&auth.Account{ID: owner, Approved: true})
+	defer auth.RemoveAccountForTest(owner)
+	if _, err := apps.CreateApp(owner, "Shopping List", "hub-shopping-list", "", "", "<p>Shopping list</p>", "", 0, true); err != nil {
+		t.Fatal(err)
 	}
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
@@ -27,6 +36,8 @@ func TestLandingCanvasBrowser(t *testing.T) {
 			IndexHandler(w, r)
 		case "/workspace-preview.png", "/feed-preview.png", "/account.png", "/apps.svg":
 			http.ServeFile(w, r, "../app/html"+r.URL.Path)
+		case "/apps/hub-shopping-list/icon.svg":
+			apps.Handler(w, r)
 		case "/mu.css":
 			http.ServeFile(w, r, "../app/html/mu.css")
 		default:
@@ -77,12 +88,12 @@ func TestLandingCanvasBrowser(t *testing.T) {
 			}
 			if err := chromedp.Run(ctx,
 				chromedp.Navigate(server.URL+"/?hosted-test"),
-				chromedp.WaitVisible(".workspace-entry-choices", chromedp.ByQuery),
+				chromedp.WaitVisible(".public-app-hub", chromedp.ByQuery),
 				chromedp.Poll(`(() => {
-					const links = [...document.querySelectorAll(".workspace-entry-choices a")];
-					return links.length === 2 && links[0].getAttribute("href") === "/login" &&
-						links[1].getAttribute("href") === "/apps?pricing=free" &&
-						links.every(link => link.querySelector("img").naturalWidth > 0) &&
+					const appIcon = document.querySelector('.public-app-hub a[href="/apps/hub-shopping-list"] img');
+					return appIcon?.naturalWidth > 0 &&
+						!!document.querySelector('.public-app-hub a[href="/apps?pricing=free"]') &&
+						!!document.querySelector('header a[href="/login"]') &&
 						document.documentElement.scrollWidth <= innerWidth &&
 						!document.querySelector('a[href*="heymicro.org"], a[href="/pricing"]');
 				})()`, nil),

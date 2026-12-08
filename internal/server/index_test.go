@@ -130,6 +130,22 @@ func TestRootProtocolDispatch(t *testing.T) {
 }
 
 func TestHostedWorkspaceEntryPoints(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	const owner = "public-hub-test-owner"
+	auth.SetAccountForTest(&auth.Account{ID: owner, Approved: true})
+	defer auth.RemoveAccountForTest(owner)
+	for _, fixture := range []struct {
+		slug   string
+		price  int
+		public bool
+	}{
+		{"hub-free-fixture", 0, true}, {"hub-paid-fixture", 5, true}, {"hub-private-fixture", 0, false},
+	} {
+		if _, err := apps.CreateApp(owner, fixture.slug, fixture.slug, "", "", "<p>App</p>", "", fixture.price, fixture.public); err != nil {
+			t.Fatal(err)
+		}
+	}
+
 	for _, tc := range []struct {
 		path, accept, location string
 		handler                http.HandlerFunc
@@ -151,7 +167,11 @@ func TestHostedWorkspaceEntryPoints(t *testing.T) {
 			body := w.Body.String()
 			if !strings.Contains(body, `href="/login"`) || !strings.Contains(body, `href="/apps?pricing=free"`) || strings.Contains(body, "heymicro.org") ||
 				strings.Contains(body, `href="/pricing"`) || strings.Contains(body, `landing-introduction`) {
-				t.Fatal("hosted root must show the sign-in entry without marketing or a pricing link")
+				t.Fatal("public app hub is missing app or sign-in navigation")
+			}
+			if !strings.Contains(body, `href="/apps/hub-free-fixture"`) ||
+				strings.Contains(body, "/apps/hub-paid-fixture") || strings.Contains(body, "/apps/hub-private-fixture") {
+				t.Fatal("public app hub must show free public apps only")
 			}
 		}
 		if tc.accept == "application/json" && !strings.Contains(w.Header().Get("Content-Type"), "application/json") {
