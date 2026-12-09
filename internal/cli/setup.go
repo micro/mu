@@ -24,7 +24,8 @@ func runSetup(_ []string) int {
 	fmt.Println("  2) Atlas Cloud / DeepSeek")
 	fmt.Println("  3) OpenRouter")
 	fmt.Println("  4) Ollama / OpenAI-compatible (local)")
-	choice := prompt(in, "Provider [1-4]: ")
+	fmt.Println("  5) AI/ML API (one key, many models)")
+	choice := prompt(in, "Provider [1-5]: ")
 
 	var provider, key, baseURL string
 	switch choice {
@@ -40,8 +41,12 @@ func runSetup(_ []string) int {
 	case "4":
 		provider = "ollama"
 		baseURL = prompt(in, "Base URL [http://localhost:11434/v1]: ")
+	case "5":
+		provider = "aimlapi"
+		fmt.Println("Get a key at https://aimlapi.com/app/keys")
+		key = prompt(in, "AI/ML API key: ")
 	default:
-		return setupErr("pick 1, 2, 3 or 4")
+		return setupErr("pick 1, 2, 3, 4 or 5")
 	}
 	if err := setup.ApplyProvider(provider, key, baseURL); err != nil {
 		return setupErr(err.Error())

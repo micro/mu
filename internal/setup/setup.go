@@ -136,6 +136,11 @@ func ApplyProvider(provider, key, baseURL string) error {
 			return errors.New("Enter your OpenRouter API key, or pick another provider.")
 		}
 		settings.Set("OPENROUTER_API_KEY", key)
+	case "aimlapi":
+		if key == "" {
+			return errors.New("Enter your AI/ML API key (https://aimlapi.com/app/keys), or pick another provider.")
+		}
+		settings.Set("AIMLAPI_API_KEY", key)
 	case "ollama":
 		if baseURL == "" {
 			baseURL = "http://localhost:11434/v1"
@@ -191,8 +196,9 @@ func render(errMsg string) string {
     <label class="d-block m-0 mb-2"><input type="radio" name="provider" value="claude"> Anthropic Claude</label>
     <label class="d-block m-0 mb-2"><input type="radio" name="provider" value="atlas"> Atlas Cloud / DeepSeek</label>
     <label class="d-block m-0 mb-2"><input type="radio" name="provider" value="openrouter"> OpenRouter</label>
+    <label class="d-block m-0 mb-2"><input type="radio" name="provider" value="aimlapi"> AI/ML API <span class="text-muted text-sm">— one key, many models · <a href="https://aimlapi.com/app/keys" target="_blank" rel="noopener">get a key</a></span></label>
     <label class="d-block m-0 mb-3"><input type="radio" name="provider" value="ollama"> Ollama / OpenAI-compatible (local)</label>
-    <input name="key" placeholder="API key (Claude, Atlas or OpenRouter)"
+    <input name="key" placeholder="API key (Claude, Atlas, OpenRouter or AI/ML API)"
       class="form-input w-full lead-15 mb-2">
     <input name="base_url" placeholder="Ollama base URL (default http://localhost:11434/v1)"
       class="form-input w-full lead-15 mb-5">

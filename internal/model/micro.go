@@ -42,6 +42,11 @@ func resolveProvider(model string) (provider, apiKey, baseURL string, err error)
 	if isAtlasModel(model) {
 		return "", "", "", fmt.Errorf("selected Atlas model has no configured key")
 	}
+	// AI/ML API ids are provider/model too. Only reached with no OpenRouter
+	// key, so an instance that has one routes exactly as before.
+	if isOpenRouterModel(model) && getAIMLAPIKey() != "" {
+		return ProviderAIMLAPI, getAIMLAPIKey(), aimlapiBaseURL, nil
+	}
 	if isOpenRouterModel(model) {
 		return "", "", "", fmt.Errorf("selected OpenRouter model has no configured key")
 	}
@@ -61,6 +66,9 @@ func resolveProvider(model string) (provider, apiKey, baseURL string, err error)
 	}
 	if key := getOpenRouterAPIKey(); key != "" {
 		return "openrouter", key, openRouterBaseURL, nil
+	}
+	if key := getAIMLAPIKey(); key != "" {
+		return ProviderAIMLAPI, key, aimlapiBaseURL, nil
 	}
 	localURL := settings.Get("OPENAI_BASE_URL")
 	localKey := settings.Get("OPENAI_API_KEY")
@@ -89,7 +97,7 @@ func resolveProvider(model string) (provider, apiKey, baseURL string, err error)
 	if key := getAtlasAPIKey(); key != "" {
 		return "atlascloud", key, "", nil
 	}
-	return "", "", "", fmt.Errorf("no AI provider configured — set ANTHROPIC_API_KEY, ATLAS_API_KEY, OPENROUTER_API_KEY or OPENAI_BASE_URL (Ollama)")
+	return "", "", "", fmt.Errorf("no AI provider configured — set ANTHROPIC_API_KEY, ATLAS_API_KEY, OPENROUTER_API_KEY, AIMLAPI_API_KEY or OPENAI_BASE_URL (Ollama)")
 }
 
 // modelFor is the model id the resolved provider will actually accept.
@@ -115,6 +123,15 @@ func modelFor(provider, model string) string {
 			return model
 		}
 		return AtlasModel()
+	}
+	// Reached by the built-in order with whatever DefaultModel returned, which
+	// can be a Claude id left in ANTHROPIC_MODEL. Their catalogue ids are
+	// provider/model, so anything else gets the configured one.
+	if provider == ProviderAIMLAPI {
+		if !isOpenRouterModel(model) || isAtlasModel(model) {
+			return AIMLAPIModel()
+		}
+		return model
 	}
 	if provider != "openrouter" {
 		return model

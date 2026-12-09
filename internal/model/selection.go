@@ -23,6 +23,8 @@ func ResolveLLM(selection LLM, background bool) (provider, key, id, baseURL stri
 		key = getGeminiAPIKey()
 	case ProviderOpenRouter:
 		key, baseURL = getOpenRouterAPIKey(), openRouterBaseURL
+	case ProviderAIMLAPI:
+		key, baseURL = getAIMLAPIKey(), aimlapiBaseURL
 	case ProviderLocal:
 		key, baseURL = settings.Get("OPENAI_API_KEY"), settings.Get("OPENAI_BASE_URL")
 		if baseURL == "" {

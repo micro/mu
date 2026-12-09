@@ -16,6 +16,8 @@ services:
       # - ANTHROPIC_API_KEY=your-key
       # Atlas Cloud / any OpenAI-compatible endpoint
       # - ATLAS_API_KEY=your-key
+      # AI/ML API (one key, many models; keys at https://aimlapi.com/app/keys)
+      # - AIMLAPI_API_KEY=your-key
       # Ollama (local)
       # - OPENAI_BASE_URL=http://host.docker.internal:11434/v1
       # - OPENAI_API_KEY=ollama
