@@ -15,15 +15,6 @@ import (
 func TestHomeStatusAudiencesAndPerPersonUpdates(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
 	const owner, member, outsider = "status-owner", "status-member", "status-outsider"
-	g, err := group.Create(owner, "Household", false)
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, call := range [][]string{{owner, "invite", member}, {member, "accept", ""}} {
-		if err := group.Change(g.ID, call[0], call[1], call[2], ""); err != nil {
-			t.Fatal(err)
-		}
-	}
 
 	sessions := map[string]string{}
 	for _, id := range []string{owner, member, outsider} {
@@ -52,13 +43,30 @@ func TestHomeStatusAudiencesAndPerPersonUpdates(t *testing.T) {
 		t.Helper()
 		r := httptest.NewRequest(http.MethodGet, statusURL(space), nil)
 		r.AddCookie(&http.Cookie{Name: "session", Value: sessions[actor]})
-		return statusCard(r, actor, space)
+		acc, _ := auth.GetAccount(actor)
+		return statusCard(r, acc)
 	}
 
 	t.Cleanup(func() { user.DeleteProfile(owner) })
-	post(owner, publicStatusSpace, "Public profile update", 303)
+	if err := user.SetStatus(owner, "Public profile update"); err != nil {
+		t.Fatal(err)
+	}
 
 	post(owner, "", "Private message", 303)
+	if !strings.Contains(read(owner, ""), "Private message") {
+		t.Fatal("a home without a group should host its own status")
+	}
+	g, err := group.Create(owner, "Household", false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, call := range [][]string{{owner, "invite", member}, {member, "accept", ""}} {
+		if err := group.Change(g.ID, call[0], call[1], call[2], ""); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	post(owner, "", "A stale private form", 409)
 	post(owner, g.ID, "Return the library books <today>", 303)
 	post(outsider, g.ID, "Cannot enter", 404)
 	post(member, g.ID, "I can take them.", 303)
@@ -67,8 +75,7 @@ func TestHomeStatusAudiencesAndPerPersonUpdates(t *testing.T) {
 		strings.Contains(shared, "Private message") || strings.Contains(read(outsider, g.ID), "library books") {
 		t.Fatal("group status was exposed to the wrong audience")
 	}
-	if !strings.Contains(read(owner, ""), "Private message") || strings.Contains(read(owner, ""), "library books") ||
-		!strings.Contains(read(owner, publicStatusSpace), "Public profile update") || user.Status(owner) != "Public profile update" {
+	if !strings.Contains(read(owner, ""), "library books") || strings.Contains(read(owner, ""), "Private message") || user.Status(owner) != "Public profile update" {
 		t.Fatal("personal and group updates must stay separate from public profile status")
 	}
 	post(owner, g.ID, "Books returned", 303)
@@ -81,5 +88,20 @@ func TestHomeStatusAudiencesAndPerPersonUpdates(t *testing.T) {
 	}
 	if strings.Contains(read(member, g.ID), "Books returned") {
 		t.Fatal("a removed member can still read updates")
+	}
+	other, err := group.Create(owner, "Another house", false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(read(owner, ""), "Choose your Home group") {
+		t.Fatal("Home should not pick a house on the account's behalf when there are several")
+	}
+	if err := auth.SetHomeGroup(owner, g.ID); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(read(owner, ""), "Books returned") ||
+		strings.Contains(read(owner, other.ID), "Books returned") ||
+		!strings.Contains(read(owner, ""), "Books returned") {
+		t.Fatal("visiting a different house should not change the primary Home")
 	}
 }

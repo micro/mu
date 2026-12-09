@@ -1881,18 +1881,9 @@ body>.page>header{background:var(--surface-raised)}
 .home-status-list li{display:flex;gap:8px;padding:3px 0}
 .home-status-list li>*{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .home-status-list strong{max-width:34%;flex:none;font-weight:var(--font-weight-medium)}
-#home-notes details{margin:0}
-.home-status-spaces{position:relative;flex:none}
-.home-status-spaces>summary{display:flex;align-items:center;gap:5px;max-width:156px;padding:4px 6px;cursor:pointer;white-space:nowrap}
-.home-status-spaces>summary::before{display:none}
-.home-status-spaces>summary span{overflow:hidden;text-overflow:ellipsis}
-.home-status-spaces>summary::after{content:"⌄";flex:none}
-.home-status-spaces nav{position:absolute;inset-inline-start:0;top:100%;z-index:5;display:grid;min-width:140px;max-width:min(78vw,260px);padding:6px;background:var(--bg,#fff);border:1px solid var(--border);border-radius:8px}
-.home-status-spaces nav>a{padding:6px 8px;overflow-wrap:anywhere}
-@media(max-width:760px){
- .home-status{grid-template-columns:minmax(0,1fr)}
- .home-status-spaces>summary{max-width:90px}
-}
+.home-status-label{flex:none;max-width:32%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-block:3px;font-weight:var(--font-weight-medium)}
+.home-status-chat{flex:none;white-space:nowrap}
+@media(max-width:760px){.home-status{grid-template-columns:minmax(0,1fr)}}
 @media(min-width:1100px) and (max-height:800px){
  main:has(>.home-launcher)>.home-date{margin-bottom:8px}
  .home-launcher{margin-top:10px}

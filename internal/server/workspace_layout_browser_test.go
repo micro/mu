@@ -282,10 +282,10 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 			const note = strip.querySelector('.home-status-list li span');
 			const save = strip.querySelector('.home-status-input button');
 			const input = strip.querySelector('.home-status-input input[name="text"]');
-			const nav = strip.querySelector('.home-status-spaces nav');
+			const chat = strip.querySelector('a.home-status-chat');
 			return note.clientWidth >= 100 && getComputedStyle(note).whiteSpace === 'nowrap'
 				&& Math.abs(save.getBoundingClientRect().top - input.getBoundingClientRect().top) <= 4
-				&& !!nav.querySelector('a[href^="/chat?id="]') && document.documentElement.scrollWidth <= innerWidth;
+				&& chat?.getAttribute('href').startsWith('/chat?id=') && document.documentElement.scrollWidth <= innerWidth;
 		})()`, &compact),
 	); err != nil || !compact {
 		capture("workspace-320-note-strip")
