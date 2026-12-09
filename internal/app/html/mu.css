@@ -1831,6 +1831,8 @@ body>.page>header{background:var(--surface-raised)}
 .home-launcher-main>.section-card,.home-widgets>.section-card{margin:0}
 .home-launcher [data-home-prompt]{padding:0;background:transparent;box-shadow:none}
 .home-launcher .launcher-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+@media(min-width:1100px){.home-launcher #home-apps .launcher-grid{grid-template-columns:repeat(5,minmax(0,1fr))}}
+@media(761px <= width < 1100px){.home-launcher #home-apps .launcher-tile:nth-child(n+9):not([data-home-saved-app]){display:none}}
 .home-launcher .launcher-tile{padding:8px 0;gap:6px;min-width:0}
 .home-launcher .launcher-tile>img{width:40px;height:40px}
 .home-launcher .launcher-tile>span:last-of-type{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}

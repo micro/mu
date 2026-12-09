@@ -33,8 +33,8 @@ func TestPublicationViews(t *testing.T) {
 			if w.Code != 200 || !strings.Contains(body, tc.want) || strings.Contains(body, tc.absent) {
 				t.Fatalf("unexpected view: status %d, want %q, exclude %q", w.Code, tc.want, tc.absent)
 			}
-			if !strings.Contains(body, `href="/blog?view=community"`) {
-				t.Fatal("missing community navigation")
+			if !strings.Contains(body, `href="/blog?view=editorial"`) {
+				t.Fatal("missing Editorial navigation")
 			}
 			if tc.path == "/blog?view=community" && !strings.Contains(body, "view=community&amp;") && !strings.Contains(body, "&amp;view=community") {
 				t.Fatal("pagination lost community view")

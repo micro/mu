@@ -131,3 +131,29 @@ func TestHomeDisplaysEveryExplicitPin(t *testing.T) {
 		t.Fatalf("display limit changed saved apps: %d, %v", len(saved), err)
 	}
 }
+
+func TestEmptyHomeOffersFreePublicFamilyApps(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	const owner, author = "home-family-viewer", "home-family-author"
+	auth.SetAccountForTest(&auth.Account{ID: author, Approved: true})
+	defer auth.RemoveAccountForTest(author)
+	for _, fixture := range []struct {
+		slug   string
+		price  int
+		public bool
+	}{
+		{"shopping-list", 0, true},
+		{"meal-planner", 2, true},
+		{"learning-companion", 0, false},
+	} {
+		if _, err := apps.CreateApp(author, fixture.slug, fixture.slug, "", "", "<p>App</p>", "", fixture.price, fixture.public); err != nil {
+			t.Fatal(err)
+		}
+	}
+	body := workspace(owner, "Ask Micro")
+	if !strings.Contains(body, `href="/apps/shopping-list"`) ||
+		strings.Contains(body, `href="/apps/meal-planner"`) ||
+		strings.Contains(body, `href="/apps/learning-companion"`) {
+		t.Fatal("starter suggestions must be free public apps")
+	}
+}
