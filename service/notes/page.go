@@ -16,7 +16,6 @@ import (
 	"html"
 	"net/http"
 	"net/url"
-	"sort"
 	"strconv"
 	"strings"
 
@@ -95,23 +94,6 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	render(w, r, "Notes", list(entries))
-}
-
-// HomePreview shows the account's most recently edited note.
-func HomePreview(owner string) string {
-	entries := notes.All(owner)
-	sort.SliceStable(entries, func(i, j int) bool {
-		return entries[i].UpdatedAt.After(entries[j].UpdatedAt)
-	})
-	var body strings.Builder
-	if len(entries) > 0 {
-		entry := entries[0]
-		body.WriteString(app.CollectionItem("/notes?id="+urlArg(entry.ID), entry.Title, preview(entry.Text), ""))
-	} else {
-		body.WriteString(`<p>Write a note or ask Micro to save one.</p>`)
-	}
-	body.WriteString(`<div class="home-note-actions"><a href="/notes?new=1">Add note</a></div>`)
-	return app.PreviewCard("home-notes", "Notes", "/notes", body.String())
 }
 
 // list is every note, newest change first, each one a link into the editor.
