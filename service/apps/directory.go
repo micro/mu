@@ -14,13 +14,16 @@ import (
 
 type directoryView struct{ query, scope, tag, pricing, order, category string }
 
+// IsKids reports whether the app is tagged for the Kids category.
+func (a *App) IsKids() bool { return hasTag(a.Tags, "kids") }
+
 func directoryApps(list []*App, owner string, v directoryView) []*App {
 	out := make([]*App, 0, len(list))
 	for _, a := range list {
 		if a.Official || (!a.Public && (owner == "" || a.AuthorID != owner)) {
 			continue
 		}
-		if v.category == "kids" && !hasTag(a.Tags, "kids") || v.category == "other" && hasTag(a.Tags, "kids") {
+		if v.category == "kids" && !a.IsKids() || v.category == "other" && a.IsKids() {
 			continue
 		}
 		if v.scope == "mine" && (owner == "" || a.AuthorID != owner) {
