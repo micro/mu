@@ -1,7 +1,6 @@
 package home
 
 import (
-	"crypto/rand"
 	"crypto/sha256"
 	"encoding/json"
 	"errors"
@@ -10,6 +9,7 @@ import (
 	"net/http"
 	"net/url"
 	"os"
+	"sort"
 	"strings"
 	"sync"
 	"time"
@@ -19,6 +19,7 @@ import (
 	"mu/internal/auth"
 	"mu/internal/data"
 	"mu/internal/group"
+	"mu/internal/push"
 )
 
 type statusMessage struct {
@@ -28,16 +29,12 @@ type statusMessage struct {
 }
 
 type homeStatus struct {
-	ID string
 	statusMessage
 	Replies []statusMessage
+	Updates map[string]statusMessage
 }
 
-var (
-	statusMu         sync.Mutex
-	errStatusChanged = errors.New("The Home note changed. Reopen Home and try again.")
-	errStatusDenied  = errors.New("This action is unavailable for this note.")
-)
+var statusMu sync.Mutex
 
 func statusKey(scope string) string {
 	return fmt.Sprintf("home-status/%x.json", sha256.Sum256([]byte(scope)))
@@ -51,7 +48,7 @@ func forgetPersonalStatus(owner string) {
 	}
 }
 
-// Status is separate from personal assistant memory and holds one current note per space.
+// Status is separate from personal assistant memory and holds one current line per author in a space.
 func withStatus(owner, space string, fn func(*homeStatus) (bool, error)) error {
 	read := func() error {
 		statusMu.Lock()
@@ -83,37 +80,25 @@ func withStatus(owner, space string, fn func(*homeStatus) (bool, error)) error {
 	return read()
 }
 
-// Remember the chosen note space on this device, scoped to the signed-in account.
-func selectedStatusSpace(w http.ResponseWriter, r *http.Request, owner string) string {
-	const name = "mu_home_note_space"
-	prefix := fmt.Sprintf("%x:", sha256.Sum256([]byte(owner)))
-	query := r.URL.Query()
-	space := query.Get("space")
-	if !query.Has("space") {
-		if cookie, err := r.Cookie(name); err == nil && strings.HasPrefix(cookie.Value, prefix) {
-			space = strings.TrimPrefix(cookie.Value, prefix)
+// Home defaults to the member's chosen house, or their sole eligible group.
+func homeHouse(acc *auth.Account) (group.Group, bool) {
+	groups, _, _ := group.List(acc.ID)
+	var house group.Group
+	count := 0
+	for _, g := range groups {
+		if g.Encrypted {
+			continue
 		}
+		if g.ID == acc.HomeGroup {
+			return g, false
+		}
+		house = g
+		count++
 	}
-	if space != "" {
-		if g, err := group.Read(space, owner); err != nil || g.Encrypted {
-			if query.Has("space") {
-				return space
-			}
-			space = ""
-		}
+	if count == 1 {
+		return house, false
 	}
-	if query.Has("space") {
-		cookie := &http.Cookie{
-			Name: name, Value: prefix + space, Path: "/home", MaxAge: 30 * 24 * 60 * 60,
-			HttpOnly: true, SameSite: http.SameSiteLaxMode,
-			Secure: r.TLS != nil || r.Header.Get("X-Forwarded-Proto") == "https",
-		}
-		if space == "" {
-			cookie.MaxAge = -1
-		}
-		http.SetCookie(w, cookie)
-	}
-	return space
+	return group.Group{}, count > 1
 }
 
 func statusURL(space string) string {
@@ -123,131 +108,168 @@ func statusURL(space string) string {
 	return "/home?space=" + url.QueryEscape(space)
 }
 
-func changeStatus(w http.ResponseWriter, r *http.Request, owner string) {
+func changeStatus(w http.ResponseWriter, r *http.Request, acc *auth.Account) {
 	r.Body = http.MaxBytesReader(w, r.Body, 8192)
 	if r.ParseForm() != nil || !auth.StrictCSRF(r) {
 		app.Error(w, r, http.StatusForbidden, "Reload Home and try again.")
 		return
 	}
+	owner := acc.ID
 	space := r.PostForm.Get("space")
-	text := strings.TrimSpace(r.PostForm.Get("text"))
-	if text == "" || utf8.RuneCountInString(text) > 280 {
-		app.Error(w, r, http.StatusBadRequest, "Write a note of 1 to 280 characters.")
+	if space == "" {
+		if house, needsChoice := homeHouse(acc); house.ID != "" || needsChoice {
+			app.Error(w, r, http.StatusConflict, "Your Home changed. Reopen Home and try again.")
+			return
+		}
+	}
+	if r.PostForm.Get("status_action") != "update" {
+		http.Redirect(w, r, statusURL(space)+"#home-notes", http.StatusSeeOther)
 		return
 	}
-	action := r.PostForm.Get("status_action")
-	id := r.PostForm.Get("note")
-	msg := statusMessage{Author: owner, Text: text, At: time.Now().UTC()}
+	text := strings.Join(strings.Fields(r.PostForm.Get("text")), " ")
+	if !utf8.ValidString(text) || utf8.RuneCountInString(text) > 160 {
+		app.Error(w, r, http.StatusBadRequest, "Keep your status to 160 characters.")
+		return
+	}
+	if space != "" {
+		if err := auth.CheckPostRate(owner); err != nil {
+			app.Error(w, r, http.StatusTooManyRequests, err.Error())
+			return
+		}
+	}
+
+	changed := false
 	err := withStatus(owner, space, func(current *homeStatus) (bool, error) {
-		if id != current.ID {
-			return false, errStatusChanged
+		updates := statusUpdates(*current)
+		if updates[owner].Text == text {
+			return false, nil
 		}
-		switch action {
-		case "post":
-			*current = homeStatus{ID: rand.Text(), statusMessage: msg}
-		case "edit":
-			if id == "" || current.Author != owner {
-				return false, errStatusDenied
-			}
-			current.Text = text
-		case "reply":
-			if id == "" || space == "" {
-				return false, errStatusDenied
-			}
-			current.Replies = append(current.Replies, msg)
-			if len(current.Replies) > 20 {
-				current.Replies = current.Replies[len(current.Replies)-20:]
-			}
-		default:
-			return false, errStatusDenied
+		if text == "" {
+			delete(updates, owner)
+		} else {
+			updates[owner] = statusMessage{Author: owner, Text: text, At: time.Now().UTC()}
 		}
+		current.Updates = updates
+		changed = true
 		return true, nil
 	})
-	switch {
-	case errors.Is(err, errStatusChanged):
-		app.Error(w, r, http.StatusConflict, err.Error())
-	case errors.Is(err, errStatusDenied):
-		app.Error(w, r, http.StatusForbidden, err.Error())
-	case err != nil:
-		code, message := http.StatusInternalServerError, "Could not save the Home note. Try again."
+	if err != nil {
+		code, message := http.StatusInternalServerError, "Could not save your status. Try again."
 		var failure interface{ HTTPStatus() int }
 		if errors.As(err, &failure) {
 			code, message = failure.HTTPStatus(), err.Error()
 		}
 		app.Error(w, r, code, message)
-	default:
-		http.Redirect(w, r, statusURL(space)+"#home-notes", http.StatusSeeOther)
+		return
+	}
+	if changed && space != "" {
+		notifyStatus(owner, space)
+	}
+	dest := statusURL(space)
+	if house, _ := homeHouse(acc); house.ID == space {
+		dest = "/home"
+	}
+	http.Redirect(w, r, dest+"#home-notes", http.StatusSeeOther)
+}
+
+// Convert the current note and replies from the old card into a line per author.
+func statusUpdates(note homeStatus) map[string]statusMessage {
+	if note.Updates != nil {
+		return note.Updates
+	}
+	updates := make(map[string]statusMessage)
+	if note.Author != "" {
+		updates[note.Author] = note.statusMessage
+	}
+	for _, reply := range note.Replies {
+		updates[reply.Author] = reply
+	}
+	return updates
+}
+
+// A push can appear on a lock screen, so it carries no note text or group name.
+func notifyStatus(owner, space string) {
+	g, err := group.Read(space, owner)
+	if err != nil || g.Encrypted {
+		return
+	}
+	for member := range g.Members {
+		if member != owner && !g.Muted[member] {
+			push.Send(member, push.Notification{Title: "Home status updated", URL: statusURL(space) + "#home-notes", From: "home-note"})
+		}
 	}
 }
 
-func statusCard(r *http.Request, owner, space string) string {
-	groups, _, _ := group.List(owner)
+func statusCard(r *http.Request, acc *auth.Account) string {
+	owner := acc.ID
+	house, needsChoice := homeHouse(acc)
+	visit := r.URL.Query().Get("space")
+	visiting := visit != "" && visit != house.ID
+	if visiting {
+		var err error
+		house, err = group.Read(visit, owner)
+		if err != nil || house.Encrypted {
+			return `<section id="home-notes" class="home-status"><a href="/home">Return to your Home</a></section>`
+		}
+	} else if needsChoice {
+		return `<section id="home-notes" class="home-status"><a href="/groups">Choose your Home group</a></section>`
+	}
+
+	space := house.ID
+	audience := "Only you can see this"
+	if space != "" {
+		audience = "Visible to " + house.Name
+	}
 	var note homeStatus
 	if err := withStatus(owner, space, func(current *homeStatus) (bool, error) {
 		note = *current
 		return false, nil
 	}); err != nil {
-		return `<section id="home-notes" class="home-status"><p>Home note unavailable. <a href="/home">Open personal Home</a></p></section>`
+		return `<section id="home-notes" class="home-status"><p>Status is unavailable.</p></section>`
 	}
+
+	updates := statusUpdates(note)
+	rows := make([]statusMessage, 0, len(updates))
+	for _, msg := range updates {
+		if msg.Text != "" {
+			rows = append(rows, msg)
+		}
+	}
+	sort.Slice(rows, func(i, j int) bool {
+		if rows[i].At.Equal(rows[j].At) {
+			return rows[i].Author < rows[j].Author
+		}
+		return rows[i].At.After(rows[j].At)
+	})
+
 	var b strings.Builder
-	b.WriteString(`<section id="home-notes" class="home-status" aria-label="Home note"><div class="home-status-heading"><h2>Home note</h2>`)
-	var spaces strings.Builder
-	for _, g := range groups {
-		if !g.Encrypted {
-			spaces.WriteString(`<option value="` + html.EscapeString(g.ID) + `"`)
-			if space == g.ID {
-				spaces.WriteString(` selected`)
-			}
-			spaces.WriteString(`>` + html.EscapeString(g.Name) + `</option>`)
-		}
-	}
-	if spaces.Len() > 0 {
-		b.WriteString(`<form action="/home" method="get"><select name="space" aria-label="Home note space"><option value="">Personal</option>` + spaces.String() + `</select><button type="submit">Open</button></form>`)
-	}
-	b.WriteString(`</div>`)
-	if note.ID != "" {
-		b.WriteString(statusText(note.statusMessage))
-	}
-	b.WriteString(`<div class="home-status-actions">`)
-	csrf := auth.CSRFToken(r)
-	if space != "" && note.ID != "" {
-		var replies strings.Builder
-		for _, reply := range note.Replies {
-			replies.WriteString(statusText(reply))
-		}
-		label := "Reply"
-		if len(note.Replies) > 0 {
-			label = fmt.Sprintf("Reply (%d)", len(note.Replies))
-		}
-		b.WriteString(statusForm(label, "reply", "Write a reply", "", space, csrf, note, replies.String()))
-	}
-	if note.ID != "" && note.Author == owner {
-		b.WriteString(statusForm("Edit", "edit", "Edit Home note", note.Text, space, csrf, note, ""))
-	}
-	b.WriteString(statusForm("Leave a note", "post", "Write a Home note", "", space, csrf, note, ""))
-	b.WriteString(`</div></section>`)
-	return b.String()
-}
-
-func statusText(msg statusMessage) string {
-	return `<div class="home-status-message"><p>` + html.EscapeString(msg.Text) + `</p><small class="text-muted">` +
-		html.EscapeString(msg.Author) + ` · <time datetime="` + msg.At.Format(time.RFC3339) + `" data-timestamp="` +
-		fmt.Sprint(msg.At.Unix()) + `">` + html.EscapeString(app.TimeAgo(msg.At)) + `</time></small></div>`
-}
-
-func statusForm(label, action, prompt, value, space, csrf string, note homeStatus, before string) string {
-	audience := "Only you can see this."
+	b.WriteString(`<section id="home-notes" class="home-status" aria-label="Home status"><div class="home-status-main">`)
+	label := "Status"
 	if space != "" {
-		audience = "Visible to members of this space."
+		label = house.Name
 	}
-	if action == "post" && note.ID != "" {
-		audience += " This replaces the current note and its replies."
+	b.WriteString(`<span class="home-status-label" title="` + html.EscapeString(audience) + `">` + html.EscapeString(label) + `</span>`)
+
+	if len(rows) > 0 {
+		b.WriteString(`<ul class="home-status-list" aria-label="Status updates">`)
+		for _, msg := range rows {
+			author := msg.Author
+			if author == owner {
+				author = "You"
+			}
+			b.WriteString(`<li><strong>` + html.EscapeString(author) + `</strong><span title="` + html.EscapeString(msg.Text) + `">` + html.EscapeString(msg.Text) + `</span></li>`)
+		}
+		b.WriteString(`</ul>`)
 	}
-	return `<details><summary>` + label + `</summary>` + before + `<form method="post" action="/home" class="form"><p class="text-muted">` + audience + `</p>
-<input type="hidden" name="_csrf" value="` + html.EscapeString(csrf) + `">
+	b.WriteString(`</div><form action="/home" method="post" class="home-status-input" aria-label="` + html.EscapeString(audience) + `">
+<input type="hidden" name="_csrf" value="` + html.EscapeString(auth.CSRFToken(r)) + `">
 <input type="hidden" name="space" value="` + html.EscapeString(space) + `">
-<input type="hidden" name="note" value="` + html.EscapeString(note.ID) + `">
-<input type="hidden" name="status_action" value="` + action + `">
-<textarea name="text" rows="2" maxlength="280" required aria-label="` + prompt + `" placeholder="` + prompt + `">` + html.EscapeString(value) + `</textarea>
-<button type="submit">Save</button></form></details>`
+<input type="hidden" name="status_action" value="update">
+<input name="text" maxlength="160" autocomplete="off" aria-label="Your status. ` + html.EscapeString(audience) + `" placeholder="Set your status" value="` + html.EscapeString(updates[owner].Text) + `">
+<button type="submit">Save</button>`)
+	if space != "" {
+		b.WriteString(`<a class="home-status-chat" href="/chat?id=` + url.QueryEscape(group.RoomPrefix+space) + `">Chat</a>`)
+	}
+	b.WriteString(`</form></section>`)
+	return b.String()
 }
