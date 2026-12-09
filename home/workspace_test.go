@@ -162,6 +162,7 @@ func TestEmptyHomeOffersFreePublicFamilyApps(t *testing.T) {
 func TestHomeNotesArePrivateAndAppearAboveApps(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
 	const owner = "home-notes-owner"
+	notes.AddFrom(owner, "Older personal note", "An older note.", "")
 	notes.AddFrom(owner, "Library books", "Bring them back on Saturday.", "")
 	notes.AddFrom("home-notes-other", "Other account note", "Private note text", "")
 	body := workspace(owner, "")
@@ -169,6 +170,9 @@ func TestHomeNotesArePrivateAndAppearAboveApps(t *testing.T) {
 	apps := strings.Index(body, `id="home-apps"`)
 	if note < 0 || apps < note || !strings.Contains(body, "Bring them back on Saturday.") {
 		t.Fatal("owner's note preview should appear above Apps")
+	}
+	if strings.Contains(body, "Older personal note") {
+		t.Fatal("Home should only preview the latest note")
 	}
 	if strings.Contains(body, "Other account note") || strings.Contains(body, "Private note text") {
 		t.Fatal("Home exposed another account's note")
