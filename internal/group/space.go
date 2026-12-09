@@ -323,18 +323,3 @@ func InvitationGroup(token string) (string, error) {
 	}
 	return "", errors.New("invitation expired or revoked")
 }
-
-// WithUnencryptedMember runs fn while membership and the group's encryption
-// setting are stable. The callback must not call back into group.
-func WithUnencryptedMember(id, actor string, fn func() error) error {
-	if err := Load(); err != nil {
-		return err
-	}
-	mu.RLock()
-	defer mu.RUnlock()
-	g, ok := records[id]
-	if !ok || actor == "" || g.Encrypted || g.Members[actor] == "" {
-		return fail(404, "group not found")
-	}
-	return fn()
-}
