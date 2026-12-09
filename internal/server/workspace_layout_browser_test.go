@@ -19,6 +19,7 @@ import (
 	"mu/internal/api"
 	"mu/internal/app"
 	"mu/internal/auth"
+	"mu/internal/group"
 	"mu/internal/service"
 	"mu/internal/thread"
 	"mu/service/apps"
@@ -231,6 +232,10 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
+	g, err := group.Create(owner, "Our shared household", false)
+	if err != nil {
+		t.Fatal(err)
+	}
 	var layout struct {
 		Fits    bool
 		Bottoms []float64
@@ -239,11 +244,17 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 	}
 	if err := chromedp.Run(ctx,
 		emulation.SetDeviceMetricsOverride(1280, 720, 1, false),
-		chromedp.Navigate(srv.URL+"/home"),
-		chromedp.Click("#home-notes summary", chromedp.ByQuery),
+		chromedp.Navigate(srv.URL+"/home?space="+g.ID),
+		chromedp.Click(".home-status-actions summary", chromedp.ByQuery),
 		chromedp.SendKeys("#home-notes textarea", "The library books are by the door.", chromedp.ByQuery),
-		chromedp.Click("#home-notes details form button", chromedp.ByQuery),
-		chromedp.WaitVisible("#home-notes .home-status-message", chromedp.ByQuery),
+	); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := chromedp.RunResponse(ctx, chromedp.Click("#home-notes .home-status-actions form button", chromedp.ByQuery)); err != nil {
+		t.Fatal(err)
+	}
+	if err := chromedp.Run(ctx,
+		chromedp.Poll(`document.querySelector(".home-status-preview")?.textContent === "The library books are by the door."`, nil),
 		chromedp.Evaluate(`localStorage.setItem('mu-recent:workspace_ui_fixture',JSON.stringify([0,1,2,3].map(i=>({kind:'app',title:'App '+i,url:'/apps/layout-app-'+i}))))`, nil),
 		chromedp.Reload(),
 		chromedp.WaitVisible("#home-recent .recent-row:nth-child(4)", chromedp.ByQuery),
@@ -252,7 +263,9 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 			const apps = [...document.querySelectorAll('#home-apps .launcher-tile')];
 			const bottoms = cards.map(id => document.getElementById(id).getBoundingClientRect().bottom);
 			const tops = apps.map(tile=>tile.getBoundingClientRect().top);
-			return {fits: bottoms.every(bottom=>bottom<=innerHeight) && apps.length===10 && new Set(tops).size===1 && document.documentElement.scrollWidth<=innerWidth,bottoms,tops,width:document.documentElement.scrollWidth};
+			const left = document.querySelector('.home-launcher-main').getBoundingClientRect();
+			const right = document.querySelector('.home-widgets').getBoundingClientRect();
+			return {fits: left.width > 0 && left.right <= right.left && bottoms.every(bottom=>bottom<=innerHeight) && apps.length===10 && new Set(tops).size===1 && document.documentElement.scrollWidth<=innerWidth,bottoms,tops,width:document.documentElement.scrollWidth};
 		})()`, &layout),
 	); err != nil || !layout.Fits {
 		capture("workspace-1280-compact-home")
@@ -260,4 +273,25 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 	}
 	capture("workspace-1280-compact-home")
 
+	var compact bool
+	if err := chromedp.Run(ctx,
+		emulation.SetDeviceMetricsOverride(320, 760, 1, true),
+		chromedp.Navigate(srv.URL+"/home?space="+g.ID),
+		chromedp.WaitVisible(".home-status-preview", chromedp.ByQuery),
+		chromedp.Evaluate(`(() => {
+			const strip = document.querySelector('#home-notes');
+			const required = ['Reply', 'Add note'];
+			const actions = [...strip.querySelectorAll('.home-status-actions summary')];
+			const selector = strip.querySelector('.home-status-spaces summary');
+			const note = strip.querySelector('.home-status-preview');
+			const nav = strip.querySelector('.home-status-spaces nav');
+			return strip.getBoundingClientRect().height <= 48 && note.clientWidth >= 100 && selector.clientWidth > 0
+				&& required.every(label => actions.some(action => action.textContent === label))
+				&& !!nav.querySelector('a[href^="/chat?id="]') && document.documentElement.scrollWidth <= innerWidth;
+		})()`, &compact),
+	); err != nil || !compact {
+		capture("workspace-320-note-strip")
+		t.Fatalf("group note and actions should fit in one row at 320px (%v)", err)
+	}
+	capture("workspace-320-note-strip")
 }

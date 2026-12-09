@@ -19,6 +19,7 @@ import (
 	"mu/internal/auth"
 	"mu/internal/data"
 	"mu/internal/group"
+	"mu/internal/push"
 )
 
 type statusMessage struct {
@@ -138,6 +139,7 @@ func changeStatus(w http.ResponseWriter, r *http.Request, owner string) {
 	action := r.PostForm.Get("status_action")
 	id := r.PostForm.Get("note")
 	msg := statusMessage{Author: owner, Text: text, At: time.Now().UTC()}
+	changed := false
 	err := withStatus(owner, space, func(current *homeStatus) (bool, error) {
 		if id != current.ID {
 			return false, errStatusChanged
@@ -148,6 +150,9 @@ func changeStatus(w http.ResponseWriter, r *http.Request, owner string) {
 		case "edit":
 			if id == "" || current.Author != owner {
 				return false, errStatusDenied
+			}
+			if current.Text == text {
+				return false, nil
 			}
 			current.Text = text
 		case "reply":
@@ -161,6 +166,7 @@ func changeStatus(w http.ResponseWriter, r *http.Request, owner string) {
 		default:
 			return false, errStatusDenied
 		}
+		changed = true
 		return true, nil
 	})
 	switch {
@@ -176,7 +182,30 @@ func changeStatus(w http.ResponseWriter, r *http.Request, owner string) {
 		}
 		app.Error(w, r, code, message)
 	default:
+		if changed && space != "" {
+			notifyStatus(owner, space, action)
+		}
 		http.Redirect(w, r, statusURL(space)+"#home-notes", http.StatusSeeOther)
+	}
+}
+
+// A push can appear on a lock screen, so it carries no note text or group name.
+func notifyStatus(owner, space, action string) {
+	g, err := group.Read(space, owner)
+	if err != nil || g.Encrypted {
+		return
+	}
+	title := "New Home note"
+	switch action {
+	case "edit":
+		title = "Home note updated"
+	case "reply":
+		title = "New reply to a Home note"
+	}
+	for member := range g.Members {
+		if member != owner && !g.Muted[member] {
+			push.Send(member, push.Notification{Title: title, URL: statusURL(space) + "#home-notes", From: "home-note"})
+		}
 	}
 }
 
@@ -190,28 +219,37 @@ func statusCard(r *http.Request, owner, space string) string {
 		return `<section id="home-notes" class="home-status"><p>Home note unavailable. <a href="/home">Open personal Home</a></p></section>`
 	}
 	var b strings.Builder
-	b.WriteString(`<section id="home-notes" class="home-status" aria-label="Home note"><div class="home-status-heading"><h2>Home note</h2>`)
+	b.WriteString(`<section id="home-notes" class="home-status" aria-label="Home note">`)
+	label := "Personal"
 	var spaces strings.Builder
 	for _, g := range groups {
-		if !g.Encrypted {
-			spaces.WriteString(`<option value="` + html.EscapeString(g.ID) + `"`)
-			if space == g.ID {
-				spaces.WriteString(` selected`)
-			}
-			spaces.WriteString(`>` + html.EscapeString(g.Name) + `</option>`)
+		if g.Encrypted {
+			continue
 		}
+		current := ""
+		if space == g.ID {
+			current = ` aria-current="page"`
+			label = g.Name
+		}
+		spaces.WriteString(`<a href="` + html.EscapeString(statusURL(g.ID)) + `#home-notes"` + current + `>` + html.EscapeString(g.Name) + `</a>`)
 	}
 	if spaces.Len() > 0 {
-		b.WriteString(`<form action="/home" method="get"><select name="space" aria-label="Home note space"><option value="">Personal</option>` + spaces.String() + `</select><button type="submit">Open</button></form>`)
+		b.WriteString(`<details class="home-status-spaces"><summary aria-label="Choose Home note space. Current space: ` + html.EscapeString(label) + `" title="` + html.EscapeString(label) + `"><span>` + html.EscapeString(label) + `</span></summary><nav aria-label="Home note spaces"><a href="/home?space=#home-notes">Personal</a>` + spaces.String())
+		if space != "" {
+			b.WriteString(`<a href="/chat?id=` + url.QueryEscape(group.RoomPrefix+space) + `">Group chat</a>`)
+		}
+		b.WriteString(`</nav></details>`)
 	}
-	b.WriteString(`</div>`)
 	if note.ID != "" {
-		b.WriteString(statusText(note.statusMessage))
+		b.WriteString(`<p class="home-status-preview" title="` + html.EscapeString(note.Text) + `">` + html.EscapeString(note.Text) + `</p>`)
+	} else {
+		b.WriteString(`<p class="home-status-preview text-muted">No Home note</p>`)
 	}
 	b.WriteString(`<div class="home-status-actions">`)
 	csrf := auth.CSRFToken(r)
 	if space != "" && note.ID != "" {
 		var replies strings.Builder
+		replies.WriteString(statusText(note.statusMessage))
 		for _, reply := range note.Replies {
 			replies.WriteString(statusText(reply))
 		}
@@ -219,12 +257,13 @@ func statusCard(r *http.Request, owner, space string) string {
 		if len(note.Replies) > 0 {
 			label = fmt.Sprintf("Reply (%d)", len(note.Replies))
 		}
-		b.WriteString(statusForm(label, "reply", "Write a reply", "", space, csrf, note, replies.String()))
+		b.WriteString(statusForm(label, "reply", "Write a reply", "", space, csrf, note, replies.String(), ""))
 	}
+	edit := ""
 	if note.ID != "" && note.Author == owner {
-		b.WriteString(statusForm("Edit", "edit", "Edit Home note", note.Text, space, csrf, note, ""))
+		edit = statusForm("Edit current note", "edit", "Edit Home note", note.Text, space, csrf, note, "", "")
 	}
-	b.WriteString(statusForm("Leave a note", "post", "Write a Home note", "", space, csrf, note, ""))
+	b.WriteString(statusForm("Add note", "post", "Write a Home note", "", space, csrf, note, "", edit))
 	b.WriteString(`</div></section>`)
 	return b.String()
 }
@@ -235,7 +274,7 @@ func statusText(msg statusMessage) string {
 		fmt.Sprint(msg.At.Unix()) + `">` + html.EscapeString(app.TimeAgo(msg.At)) + `</time></small></div>`
 }
 
-func statusForm(label, action, prompt, value, space, csrf string, note homeStatus, before string) string {
+func statusForm(label, action, prompt, value, space, csrf string, note homeStatus, before, after string) string {
 	audience := "Only you can see this."
 	if space != "" {
 		audience = "Visible to members of this space."
@@ -249,5 +288,5 @@ func statusForm(label, action, prompt, value, space, csrf string, note homeStatu
 <input type="hidden" name="note" value="` + html.EscapeString(note.ID) + `">
 <input type="hidden" name="status_action" value="` + action + `">
 <textarea name="text" rows="2" maxlength="280" required aria-label="` + prompt + `" placeholder="` + prompt + `">` + html.EscapeString(value) + `</textarea>
-<button type="submit">Save</button></form></details>`
+<button type="submit">Save</button></form>` + after + `</details>`
 }
