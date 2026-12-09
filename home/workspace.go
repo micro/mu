@@ -79,7 +79,7 @@ func workspace(owner, prompt string) string {
 	appsCard := app.PreviewCard("home-apps", "Apps", "/apps", b.String())
 	recentCard := app.SectionCard("home-recent", "Recent", "", `<div data-home-recent class="recent-list"></div><p data-home-no-recent class="text-muted">Recently opened apps, services and conversations appear here.</p>`)
 	recentCard = strings.Replace(recentCard, `id="home-recent"`, `id="home-recent" hidden`, 1)
-	return `<div data-home-workspace data-owner="` + html.EscapeString(owner) + `" class="home-launcher"><section aria-label="Ask Micro" data-home-prompt><div data-home-prompt-slot>` + prompt + `</div></section><div data-home-library>` + homeWidgets(owner) + `<div class="home-launcher-main">` + appsCard + recentCard + `</div></div></div>`
+	return `<div data-home-workspace data-owner="` + html.EscapeString(owner) + `" class="home-launcher"><section aria-label="Ask Micro" data-home-prompt><div data-home-prompt-slot>` + prompt + `</div></section><div data-home-library><div class="home-launcher-main">` + appsCard + recentCard + `</div>` + homeWidgets(owner) + `</div></div>`
 }
 
 // Home previews read local messages and cached calendar data only.
