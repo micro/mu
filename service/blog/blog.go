@@ -611,9 +611,10 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 	handleGetBlog(w, r)
 }
 
-// Updates includes community posts and selected announcements on this instance.
+// Latest includes public listings across Updates and Editorial.
 func matchesBlogView(view, placement string) bool {
-	return view == placement || view == "updates" && (placement == "announcements" || placement == "community")
+	return view == placement || view == "latest" && placement == "reading" ||
+		(view == "latest" || view == "updates") && (placement == "announcements" || placement == "community")
 }
 
 // handleGetBlog handles GET /blog - returns posts as JSON or HTML
@@ -624,11 +625,11 @@ func handleGetBlog(w http.ResponseWriter, r *http.Request) {
 	}
 	view := r.URL.Query().Get("view")
 	switch view {
-	case "updates", "announcements", "reading", "community", "archive":
+	case "latest", "updates", "announcements", "reading", "community", "archive":
 	case "editorial":
 		view = "reading"
 	default:
-		view = "updates"
+		view = "latest"
 	}
 	tag := strings.TrimSpace(r.URL.Query().Get("tag"))
 	query := strings.TrimSpace(r.URL.Query().Get("q"))
@@ -728,7 +729,7 @@ func handleGetBlog(w http.ResponseWriter, r *http.Request) {
 	case written > 0:
 		list = "<p>Nothing to show — you have hidden everything here.</p>"
 	default:
-		list = `<p class="text-muted">No updates yet.</p>`
+		list = `<p class="text-muted">No posts yet.</p>`
 		if view == "reading" {
 			list = `<p class="text-muted">No editorial posts yet.</p>`
 		} else if view == "community" {
@@ -890,14 +891,14 @@ func handleGetBlog(w http.ResponseWriter, r *http.Request) {
 			actions = `<a href="/blog?view=drafts">Drafts</a><a class="btn" href="/blog?write=true">New post</a>`
 		}
 		var nav string
-		for _, tab := range []struct{ view, label, href string }{{"updates", "Updates", "/blog"}, {"reading", "Editorial", "/blog?view=editorial"}, {"archive", "Archive", "/blog?view=archive"}} {
+		for _, tab := range []struct{ view, label, href string }{{"latest", "Latest", "/blog"}, {"reading", "Editorial", "/blog?view=editorial"}, {"archive", "Archive", "/blog?view=archive"}} {
 			current := ""
-			if matchesBlogView(tab.view, view) && (tag == "" || r.URL.Query().Has("view")) {
+			if (view == tab.view || tab.view == "latest" && matchesBlogView("updates", view)) && (tag == "" || r.URL.Query().Has("view")) {
 				current = ` aria-current="page"`
 			}
 			nav += `<a href="` + tab.href + `"` + current + `>` + tab.label + `</a>`
 		}
-		description := "Updates and posts from people on this instance."
+		description := "Posts and editorial from this instance."
 		if view == "reading" {
 			description = "AI-generated digests and commentary."
 		} else if view == "community" {
@@ -1621,7 +1622,7 @@ func PostHandler(w http.ResponseWriter, r *http.Request) {
 	if matchesBlogView("updates", view) {
 		back = "/blog"
 	}
-	backLabel := map[string]string{"announcements": "Updates", "reading": "Editorial", "community": "Updates", "archive": "Archive"}[view]
+	backLabel := map[string]string{"announcements": "Latest", "reading": "Editorial", "community": "Latest", "archive": "Archive"}[view]
 	if post.Private {
 		back, backLabel = "/blog", "Blog"
 		if post.isDraft() {
@@ -1658,7 +1659,7 @@ func PostHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	contentSB.WriteString(editButton + `</div>`)
 	if isAdmin && !post.Private {
-		action, label := "editorial", "Feature in Updates"
+		action, label := "editorial", "Add to Latest"
 		if generatedPost(post) {
 			label = "Add to Editorial"
 		}
