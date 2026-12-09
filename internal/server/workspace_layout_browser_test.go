@@ -48,7 +48,7 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 			}
 		}
 	}
-	for i, name := range []string{"Shopping List", "Reading Practice", "Quiet Time", "An app with a long name that should wrap on a small phone"} {
+	for i, name := range []string{"Shopping List", "Reading Practice", "Quiet Time", "An app with a long name that should wrap on a small phone", "Meal Planner", "Notes", "Video Playlists", "Weather Explorer", "Maths", "Spelling", "Drawing"} {
 		if _, err := apps.CreateApp(owner, name, fmt.Sprintf("layout-app-%d", i), "A focused tool for everyday use.", "", "<p>Example</p>", "", 0, false); err != nil {
 			t.Fatal(err)
 		}
@@ -150,7 +150,9 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 					const apps = document.querySelector('#home-apps');
 					if (apps) {
 						const upcoming = document.querySelector('#home-events-card');
-						return !!apps.querySelector('h4 a[href="/apps"]') &&
+						const visibleApps = [...apps.querySelectorAll('.launcher-tile')].filter(tile => tile.getClientRects().length);
+						const expected = innerWidth >= 1100 ? 10 : innerWidth > 760 ? 8 : 6;
+						return visibleApps.length === expected && !!apps.querySelector('h4 a[href="/apps"]') &&
 							!!upcoming?.querySelector('h4 a[href="/events"]') &&
 							!upcoming.querySelector('a[href="/events?view=settings"]') &&
 							!apps.querySelector('.section-link,.section-more');
