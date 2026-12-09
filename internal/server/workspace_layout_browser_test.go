@@ -245,16 +245,15 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 	if err := chromedp.Run(ctx,
 		emulation.SetDeviceMetricsOverride(1280, 720, 1, false),
 		chromedp.Navigate(srv.URL+"/home?space="+g.ID),
-		chromedp.Click(".home-status-actions summary", chromedp.ByQuery),
-		chromedp.SendKeys("#home-notes textarea", "The library books are by the door.", chromedp.ByQuery),
+		chromedp.SendKeys(`#home-notes input[name="text"]`, "The library books are by the door.", chromedp.ByQuery),
 	); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := chromedp.RunResponse(ctx, chromedp.Click("#home-notes .home-status-actions form button", chromedp.ByQuery)); err != nil {
+	if _, err := chromedp.RunResponse(ctx, chromedp.Click("#home-notes .home-status-input button", chromedp.ByQuery)); err != nil {
 		t.Fatal(err)
 	}
 	if err := chromedp.Run(ctx,
-		chromedp.Poll(`document.querySelector(".home-status-preview")?.textContent === "The library books are by the door."`, nil),
+		chromedp.Poll(`document.querySelector(".home-status-list li span")?.textContent === "The library books are by the door."`, nil),
 		chromedp.Evaluate(`localStorage.setItem('mu-recent:workspace_ui_fixture',JSON.stringify([0,1,2,3].map(i=>({kind:'app',title:'App '+i,url:'/apps/layout-app-'+i}))))`, nil),
 		chromedp.Reload(),
 		chromedp.WaitVisible("#home-recent .recent-row:nth-child(4)", chromedp.ByQuery),
@@ -277,21 +276,20 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 	if err := chromedp.Run(ctx,
 		emulation.SetDeviceMetricsOverride(320, 760, 1, true),
 		chromedp.Navigate(srv.URL+"/home?space="+g.ID),
-		chromedp.WaitVisible(".home-status-preview", chromedp.ByQuery),
+		chromedp.WaitVisible(".home-status-list li span", chromedp.ByQuery),
 		chromedp.Evaluate(`(() => {
 			const strip = document.querySelector('#home-notes');
-			const required = ['Reply', 'Add note'];
-			const actions = [...strip.querySelectorAll('.home-status-actions summary')];
-			const selector = strip.querySelector('.home-status-spaces summary');
-			const note = strip.querySelector('.home-status-preview');
+			const note = strip.querySelector('.home-status-list li span');
+			const save = strip.querySelector('.home-status-input button');
+			const input = strip.querySelector('.home-status-input input[name="text"]');
 			const nav = strip.querySelector('.home-status-spaces nav');
-			return strip.getBoundingClientRect().height <= 48 && note.clientWidth >= 100 && selector.clientWidth > 0
-				&& required.every(label => actions.some(action => action.textContent === label))
+			return note.clientWidth >= 100 && getComputedStyle(note).whiteSpace === 'nowrap'
+				&& Math.abs(save.getBoundingClientRect().top - input.getBoundingClientRect().top) <= 4
 				&& !!nav.querySelector('a[href^="/chat?id="]') && document.documentElement.scrollWidth <= innerWidth;
 		})()`, &compact),
 	); err != nil || !compact {
 		capture("workspace-320-note-strip")
-		t.Fatalf("group note and actions should fit in one row at 320px (%v)", err)
+		t.Fatalf("group status and inline editor should fit at 320px (%v)", err)
 	}
 	capture("workspace-320-note-strip")
 }
