@@ -16,7 +16,12 @@ import (
 
 func AboutHandler(w http.ResponseWriter, r *http.Request) {
 	if hostedWorkspace(r) && (r.Method == http.MethodGet || r.Method == http.MethodHead) {
-		http.Redirect(w, r, "/", http.StatusSeeOther)
+		app.Respond(w, r, app.Response{
+			Title:       "About",
+			Description: "A public start page from Micro XYZ Ltd.",
+			HTML: `<div class="public-app-hub"><p>Micro.mu is a public start page from Micro XYZ Ltd. Ask Micro a question, play a learning game or catch up on the news without an account.</p>
+<p>Sign in to save notes and conversations, connect your calendar and open your inbox. Mu is the open-source software that runs this site.</p><p><a href="/">Back to Home</a></p></div>`,
+		})
 		return
 	}
 	var b strings.Builder

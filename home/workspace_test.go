@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"mu/internal/auth"
+	"mu/internal/notes"
 	"mu/service/apps"
 )
 
@@ -155,5 +156,21 @@ func TestEmptyHomeOffersFreePublicFamilyApps(t *testing.T) {
 		strings.Contains(body, `href="/apps/meal-planner"`) ||
 		strings.Contains(body, `href="/apps/learning-companion"`) {
 		t.Fatal("starter suggestions must be free public apps")
+	}
+}
+
+func TestHomeNotesArePrivateAndAppearAboveApps(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	const owner = "home-notes-owner"
+	notes.AddFrom(owner, "Library books", "Bring them back on Saturday.", "")
+	notes.AddFrom("home-notes-other", "Other account note", "Private note text", "")
+	body := workspace(owner, "")
+	note := strings.Index(body, "Library books")
+	apps := strings.Index(body, `id="home-apps"`)
+	if note < 0 || apps < note || !strings.Contains(body, "Bring them back on Saturday.") {
+		t.Fatal("owner's note preview should appear above Apps")
+	}
+	if strings.Contains(body, "Other account note") || strings.Contains(body, "Private note text") {
+		t.Fatal("Home exposed another account's note")
 	}
 }

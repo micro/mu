@@ -135,13 +135,13 @@ func TestHostedWorkspaceEntryPoints(t *testing.T) {
 	auth.SetAccountForTest(&auth.Account{ID: owner, Approved: true})
 	defer auth.RemoveAccountForTest(owner)
 	for _, fixture := range []struct {
-		slug   string
-		price  int
-		public bool
+		slug, tags string
+		price      int
+		public     bool
 	}{
-		{"hub-free-fixture", 0, true}, {"hub-paid-fixture", 5, true}, {"hub-private-fixture", 0, false},
+		{"hub-free-fixture", "", 0, true}, {"hub-paid-fixture", "kids", 5, true}, {"hub-private-fixture", "kids", 0, false}, {"hub-kids-fixture", "kids", 0, true},
 	} {
-		if _, err := apps.CreateApp(owner, fixture.slug, fixture.slug, "", "", "<p>App</p>", "", fixture.price, fixture.public); err != nil {
+		if _, err := apps.CreateApp(owner, fixture.slug, fixture.slug, "", fixture.tags, "<p>App</p>", "", fixture.price, fixture.public); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -152,9 +152,10 @@ func TestHostedWorkspaceEntryPoints(t *testing.T) {
 		code                   int
 	}{
 		{"/", "text/html", "", IndexHandler, 200},
+		{"/?view=kids", "text/html", "", IndexHandler, 200},
 		{"/pricing", "text/html", "/login?redirect=%2Faccount%23subscription", PricingHandler, 303},
 		{"/pricing", "application/json", "", PricingHandler, 200},
-		{"/about", "text/html", "/", AboutHandler, 303},
+		{"/about", "text/html", "", AboutHandler, 200},
 	} {
 		req := httptest.NewRequest(http.MethodGet, "https://micro.mu"+tc.path, nil)
 		req.Header.Set("Accept", tc.accept)
@@ -177,6 +178,14 @@ func TestHostedWorkspaceEntryPoints(t *testing.T) {
 			if !strings.Contains(body, `href="/apps/hub-free-fixture"`) ||
 				strings.Contains(body, "/apps/hub-paid-fixture") || strings.Contains(body, "/apps/hub-private-fixture") {
 				t.Fatal("public app hub must show free public apps only")
+			}
+		}
+		if tc.path == "/?view=kids" {
+			body := w.Body.String()
+			if !strings.Contains(body, `href="/apps/hub-kids-fixture"`) || strings.Contains(body, "hub-free-fixture") ||
+				strings.Contains(body, "hub-paid-fixture") || strings.Contains(body, "hub-private-fixture") ||
+				strings.Contains(body, "data-demo-form") || strings.Contains(body, "guest-news-title") {
+				t.Fatal("Kids must show free public Kids apps without the guest assistant or news")
 			}
 		}
 		if tc.accept == "application/json" && !strings.Contains(w.Header().Get("Content-Type"), "application/json") {

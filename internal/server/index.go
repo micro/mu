@@ -55,17 +55,17 @@ func IndexHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	if hostedWorkspace(r) {
-		fmt.Fprint(w, app.ConsoleHTML("Home", publicHubHTML(), nil))
+		fmt.Fprint(w, app.ConsoleHTML("Home", publicHubHTML(r.URL.Query().Get("view") == "kids"), nil))
 		return
 	}
 	fmt.Fprint(w, app.ConsoleHTML("Micro", landingHTML(), nil))
 }
 
-func publicHubHTML() string {
+func publicHubHTML(kids bool) string {
 	var tiles strings.Builder
 	shown := 0
 	for _, record := range apps.Public() {
-		if record.Price != 0 {
+		if record.Price != 0 || kids && !record.IsKids() {
 			continue
 		}
 		slug := html.EscapeString(url.PathEscape(record.Slug))
@@ -80,7 +80,14 @@ func publicHubHTML() string {
 	if shown > 0 {
 		body = `<div class="launcher-grid">` + tiles.String() + `</div>`
 	}
-	return `<div class="public-app-hub">
+	tabs := `<nav class="page-menu" aria-label="Public Home"><a href="/" aria-current="page">Home</a><a href="/?view=kids">Kids</a></nav>`
+	if kids {
+		return `<div class="public-app-hub"><nav class="page-menu" aria-label="Public Home"><a href="/">Home</a><a href="/?view=kids" aria-current="page">Kids</a></nav>
+<section class="launcher-section guest-apps" aria-labelledby="guest-apps-title">
+<div class="guest-apps-heading"><h1 id="guest-apps-title">Play and learn</h1><a href="/apps?category=kids&amp;pricing=free">See all Kids apps</a></div>
+` + body + `</section></div>`
+	}
+	return `<div class="public-app-hub">` + tabs + `
 <section class="launcher-section guest-assistant" aria-labelledby="guest-assistant-title">
 <h1 id="guest-assistant-title">Ask Micro</h1>
 <div class="public-demo">
@@ -94,11 +101,12 @@ func publicHubHTML() string {
 </div>
 </section>
 <div class="guest-home-grid">
-` + guestNewsHTML() + `
 <section class="launcher-section guest-apps" aria-labelledby="guest-apps-title">
 <div class="guest-apps-heading"><h2 id="guest-apps-title">Apps</h2><a href="/apps?pricing=free">See all</a></div>
 ` + body + `</section>
+` + guestNewsHTML() + `
 </div>
+<nav class="form-actions" aria-label="Explore"><a href="/blog">Blog</a><a href="/video">Video</a><a href="/markets">Markets</a></nav>
 <section class="guest-welcome" aria-labelledby="guest-home-title">
 <h2 id="guest-home-title">Make this your Home</h2>
 <p>Sign in to see your <a href="/login?redirect=%2Fevents">upcoming events</a> and <a href="/login?redirect=%2Finbox">Inbox</a>, keep your chats with Micro, and get back to your recent apps.</p>

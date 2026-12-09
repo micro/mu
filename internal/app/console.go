@@ -70,7 +70,7 @@ func shellHTML(title, body string, acc *auth.Account, returnTo ...string) string
 		pageClass += " public-page"
 	}
 	if publicAppHub {
-		footer = `<footer aria-label="Site information"><a href="/privacy">Privacy</a><a href="/status">Status</a></footer>`
+		footer = `<footer aria-label="Site information"><a href="/about">About</a><a href="/privacy">Privacy</a><a href="/status">Status</a></footer>`
 	} else if acc == nil || publicPage {
 		footer = `<footer aria-label="Site information">` + strings.ReplaceAll(FooterLinks(), " · ", "") + `</footer>`
 	}
