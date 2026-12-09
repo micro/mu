@@ -109,6 +109,7 @@ func refreshOverviews() {
 // Forget invalidates in-flight work too, so a deleted account cannot regain a
 // private snapshot when a background renderer finishes.
 func Forget(owner string) {
+	forgetPersonalStatus(owner)
 	overviewCache.Lock()
 	delete(overviewCache.values, owner)
 	delete(overviewCache.pending, owner)
