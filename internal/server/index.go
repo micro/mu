@@ -8,7 +8,10 @@ import (
 	"mu/internal/auth"
 	"mu/internal/origin"
 	"mu/service/apps"
+	"mu/service/blog"
+	"mu/service/markets"
 	"mu/service/news"
+	"mu/service/video"
 	"net/http"
 	"net/url"
 	"strconv"
@@ -64,7 +67,8 @@ func IndexHandler(w http.ResponseWriter, r *http.Request) {
 func publicHubHTML(kids bool) string {
 	var tiles strings.Builder
 	shown := 0
-	for _, record := range apps.Public() {
+	public := apps.Public()
+	for _, record := range public {
 		if record.Price != 0 || kids && !record.IsKids() {
 			continue
 		}
@@ -83,6 +87,7 @@ func publicHubHTML(kids bool) string {
 	tabs := `<nav class="page-menu" aria-label="Public Home"><a href="/" aria-current="page">Home</a><a href="/?view=kids">Kids</a></nav>`
 	if kids {
 		return `<div class="public-app-hub"><nav class="page-menu" aria-label="Public Home"><a href="/">Home</a><a href="/?view=kids" aria-current="page">Kids</a></nav>
+` + guestKidsActivity(public) + `
 <section class="launcher-section guest-apps" aria-labelledby="guest-apps-title">
 <div class="guest-apps-heading"><h1 id="guest-apps-title">Play and learn</h1><a href="/apps?category=kids&amp;pricing=free">See all Kids apps</a></div>
 ` + body + `</section></div>`
@@ -106,12 +111,61 @@ func publicHubHTML(kids bool) string {
 ` + body + `</section>
 ` + guestNewsHTML() + `
 </div>
-<nav class="form-actions" aria-label="Explore"><a href="/blog">Blog</a><a href="/video">Video</a><a href="/markets">Markets</a></nav>
+` + guestDiscoverCards() + `
 <section class="guest-welcome" aria-labelledby="guest-home-title">
 <h2 id="guest-home-title">Make this your Home</h2>
 <p>Sign in to see your <a href="/login?redirect=%2Fevents">upcoming events</a> and <a href="/login?redirect=%2Finbox">Inbox</a>, keep your chats with Micro, and get back to your recent apps.</p>
 <div class="form-actions"><a class="btn" href="/login">Sign in</a><a href="/signup">Create an account</a></div>
 </section></div>`
+}
+
+// Only feature the catalogue publisher's known activities in the Kids page.
+func guestKidsActivity(public []*apps.App) string {
+	var game, story *apps.App
+	for _, record := range public {
+		if record.AuthorID != "asim" || record.Price != 0 || !record.IsKids() {
+			continue
+		}
+		switch record.Slug {
+		case "pattern-play":
+			game = record
+		case "story-time-library":
+			story = record
+		}
+	}
+	if game == nil && story == nil {
+		return ""
+	}
+	var b strings.Builder
+	b.WriteString(`<section class="launcher-section guest-kids-activity" aria-label="Featured activities">`)
+	if game != nil {
+		b.WriteString(`<h2>Play Pattern Play</h2>` + apps.EmbedHTML("", game.Slug, game.Name))
+	}
+	if story != nil {
+		b.WriteString(`<p><a href="/apps/story-time-library">Read or watch a story</a></p>`)
+	}
+	b.WriteString(`</section>`)
+	return b.String()
+}
+
+func guestDiscoverCards() string {
+	var b strings.Builder
+	b.WriteString(`<div class="guest-discover" aria-label="Explore">`)
+	for _, card := range []struct {
+		title, path, content, empty string
+	}{
+		{"Blog", "/blog", blog.LatestPreview(""), "No posts yet."},
+		{"Video", "/video", video.Latest(), "No recent videos."},
+		{"Markets", "/markets", markets.HTML(), "Market data is unavailable."},
+	} {
+		body := card.content
+		if body == "" {
+			body = "<p>" + card.empty + "</p>"
+		}
+		b.WriteString(app.PreviewCard("guest-"+strings.ToLower(card.title), card.title, card.path, body))
+	}
+	b.WriteString(`</div>`)
+	return b.String()
 }
 
 func guestNewsHTML() string {

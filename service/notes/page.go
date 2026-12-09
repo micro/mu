@@ -97,20 +97,20 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 	render(w, r, "Notes", list(entries))
 }
 
-// HomePreview shows the account's two most recently edited notes.
+// HomePreview shows the account's most recently edited note.
 func HomePreview(owner string) string {
 	entries := notes.All(owner)
 	sort.SliceStable(entries, func(i, j int) bool {
 		return entries[i].UpdatedAt.After(entries[j].UpdatedAt)
 	})
 	var body strings.Builder
-	for _, entry := range entries[:min(2, len(entries))] {
+	if len(entries) > 0 {
+		entry := entries[0]
 		body.WriteString(app.CollectionItem("/notes?id="+urlArg(entry.ID), entry.Title, preview(entry.Text), ""))
-	}
-	if body.Len() == 0 {
+	} else {
 		body.WriteString(`<p>Write a note or ask Micro to save one.</p>`)
 	}
-	body.WriteString(`<p><a href="/notes?new=1">Add note</a></p>`)
+	body.WriteString(`<div class="home-note-actions"><a href="/notes?new=1">Add note</a></div>`)
 	return app.PreviewCard("home-notes", "Notes", "/notes", body.String())
 }
 

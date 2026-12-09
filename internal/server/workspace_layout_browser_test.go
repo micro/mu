@@ -19,6 +19,7 @@ import (
 	"mu/internal/api"
 	"mu/internal/app"
 	"mu/internal/auth"
+	"mu/internal/notes"
 	"mu/internal/service"
 	"mu/internal/thread"
 	"mu/service/apps"
@@ -151,7 +152,7 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 					if (apps) {
 						const upcoming = document.querySelector('#home-events-card');
 						const visibleApps = [...apps.querySelectorAll('.launcher-tile')].filter(tile => tile.getClientRects().length);
-						const expected = innerWidth >= 1100 ? 10 : innerWidth > 760 ? 8 : 6;
+						const expected = innerWidth > 760 ? 10 : 6;
 						return visibleApps.length === expected && !!apps.querySelector('h4 a[href="/apps"]') &&
 							!!upcoming?.querySelector('h4 a[href="/events"]') &&
 							!upcoming.querySelector('a[href="/events?view=settings"]') &&
@@ -226,4 +227,35 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 			}
 		}
 	}
+	notes.AddFrom(owner, "Library books", "Bring the library books back on Saturday.", "")
+	for i, title := range []string{"School concert", "Dinner with friends", "Train to London"} {
+		if _, err := events.Create(owner, title, time.Now().Add(time.Duration(6+24*i)*time.Hour), ""); err != nil {
+			t.Fatal(err)
+		}
+	}
+	var layout struct {
+		Fits    bool
+		Bottoms []float64
+		Tops    []float64
+		Width   int
+	}
+	if err := chromedp.Run(ctx,
+		emulation.SetDeviceMetricsOverride(1280, 720, 1, false),
+		chromedp.Navigate(srv.URL+"/home"),
+		chromedp.Evaluate(`localStorage.setItem('mu-recent:workspace_ui_fixture',JSON.stringify([0,1,2,3].map(i=>({kind:'app',title:'App '+i,url:'/apps/layout-app-'+i}))))`, nil),
+		chromedp.Reload(),
+		chromedp.WaitVisible("#home-recent .recent-row:nth-child(4)", chromedp.ByQuery),
+		chromedp.Evaluate(`(() => {
+			const cards = ['home-notes','home-apps','home-recent','home-events-card','home-inbox-preview'];
+			const apps = [...document.querySelectorAll('#home-apps .launcher-tile')];
+			const bottoms = cards.map(id => document.getElementById(id).getBoundingClientRect().bottom);
+			const tops = apps.map(tile=>tile.getBoundingClientRect().top);
+			return {fits: bottoms.every(bottom=>bottom<=innerHeight) && apps.length===10 && new Set(tops).size===1 && document.documentElement.scrollWidth<=innerWidth,bottoms,tops,width:document.documentElement.scrollWidth};
+		})()`, &layout),
+	); err != nil || !layout.Fits {
+		capture("workspace-1280-compact-home")
+		t.Fatalf("Home cards should all fit at 1280x720: %+v (%v)", layout, err)
+	}
+	capture("workspace-1280-compact-home")
+
 }
