@@ -19,7 +19,6 @@ import (
 	"mu/internal/api"
 	"mu/internal/app"
 	"mu/internal/auth"
-	"mu/internal/group"
 	"mu/internal/service"
 	"mu/internal/thread"
 	"mu/service/apps"
@@ -232,10 +231,6 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	g, err := group.Create(owner, "Our shared household", false)
-	if err != nil {
-		t.Fatal(err)
-	}
 	var layout struct {
 		Fits    bool
 		Bottoms []float64
@@ -244,27 +239,18 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 	}
 	if err := chromedp.Run(ctx,
 		emulation.SetDeviceMetricsOverride(1280, 720, 1, false),
-		chromedp.Navigate(srv.URL+"/home?space="+g.ID),
-		chromedp.SendKeys(`#home-notes input[name="text"]`, "The library books are by the door.", chromedp.ByQuery),
-	); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := chromedp.RunResponse(ctx, chromedp.Click("#home-notes .home-status-input button", chromedp.ByQuery)); err != nil {
-		t.Fatal(err)
-	}
-	if err := chromedp.Run(ctx,
-		chromedp.Poll(`document.querySelector(".home-status-list li span")?.textContent === "The library books are by the door."`, nil),
+		chromedp.Navigate(srv.URL+"/home"),
 		chromedp.Evaluate(`localStorage.setItem('mu-recent:workspace_ui_fixture',JSON.stringify([0,1,2,3].map(i=>({kind:'app',title:'App '+i,url:'/apps/layout-app-'+i}))))`, nil),
 		chromedp.Reload(),
 		chromedp.WaitVisible("#home-recent .recent-row:nth-child(4)", chromedp.ByQuery),
 		chromedp.Evaluate(`(() => {
-			const cards = ['home-notes','home-apps','home-recent','home-events-card','home-inbox-preview'];
+			const cards = ['home-apps','home-recent','home-events-card','home-inbox-preview'];
 			const apps = [...document.querySelectorAll('#home-apps .launcher-tile')];
 			const bottoms = cards.map(id => document.getElementById(id).getBoundingClientRect().bottom);
 			const tops = apps.map(tile=>tile.getBoundingClientRect().top);
 			const left = document.querySelector('.home-launcher-main').getBoundingClientRect();
 			const right = document.querySelector('.home-widgets').getBoundingClientRect();
-			return {fits: left.width > 0 && left.right <= right.left && bottoms.every(bottom=>bottom<=innerHeight) && apps.length===10 && new Set(tops).size===1 && document.documentElement.scrollWidth<=innerWidth,bottoms,tops,width:document.documentElement.scrollWidth};
+			return {fits: !document.getElementById('home-notes') && left.width > 0 && left.right <= right.left && bottoms.every(bottom=>bottom<=innerHeight) && apps.length===10 && new Set(tops).size===1 && document.documentElement.scrollWidth<=innerWidth,bottoms,tops,width:document.documentElement.scrollWidth};
 		})()`, &layout),
 	); err != nil || !layout.Fits {
 		capture("workspace-1280-compact-home")
@@ -272,24 +258,4 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 	}
 	capture("workspace-1280-compact-home")
 
-	var compact bool
-	if err := chromedp.Run(ctx,
-		emulation.SetDeviceMetricsOverride(320, 760, 1, true),
-		chromedp.Navigate(srv.URL+"/home?space="+g.ID),
-		chromedp.WaitVisible(".home-status-list li span", chromedp.ByQuery),
-		chromedp.Evaluate(`(() => {
-			const strip = document.querySelector('#home-notes');
-			const note = strip.querySelector('.home-status-list li span');
-			const save = strip.querySelector('.home-status-input button');
-			const input = strip.querySelector('.home-status-input input[name="text"]');
-			const chat = strip.querySelector('a.home-status-chat');
-			return note.clientWidth >= 100 && getComputedStyle(note).whiteSpace === 'nowrap'
-				&& Math.abs(save.getBoundingClientRect().top - input.getBoundingClientRect().top) <= 4
-				&& chat?.getAttribute('href').startsWith('/chat?id=') && document.documentElement.scrollWidth <= innerWidth;
-		})()`, &compact),
-	); err != nil || !compact {
-		capture("workspace-320-note-strip")
-		t.Fatalf("group status and inline editor should fit at 320px (%v)", err)
-	}
-	capture("workspace-320-note-strip")
 }

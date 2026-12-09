@@ -30,7 +30,7 @@ func TestWorkspaceOnlyOffersOwnedFreeApps(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	body := workspace(owner, "<form>Assistant</form>", "")
+	body := workspace(owner, "<form>Assistant</form>")
 	for _, want := range []string{"workspace-free", "&lt;Maths&gt;", "<form>Assistant</form>", `<a href="/apps/workspace-free"`} {
 		if !strings.Contains(body, want) {
 			t.Fatalf("missing %q", want)
@@ -41,7 +41,7 @@ func TestWorkspaceOnlyOffersOwnedFreeApps(t *testing.T) {
 			t.Fatalf("unexpected %q", secret)
 		}
 	}
-	empty := workspace("workspace-empty-owner", "Assistant", "")
+	empty := workspace("workspace-empty-owner", "Assistant")
 	if strings.Contains(empty, "workspace-free") || !strings.Contains(empty, ">Browse apps</a>") {
 		t.Fatal("empty collection is not isolated")
 	}
@@ -83,7 +83,7 @@ func TestWorkspaceSortsSavedShortcutsByDisplayedNameBeforeOwnedApps(t *testing.T
 		}
 	}
 	// Check the visible grid, not the separate template used for recent apps.
-	grid, _, _ := strings.Cut(workspace(owner, "", ""), "<template")
+	grid, _, _ := strings.Cut(workspace(owner, ""), "<template")
 	last := -1
 	for _, slug := range []string{"workspace-z-slug", "workspace-a-slug", "workspace-owned"} {
 		index := strings.Index(grid, `data-home-app="`+slug+`"`)
@@ -121,7 +121,7 @@ func TestHomeDisplaysEveryExplicitPin(t *testing.T) {
 			t.Fatalf("add: %d", w.Code)
 		}
 	}
-	body := workspace(owner, "", "")
+	body := workspace(owner, "")
 	grid, _, _ := strings.Cut(body, "<template")
 	if n := strings.Count(grid, `data-home-saved-app`); n != 10 {
 		t.Fatalf("Home displayed %d pins, want 10", n)
@@ -150,7 +150,7 @@ func TestEmptyHomeOffersFreePublicFamilyApps(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	body := workspace(owner, "Ask Micro", "")
+	body := workspace(owner, "Ask Micro")
 	if !strings.Contains(body, `href="/apps/shopping-list"`) ||
 		strings.Contains(body, `href="/apps/meal-planner"`) ||
 		strings.Contains(body, `href="/apps/learning-companion"`) {

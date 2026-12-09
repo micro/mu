@@ -39,21 +39,7 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 		}
 		id = r.PostFormValue("id")
 		ctx := service.WithAccount(r.Context(), acc.ID)
-		if r.PostFormValue("action") == "set_home" {
-			var g group.Group
-			g, err = group.Read(id, acc.ID)
-			if err == nil && g.Encrypted {
-				app.Error(w, r, http.StatusBadRequest, "This encrypted group cannot host web status updates.")
-				return
-			}
-			if err == nil {
-				err = auth.SetHomeGroup(acc.ID, id)
-			}
-			if err == nil {
-				http.Redirect(w, r, "/home", http.StatusSeeOther)
-				return
-			}
-		} else if r.PostFormValue("action") == "create" {
+		if r.PostFormValue("action") == "create" {
 			var rsp GroupResponse
 			err = (Server{}).Create(ctx, &CreateRequest{Description: r.PostFormValue("description"), Name: r.PostFormValue("name"), Encrypted: r.PostFormValue("encrypted") == "true"}, &rsp)
 			if err == nil {
@@ -120,13 +106,6 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 		}
 		title = g.Name
 		b.WriteString(`<div class="form-actions"><a href="/groups">All groups</a><a class="btn" href="/chat?id=` + group.RoomPrefix + g.ID + `">Open chat</a></div>`)
-		if !g.Encrypted {
-			b.WriteString(`<div class="form-actions"><a href="/home?space=` + html.EscapeString(g.ID) + `">Visit Home</a>`)
-			if acc.HomeGroup != g.ID {
-				b.WriteString(form(csrf, g.ID, "set_home", "", `<button type="submit">Use as my Home</button>`))
-			}
-			b.WriteString(`</div>`)
-		}
 		b.WriteString(`<p class="text-muted">A private space for this group. Members can read the shared chat history. Your personal notes and conversations stay private.</p>`)
 		b.WriteString(`<section class="record-card"><h2>Members</h2><div class="collection-list">`)
 		names := make([]string, 0, len(g.Members))

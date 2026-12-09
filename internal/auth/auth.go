@@ -34,7 +34,6 @@ var presenceMutex sync.RWMutex
 var userPresence = map[string]time.Time{} // username -> last seen time
 
 type Account struct {
-	HomeGroup    string    `json:"home_group,omitempty"`
 	System       bool      `json:"system,omitempty"`
 	ID           string    `json:"id"`
 	Name         string    `json:"name"`
@@ -302,24 +301,6 @@ func UpdateAccount(acc *Account) error {
 	accounts[acc.ID] = acc
 	data.SaveJSON("accounts.json", accounts)
 
-	return nil
-}
-
-// SetHomeGroup changes only the account's Home destination.
-func SetHomeGroup(id, groupID string) error {
-	mutex.Lock()
-	defer mutex.Unlock()
-	current := accounts[id]
-	if current == nil || current.System {
-		return errors.New("account does not exist")
-	}
-	next := *current
-	next.HomeGroup = groupID
-	accounts[id] = &next
-	if err := data.SaveJSON("accounts.json", accounts); err != nil {
-		accounts[id] = current
-		return err
-	}
 	return nil
 }
 

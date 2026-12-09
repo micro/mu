@@ -32,10 +32,6 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 		agent.ConsoleHandler(w, r)
 		return
 	}
-	if r.Method == http.MethodPost {
-		changeStatus(w, r, acc)
-		return
-	}
 	if r.Method != http.MethodGet {
 		app.MethodNotAllowed(w, r)
 		return
@@ -64,7 +60,7 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 		}
 		now := account.LocalNow(acc.ID)
 		header := `<div class="home-date"><time datetime="` + now.Format("2006-01-02") + `">` + now.Format("Monday, 2 January") + `</time><span id="home-weather">` + weatherLine(acc.ID) + `</span></div>`
-		app.Respond(w, r, app.Response{Title: "Home", HTML: header + tabs("overview") + workspace(acc.ID, prompt, statusCard(r, acc))})
+		app.Respond(w, r, app.Response{Title: "Home", HTML: header + tabs("overview") + workspace(acc.ID, prompt)})
 		return
 	}
 	snapshot, pending := overview(acc)
@@ -86,7 +82,7 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 		if quota.Charging() && !acc.Admin && !acc.Agent && quota.Available(acc.ID) < quota.OperationCost(quota.OpAgentRun) {
 			body += `<section class="record-card"><h2>Activate your assistant</h2><p>Choose a monthly plan or add prepaid credits for personal chat and tools.</p><div class="form-actions"><a class="btn" href="/pricing">Choose a plan</a><a href="/account/topup">Add credit</a></div></section>`
 		} else {
-			body += workspace(acc.ID, agent.Prompt(acc.ID), statusCard(r, acc))
+			body += workspace(acc.ID, agent.Prompt(acc.ID))
 		}
 	} else {
 		body += `<p>News, reading and live updates from your services.</p>`
