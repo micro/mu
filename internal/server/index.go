@@ -8,6 +8,7 @@ import (
 	"mu/internal/auth"
 	"mu/internal/origin"
 	"mu/service/apps"
+	"mu/service/news"
 	"net/http"
 	"net/url"
 	"strconv"
@@ -54,7 +55,7 @@ func IndexHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	if hostedWorkspace(r) {
-		fmt.Fprint(w, app.ConsoleHTML("Public apps", publicHubHTML(), nil))
+		fmt.Fprint(w, app.ConsoleHTML("Home", publicHubHTML(), nil))
 		return
 	}
 	fmt.Fprint(w, app.ConsoleHTML("Micro", landingHTML(), nil))
@@ -71,7 +72,7 @@ func publicHubHTML() string {
 		fmt.Fprintf(&tiles, `<a href="/apps/%s" class="launcher-tile"><img src="/apps/%s/icon.svg?v=%s" alt="" width="44" height="44"><span>%s</span></a>`,
 			slug, slug, strconv.FormatInt(record.UpdatedAt.Unix(), 10), html.EscapeString(record.Name))
 		shown++
-		if shown == 8 {
+		if shown == 10 {
 			break
 		}
 	}
@@ -79,8 +80,52 @@ func publicHubHTML() string {
 	if shown > 0 {
 		body = `<div class="launcher-grid">` + tiles.String() + `</div>`
 	}
-	return `<section class="public-app-hub"><div class="form-actions"><h1>Public apps</h1>
-<a href="/apps?pricing=free" class="btn btn-quiet">See all apps</a></div>` + body + `</section>`
+	return `<div class="public-app-hub">
+<section class="launcher-section guest-assistant" aria-labelledby="guest-assistant-title">
+<h1 id="guest-assistant-title">Ask Micro</h1>
+<div class="public-demo">
+<form action="/" method="post" data-demo-form>
+<textarea name="prompt" rows="1" maxlength="1000" aria-label="Ask Micro" aria-describedby="guest-demo-caption" placeholder="What can I make with eggs and rice?" required></textarea>
+<button type="submit">Ask</button>
+</form>
+<p class="demo-caption" id="guest-demo-caption">Try a quick question. Sign in to keep conversations and use your connected tools.</p>
+<p data-demo-status role="status"></p>
+<div data-demo-responses aria-live="polite"></div>
+</div>
+</section>
+<div class="guest-home-grid">
+` + guestNewsHTML() + `
+<section class="launcher-section guest-apps" aria-labelledby="guest-apps-title">
+<div class="guest-apps-heading"><h2 id="guest-apps-title">Apps</h2><a href="/apps?pricing=free">See all</a></div>
+` + body + `</section>
+</div>
+<section class="guest-welcome" aria-labelledby="guest-home-title">
+<h2 id="guest-home-title">Make this your Home</h2>
+<p>Sign in to see your <a href="/login?redirect=%2Fevents">upcoming events</a> and <a href="/login?redirect=%2Finbox">Inbox</a>, keep your chats with Micro, and get back to your recent apps.</p>
+<div class="form-actions"><a class="btn" href="/login">Sign in</a><a href="/signup">Create an account</a></div>
+</section></div>`
+}
+
+func guestNewsHTML() string {
+	var stories strings.Builder
+	for _, headline := range news.HeadlineItems("", 6) {
+		link, err := url.Parse(headline.URL)
+		if err != nil || link.Hostname() == "" || (link.Scheme != "https" && link.Scheme != "http") {
+			continue
+		}
+		fmt.Fprintf(&stories, `<li><a href="%s">%s</a></li>`, html.EscapeString(link.String()), html.EscapeString(headline.Title))
+	}
+	items := ""
+	if stories.Len() > 0 {
+		items = "<ul>" + stories.String() + "</ul>"
+	}
+	return `<section class="launcher-section guest-news" aria-labelledby="guest-news-title">
+<div class="guest-apps-heading"><h2 id="guest-news-title">Latest headlines</h2><a href="/news">All headlines</a></div>
+` + items + `
+<form action="/news" method="get" class="form-actions">
+<input type="search" name="query" aria-label="Search news" placeholder="Search news" maxlength="256" required>
+<button type="submit">Search</button>
+</form></section>`
 }
 
 // landingHTML introduces the workspace before its implementation details.
