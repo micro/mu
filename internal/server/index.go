@@ -8,6 +8,7 @@ import (
 	"mu/internal/auth"
 	"mu/internal/origin"
 	"mu/service/apps"
+	"mu/service/news"
 	"net/http"
 	"net/url"
 	"strconv"
@@ -102,6 +103,7 @@ func publicHubHTML() string {
 <div class="guest-apps-heading"><h2 id="guest-apps-title">Try an app</h2><a href="/apps?pricing=free">See all apps</a></div>
 <p>Open a free public app without signing in.</p>` + body + `</section>
 <div class="guest-home-personal">
+` + guestNewsHTML() + `
 <section class="launcher-section">
 <h2>Upcoming</h2>
 <p>Connect Google Calendar from Events to see what’s coming up on Home.</p>
@@ -113,6 +115,28 @@ func publicHubHTML() string {
 <a href="/login?redirect=%2Finbox">Sign in to open Inbox</a>
 </section>
 </div></div></div>`
+}
+
+func guestNewsHTML() string {
+	var stories strings.Builder
+	for _, headline := range news.HeadlineItems("", 8) {
+		link, err := url.Parse(headline.URL)
+		if err != nil || link.Hostname() == "" || (link.Scheme != "https" && link.Scheme != "http") {
+			continue
+		}
+		fmt.Fprintf(&stories, `<li><a href="%s">%s</a></li>`, html.EscapeString(link.String()), html.EscapeString(headline.Title))
+	}
+	items := ""
+	if stories.Len() > 0 {
+		items = "<ul>" + stories.String() + "</ul>"
+	}
+	return `<section class="launcher-section" aria-labelledby="guest-news-title">
+<div class="guest-apps-heading"><h2 id="guest-news-title">News</h2><a href="/news">All headlines</a></div>
+` + items + `
+<form action="/news" method="get" class="form-actions">
+<input type="search" name="query" aria-label="Search news" placeholder="Search news" maxlength="256" required>
+<button type="submit">Search</button>
+</form></section>`
 }
 
 // landingHTML introduces the workspace before its implementation details.
