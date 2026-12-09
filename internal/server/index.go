@@ -81,13 +81,8 @@ func publicHubHTML() string {
 		body = `<div class="launcher-grid">` + tiles.String() + `</div>`
 	}
 	return `<div class="public-app-hub">
-<section class="guest-welcome" aria-labelledby="guest-home-title">
-<h1 id="guest-home-title">Welcome to Mu</h1>
-<p>A home for your calendar, inbox and everyday apps, with Micro on hand to help.</p>
-<div class="form-actions"><a class="btn" href="/login">Sign in</a><a href="/signup">Create an account</a></div>
-</section>
 <section class="launcher-section guest-assistant" aria-labelledby="guest-assistant-title">
-<h2 id="guest-assistant-title">Ask Micro</h2>
+<h1 id="guest-assistant-title">Ask Micro</h1>
 <div class="public-demo">
 <form action="/" method="post" data-demo-form>
 <textarea name="prompt" rows="1" maxlength="1000" aria-label="Ask Micro" aria-describedby="guest-demo-caption" placeholder="What can I make with eggs and rice?" required></textarea>
@@ -99,27 +94,21 @@ func publicHubHTML() string {
 </div>
 </section>
 <div class="guest-home-grid">
-<section class="launcher-section guest-apps" aria-labelledby="guest-apps-title">
-<div class="guest-apps-heading"><h2 id="guest-apps-title">Try an app</h2><a href="/apps?pricing=free">See all apps</a></div>
-<p>Open a free public app without signing in.</p>` + body + `</section>
-<div class="guest-home-personal">
 ` + guestNewsHTML() + `
-<section class="launcher-section">
-<h2>Upcoming</h2>
-<p>Connect Google Calendar from Events to see what’s coming up on Home.</p>
-<a href="/login?redirect=%2Fevents">Sign in to open Events</a>
-</section>
-<section class="launcher-section">
-<h2>Inbox</h2>
-<p>Read mail and pick up conversations with Micro in one place.</p>
-<a href="/login?redirect=%2Finbox">Sign in to open Inbox</a>
-</section>
-</div></div></div>`
+<section class="launcher-section guest-apps" aria-labelledby="guest-apps-title">
+<div class="guest-apps-heading"><h2 id="guest-apps-title">Apps</h2><a href="/apps?pricing=free">See all</a></div>
+` + body + `</section>
+</div>
+<section class="guest-welcome" aria-labelledby="guest-home-title">
+<h2 id="guest-home-title">Make this your Home</h2>
+<p>Sign in to see your <a href="/login?redirect=%2Fevents">upcoming events</a> and <a href="/login?redirect=%2Finbox">Inbox</a>, keep your chats with Micro, and get back to your recent apps.</p>
+<div class="form-actions"><a class="btn" href="/login">Sign in</a><a href="/signup">Create an account</a></div>
+</section></div>`
 }
 
 func guestNewsHTML() string {
 	var stories strings.Builder
-	for _, headline := range news.HeadlineItems("", 8) {
+	for _, headline := range news.HeadlineItems("", 6) {
 		link, err := url.Parse(headline.URL)
 		if err != nil || link.Hostname() == "" || (link.Scheme != "https" && link.Scheme != "http") {
 			continue
@@ -130,8 +119,8 @@ func guestNewsHTML() string {
 	if stories.Len() > 0 {
 		items = "<ul>" + stories.String() + "</ul>"
 	}
-	return `<section class="launcher-section" aria-labelledby="guest-news-title">
-<div class="guest-apps-heading"><h2 id="guest-news-title">News</h2><a href="/news">All headlines</a></div>
+	return `<section class="launcher-section guest-news" aria-labelledby="guest-news-title">
+<div class="guest-apps-heading"><h2 id="guest-news-title">Latest headlines</h2><a href="/news">All headlines</a></div>
 ` + items + `
 <form action="/news" method="get" class="form-actions">
 <input type="search" name="query" aria-label="Search news" placeholder="Search news" maxlength="256" required>
