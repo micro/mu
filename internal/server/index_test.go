@@ -169,6 +169,11 @@ func TestHostedWorkspaceEntryPoints(t *testing.T) {
 				strings.Contains(body, `href="/pricing"`) || strings.Contains(body, `landing-introduction`) {
 				t.Fatal("public app hub is missing app or sign-in navigation")
 			}
+			for _, control := range []string{`data-demo-form`, `href="/login?redirect=%2Fevents"`, `href="/login?redirect=%2Finbox"`} {
+				if !strings.Contains(body, control) {
+					t.Errorf("guest Home is missing %s", control)
+				}
+			}
 			if !strings.Contains(body, `href="/apps/hub-free-fixture"`) ||
 				strings.Contains(body, "/apps/hub-paid-fixture") || strings.Contains(body, "/apps/hub-private-fixture") {
 				t.Fatal("public app hub must show free public apps only")

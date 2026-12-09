@@ -89,9 +89,26 @@ dd{margin:0 0 12px;overflow-wrap:anywhere}
 .record-link{background:transparent;color:inherit;border:0;padding:0;min-height:0;text-align:left;justify-content:flex-start;font-weight:var(--font-weight-medium);text-decoration:none}
 .record-meta{display:block;color:#666;font-size:.8rem;margin:4px 0 12px}
 
-.public-app-hub>.form-actions{justify-content:space-between;align-items:center;margin-bottom:16px}
-.public-app-hub h1{margin:0}
-.public-app-hub .launcher-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,120px),1fr))}
+.public-app-hub{max-width:960px;margin-inline:auto;padding-block:clamp(24px,5vw,64px)}
+.guest-welcome{margin-bottom:32px}
+.guest-welcome h1{margin:0;font-size:clamp(1.75rem,4vw,2.5rem)}
+.guest-welcome p{max-width:42ch;color:var(--text-muted)}
+.guest-welcome .form-actions{align-items:center;margin-top:20px}
+.guest-home-grid{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:16px;align-items:start}
+.public-app-hub .launcher-section{margin:0}
+.public-app-hub .guest-assistant{margin-bottom:16px}
+.guest-assistant .public-demo{margin:0;text-align:left}
+.guest-assistant .public-demo .demo-caption{text-align:left}
+.guest-assistant form{display:flex;gap:8px;align-items:flex-end;padding:4px;border:1px solid var(--border);border-radius:8px}
+.guest-home-personal{display:grid;gap:16px}
+.guest-home-personal section>p{margin:0 0 12px;color:var(--text-muted)}
+.guest-apps-heading{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:8px 16px}
+.guest-apps-heading h2{font-size:1.125rem;margin:0}
+.public-app-hub .guest-apps>p{margin:8px 0 16px;color:var(--text-muted)}
+.guest-apps .launcher-grid{grid-template-columns:repeat(5,minmax(0,1fr))}
+@media(max-width:760px){.guest-home-grid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:520px){.guest-apps .launcher-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
 .auth-page .page{display:flex;flex-direction:column}
 .auth-page main{flex:1;display:flex;flex-direction:column;justify-content:center;width:min(100% - 40px,380px);padding:16px 0 40px}
 .auth-page h1{text-align:center;margin-bottom:12px}

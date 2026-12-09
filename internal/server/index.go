@@ -54,7 +54,7 @@ func IndexHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	if hostedWorkspace(r) {
-		fmt.Fprint(w, app.ConsoleHTML("Public apps", publicHubHTML(), nil))
+		fmt.Fprint(w, app.ConsoleHTML("Home", publicHubHTML(), nil))
 		return
 	}
 	fmt.Fprint(w, app.ConsoleHTML("Micro", landingHTML(), nil))
@@ -71,7 +71,7 @@ func publicHubHTML() string {
 		fmt.Fprintf(&tiles, `<a href="/apps/%s" class="launcher-tile"><img src="/apps/%s/icon.svg?v=%s" alt="" width="44" height="44"><span>%s</span></a>`,
 			slug, slug, strconv.FormatInt(record.UpdatedAt.Unix(), 10), html.EscapeString(record.Name))
 		shown++
-		if shown == 8 {
+		if shown == 10 {
 			break
 		}
 	}
@@ -79,8 +79,40 @@ func publicHubHTML() string {
 	if shown > 0 {
 		body = `<div class="launcher-grid">` + tiles.String() + `</div>`
 	}
-	return `<section class="public-app-hub"><div class="form-actions"><h1>Public apps</h1>
-<a href="/apps?pricing=free" class="btn btn-quiet">See all apps</a></div>` + body + `</section>`
+	return `<div class="public-app-hub">
+<section class="guest-welcome" aria-labelledby="guest-home-title">
+<h1 id="guest-home-title">Welcome to Mu</h1>
+<p>A home for your calendar, inbox and everyday apps, with Micro on hand to help.</p>
+<div class="form-actions"><a class="btn" href="/login">Sign in</a><a href="/signup">Create an account</a></div>
+</section>
+<section class="launcher-section guest-assistant" aria-labelledby="guest-assistant-title">
+<h2 id="guest-assistant-title">Ask Micro</h2>
+<div class="public-demo">
+<form action="/" method="post" data-demo-form>
+<textarea name="prompt" rows="1" maxlength="1000" aria-label="Ask Micro" aria-describedby="guest-demo-caption" placeholder="What can I make with eggs and rice?" required></textarea>
+<button type="submit">Ask</button>
+</form>
+<p class="demo-caption" id="guest-demo-caption">Try a quick question. Sign in to keep conversations and use your connected tools.</p>
+<p data-demo-status role="status"></p>
+<div data-demo-responses aria-live="polite"></div>
+</div>
+</section>
+<div class="guest-home-grid">
+<section class="launcher-section guest-apps" aria-labelledby="guest-apps-title">
+<div class="guest-apps-heading"><h2 id="guest-apps-title">Try an app</h2><a href="/apps?pricing=free">See all apps</a></div>
+<p>Open a free public app without signing in.</p>` + body + `</section>
+<div class="guest-home-personal">
+<section class="launcher-section">
+<h2>Upcoming</h2>
+<p>Connect Google Calendar from Events to see what’s coming up on Home.</p>
+<a href="/login?redirect=%2Fevents">Sign in to open Events</a>
+</section>
+<section class="launcher-section">
+<h2>Inbox</h2>
+<p>Read mail and pick up conversations with Micro in one place.</p>
+<a href="/login?redirect=%2Finbox">Sign in to open Inbox</a>
+</section>
+</div></div></div>`
 }
 
 // landingHTML introduces the workspace before its implementation details.
