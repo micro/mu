@@ -17,7 +17,9 @@ func TestPublicationViews(t *testing.T) {
 		postsItems = append(postsItems, listItem{View: "community", HTML: fmt.Sprintf("<p>Community marker %02d</p>", i)})
 	}
 	for _, tc := range []struct{ path, want, absent string }{
-		{"/blog", "Announcement marker", "Reading marker"},
+		{"/blog", "Reading marker", "Legacy marker"},
+		{"/blog?view=latest", "Community marker", "Legacy marker"},
+		{"/blog?view=updates", "Announcement marker", "Reading marker"},
 		{"/blog?view=announcements", "Announcement marker", "Reading marker"},
 		{"/blog?view=reading", "Reading marker", "Announcement marker"},
 		{"/blog?view=editorial", "Reading marker", "Announcement marker"},
