@@ -56,6 +56,19 @@ func workspace(owner, prompt string) string {
 	for _, a := range saved.Items {
 		add(apps.GetApp(a.Slug), false)
 	}
+	if count == 0 && err == nil && shortcutErr == nil {
+		// Offer a small set of everyday tools if they are already public on
+		// this instance. Opening them requires no install or account changes.
+		family := []string{"shopping-list", "meal-planner", "learning-companion", "quiet-time"}
+		public := make(map[string]*apps.App)
+		for _, record := range apps.Public() {
+			public[record.Slug] = record
+		}
+		for _, slug := range family {
+			add(public[slug], false)
+		}
+	}
+
 	b.WriteString(`</div><p data-home-empty`)
 	if count > 0 {
 		b.WriteString(` hidden`)
@@ -66,7 +79,7 @@ func workspace(owner, prompt string) string {
 	appsCard := app.PreviewCard("home-apps", "Apps", "/apps", b.String())
 	recentCard := app.SectionCard("home-recent", "Recent", "", `<div data-home-recent class="recent-list"></div><p data-home-no-recent class="text-muted">Recently opened apps, services and conversations appear here.</p>`)
 	recentCard = strings.Replace(recentCard, `id="home-recent"`, `id="home-recent" hidden`, 1)
-	return `<div data-home-workspace data-owner="` + html.EscapeString(owner) + `" class="home-launcher"><section aria-label="Ask Micro" data-home-prompt><div data-home-prompt-slot>` + prompt + `</div></section><div data-home-library><div class="home-launcher-main">` + appsCard + recentCard + `</div>` + homeWidgets(owner) + `</div></div>`
+	return `<div data-home-workspace data-owner="` + html.EscapeString(owner) + `" class="home-launcher"><section aria-label="Ask Micro" data-home-prompt><div data-home-prompt-slot>` + prompt + `</div></section><div data-home-library>` + homeWidgets(owner) + `<div class="home-launcher-main">` + appsCard + recentCard + `</div></div></div>`
 }
 
 // Home previews read local messages and cached calendar data only.

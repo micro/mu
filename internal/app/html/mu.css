@@ -1826,7 +1826,7 @@ body>.page>header{background:var(--surface-raised)}
 
 /* Personal workspace: a command bar, a glance at today, recent work and apps. */
 .home-launcher{margin-top:24px}
-.home-launcher [data-home-library]{display:grid;grid-template-columns:minmax(0,3fr) minmax(260px,1.5fr);gap:20px;align-items:start;margin-top:20px}
+.home-launcher [data-home-library]{display:grid;grid-template-columns:minmax(260px,1.5fr) minmax(0,3fr);gap:20px;align-items:start;margin-top:20px}
 .home-launcher-main,.home-widgets{display:flex;flex-direction:column;gap:20px;min-width:0}
 .home-launcher-main>.section-card,.home-widgets>.section-card{margin:0}
 .home-launcher [data-home-prompt]{padding:0;background:transparent;box-shadow:none}
@@ -1838,7 +1838,7 @@ body>.page>header{background:var(--surface-raised)}
 .home-widgets .inbox-peek{margin:0}
 .home-widgets .peek-line{display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
 .home-widgets .compact-list-item>span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-@media(max-width:760px){.home-launcher [data-home-library]{grid-template-columns:minmax(0,1fr);gap:16px;margin-top:16px}.home-launcher-main,.home-widgets{gap:16px}.home-launcher #home-apps .launcher-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.home-launcher #home-apps .launcher-tile:nth-child(n+7){display:none}}
+@media(max-width:760px){.home-launcher [data-home-library]{grid-template-columns:minmax(0,1fr);gap:16px;margin-top:16px}.home-launcher-main,.home-widgets{display:contents}.home-launcher #home-events-card{order:-2}.home-launcher #home-apps{order:-1}.home-launcher #home-apps .launcher-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .client-account{gap:24px}.client-account h1,.client-account p{margin:0}.client-account>.form-actions{padding-block:8px;gap:16px}
 .web-client .assistant-toolbar{display:flex!important;flex-wrap:wrap;gap:12px;margin-bottom:20px}
 .home-launcher [data-home-prompt] .composer .dictation-button{background:var(--surface);color:#285f47;flex:none}

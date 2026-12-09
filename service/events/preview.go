@@ -43,7 +43,11 @@ func Preview(owner string, external []External) string {
 		}
 	}
 	if count == 0 {
-		b.WriteString(`<p class="text-muted">No upcoming events to show.</p>`)
+		if CanConnectExternal() && !HasExternal(owner) {
+			b.WriteString(`<p class="text-muted">See your Google Calendar here with read-only access.</p><a href="` + calendarSettingsURL + `" class="link compact-list-item">Connect Google Calendar</a>`)
+		} else {
+			b.WriteString(`<p class="text-muted">No upcoming events.</p>`)
+		}
 	}
 	b.WriteString(`</div>`)
 	return app.PreviewCard("home-events-card", "Upcoming", "/events", b.String())

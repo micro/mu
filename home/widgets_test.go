@@ -50,3 +50,21 @@ func TestHomeWidgetsRefreshColdCalendar(t *testing.T) {
 		t.Fatal("widgets accessible without session")
 	}
 }
+
+func TestEmptyHomeCalendarOffersConnectionOnlyWhenAvailable(t *testing.T) {
+	const owner = "home-calendar-connection"
+	old := events.ExternalConnected
+	t.Cleanup(func() { events.ExternalConnected = old })
+	events.ExternalConnected = nil
+	if strings.Contains(homeWidgets(owner), "Connect Google Calendar") {
+		t.Fatal("offered Google connection without a provider")
+	}
+	events.ExternalConnected = func(string) bool { return false }
+	if !strings.Contains(homeWidgets(owner), "Connect Google Calendar") {
+		t.Fatal("missing Google Calendar setup link")
+	}
+	events.ExternalConnected = func(string) bool { return true }
+	if strings.Contains(homeWidgets(owner), "Connect Google Calendar") {
+		t.Fatal("offered Google connection to a connected account")
+	}
+}
