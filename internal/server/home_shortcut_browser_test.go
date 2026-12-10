@@ -135,6 +135,14 @@ if (window === top) {
 		}
 	}
 	phone := browser(member, 390, path)
+	var spaced bool
+	if err := chromedp.Run(phone, chromedp.Evaluate(`(() => {
+		const notice = document.querySelector('#app-agent-access');
+		const style = getComputedStyle(notice);
+		return parseFloat(style.paddingTop) > 0 && parseFloat(style.paddingLeft) > 0;
+	})()`, &spaced)); err != nil || !spaced {
+		t.Fatalf("permissions notice needs padding: %v", err)
+	}
 	listIs(phone, "Empty")
 	if err := chromedp.Run(phone, chromedp.Evaluate(`document.querySelector('#app-frame').contentWindow.postMessage({homeShortcutTestCommand: 'write', value: 'milk'}, '*')`, nil)); err != nil {
 		t.Fatalf("requesting fixture save: %v", err)
@@ -170,6 +178,25 @@ if (window === top) {
 	var first string
 	if err := chromedp.Run(laptop, chromedp.Evaluate(`document.querySelector('#home-apps [data-home-app]').getAttribute('href')`, &first)); err != nil || first != path {
 		t.Fatalf("first app was %q, wanted %q: %v", first, path, err)
+	}
+	// Adding enough pins to exceed a phone's two-row preview must still
+	// leave each explicit pin visible on the same account.
+	if err := chromedp.Run(phone,
+		chromedp.Evaluate(`(async () => {
+			const token = document.querySelector('.app-home-bar input[name="_csrf"]').value;
+			for (let i = 0; i < 6; i++) {
+				const response = await fetch('/apps/home-example-' + i + '/home', {
+					method: 'POST',
+					body: new URLSearchParams({shortcut: 'add', _csrf: token}),
+				});
+				if (!response.ok) throw new Error('pin failed');
+			}
+		})().then(() => { window.__extraPins = 'done'; }, error => { window.__extraPins = error.message; })`, nil),
+		chromedp.Poll(`window.__extraPins === 'done'`, nil),
+		chromedp.Navigate(srv.URL+"/home"),
+		chromedp.WaitVisible(tile, chromedp.ByQuery),
+	); err != nil {
+		t.Fatalf("explicit pins must remain visible beyond the phone grid: %v", err)
 	}
 	if _, err := chromedp.RunResponse(laptop, chromedp.Click(tile, chromedp.ByQuery)); err != nil {
 		t.Fatal(err)

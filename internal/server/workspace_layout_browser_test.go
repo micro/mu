@@ -151,7 +151,7 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 					if (apps) {
 						const upcoming = document.querySelector('#home-events-card');
 						const visibleApps = [...apps.querySelectorAll('.launcher-tile')].filter(tile => tile.getClientRects().length);
-						const expected = innerWidth > 760 ? 10 : 6;
+						const expected = innerWidth >= 1100 ? 10 : innerWidth > 760 ? 8 : 6;
 						return visibleApps.length === expected && !!apps.querySelector('h4 a[href="/apps"]') &&
 							!!upcoming?.querySelector('h4 a[href="/events"]') &&
 							!upcoming.querySelector('a[href="/events?view=settings"]') &&
@@ -250,7 +250,7 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 			const tops = apps.map(tile=>tile.getBoundingClientRect().top);
 			const left = document.querySelector('.home-launcher-main').getBoundingClientRect();
 			const right = document.querySelector('.home-widgets').getBoundingClientRect();
-			return {fits: !document.getElementById('home-notes') && left.width > 0 && left.right <= right.left && bottoms.every(bottom=>bottom<=innerHeight) && apps.length===10 && new Set(tops).size===1 && document.documentElement.scrollWidth<=innerWidth,bottoms,tops,width:document.documentElement.scrollWidth};
+			return {fits: !document.getElementById('home-notes') && left.width > 0 && left.right <= right.left && bottoms.every(bottom=>bottom<=innerHeight) && apps.length===10 && new Set(tops).size===2 && document.documentElement.scrollWidth<=innerWidth,bottoms,tops,width:document.documentElement.scrollWidth};
 		})()`, &layout),
 	); err != nil || !layout.Fits {
 		capture("workspace-1280-compact-home")
