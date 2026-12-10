@@ -1019,7 +1019,7 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 
 			// Card-style layout for messages
 			threadHTML.WriteString(fmt.Sprintf(`
-		<div class="thread-message">
+		<div class="thread-message record-card">
 			<div class="thread-message-header">
 				<div class="thread-message-header-text">
 					<span class="thread-message-author">%s</span> <span class="thread-message-time">· %s</span>

@@ -10,15 +10,21 @@
 <body class="video-player-body">
   <div class="video-embed">
     %s
-    <div class="audio-vis" id="audioVis" hidden aria-hidden="true">
-      <span></span><span></span><span></span><span></span><span></span>
-    </div>
+    <figure class="audio-vis" id="audioVis" hidden>
+      %s
+      <figcaption>%s</figcaption>
+    </figure>
   </div>
   <nav class="video-bar" aria-label="Playback controls">
     <a href="/video">Video</a>
     <button id="audioBtn" type="button" aria-pressed="false">♫ Audio only</button>
-    <button id="playBtn" type="button" class="d-none" aria-label="Play">▶</button>
-    <span id="audioTime"></span>
+    <div class="audio-controls" id="audioControls" hidden>
+      <button id="previousVideo" type="button" aria-label="Previous item" hidden>⏮</button>
+      <button id="playBtn" type="button" aria-label="Play">▶</button>
+      <button id="nextVideo" type="button" aria-label="Next item" hidden>⏭</button>
+      <span id="audioTime"></span>
+    </div>
+    <span id="playbackStatus" role="status"></span>
     <details class="disclosure video-info">
       <summary>More</summary>
       <div class="video-info-panel">

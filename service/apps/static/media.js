@@ -11,8 +11,48 @@
       var heading=document.createElement('h2');heading.className='app-media-title';heading.id='app-media-title';heading.setAttribute('aria-live','polite');dialog.setAttribute('aria-labelledby',heading.id);
       var bar=document.createElement('div');bar.className='form-actions';var previous=document.createElement('button');previous.type='button';previous.textContent='Previous';var next=document.createElement('button');next.type='button';next.textContent='Next';bar.append(previous,next);var close=document.createElement('button');close.textContent='Back to app';close.type='button';bar.append(close);
       var player=document.createElement('iframe');player.title='Mu video player';player.allow='autoplay; fullscreen';player.allowFullscreen=true;
-      function navigate(){heading.textContent=queue[index].title||'Video '+(index+1)+' of '+queue.length;player.title=heading.textContent;player.src='/video?id='+encodeURIComponent(queue[index].id)+(args.audio?'&audio=1':'');previous.disabled=index===0;next.disabled=index===queue.length-1;}previous.onclick=function(){if(index>0){index--;navigate()}};next.onclick=function(){if(index<queue.length-1){index++;navigate()}};navigate();
-      dialog.append(heading,bar,player);document.body.append(dialog);close.onclick=function(){dialog.close()};dialog.addEventListener('close',function(){player.removeAttribute('src');dialog.remove();if(mediaDialog===dialog)mediaDialog=null;frame.focus()});dialog.showModal();close.focus();reply(target,id,{opened:true},null);return true;
+      var sequence=0;
+      previous.hidden=next.hidden=!!args.audio;
+      function navigate(){
+        var current=queue[index];
+        heading.textContent=current.title||'Video '+(index+1)+' of '+queue.length;
+        player.title=heading.textContent;
+        var params=new URLSearchParams({id:current.id,autoplay:'1',queue:String(++sequence)});
+        if(args.audio)params.set('audio','1');
+        if(index>0)params.set('previous','1');
+        if(index<queue.length-1)params.set('next','1');
+        player.src='/video?'+params;
+        previous.disabled=index===0;
+        next.disabled=index===queue.length-1;
+      }
+      function move(step){
+        var targetIndex=index+step;
+        if(targetIndex>=0&&targetIndex<queue.length){
+          index=targetIndex;
+          navigate();
+        }
+      }
+      function onPlayback(event){
+        var data=event.data;
+        if(event.origin!==location.origin||event.source!==player.contentWindow||
+          !data||data.type!=='mu-video-queue'||data.sequence!==String(sequence)||data.id!==queue[index].id)return;
+        if(data.action==='ended'||data.action==='next')move(1);
+        if(data.action==='previous')move(-1);
+      }
+      previous.onclick=function(){move(-1)};
+      next.onclick=function(){move(1)};
+      window.addEventListener('message',onPlayback);
+      navigate();
+      dialog.append(heading,bar,player);
+      document.body.append(dialog);
+      close.onclick=function(){dialog.close()};
+      dialog.addEventListener('close',function(){
+        window.removeEventListener('message',onPlayback);
+        player.removeAttribute('src');dialog.remove();
+        if(mediaDialog===dialog)mediaDialog=null;
+        frame.focus();
+      });
+      dialog.showModal();close.focus();reply(target,id,{opened:true},null);return true;
     }
     var generation=accessGeneration;
     requestPermission(id,'Share recent videos?','Share your recent videos and searches from this browser with '+SLUG+'. Allow while this app is open; revoke access above at any time. Searches may include other people who used this browser.','','Allow for this page','media.recent').then(function(allowed){

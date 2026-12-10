@@ -78,7 +78,7 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 				render(w, r, "Edit note", app.EditorPage("/notes", "All notes", editor(r, title, text)))
 				return
 			}
-			body := app.CollectionControls("", `<a href="/notes">All notes</a>`+app.ActionLink("/notes?id="+urlArg(noteID)+"&edit=1", "Edit"), "") + source + `<article class="reader-content">` + string(app.RenderLinesNoImages([]byte(text))) + `</article>`
+			body := app.CollectionControls("", `<a href="/notes">All notes</a>`+app.ActionLink("/notes?id="+urlArg(noteID)+"&edit=1", "Edit"), "") + source + `<article class="reader-content record-card">` + string(app.RenderLinesNoImages([]byte(text))) + `</article>`
 
 			render(w, r, title, body)
 			return
@@ -120,7 +120,7 @@ func list(entries []*notes.Entry) string {
 		ordered[i], ordered[j] = ordered[j], ordered[i]
 	}
 
-	b.WriteString(`<div class="collection-list">`)
+	b.WriteString(`<div class="collection-list notes-list">`)
 	for _, e := range ordered {
 		when := e.UpdatedAt
 		if when.IsZero() {

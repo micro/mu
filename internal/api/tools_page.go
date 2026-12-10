@@ -179,7 +179,7 @@ func serviceGrid(r *http.Request) string {
 	var b strings.Builder
 	b.WriteString(`<form class="search-bar" data-service-filter method="GET" action="/services"><input type="search" name="q" aria-label="Find a service" placeholder="Find a service" value="` + html.EscapeString(query) + `"><button type="submit">Search</button></form>`)
 	count := 0
-	b.WriteString(`<div class="directory-list">`)
+	b.WriteString(`<div class="directory-list service-directory">`)
 	for _, s := range service.Nav() {
 		search := strings.ToLower(s.Name + " " + s.NavLabel() + " " + s.Description)
 		hidden := ""
@@ -196,9 +196,7 @@ func serviceGrid(r *http.Request) string {
 		open := `<a class="directory-content" href="` + html.EscapeString(destination) + `">`
 		close := `</a>`
 		b.WriteString(open)
-		b.WriteString(`<span class="directory-heading">` +
-			app.ServiceIcon(s) +
-			`<span>` + html.EscapeString(s.NavLabel()) + `</span></span>`)
+		b.WriteString(app.ServiceIcon(s) + `<span class="directory-heading">` + html.EscapeString(s.NavLabel()) + `</span>`)
 		b.WriteString(`<span class="directory-description">` + html.EscapeString(s.Description) + `</span>`)
 
 		b.WriteString(close)
