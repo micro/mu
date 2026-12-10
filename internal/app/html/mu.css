@@ -1855,9 +1855,10 @@ body>.page>header{background:var(--surface-raised)}
 
 /* Standalone list rows use the same surface as Home cards. */
 .collection-list.notes-list{gap:10px;background:transparent;padding:0;box-shadow:none}
-:is(.notes-list>.collection-item,#mailbox>.thread-preview,.editorial-entry,.ar-row,.places-results>.place-card){padding:12px 16px;border:0;border-radius:12px;background:var(--surface-raised);box-shadow:var(--surface-shadow)}
+:is(.notes-list>.collection-item,#mailbox>.thread-preview,.editorial-entry,.ar-row,.places-results>.place-card,.bookmarks-page>.post-item){padding:12px 16px;border:0;border-radius:12px;background:var(--surface-raised);box-shadow:var(--surface-shadow)}
 :is(#mailbox>.thread-preview,.editorial-entry,.ar-row){margin-block:0 10px}
 .places-results{gap:10px}
+.bookmarks-page>.post-item{overflow-wrap:anywhere}
 :is(.reader-content,.thread-message).record-card{border:0;border-radius:12px;background:var(--surface-raised);padding:var(--section-padding)}
 .reader-content.record-card>:last-child{margin-bottom:0}
 /* Text actions stay flat; only actual controls use elevation. */
