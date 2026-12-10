@@ -88,15 +88,16 @@ func validID(id string) bool {
 }
 
 type GmailMessage struct {
-	ID       string `json:"id"`
-	ThreadID string `json:"thread_id"`
-	Subject  string `json:"subject"`
-	From     string `json:"from"`
-	To       string `json:"to"`
-	Date     string `json:"date"`
-	Snippet  string `json:"snippet,omitempty"`
-	Text     string `json:"text,omitempty"`
-	URL      string `json:"url"`
+	ReceivedAt time.Time `json:"-"`
+	ID         string    `json:"id"`
+	ThreadID   string    `json:"thread_id"`
+	Subject    string    `json:"subject"`
+	From       string    `json:"from"`
+	To         string    `json:"to"`
+	Date       string    `json:"date"`
+	Snippet    string    `json:"snippet,omitempty"`
+	Text       string    `json:"text,omitempty"`
+	URL        string    `json:"url"`
 }
 type GmailPage struct {
 	Messages []GmailMessage `json:"messages"`
@@ -200,7 +201,7 @@ func gmailMessage(ctx context.Context, owner, id, format string) (GmailMessage, 
 	if dateErr != nil || received <= 0 || time.UnixMilli(received).Before(time.Now().Add(-gmailWindow)) {
 		return result, errGmailOutsideWindow
 	}
-	result = GmailMessage{ID: raw.ID, ThreadID: raw.ThreadID, URL: "https://mail.google.com/mail/u/0/#all/" + url.PathEscape(raw.ThreadID)}
+	result = GmailMessage{ReceivedAt: time.UnixMilli(received), ID: raw.ID, ThreadID: raw.ThreadID, URL: "https://mail.google.com/mail/u/0/#all/" + url.PathEscape(raw.ThreadID)}
 	for _, h := range raw.Payload.Headers {
 		switch strings.ToLower(h.Name) {
 		case "subject":

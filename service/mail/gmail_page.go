@@ -30,7 +30,7 @@ func gmailPage(w http.ResponseWriter, r *http.Request,
 	}
 	w.Header().Set("Referrer-Policy", "no-referrer")
 	var b strings.Builder
-	b.WriteString(mailPreferencesNav("gmail"))
+	b.WriteString(mailPreferencesNav("all"))
 	render := func() { app.Respond(w, r, app.Response{Title: "Gmail", HTML: b.String()}) }
 	if !google.HasScope(acc.ID, google.GmailScope) {
 		b.WriteString(`<p>Read recent Gmail messages here without importing them into Mu.</p>`)
@@ -50,7 +50,7 @@ func gmailPage(w http.ResponseWriter, r *http.Request,
 			app.BadRequest(w, r, "Message ID is too long")
 			return
 		}
-		b.WriteString(`<p><a href="` + gmailURL + `">Back to Gmail</a></p>`)
+		b.WriteString(`<p><a href="/inbox">Back to Inbox</a></p>`)
 		message, err := read(ctx, acc.ID, id)
 		if errors.Is(err, errGmailLoading) {
 			b.WriteString(`<p role="status">Loading message. <a href="` + gmailURL + `&amp;message=` + url.QueryEscape(id) + `">Refresh</a></p>`)
@@ -73,6 +73,11 @@ func gmailPage(w http.ResponseWriter, r *http.Request,
 		render()
 		return
 	}
+	listURL := gmailURL
+	inboxOnly := r.URL.Query().Get("folder") == "inbox"
+	if inboxOnly {
+		listURL += "&amp;folder=inbox"
+	}
 	query, page := "", ""
 	if r.Method == http.MethodPost {
 		query = strings.TrimSpace(r.PostFormValue("q"))
@@ -85,11 +90,18 @@ func gmailPage(w http.ResponseWriter, r *http.Request,
 		return
 	}
 	csrf := app.CSRFField(auth.CSRFToken(r))
-	b.WriteString(`<form method="POST" action="` + gmailURL + `" class="search-bar">` + csrf + `<input type="search" name="q" aria-label="Search Gmail" placeholder="Search recent Gmail" value="` + html.EscapeString(query) + `"><button type="submit">Search</button></form>`)
-	result, err := search(ctx, acc.ID, query, page, 20)
+	b.WriteString(`<form method="POST" action="` + listURL + `" class="search-bar">` + csrf + `<input type="search" name="q" aria-label="Search Gmail" placeholder="Search recent Gmail" value="` + html.EscapeString(query) + `"><button type="submit">Search</button></form>`)
+	providerQuery := query
+	if inboxOnly {
+		providerQuery = gmailInboxQuery
+		if query != "" {
+			providerQuery += " (" + query + ")"
+		}
+	}
+	result, err := search(ctx, acc.ID, providerQuery, page, 20)
 	if errors.Is(err, errGmailLoading) {
 		if query == "" {
-			b.WriteString(`<p role="status">Loading Gmail. <a href="` + gmailURL + `&amp;page=` + url.QueryEscape(page) + `">Refresh</a></p>`)
+			b.WriteString(`<p role="status">Loading Gmail. <a href="` + listURL + `&amp;page=` + url.QueryEscape(page) + `">Refresh</a></p>`)
 		} else {
 			b.WriteString(`<p role="status">Loading Gmail. Submit your search again shortly.</p>`)
 		}
@@ -115,9 +127,9 @@ func gmailPage(w http.ResponseWriter, r *http.Request,
 	b.WriteString(`</div>`)
 	if result.NextPage != "" {
 		if query == "" {
-			b.WriteString(`<p><a href="` + gmailURL + `&amp;page=` + url.QueryEscape(result.NextPage) + `">Next page</a></p>`)
+			b.WriteString(`<p><a href="` + listURL + `&amp;page=` + url.QueryEscape(result.NextPage) + `">Next page</a></p>`)
 		} else {
-			b.WriteString(`<form method="POST" action="` + gmailURL + `">` + csrf + `<input type="hidden" name="q" value="` + html.EscapeString(query) + `"><input type="hidden" name="page" value="` + html.EscapeString(result.NextPage) + `"><button type="submit">Next page</button></form>`)
+			b.WriteString(`<form method="POST" action="` + listURL + `">` + csrf + `<input type="hidden" name="q" value="` + html.EscapeString(query) + `"><input type="hidden" name="page" value="` + html.EscapeString(result.NextPage) + `"><button type="submit">Next page</button></form>`)
 		}
 	}
 	render()

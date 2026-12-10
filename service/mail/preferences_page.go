@@ -48,7 +48,6 @@ func mailPreferencesNav(active string) string {
 	return app.ViewNavigation("Inbox views", active, []app.ViewLink{
 		{Key: "all", Label: "All", URL: "/inbox"}, {Key: "unread", Label: "Unread", URL: "/inbox?filter=unread"},
 		{Key: "saved", Label: "Saved", URL: "/inbox?filter=saved"}, {Key: "sent", Label: "Sent", URL: "/inbox?filter=sent"},
-		{Key: "gmail", Label: "Gmail", URL: "/inbox?view=gmail"},
 		{Key: "junk", Label: "Junk", URL: junkURL},
 	}, false)
 }
@@ -113,7 +112,7 @@ func gmailConnectionSettings(owner string) string {
 		if account != "" {
 			status = account + " · Read-only"
 		}
-		return `<p>` + html.EscapeString(status) + `</p><div class="form-actions"><a class="btn" href="` + gmailURL + `">Open Gmail</a><a href="/account?view=google-access#google-access">Manage Google access</a></div>`
+		return `<p>` + html.EscapeString(status) + `</p><div class="form-actions"><a class="btn" href="` + gmailURL + `">Search recent Gmail</a><a href="/account?view=google-access#google-access">Manage Google access</a></div>`
 	}
 	if !google.Configured() {
 		return `<p class="text-muted">Google connections are unavailable on this server.</p>`
