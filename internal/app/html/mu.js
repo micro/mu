@@ -1769,6 +1769,18 @@ if(typeof document !== "undefined" && document.querySelector(".video-embed") && 
     var audio=document.getElementById('audioBtn');
     var play=document.getElementById('playBtn');
     var time=document.getElementById('audioTime');
+    var status=document.getElementById('playbackStatus');
+    var params=new URLSearchParams(location.search);
+    var sequence=params.get('queue');
+    function queueAction(action){
+      if(!sequence||window.parent===window)return;
+      window.parent.postMessage({type:'mu-video-queue',action:action,id:params.get('id'),sequence:sequence},location.origin);
+    }
+    for(const [key,id] of [['previous','previousVideo'],['next','nextVideo']]){
+      var button=document.getElementById(id);
+      button.hidden=!sequence||params.get(key)!=='1';
+      button.onclick=()=>queueAction(key);
+    }
     play.disabled=true;
     function updateState(){
       if(!player||!player.getPlayerState)return;
@@ -1782,7 +1794,7 @@ if(typeof document !== "undefined" && document.querySelector(".video-embed") && 
       document.getElementById('audioVis').hidden=!on;
       audio.textContent=on?'▶ Show video':'♫ Audio only';
       audio.setAttribute('aria-pressed',String(on));
-      play.classList.toggle('d-none',!on);
+      document.getElementById('audioControls').hidden=!on;
       clearInterval(timer);
       updateState();
       if(on){
@@ -1799,11 +1811,20 @@ if(typeof document !== "undefined" && document.querySelector(".video-embed") && 
     });
     function initPlayer(){
       if(player)return;
-      player=new YT.Player('ytplayer',{events:{onReady:function(){play.disabled=false;updateState();},onStateChange:updateState,onError:function(){time.textContent='Playback unavailable. Try opening the original video.';play.disabled=true;}}});
+      player=new YT.Player('ytplayer',{events:{
+        onReady:function(){play.disabled=false;updateState();},
+        onStateChange:function(event){
+          updateState();
+          if(event.data===1)status.textContent='';
+          if(event.data===0)queueAction('ended');
+        },
+        onAutoplayBlocked:function(){status.textContent='Press Play to continue.';},
+        onError:function(){status.textContent='Playback unavailable. Try opening on YouTube.';play.disabled=true;}
+      }});
     }
     window.onYouTubeIframeAPIReady=initPlayer;
     if(window.YT&&window.YT.Player)initPlayer();
-    if(new URLSearchParams(location.search).get('audio')==='1')audio.click();
+    if(params.get('audio')==='1')audio.click();
   })();
 
 

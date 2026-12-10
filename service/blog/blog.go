@@ -1652,7 +1652,7 @@ func PostHandler(w http.ResponseWriter, r *http.Request) {
 	if !post.Editorial && !post.Private {
 		contentSB.WriteString(`<p class="editorial-notice">` + backLabel + ` · This post is not part of Micro’s editorial publication.</p>`)
 	}
-	contentSB.WriteString(`<article class="reader-content">` + contentHTML + `</article><div class="reading-actions">`)
+	contentSB.WriteString(`<article class="reader-content record-card">` + contentHTML + `</article><div class="reading-actions">`)
 	if !post.Private {
 		w.Header().Set("Cache-Control", "private, no-store")
 		contentSB.WriteString(app.ReadingActionItems(r, post.ID))

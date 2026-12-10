@@ -1356,8 +1356,12 @@ body.signed-in:has(.room-layout,.conversation-layout)>footer{display:none}
 .video-embed iframe{position:absolute;inset:0;width:100%;height:100%;max-height:none;aspect-ratio:auto;border:0}
 .video-bar{position:relative;z-index:1;font-size:.8rem;display:flex;flex-wrap:wrap;min-width:0;margin:0;padding:12px 16px max(12px,env(safe-area-inset-bottom));gap:12px;align-items:center;justify-content:flex-start;background:#fff;color:#222}
 .video-bar>a{text-decoration:none}
-.audio-vis{display:flex;position:absolute;inset:0;align-items:center;justify-content:center;background:#111;pointer-events:none}
-.audio-vis::after{content:"Audio playback";color:#aaa;font-size:1rem}
+.audio-vis{display:flex;position:absolute;inset:0;flex-direction:column;align-items:center;justify-content:center;gap:16px;margin:0;padding:16px;background:#111;pointer-events:none}
+.audio-vis img{display:block;width:min(100%,480px);height:auto;max-height:75%;object-fit:contain;border-radius:12px}
+.audio-vis figcaption{max-width:100%;text-align:center;overflow-wrap:anywhere}
+.audio-controls{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.audio-controls button{min-width:48px;min-height:48px;font-size:1.25rem}
+#playbackStatus:empty{display:none}
 .audio-only iframe{opacity:0;pointer-events:none}
 .video-info-panel{position:absolute;bottom:72px;right:16px;left:16px;padding:16px;background:#fff;color:#222;border:1px solid var(--border);border-radius:6px;max-height:50dvh;overflow:auto}
 
@@ -1411,6 +1415,11 @@ body.signed-in:has(.room-layout,.conversation-layout)>footer{display:none}
 .directory-card:has(>a:hover),.directory-card:has(>a:focus-visible){background:var(--surface)}
 .directory-card>a.directory-content:is(:hover,:focus-visible){background:transparent;box-shadow:none}
 .directory-card>.pin-form{position:relative;z-index:1}
+.directory-list.service-directory{grid-template-columns:minmax(0,1fr);gap:10px}
+.service-directory .directory-row{align-items:center;padding:12px 16px}
+.service-directory .directory-content{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;column-gap:12px}
+.service-directory .directory-content>.service-icon{grid-row:span 2}
+.service-directory .directory-description{grid-column:2}
 .directory-card[hidden]{display:none}
 .compact-list-item>.event-date{margin-left:auto;text-align:right;flex-shrink:0;max-width:50%}
 
@@ -1844,6 +1853,13 @@ body>.page>header{background:var(--surface-raised)}
 .launcher-tile small{font-size:.75rem;line-height:1.2}
 .launcher-tile>span{overflow-wrap:anywhere;max-width:100%}
 
+/* Standalone list rows use the same surface as Home cards. */
+.collection-list.notes-list{gap:10px;background:transparent;padding:0;box-shadow:none}
+:is(.notes-list>.collection-item,#mailbox>.thread-preview,.editorial-entry,.ar-row,.places-results>.place-card){padding:12px 16px;border:0;border-radius:12px;background:var(--surface-raised);box-shadow:var(--surface-shadow)}
+:is(#mailbox>.thread-preview,.editorial-entry,.ar-row){margin-block:0 10px}
+.places-results{gap:10px}
+:is(.reader-content,.thread-message).record-card{border:0;border-radius:12px;background:var(--surface-raised);padding:var(--section-padding)}
+.reader-content.record-card>:last-child{margin-bottom:0}
 /* Text actions stay flat; only actual controls use elevation. */
 :is(.btn-quiet,.btn-plain,.record-link,.link-button,.pin-btn,.push-dev-off),.assistant-thread-title>button,.index-shell .login-link button{box-shadow:none}
 :is(.composer,.search-bar)>button{box-shadow:none;background:var(--surface);color:var(--button-text)}

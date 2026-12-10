@@ -265,7 +265,7 @@ func forecastHTML(f *WeatherForecast, air *AirQuality, place string) string {
 	c := f.Current
 
 	var b strings.Builder
-	b.WriteString(`<div class="wx-full">`)
+	b.WriteString(`<div class="wx-full record-card">`)
 	if where != "" {
 		b.WriteString(`<h2 class="wx-place">` + html.EscapeString(where) + `</h2>`)
 	}

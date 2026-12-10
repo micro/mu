@@ -1110,8 +1110,12 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 				"script-src 'self' 'unsafe-inline' https://www.youtube.com https://s.ytimg.com", 1))
 		}
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		cover := ""
+		if thumb := ThumbURL(id); thumb != "" {
+			cover = `<img src="` + htmlpkg.EscapeString(thumb) + `" alt="" data-cover-image>`
+		}
 		fmt.Fprintf(w, watchPage, htmlpkg.EscapeString(title), app.Version,
-			embedVideoWithAutoplay(id, autoplay), htmlpkg.EscapeString(title),
+			embedVideoWithAutoplay(id, autoplay), cover, htmlpkg.EscapeString(title), htmlpkg.EscapeString(title),
 			channelLink(channel, channelID), actions, recentVideo(r, id, title, channel), app.Version)
 
 		return
