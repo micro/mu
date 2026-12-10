@@ -104,10 +104,10 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 	ext := Overview(owner, 0)
 
 	if len(up) == 0 && len(ext) == 0 {
-		b.WriteString(`<p class="text-muted text-base">Nothing scheduled. Choose New to add an event, or ask the agent: <em>"remind me to call the dentist tomorrow at 3pm"</em>.</p>`)
+		b.WriteString(`<p class="record-card text-muted text-base">Nothing scheduled. Choose New to add an event, or ask the agent: <em>"remind me to call the dentist tomorrow at 3pm"</em>.</p>`)
 	} else {
-		b.WriteString(`<h3 >Upcoming</h3>`)
-		b.WriteString(`<div class="compact-list">`)
+		b.WriteString(`<h3>Upcoming</h3>`)
+		b.WriteString(`<div class="compact-list event-list">`)
 		for _, row := range mergedRows(up, ext) {
 			if row.Event != nil {
 				if row.Event.Kind == "" {
@@ -130,7 +130,7 @@ func eventRow(e *Event, csrf string) string {
 	if e.Note != "" {
 		note = `<div class="text-xs text-muted">` + html.EscapeString(e.Note) + `</div>`
 	}
-	return fmt.Sprintf(`<div class="list-row compact-row">
+	return fmt.Sprintf(`<div class="list-row event-row">
 <div class="grow">
   <a class="text-base no-underline" href="%s">%s</a>
   <div class="metadata-row">%s</div>
@@ -192,13 +192,13 @@ func externalRow(x External) string {
 	if source == "" {
 		source = ExternalName
 	}
-	return fmt.Sprintf(`<div class="pick-row-box soft">
+	return fmt.Sprintf(`<div class="list-row event-row">
 <div class="grow">
   <a class="text-base no-underline" href="%s">%s</a>
-  <div class="text-sm link-colour">%s</div>
+  <div class="metadata-row">%s</div>
   %s
 </div>
-<span class="text-2xs text-muted nowrap">%s</span>
+<span class="text-xs text-muted">%s</span>
 </div>`, html.EscapeString(externalURL(x)), html.EscapeString(x.Title), html.EscapeString(when), where, html.EscapeString(source))
 }
 

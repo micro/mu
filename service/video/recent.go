@@ -16,7 +16,7 @@ func recentOwner(r *http.Request) string {
 }
 
 func recentVideos(r *http.Request) string {
-	return `<section data-video-recent data-owner="` + html.EscapeString(recentOwner(r)) + `" hidden><div class="form-actions"><h2>Recently opened</h2><button type="button" data-video-clear>Clear history</button></div><p class="text-muted">Saved on this device.</p><div class="collection-list" data-video-recent-list></div></section>`
+	return `<section data-video-recent data-owner="` + html.EscapeString(recentOwner(r)) + `" hidden class="record-card video-recent"><div class="section-card-head"><h2>Recently opened</h2><button type="button" class="link-button" data-video-clear>Clear history</button></div><p class="text-muted text-sm">Saved on this device.</p><ul class="video-recent-list" data-video-recent-list></ul></section>`
 }
 
 func recentVideo(r *http.Request, id, title, channel string) string {

@@ -749,6 +749,17 @@ body.signed-in:has(.room-layout,.conversation-layout)>footer{display:none}
 .form-actions>:is(.btn,.mini-btn,button){flex-shrink:0;white-space:nowrap}
 .directory-content>.action-menu{margin-top:12px}
 .directory-content>.metadata-row .badge-row{align-items:center;gap:6px 8px}
+.video-recent[hidden]{display:none}
+.video-recent .section-card-head{align-items:center;margin:0;flex-wrap:wrap}
+.video-recent .link-button{white-space:nowrap;color:var(--link-color)}
+.video-recent .link-button:hover{text-decoration:underline}
+.video-recent-list{list-style:none;margin:0;padding:0}
+.video-recent-list>li+li{border-top:1px solid var(--border)}
+.video-recent-link{display:flex;align-items:center;gap:12px;padding:8px 0;color:inherit;text-decoration:none}
+.video-recent-link>img{flex:none;object-fit:cover;border-radius:6px;background:var(--surface)}
+.video-recent-thumb-unavailable{visibility:hidden}
+.video-recent-link>span{display:grid;gap:2px;min-width:0;overflow-wrap:anywhere}
+.video-recent-link:is(:hover,:focus-visible)>span>strong{text-decoration:underline}
 .video-grid>.reading-row{flex-direction:column;align-items:stretch;gap:10px}
 .video-grid>.reading-row>a{display:block;width:100%}
 .video-grid>.reading-row>a>img,.thumbnail>a>img{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;border-radius:6px;margin-bottom:10px}
@@ -1855,10 +1866,18 @@ body>.page>header{background:var(--surface-raised)}
 
 /* Standalone list rows use the same surface as Home cards. */
 .collection-list.notes-list{gap:10px;background:transparent;padding:0;box-shadow:none}
-:is(.notes-list>.collection-item,#mailbox>.thread-preview,.editorial-entry,.ar-row,.places-results>.place-card,.bookmarks-page>.post-item){padding:12px 16px;border:0;border-radius:12px;background:var(--surface-raised);box-shadow:var(--surface-shadow)}
+:is(
+ .notes-list>.collection-item,#mailbox>.thread-preview,.editorial-entry,.ar-row,
+ .places-results>.place-card,.bookmarks-page>.post-item,.event-list>.event-row,
+ .reading-list>.news-reading-row,.video-grid>.reading-row,.rc-hits>.rc-hit
+){padding:12px 16px;border:0;border-radius:12px;background:var(--surface-raised);box-shadow:var(--surface-shadow);overflow-wrap:anywhere}
 :is(#mailbox>.thread-preview,.editorial-entry,.ar-row){margin-block:0 10px}
-.places-results{gap:10px}
-.bookmarks-page>.post-item{overflow-wrap:anywhere}
+:is(.places-results,.event-list,.reading-list:has(>.news-reading-row),.rc-hits){gap:10px}
+.event-row>.btn{white-space:nowrap}
+@media(max-width:600px){.event-row>.grow{flex-basis:100%}}
+:is(.browser-out,.sbx-out,#news-article){
+ padding:var(--section-padding);border-radius:12px;background:var(--surface-raised);box-shadow:var(--surface-shadow);overflow-wrap:anywhere
+}
 :is(.reader-content,.thread-message).record-card{border:0;border-radius:12px;background:var(--surface-raised);padding:var(--section-padding)}
 .reader-content.record-card>:last-child{margin-bottom:0}
 /* Text actions stay flat; only actual controls use elevation. */

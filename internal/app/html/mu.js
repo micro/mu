@@ -2451,7 +2451,35 @@ if(typeof document!=='undefined')document.querySelector('[data-app-copy-link]')?
  function write(rows){try{localStorage.setItem(key,JSON.stringify(rows));}catch{}}
  if(opened&&valid(opened.dataset.videoId)){const row={id:opened.dataset.videoId,title:(opened.dataset.title||'Video').slice(0,240),channel:(opened.dataset.channel||'').slice(0,160)};write([row,...read().filter(v=>v.id!==row.id)].slice(0,12));}
  if(!section)return;
- function render(){const rows=read(),list=section.querySelector('[data-video-recent-list]');list.replaceChildren();section.hidden=rows.length===0;for(const row of rows){const link=document.createElement('a');link.className='collection-item';link.href='/video?id='+encodeURIComponent(row.id);const title=document.createElement('span');title.textContent=row.title;link.append(title);if(typeof row.channel==='string'&&row.channel){const channel=document.createElement('span');channel.className='text-muted';channel.textContent=row.channel;link.append(channel);}list.append(link);}}
+ function render(){
+  const rows=read(),list=section.querySelector('[data-video-recent-list]');
+  list.replaceChildren();
+  section.hidden=rows.length===0;
+  for(const row of rows){
+   const item=document.createElement('li'),link=document.createElement('a');
+   link.className='video-recent-link';
+   link.href='/video?id='+encodeURIComponent(row.id);
+   const thumb=document.createElement('img');
+   thumb.src='/video/thumb?id='+encodeURIComponent(row.id);
+   thumb.alt='';
+   thumb.loading='lazy';
+   thumb.width=96;
+   thumb.height=54;
+   thumb.addEventListener('error',()=>thumb.classList.add('video-recent-thumb-unavailable'),{once:true});
+   const details=document.createElement('span'),title=document.createElement('strong');
+   title.textContent=row.title||'Video';
+   details.append(title);
+   if(typeof row.channel==='string'&&row.channel){
+    const channel=document.createElement('span');
+    channel.className='text-muted text-sm';
+    channel.textContent=row.channel;
+    details.append(channel);
+   }
+   link.append(thumb,details);
+   item.append(link);
+   list.append(item);
+  }
+ }
  section.querySelector('[data-video-clear]').addEventListener('click',()=>{try{localStorage.removeItem(key);}catch{}render();});
  window.addEventListener('pageshow',render);
  window.addEventListener('storage',e=>{if(e.key===key)render();});
