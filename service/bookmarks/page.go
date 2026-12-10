@@ -117,7 +117,7 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 			app.NotFound(w, r, "Item not found")
 			return
 		}
-		b.WriteString(`<h2>` + html.EscapeString(item.Title) + `</h2>` + app.SaveControl(r, ref))
+		b.WriteString(`<article class="record-card"><h2>` + html.EscapeString(item.Title) + `</h2>` + app.SaveControl(r, ref) + `</article>`)
 	} else if id := r.URL.Query().Get("id"); id != "" {
 		item, e := store.Get(sess.Account, id)
 		if e != nil {
@@ -128,10 +128,10 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 			app.RespondJSON(w, item)
 			return
 		}
-		b.WriteString(`<nav class="form-actions" aria-label="Back"><a href="/bookmarks">Back to bookmarks</a></nav><h2>` + html.EscapeString(item.Title) + `</h2><p>` + html.EscapeString(item.Excerpt) + `</p>`)
+		b.WriteString(`<nav class="form-actions" aria-label="Back"><a href="/bookmarks">Back to bookmarks</a></nav><article class="record-card"><h2>` + html.EscapeString(item.Title) + `</h2><p>` + html.EscapeString(item.Excerpt) + `</p>`)
 		b.WriteString(`<div class="reading-actions"><a href="` + html.EscapeString(item.URL) + `" rel="noopener noreferrer">Original</a></div>`)
 		b.WriteString(`<form id="bookmark-note" class="form" method="POST" action="/bookmarks">` + token(r) + hidden("action", "note") + hidden("id", item.ID) + `<label for="saved-note">Private note</label><textarea id="saved-note" name="note" rows="4" maxlength="4000">` + html.EscapeString(item.Note) + `</textarea></form><div class="form-actions"><button type="submit" form="bookmark-note">Save note</button>`)
-		b.WriteString(`<form method="POST" action="/bookmarks" class="form-action reading-actions">` + token(r) + hidden("action", "delete") + hidden("id", item.ID) + `<button>Remove bookmark</button></form></div>`)
+		b.WriteString(`<form method="POST" action="/bookmarks" class="form-action reading-actions">` + token(r) + hidden("action", "delete") + hidden("id", item.ID) + `<button>Remove bookmark</button></form></div></article>`)
 	} else {
 		items, total, e := store.List(sess.Account, query, kind, offset, 20)
 		if e != nil {
@@ -165,7 +165,11 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 		for _, i := range items {
-			b.WriteString(`<article class="post-item"><div class="metadata-row">` + app.Pill(i.Kind) + " · " + html.EscapeString(i.Source+" · "+app.TimeAgo(i.Created)) + `</div><h3 class="collection-title"><a href="/bookmarks?id=` + url.QueryEscape(i.ID) + `">` + html.EscapeString(i.Title) + `</a></h3><p class="card-summary">` + html.EscapeString(i.Note) + `</p><div class="reading-actions"><a href="` + html.EscapeString(i.URL) + `" rel="noopener noreferrer">Original</a></div></article>`)
+			b.WriteString(`<article class="post-item"><div class="metadata-row">` + app.Pill(i.Kind) + " · " + html.EscapeString(i.Source+" · "+app.TimeAgo(i.Created)) + `</div><h3 class="collection-title"><a href="/bookmarks?id=` + url.QueryEscape(i.ID) + `">` + html.EscapeString(i.Title) + `</a></h3>`)
+			if i.Note != "" {
+				b.WriteString(`<p class="card-summary">` + html.EscapeString(i.Note) + `</p>`)
+			}
+			b.WriteString(`<div class="reading-actions"><a href="` + html.EscapeString(i.URL) + `" rel="noopener noreferrer">Original</a></div></article>`)
 		}
 		b.WriteString(`<div class="reading-actions">`)
 		for _, p := range []struct {
