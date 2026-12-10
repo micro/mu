@@ -223,7 +223,7 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 			if app.WantsJSON(r) {
 				clientData(w, r, acc.ID)
 			} else {
-				priority(w, r, acc.ID)
+				priority(w, r, acc.ID, mail.GmailInbox)
 			}
 			return
 		}
@@ -234,7 +234,7 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 		conversation(w, r, acc.ID, id)
 		return
 	}
-	priority(w, r, acc.ID)
+	priority(w, r, acc.ID, mail.GmailInbox)
 }
 
 // boxOf is which mailbox the path asks for, empty for all of them.

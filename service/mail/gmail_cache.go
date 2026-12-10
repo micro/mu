@@ -12,6 +12,15 @@ import (
 var errGmailLoading = errors.New("Gmail view is loading")
 var gmailViews = newGmailCache()
 
+// GmailInbox reads the first page of connected inbox headers using the Gmail viewer's cache.
+func GmailInbox(ctx context.Context, owner string) (google.GmailPage, error) {
+	return gmailViews.search(ctx, owner, gmailInboxQuery, "", 20)
+}
+
+const gmailInboxQuery = "in:inbox"
+
+func GmailLoading(err error) bool { return errors.Is(err, errGmailLoading) }
+
 type gmailViewKey struct {
 	owner, query, page, message string
 	grant                       time.Time
@@ -64,7 +73,11 @@ func (c *gmailCache) view(key gmailViewKey) gmailView {
 	if !exists {
 		v.err = errGmailLoading
 	}
-	if c.busy[key.owner] || (exists && now.Sub(v.attempted) < time.Minute) || len(c.busy) >= 8 {
+	interval := time.Minute
+	if key.query == gmailInboxQuery && v.err == nil {
+		interval = 5 * time.Minute
+	}
+	if c.busy[key.owner] || (exists && now.Sub(v.attempted) < interval) || len(c.busy) >= 8 {
 		return v
 	}
 	if len(c.views) >= 256 && !exists {

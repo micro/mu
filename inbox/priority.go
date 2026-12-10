@@ -1,10 +1,12 @@
 package inbox
 
 import (
+	"context"
 	"fmt"
 	"html"
 	"mu/internal/app"
 	"mu/internal/auth"
+	"mu/internal/google"
 	"mu/internal/thread"
 	"mu/service/alerts"
 	"mu/service/mail"
@@ -46,7 +48,7 @@ func inboxURL(r *http.Request, id string) string {
 }
 
 // priority renders the inbox list; a conversation opens only when selected.
-func priority(w http.ResponseWriter, r *http.Request, owner string) {
+func priority(w http.ResponseWriter, r *http.Request, owner string, loadGmail func(context.Context, string) (google.GmailPage, error)) {
 	reviewed := time.Now().UTC()
 	w.Header().Set("Cache-Control", "no-store")
 	auth.SetCSRFCookie(w, r)
@@ -57,7 +59,6 @@ func priority(w http.ResponseWriter, r *http.Request, owner string) {
 		{Key: "unread", Label: "Unread", URL: r.URL.Path + "?filter=unread"},
 		{Key: "saved", Label: "Saved", URL: r.URL.Path + "?filter=saved"},
 		{Key: "sent", Label: "Sent", URL: r.URL.Path + "?filter=sent"},
-		{Key: "gmail", Label: "Gmail", URL: "/inbox?view=gmail"},
 		{Key: "junk", Label: "Junk", URL: "/inbox?view=junk"},
 	}, false)
 	controls := `<div class="form-actions"><a class="btn" href="/inbox/new">New message</a><a class="btn" href="/agent?view=new-chat">New chat</a><a class="btn btn-quiet" href="` + mail.SettingsURL + `">Mail settings</a></div>` + searchBox(box, strings.TrimSpace(r.PostFormValue("q")), auth.CSRFToken(r), messageFilter(r))
@@ -77,11 +78,14 @@ func priority(w http.ResponseWriter, r *http.Request, owner string) {
 	} else {
 		all := filterThreads(r, inboxThreads(owner, r.URL.Path))
 		type entry struct {
-			t    *thread.Thread
-			chat *Chat
-			at   time.Time
+			t     *thread.Thread
+			chat  *Chat
+			gmail *google.GmailMessage
+			at    time.Time
 		}
 		var entries []entry
+		var gmailNext string
+		gmailLoading := false
 		for i := range all {
 			entries = append(entries, entry{t: &all[i], at: all[i].Updated})
 		}
@@ -94,9 +98,25 @@ func priority(w http.ResponseWriter, r *http.Request, owner string) {
 				entries = append(entries, entry{chat: &c, at: c.Updated})
 			}
 		}
+		if box == "" && messageFilter(r) == "all" && google.HasScope(owner, google.GmailScope) {
+			result, err := loadGmail(r.Context(), owner)
+			switch {
+			case mail.GmailLoading(err):
+				gmailLoading = true
+				b.WriteString(`<p class="text-muted" role="status">Loading Gmail messages. <a href="/inbox">Refresh</a></p>`)
+			case err != nil:
+				b.WriteString(`<p class="text-muted">Gmail is temporarily unavailable. <a href="` + mail.SettingsURL + `#gmail">Mail settings</a></p>`)
+			default:
+				gmailNext = result.NextPage
+				for i := range result.Messages {
+					msg := &result.Messages[i]
+					entries = append(entries, entry{gmail: msg, at: msg.ReceivedAt})
+				}
+			}
+		}
 		sort.SliceStable(entries, func(i, j int) bool { return entries[i].at.After(entries[j].at) })
 		pager := app.Paginate(r, len(entries), shown)
-		if len(entries) == 0 {
+		if len(entries) == 0 && !gmailLoading {
 			if messageFilter(r) == "saved" {
 				b.WriteString(`<p class="text-muted">No saved conversations. Open a conversation and choose Add to Saved to bookmark it here.</p>`)
 			} else if messageFilter(r) == "sent" {
@@ -119,6 +139,10 @@ func priority(w http.ResponseWriter, r *http.Request, owner string) {
 			b.WriteString(fmt.Sprintf(`<div class="form-actions"><button name="scope" value="selected">Mark selected as read</button><button name="scope" value="all">Mark all %d personal conversations as read</button></div>`, unread))
 		}
 		for _, item := range entries[pager.From:pager.To] {
+			if item.gmail != nil {
+				b.WriteString(gmailRow(*item.gmail))
+				continue
+			}
 			if item.chat != nil {
 				b.WriteString(ChatRow(*item.chat))
 				continue
@@ -141,9 +165,24 @@ func priority(w http.ResponseWriter, r *http.Request, owner string) {
 			b.WriteString(`</form>`)
 		}
 		b.WriteString(pager.Nav(inboxURL(r, "")))
+		if gmailNext != "" && pager.To == len(entries) {
+			href := "/inbox?view=gmail&folder=inbox&page=" + url.QueryEscape(gmailNext)
+			b.WriteString(`<p><a href="` + html.EscapeString(href) + `">More Gmail messages</a></p>`)
+		}
 	}
 	b.WriteString(`</div>`)
 	app.Respond(w, r, app.Response{Title: "Inbox", HTML: `<div class="section-body">` + b.String() + `</div>`})
+}
+
+func gmailRow(msg google.GmailMessage) string {
+	title := strings.TrimSpace(msg.Subject)
+	if title == "" {
+		title = "(No subject)"
+	}
+	href := "/inbox?view=gmail&message=" + url.QueryEscape(msg.ID)
+	return `<a class="conversation-row" href="` + html.EscapeString(href) + `"><span class="conversation-title">` + html.EscapeString(title) +
+		`</span><time datetime="` + msg.ReceivedAt.Format(time.RFC3339) + `">` + html.EscapeString(app.TimeAgo(msg.ReceivedAt)) +
+		`</time><span class="conversation-context"><span class="metadata-kind">Gmail</span><span>` + html.EscapeString(msg.From) + `</span></span></a>`
 }
 
 func waitingHTML(r *http.Request, owner string) string { return waiting(r, owner) }
