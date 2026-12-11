@@ -100,6 +100,29 @@ func TestLandingCanvasBrowser(t *testing.T) {
 			); err != nil {
 				t.Fatalf("hosted workspace entry: %v", err)
 			}
+			var guestLayoutOK bool
+			if err := chromedp.Run(ctx, chromedp.Evaluate(`(() => {
+				const intro = document.querySelector('.guest-welcome');
+				const assistant = document.querySelector('.guest-assistant');
+				const start = intro.getBoundingClientRect();
+				const demo = assistant.getBoundingClientRect();
+				return !!intro.querySelector('h1') &&
+					(innerWidth > 760 ? start.right <= demo.left : start.bottom <= demo.top);
+			})()`, &guestLayoutOK)); err != nil || !guestLayoutOK {
+				t.Fatalf("guest introduction layout at %dpx: %t (%v)", width, guestLayoutOK, err)
+			}
+			if err := chromedp.Run(ctx,
+				emulation.SetFocusEmulationEnabled(true),
+				chromedp.Focus(".guest-assistant textarea", chromedp.ByQuery),
+				chromedp.Poll(`(() => {
+					const field = document.querySelector('.guest-assistant textarea');
+					const style = getComputedStyle(field);
+					return field.matches(':focus') && style.outlineStyle === 'none' && style.boxShadow.includes('inset');
+				})()`, nil, chromedp.WithPollingTimeout(3*time.Second)),
+			); err != nil {
+				t.Fatalf("guest field focus at %dpx: %v", width, err)
+			}
+
 		})
 	}
 }

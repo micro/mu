@@ -170,7 +170,7 @@ func TestHostedWorkspaceEntryPoints(t *testing.T) {
 				strings.Contains(body, `href="/pricing"`) || strings.Contains(body, `landing-introduction`) {
 				t.Fatal("public app hub is missing app or sign-in navigation")
 			}
-			for _, control := range []string{`data-demo-form`, `action="/news"`, `id="guest-blog"`, `id="guest-video"`, `id="guest-markets"`, `href="/login?redirect=%2Fevents"`, `href="/login?redirect=%2Finbox"`} {
+			for _, control := range []string{`data-demo-form`, `action="/news"`, `id="guest-blog"`, `id="guest-video"`, `id="guest-markets"`, `id="guest-home-title">Your personal space.`, `href="/signup"`} {
 				if !strings.Contains(body, control) {
 					t.Errorf("guest Home is missing %s", control)
 				}
