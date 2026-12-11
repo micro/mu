@@ -635,7 +635,7 @@ func getChannel(category, handle string) (string, []*Result, error) {
 	return sb.String(), results, nil
 }
 
-func getResults(query, channel string) (string, []*Result, error) {
+func getResults(query, channel string, follow *http.Request) (string, []*Result, error) {
 	if api() == nil {
 		return "", nil, fmt.Errorf("No client")
 	}
@@ -725,10 +725,18 @@ func getResults(query, channel string) (string, []*Result, error) {
 			results = append(results, res)
 		}
 
+		followControl := ""
+		if follow != nil {
+			followID := res.ChannelID
+			if res.Type == "channel" {
+				followID = res.ID
+			}
+			followControl = followChannelControl(follow, followID, "")
+		}
 		// Results and channel names open the local browsing pages.
 		html := fmt.Sprintf(`
 			<div class="thumbnail"><a href="%s"><img src="%s" loading="lazy" alt=""><h3>%s</h3></a>%s · %s</div>`,
-			url, thumbSrc(id, thumbnailURL), item.Snippet.Title, channelLink(item.Snippet.ChannelTitle, item.Snippet.ChannelId), desc)
+			url, thumbSrc(id, thumbnailURL), item.Snippet.Title, channelLink(item.Snippet.ChannelTitle, item.Snippet.ChannelId), desc+followControl)
 		sb.WriteString(html)
 		res.Html = html
 	}
@@ -772,6 +780,10 @@ func LatestVideos(n int) []*Result {
 func Handler(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "private, no-store")
 	r.ParseForm()
+	if action := r.PostForm.Get("feed_action"); r.Method == http.MethodPost && action != "" {
+		saveChannelFollow(w, r, action)
+		return
+	}
 
 	// Don't let browsers (esp. mobile, which caches HTML heuristically when no
 	// cache headers are sent) hold a stale listing/search page. Older pages
@@ -819,7 +831,7 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 			}
 
 			// fetch results from api
-			results, _, err := getResults(query, "")
+			results, _, err := getResults(query, "", r)
 			if err != nil {
 				http.Error(w, err.Error(), 500)
 				return
@@ -879,7 +891,7 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 			}
 
 			// fetch results from api
-			html, results, err := getResults(query, chanId)
+			html, results, err := getResults(query, chanId, nil)
 			if err != nil {
 				http.Error(w, err.Error(), 500)
 				return
@@ -913,7 +925,7 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 		}
 
 		// fetch results from api
-		results, _, err := getResults(query, chanId)
+		results, _, err := getResults(query, chanId, nil)
 		if err != nil {
 			http.Error(w, err.Error(), 500)
 			return
@@ -1077,7 +1089,7 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 				videoID, thumbSrc(videoID, thumbnailURL), item.Snippet.Title, channel, desc)
 		}
 
-		content := fmt.Sprintf(ChannelView, head, channelInfo, resultsSB.String())
+		content := fmt.Sprintf(ChannelView, head, channelInfo+followChannelControl(r, channelID, ""), resultsSB.String())
 		app.Respond(w, r, app.Response{Title: "Video", Description: channelTitle, HTML: content})
 		return
 	}
@@ -1116,7 +1128,7 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 		}
 		fmt.Fprintf(w, watchPage, htmlpkg.EscapeString(title), app.Version,
 			embedVideoWithAutoplay(id, autoplay), cover, htmlpkg.EscapeString(title), htmlpkg.EscapeString(title),
-			channelLink(channel, channelID), actions, recentVideo(r, id, title, channel), app.Version)
+			channelLink(channel, channelID), actions+followChannelControl(r, channelID, id), recentVideo(r, id, title, channel), app.Version)
 
 		return
 	}
