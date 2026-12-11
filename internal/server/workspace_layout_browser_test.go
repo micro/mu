@@ -126,7 +126,7 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 		}
 	}
 	for _, width := range []int64{320, 390, 768, 1440} {
-		for _, route := range []string{"/apps", "/home", "/account", "/services", "/agents", "/inbox", "/mail", "/mail?view=settings", "/events?view=settings", "/docs", "/files", "/agent/micro?new=1"} {
+		for _, route := range []string{"/apps", "/home", "/home?view=feed&edit=1", "/account", "/services", "/agents", "/inbox", "/mail", "/mail?view=settings", "/events?view=settings", "/docs", "/files", "/agent/micro?new=1"} {
 			if err := chromedp.Run(ctx, emulation.SetDeviceMetricsOverride(width, 900, 1, width < 600), chromedp.Navigate(srv.URL+route), chromedp.WaitVisible("main", chromedp.ByQuery)); err != nil {
 				t.Fatal(err)
 			}
@@ -142,6 +142,28 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 			}
 			check()
 			capture(fmt.Sprintf("workspace-%d-%s", width, strings.NewReplacer("/", "", "?", "-", "=", "-").Replace(route)))
+			if route == "/home?view=feed&edit=1" {
+				var ok bool
+				if err := chromedp.Run(ctx,
+					emulation.SetFocusEmulationEnabled(true),
+					chromedp.Focus(".md-checkbox input", chromedp.ByQuery),
+					chromedp.KeyEvent(" "),
+					chromedp.Evaluate(`(() => {
+						const grid = document.querySelector('.feed-editor-grid');
+						const row = grid.querySelector('.md-checkbox');
+						const field = row.querySelector('input');
+						const save = document.querySelector('.md-button-filled');
+						const columns = getComputedStyle(grid).gridTemplateColumns.split(' ').length;
+						return columns === (innerWidth > 800 ? 2 : 1) &&
+							row.getBoundingClientRect().height >= 48 &&
+							save.getBoundingClientRect().height >= 48 &&
+							field === document.activeElement && field.checked &&
+							getComputedStyle(row).outlineStyle !== 'none';
+					})()`, &ok),
+				); err != nil || !ok {
+					t.Fatalf("Material Feed controls at %dpx: %t (%v)", width, ok, err)
+				}
+			}
 			if route == "/home" || route == "/services" {
 				var verified bool
 				expression := `(() => {
