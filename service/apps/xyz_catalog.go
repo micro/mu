@@ -1,0 +1,114 @@
+package apps
+
+import (
+	"context"
+	"fmt"
+	"strings"
+	"time"
+
+	"github.com/google/uuid"
+
+	"mu/internal/app"
+	"mu/internal/auth"
+	"mu/internal/event"
+	"mu/internal/settings"
+)
+
+const xyzSyncSetting = "XYZ_AUTO_UPDATES"
+
+func xyzSyncEnabled() bool {
+	switch strings.ToLower(strings.TrimSpace(settings.Get(xyzSyncSetting))) {
+	case "off", "false", "0":
+		return false
+	default:
+		return true
+	}
+}
+
+func isManagedXYZ(a *App) bool {
+	return a.Installation != nil && a.Installation.Managed && a.Installation.Catalog == defaultCatalogURL
+}
+
+// Only the built-in catalogue can publish instance-wide apps automatically.
+func xyzPackage(address string) bool {
+	u, err := catalogURL(address)
+	return err == nil && u.Host == "raw.githubusercontent.com" &&
+		strings.HasPrefix(u.Path, "/micro/xyz/main/packages/") &&
+		strings.HasSuffix(u.Path, ".json") && !strings.Contains(u.Path, "..")
+}
+
+func syncXYZApps(ctx context.Context, snapshot catalogSnapshot, fetch catalogFetch) {
+	if snapshot.URL != defaultCatalogURL {
+		return
+	}
+	mutex.RLock()
+	existing := make(map[string]bool)
+	for _, a := range apps {
+		if isManagedXYZ(a) {
+			existing[a.Installation.Slug] = true
+		}
+	}
+	mutex.RUnlock()
+	for _, entry := range snapshot.Entries {
+		if ctx.Err() != nil || !xyzSyncEnabled() {
+			return
+		}
+		if existing[entry.Slug] || !xyzPackage(entry.Package) {
+			continue
+		}
+		spec, err := downloadUpdate(ctx, entry, fetch)
+		if err != nil {
+			app.Log("apps", "Could not sync XYZ app %s: %v", entry.Slug, err)
+			continue
+		}
+		addXYZApp(entry, spec)
+	}
+}
+
+// addXYZApp leaves existing apps and their storage at their original slugs.
+func addXYZApp(entry catalogEntry, spec CreateRequest) {
+	mutex.Lock()
+	if !xyzSyncEnabled() {
+		mutex.Unlock()
+		return
+	}
+	for _, a := range apps {
+		if isManagedXYZ(a) && a.Installation.Slug == entry.Slug {
+			mutex.Unlock()
+			return
+		}
+	}
+	slug := entry.Slug
+	if a := apps[slug]; a != nil {
+		// Link an identical, public, untracked copy in place. Keep its
+		// owner, slug, storage and pins. Later local edits pause syncing.
+		if a.Public && !a.Official && a.Price == 0 && a.HTML == spec.HTML && a.Name == spec.Name && a.Description == spec.Description && a.Tags == spec.Tags && a.Icon == spec.Icon && a.Mode == "" && a.Spec == nil && a.Installation == nil {
+			a.Installation = &Installation{Catalog: defaultCatalogURL, Slug: entry.Slug, Version: entry.Version,
+				SHA256: entry.SHA256, Fingerprint: appFingerprint(a), Auto: true, Managed: true}
+			mutex.Unlock()
+			save()
+			return
+		}
+		base := "xyz-" + slug
+		if len(base) > 46 {
+			base = strings.TrimRight(base[:46], "-")
+		}
+		slug = base
+		for i := 2; apps[slug] != nil; i++ {
+			slug = fmt.Sprintf("%s-%d", base, i)
+		}
+	}
+	now := time.Now()
+	a := &App{
+		ID: uuid.NewString(), Slug: slug, Name: spec.Name, Description: spec.Description,
+		AuthorID: auth.OperatorID, Author: "Micro XYZ", Icon: spec.Icon, HTML: spec.HTML,
+		Tags: spec.Tags, Public: true, CreatedAt: now, UpdatedAt: now,
+	}
+	a.Installation = &Installation{Catalog: defaultCatalogURL, Slug: entry.Slug, Version: entry.Version,
+		SHA256: entry.SHA256, Fingerprint: appFingerprint(a), Auto: true, Managed: true}
+	snapshotVersion(a, "XYZ "+entry.Version)
+	apps[slug] = a
+	mutex.Unlock()
+	save()
+	event.Publish(event.Event{Type: "apps_updated"})
+}

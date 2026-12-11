@@ -821,7 +821,7 @@ func handleView(w http.ResponseWriter, r *http.Request, slug string) {
 <a href="/apps/%s" class="btn">%s</a>`, htmlpkg.EscapeString(a.Slug), launchLabel))
 	_, detailAcc, detailErr := auth.RequireSession(r)
 	if detailErr == nil && detailAcc.Admin {
-		sb.WriteString(fmt.Sprintf(`<a href="/apps/%s/fork" class="btn btn-plain">Fork</a>`,
+		sb.WriteString(fmt.Sprintf(`<a href="/apps/%s/fork" class="btn btn-plain">Make a copy</a>`,
 			htmlpkg.EscapeString(a.Slug)))
 	}
 	sb.WriteString(`</div>`)

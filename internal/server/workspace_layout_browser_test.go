@@ -184,12 +184,10 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 				}
 			}
 			if route == "/apps" {
-				if err := chromedp.Run(ctx, chromedp.Click(".collection-head .action-menu summary", chromedp.ByQuery), chromedp.WaitVisible(".collection-head .action-menu-items", chromedp.ByQuery)); err != nil {
+				if err := chromedp.Run(ctx, chromedp.WaitVisible(`main a[href="/apps/generate"]`, chromedp.ByQuery)); err != nil {
 					t.Fatal(err)
 				}
-				check()
-				capture(fmt.Sprintf("workspace-%d-apps-manage", width))
-				if err := chromedp.Run(ctx, chromedp.Click("h1", chromedp.ByQuery), chromedp.Click(".app-directory-card .action-menu summary", chromedp.ByQuery), chromedp.WaitVisible(".app-directory-card .action-menu-items", chromedp.ByQuery)); err != nil {
+				if err := chromedp.Run(ctx, chromedp.Click(".app-directory-card .action-menu summary", chromedp.ByQuery), chromedp.WaitVisible(".app-directory-card .action-menu-items", chromedp.ByQuery)); err != nil {
 					t.Fatal(err)
 				}
 				check()
