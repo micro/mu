@@ -58,7 +58,7 @@ func IndexHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	if hostedWorkspace(r) {
-		fmt.Fprint(w, app.ConsoleHTML("Home", publicHubHTML(r.URL.Query().Get("view") == "kids"), nil))
+		fmt.Fprint(w, app.ConsoleHTML("Micro · Home", publicHubHTML(r.URL.Query().Get("view") == "kids"), nil))
 		return
 	}
 	fmt.Fprint(w, app.ConsoleHTML("Micro", landingHTML(), nil))
@@ -93,30 +93,33 @@ func publicHubHTML(kids bool) string {
 ` + body + `</section></div>`
 	}
 	return `<div class="public-app-hub">` + tabs + `
+<div class="guest-intro-grid">
+<section class="guest-welcome" aria-labelledby="guest-home-title">
+<h1 id="guest-home-title">Your personal space.</h1>
+<p>Micro brings your calendar, messages, apps and an assistant together. Try a public app or ask a question here.</p>
+<div class="form-actions"><a class="btn" href="/login">Sign in</a><a href="/signup">Create an account</a></div>
+</section>
 <section class="launcher-section guest-assistant" aria-labelledby="guest-assistant-title">
-<h1 id="guest-assistant-title">Ask Micro</h1>
+<h2 id="guest-assistant-title">Ask Micro</h2>
 <div class="public-demo">
 <form action="/" method="post" data-demo-form>
 <textarea name="prompt" rows="1" maxlength="1000" aria-label="Ask Micro" aria-describedby="guest-demo-caption" placeholder="What can I make with eggs and rice?" required></textarea>
 <button type="submit">Ask</button>
 </form>
-<p class="demo-caption" id="guest-demo-caption">Try a quick question. Sign in to keep conversations and use your connected tools.</p>
+<p class="demo-caption" id="guest-demo-caption">Sign in to keep your conversations and use your connected tools.</p>
 <p data-demo-status role="status"></p>
 <div data-demo-responses aria-live="polite"></div>
 </div>
 </section>
+</div>
 <div class="guest-home-grid">
 <section class="launcher-section guest-apps" aria-labelledby="guest-apps-title">
-<div class="guest-apps-heading"><h2 id="guest-apps-title">Apps</h2><a href="/apps?pricing=free">See all</a></div>
+<div class="guest-apps-heading"><h2 id="guest-apps-title">Try an app</h2><a href="/apps?pricing=free">All free apps</a></div>
 ` + body + `</section>
 ` + guestNewsHTML() + `
 </div>
 ` + guestDiscoverCards() + `
-<section class="guest-welcome" aria-labelledby="guest-home-title">
-<h2 id="guest-home-title">Make this your Home</h2>
-<p>Sign in to see your <a href="/login?redirect=%2Fevents">upcoming events</a> and <a href="/login?redirect=%2Finbox">Inbox</a>, keep your chats with Micro, and get back to your recent apps.</p>
-<div class="form-actions"><a class="btn" href="/login">Sign in</a><a href="/signup">Create an account</a></div>
-</section></div>`
+</div>`
 }
 
 // Only feature the catalogue publisher's known activities in the Kids page.

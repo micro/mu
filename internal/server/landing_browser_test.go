@@ -100,6 +100,22 @@ func TestLandingCanvasBrowser(t *testing.T) {
 			); err != nil {
 				t.Fatalf("hosted workspace entry: %v", err)
 			}
+			var guestLayoutOK bool
+			if err := chromedp.Run(ctx, chromedp.Evaluate(`(() => {
+				const intro = document.querySelector('.guest-welcome');
+				const assistant = document.querySelector('.guest-assistant');
+				const field = assistant.querySelector('textarea');
+				const start = intro.getBoundingClientRect();
+				const demo = assistant.getBoundingClientRect();
+				const before = getComputedStyle(field).boxShadow;
+				field.focus();
+				const focused = getComputedStyle(field);
+				return !!intro.querySelector('h1') &&
+					(innerWidth > 760 ? start.right <= demo.left : start.bottom <= demo.top) &&
+					focused.outlineStyle === 'none' && focused.boxShadow !== before;
+			})()`, &guestLayoutOK)); err != nil || !guestLayoutOK {
+				t.Fatalf("guest introduction and focus layout at %dpx: %t (%v)", width, guestLayoutOK, err)
+			}
 		})
 	}
 }

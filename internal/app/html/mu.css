@@ -71,8 +71,8 @@ dd{margin:0 0 12px;overflow-wrap:anywhere}
 :is(.composer,.search-bar)>button{margin:0;border-radius:4px}
 .composer:has(textarea){align-items:flex-end}
 .composer>textarea{flex:1 1 0;width:0;min-width:0;margin:0;resize:vertical}
-:is(.composer,.search-bar):focus-within{outline:2px solid var(--control-focus);outline-offset:2px}
-:is(.composer,.search-bar)>:is(input,textarea):focus{outline:none}
+:is(.composer,.search-bar):has(>:is(input,textarea):focus){border-color:var(--control-focus)}
+:is(.composer,.search-bar)>:is(input,textarea):focus{outline:none;box-shadow:none}
 .composer input{display:block;flex:1;width:100%;height:var(--control-height);resize:none;min-height:var(--control-height);max-height:var(--control-height);line-height:20px;padding:var(--control-padding);appearance:none;overflow-y:auto;box-shadow:none;border-radius:6px}
 .composer button{min-height:var(--control-height)}
 #status{font-size:.8rem;color:#666;min-height:20px;margin:6px 0 0}
@@ -89,21 +89,20 @@ dd{margin:0 0 12px;overflow-wrap:anywhere}
 .record-link{background:transparent;color:inherit;border:0;padding:0;min-height:0;text-align:left;justify-content:flex-start;font-weight:var(--font-weight-medium);text-decoration:none}
 .record-meta{display:block;color:#666;font-size:.8rem;margin:4px 0 12px}
 
-.public-app-hub{max-width:960px;margin-inline:auto;padding-block:clamp(16px,4vw,40px)}
-.guest-welcome{margin-top:28px}
-.guest-welcome h2{margin:0;font-size:1.125rem}
-.guest-welcome p{max-width:65ch;color:var(--text-muted)}
-.guest-welcome .form-actions{align-items:center;margin-top:16px}
-.guest-home-grid{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:16px;align-items:start}
+.public-app-hub{max-width:1080px;margin-inline:auto;padding-block:clamp(16px,3vw,36px)}
+.guest-intro-grid,.guest-home-grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:16px;align-items:stretch}
+.guest-intro-grid{margin-block:clamp(20px,4vw,44px) 24px;align-items:center}
+.guest-welcome h1{margin:0 0 12px;font-size:clamp(2rem,4vw,3.25rem);line-height:1.12;letter-spacing:-.025em}
+.guest-welcome p{max-width:42ch;margin:0;color:var(--text-secondary);font-size:1.05rem}
+.guest-welcome .form-actions{align-items:center;margin:20px 0 0}
 .public-app-hub .launcher-section{margin:0}
-.public-app-hub .guest-assistant{margin-bottom:16px}
 .guest-discover{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:start;gap:16px;margin-top:16px}
 .guest-discover .section-card{margin:0;min-width:0;overflow-wrap:anywhere}
 .guest-discover img{max-width:100%;height:auto}
 .public-app-hub .guest-kids-activity{margin-bottom:16px}
 .guest-kids-activity .embedded-app{display:block}
 @media(max-width:760px){.guest-discover{grid-template-columns:minmax(0,1fr)}}
-.guest-assistant h1{margin:0 0 12px;font-size:1.35rem}
+.guest-assistant h2{margin:0 0 12px;font-size:1.35rem}
 .guest-assistant .public-demo{margin:0;text-align:left}
 .guest-assistant .public-demo .demo-caption{text-align:left}
 .guest-assistant form{display:flex;gap:8px;align-items:flex-end;padding:4px;border:1px solid var(--border);border-radius:8px}
@@ -115,7 +114,7 @@ dd{margin:0 0 12px;overflow-wrap:anywhere}
 .guest-news li a{display:block;padding-block:9px}
 .guest-news form{margin:12px 0 0}
 .guest-news input{flex:1;min-width:0}
-@media(max-width:760px){.guest-home-grid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:760px){.guest-intro-grid,.guest-home-grid{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:520px){.guest-apps .launcher-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 
 .auth-page .page{display:flex;flex-direction:column}
@@ -528,7 +527,8 @@ iframe,video,canvas{max-width:100%}
 .ed-tall { min-height: 50vh; }
 .ed-grow { flex: 1 1 300px; min-width: 0; max-width: 100%; }
 
-input:focus,textarea:focus,select:focus{outline:2px solid var(--control-focus);outline-offset:1px;box-shadow:none}
+:is(input,textarea,select):focus{outline:none;border-color:var(--control-focus);box-shadow:inset 0 0 0 1px var(--control-focus)}
+input:is([type=checkbox],[type=radio]):focus-visible{outline:2px solid var(--control-focus);outline-offset:2px}
 
 .map-tile{position:absolute;width:256px;height:256px;max-width:none;user-select:none;pointer-events:none}
 .map-gap{visibility:hidden}
