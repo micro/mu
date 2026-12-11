@@ -26,6 +26,7 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 	content := `<nav aria-label="Admin" class="section-stack">
 		<a class="section-link" href="/admin/activity">Activity</a>
 		<a class="section-link" href="/admin/alerts">Alerts` + alertBadge() + `</a>
+		<a class="section-link" href="/apps/-/updates">App updates</a>
 		<a class="section-link" href="/admin/backup">Backups</a>
 		<a class="section-link" href="/admin/config">Config</a>
 		<a class="section-link" href="/admin/errors">Errors</a>

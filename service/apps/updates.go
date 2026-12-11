@@ -15,6 +15,7 @@ import (
 	"mu/internal/app"
 	"mu/internal/auth"
 	"mu/internal/event"
+	"mu/internal/settings"
 )
 
 // Installation belongs to the installed copy, never to a downloaded package.
@@ -26,6 +27,7 @@ type Installation struct {
 	SHA256      string `json:"sha256"`
 	Fingerprint string `json:"fingerprint"`
 	Auto        bool   `json:"auto"`
+	Managed     bool   `json:"managed,omitempty"`
 }
 
 func appFingerprint(a *App) string {
@@ -86,7 +88,7 @@ func applyCatalogUpdate(slug, owner, expected, source string, entry catalogEntry
 		return fmt.Errorf("app changed; reload before updating")
 	}
 	old := a.Installation
-	if automatic && (old == nil || !old.Auto || old.Catalog != source || old.Slug != entry.Slug || old.Fingerprint != expected) {
+	if automatic && (old == nil || !old.Auto || old.Catalog != source || old.Slug != entry.Slug || old.Fingerprint != expected || old.Managed && !xyzSyncEnabled()) {
 		mutex.Unlock()
 		return fmt.Errorf("automatic update is no longer allowed")
 	}
@@ -98,7 +100,7 @@ func applyCatalogUpdate(slug, owner, expected, source string, entry catalogEntry
 	a.Blocks = nil
 	a.Spec = nil
 	a.UpdatedAt = time.Now()
-	a.Installation = &Installation{Catalog: source, Slug: entry.Slug, Version: entry.Version, SHA256: entry.SHA256, Auto: auto, Fingerprint: appFingerprint(a)}
+	a.Installation = &Installation{Catalog: source, Slug: entry.Slug, Version: entry.Version, SHA256: entry.SHA256, Auto: auto, Managed: old != nil && old.Managed, Fingerprint: appFingerprint(a)}
 	snapshotVersion(a, "Catalogue "+entry.Version)
 	mutex.Unlock()
 	save()
@@ -126,6 +128,26 @@ func serveUpdates(w http.ResponseWriter, r *http.Request, fetch catalogFetch) {
 			app.Forbidden(w, r, "Reload and try again")
 			return
 		}
+		if r.PostFormValue("action") == "xyz-updates" {
+			if settings.Source(xyzSyncSetting) == "env" {
+				app.BadRequest(w, r, "XYZ updates are configured by the server environment")
+				return
+			}
+			value := r.PostFormValue("enabled")
+			if value != "on" && value != "off" {
+				app.BadRequest(w, r, "Invalid update setting")
+				return
+			}
+			if err := settings.Store(xyzSyncSetting, value); err != nil {
+				app.Error(w, r, 500, "Could not save the update setting")
+				return
+			}
+			if value == "on" {
+				go runAutomaticUpdates()
+			}
+			http.Redirect(w, r, "/apps/-/updates", http.StatusSeeOther)
+			return
+		}
 		slug := r.PostFormValue("app")
 		mutex.RLock()
 		existing := apps[slug]
@@ -134,7 +156,7 @@ func serveUpdates(w http.ResponseWriter, r *http.Request, fetch catalogFetch) {
 			local = installedCopy(existing)
 		}
 		mutex.RUnlock()
-		if existing == nil || local.AuthorID != viewer.ID {
+		if existing == nil || local.AuthorID != viewer.ID || isManagedXYZ(&local) {
 			app.Forbidden(w, r, "You can only update your own apps")
 			return
 		}
@@ -185,16 +207,25 @@ func serveUpdates(w http.ResponseWriter, r *http.Request, fetch catalogFetch) {
 		return
 	}
 	var b strings.Builder
-	b.WriteString(`<p>Update installed apps and choose which ones update automatically.</p>`)
-	b.WriteString(`<div class="form-actions">` + app.ActionLink("/apps", "Apps") + app.ActionLink("/apps/-/catalog", "Catalogue") + `</div>`)
+	b.WriteString(`<section class="record-card"><h2>XYZ catalogue</h2><p>Mu adds and updates its built-in catalogue in the background. Pausing keeps the versions currently available on this server.</p>`)
+	if settings.Source(xyzSyncSetting) == "env" {
+		b.WriteString(`<p>Updates are controlled by the server environment.</p>`)
+	} else {
+		value, label := "on", "Enable automatic updates"
+		if xyzSyncEnabled() {
+			value, label = "off", "Pause automatic updates"
+		}
+		fmt.Fprintf(&b, `<form method="post" action="/apps/-/updates" class="form-actions">%s<input type="hidden" name="action" value="xyz-updates"><button name="enabled" value="%s">%s</button></form>`, app.CSRFField(auth.CSRFToken(r)), value, label)
+	}
+	b.WriteString(`</section><details class="record-card"><summary>Older app installs</summary>`)
 	if loadErr != nil {
 		b.WriteString(`<p role="status">The latest catalogue is loading or unavailable. Reload to check again.</p>`)
 	}
-	b.WriteString(`<details><summary>How updates work</summary><p>Saved playlists and other app data stay in place. Previous code is available in version history. Automatic updates are off by default. Enabling them trusts this source to replace the app code, checked hourly while Mu is running. Local edits pause automatic updates. App permissions are requested again when the updated app opens. Updates can change how an app uses saved data.</p></details><div class="collection-list">`)
+	b.WriteString(`<p>Each older install keeps its own update preference. Local edits pause its updates. <a href="/apps/-/catalog">Open catalogue</a></p><div class="collection-list">`)
 	mutex.RLock()
 	var owned []App
 	for _, a := range apps {
-		if a.AuthorID == viewer.ID {
+		if a.AuthorID == viewer.ID && !isManagedXYZ(a) {
 			owned = append(owned, installedCopy(a))
 		}
 	}
@@ -246,11 +277,12 @@ func serveUpdates(w http.ResponseWriter, r *http.Request, fetch catalogFetch) {
 		}
 		b.WriteString(`</section>`)
 	}
-	b.WriteString(`</div>`)
+	b.WriteString(`</div></details>`)
 	app.Respond(w, r, app.Response{Title: "App updates", HTML: b.String()})
 }
 
 var automaticUpdatesOnce sync.Once
+var automaticUpdatesMu sync.Mutex
 
 func startAppUpdates() {
 	automaticUpdatesOnce.Do(func() {
@@ -265,10 +297,14 @@ func startAppUpdates() {
 	})
 }
 func runAutomaticUpdates() {
+	if !automaticUpdatesMu.TryLock() {
+		return
+	}
+	defer automaticUpdatesMu.Unlock()
 	mutex.RLock()
-	enabled := false
+	enabled := xyzSyncEnabled()
 	for _, a := range apps {
-		if a.Installation != nil && a.Installation.Auto {
+		if a.Installation != nil && a.Installation.Auto && !a.Installation.Managed {
 			enabled = true
 			break
 		}
@@ -288,13 +324,16 @@ func runAutomaticUpdates() {
 	if err != nil {
 		return
 	}
+	if xyzSyncEnabled() && snapshot.URL == defaultCatalogURL {
+		syncXYZApps(ctx, snapshot, fetchCatalog)
+	}
 	updateInstalledApps(ctx, snapshot, fetchCatalog)
 }
 func updateInstalledApps(ctx context.Context, snapshot catalogSnapshot, fetch catalogFetch) {
 	mutex.RLock()
 	var candidates []App
 	for _, a := range apps {
-		if a.Installation != nil && a.Installation.Auto && a.Installation.Catalog == snapshot.URL && a.Installation.Fingerprint == appFingerprint(a) {
+		if a.Installation != nil && a.Installation.Auto && a.Installation.Catalog == snapshot.URL && (!a.Installation.Managed || xyzSyncEnabled()) && a.Installation.Fingerprint == appFingerprint(a) {
 			candidates = append(candidates, installedCopy(a))
 		}
 	}
@@ -304,7 +343,7 @@ func updateInstalledApps(ctx context.Context, snapshot catalogSnapshot, fetch ca
 			return
 		}
 		for _, entry := range snapshot.Entries {
-			if entry.Slug != a.Installation.Slug || entry.SHA256 == a.Installation.SHA256 {
+			if entry.Slug != a.Installation.Slug || entry.SHA256 == a.Installation.SHA256 || a.Installation.Managed && !xyzPackage(entry.Package) {
 				continue
 			}
 			spec, err := downloadUpdate(ctx, entry, fetch)

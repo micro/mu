@@ -258,7 +258,7 @@ func serveCatalog(w http.ResponseWriter, r *http.Request, fetch catalogFetch) {
 	b.WriteString(`<p>Browse apps to install on your server. Installed apps start private and appear on Home; you can share them when you choose.</p>`)
 	actions := app.ActionLink("/apps", "Apps")
 	if admin {
-		actions += app.ActionLink("/apps/-/updates", "App updates") + app.ActionLink("/apps/-/install", "Import package") + `<form method="POST" action="/apps/-/catalog">` + app.CSRFField(auth.CSRFToken(r)) + `<button type="submit" name="action" value="refresh">Refresh</button></form>`
+		actions += app.ActionLink("/apps/-/updates", "App updates") + `<form method="POST" action="/apps/-/catalog">` + app.CSRFField(auth.CSRFToken(r)) + `<button type="submit" name="action" value="refresh">Refresh</button></form>`
 	}
 	b.WriteString(app.CollectionControls("", actions, ""))
 	if errors.Is(loadErr, errCatalogLoading) {
@@ -303,6 +303,5 @@ func serveCatalog(w http.ResponseWriter, r *http.Request, fetch catalogFetch) {
 		}
 		b.WriteString(`</div>`)
 	}
-	fmt.Fprintf(&b, `<p class="text-muted"><a href="%s">Catalogue source</a></p>`, html.EscapeString(snapshot.URL))
 	app.Respond(w, r, app.Response{Title: "App catalogue", HTML: b.String()})
 }

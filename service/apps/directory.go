@@ -131,13 +131,9 @@ func appDirectory(w http.ResponseWriter, r *http.Request, list []*App, viewer *a
 		b.WriteString(`</select></label>`)
 		return b.String()
 	}
-	actions := app.ActionLink("/apps/-/catalog", "Find apps")
+	actions := ""
 	if owner != "" {
-		actions += `<details class="action-menu"><summary class="mini-btn">Manage apps</summary><div class="action-menu-items"><a class="menu-item" href="/apps/generate">Generate app</a>`
-		if admin {
-			actions += `<a class="menu-item" href="/apps/-/updates">App updates</a><a class="menu-item" href="/apps/new">New app</a>`
-		}
-		actions += `</div></details>`
+		actions = `<div class="form-actions">` + app.ActionLink("/apps/generate", "Build an app") + `</div>`
 	}
 	var search strings.Builder
 	fmt.Fprintf(&search, `<div class="search-bar"><input type="search" name="q" value="%s" placeholder="Search apps" aria-label="Search apps"><button type="submit">Search</button></div>`, html.EscapeString(v.query))
@@ -148,10 +144,9 @@ func appDirectory(w http.ResponseWriter, r *http.Request, list []*App, viewer *a
 	}
 	filters.WriteString(`</div><div class="app-directory-sort">` + selectHTML("Sort apps", "sort", v.order, [][2]string{{"", "Recently updated"}, {"name", "Name A–Z"}, {"newest", "Newest created"}, {"popular", "Most launched"}}) + `<noscript><button type="submit">Apply sort</button></noscript></div></div>`)
 	var b strings.Builder
-	b.WriteString(`<p class="text-muted">Open your apps, or find more in the catalogue.</p>`)
 	// Submit category buttons before the fallback hidden field: PostFormValue
 	// chooses the clicked category while ordinary search/apply keeps selection.
-	b.WriteString(`<form method="POST" action="/apps" class="form app-directory-form">` + app.CSRFField(auth.CSRFToken(r)) + app.CollectionControls(search.String(), actions, filters.String()))
+	b.WriteString(actions + `<form method="POST" action="/apps" class="form app-directory-form">` + app.CSRFField(auth.CSRFToken(r)) + app.CollectionControls(search.String(), "", filters.String()))
 	for _, key := range []string{"author", "scope", "tag", "pricing"} {
 		if value := field(key); value != "" {
 			fmt.Fprintf(&b, `<input type="hidden" name="%s" value="%s">`, key, html.EscapeString(value))
@@ -165,7 +160,7 @@ func appDirectory(w http.ResponseWriter, r *http.Request, list []*App, viewer *a
 	fmt.Fprintf(&b, `<p class="text-muted">%d of %d apps</p>`, len(shown), len(list))
 	if len(shown) == 0 {
 		if len(list) == 0 {
-			b.WriteString(`<div class="record-card"><p>No apps yet. <a href="/apps/-/catalog">Browse the app catalogue</a> to find apps to install.</p></div>`)
+			b.WriteString(`<div class="record-card"><p>No apps available yet.</p></div>`)
 		} else {
 			b.WriteString(`<div class="record-card"><p>No apps match these filters.</p><a href="/apps">Show all apps</a></div>`)
 		}
@@ -196,14 +191,14 @@ func appDirectory(w http.ResponseWriter, r *http.Request, list []*App, viewer *a
 			}
 			b.WriteString(`</div>`)
 			fmt.Fprintf(&b, `<div class="form-actions"><a class="btn" href="/apps/%s">Open</a><details class="action-menu record-actions-menu"><summary class="mini-btn" aria-label="Actions for %s">⋯</summary><div class="action-menu-items">`, slug, html.EscapeString(a.Name))
-			if owner != "" && (owner == a.AuthorID || admin) {
+			if owner != "" && !isManagedXYZ(a) && (owner == a.AuthorID || admin) {
 				fmt.Fprintf(&b, `<a class="menu-item" href="/apps/%s/edit">Edit</a>`, slug)
 				if owner == a.AuthorID {
 					fmt.Fprintf(&b, `<a class="menu-item" href="/apps/%s/share">Share</a>`, slug)
 				}
 			}
 			fmt.Fprintf(&b, `<a class="menu-item" href="/apps/%s/embed">Embed</a>`, slug)
-			if owner != "" && (owner == a.AuthorID || admin) {
+			if owner != "" && !isManagedXYZ(a) && (owner == a.AuthorID || admin) {
 				b.WriteString(deleteLink(a.Slug, " menu-item"))
 			}
 			if owner != a.AuthorID {
