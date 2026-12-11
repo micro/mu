@@ -1980,79 +1980,10 @@ details:not(.account-menu):not(.action-menu):not(.collection-disclosure){margin-
 .app-directory-card .directory-heading{flex-wrap:nowrap;align-items:flex-start}
 .app-directory-card .directory-heading>h2{flex:1;min-width:0;overflow-wrap:anywhere}
 
-/* Material 3 controls for settings. The theme roles keep Mu's green palette. */
-:root {
-  --md-sys-color-primary: #285f47;
-  --md-sys-color-on-primary: #fff;
-  --md-sys-color-secondary-container: #dbeadb;
-  --md-sys-color-on-secondary-container: #173d2c;
-  --md-sys-color-surface-container-low: #f3f6ef;
-  --md-sys-color-on-surface: var(--text-primary);
-  --md-sys-color-on-surface-variant: var(--text-secondary);
-  --md-sys-shape-corner-full: 999px;
-  --md-sys-shape-corner-medium: 12px;
-}
-.md-button {
-  --md-button-bg: transparent;
-  --md-button-fg: var(--md-sys-color-primary);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 48px;
-  padding: 0 20px;
-  border: 0;
-  border-radius: var(--md-sys-shape-corner-full);
-  background: var(--md-button-bg);
-  color: var(--md-button-fg);
-  box-shadow: none;
-  font-weight: 600;
-  text-decoration: none;
-}
-.md-button-filled { --md-button-bg: var(--md-sys-color-primary); --md-button-fg: var(--md-sys-color-on-primary); }
-.md-button-tonal { --md-button-bg: var(--md-sys-color-secondary-container); --md-button-fg: var(--md-sys-color-on-secondary-container); }
-.md-button-text { padding-inline: 12px; }
-.md-button:hover {
-  background: color-mix(in srgb, var(--md-button-fg) 8%, var(--md-button-bg));
-  color: var(--md-button-fg);
-}
-.md-button:active { background: color-mix(in srgb, var(--md-button-fg) 12%, var(--md-button-bg)); }
-.md-button:focus-visible, .md-checkbox:has(input:focus-visible) {
-  outline: 2px solid var(--md-sys-color-primary);
-  outline-offset: 2px;
-}
-.md-checkbox {
-  min-height: 48px;
-  gap: 12px;
-  padding: 4px 8px;
-  border-radius: 8px;
-  color: var(--md-sys-color-on-surface);
-  cursor: pointer;
-}
-.md-checkbox:hover { background: color-mix(in srgb, var(--md-sys-color-primary) 8%, transparent); }
-.md-checkbox input[type=checkbox] {
-  flex: none;
-  width: 18px;
-  height: 18px;
-  padding: 0;
-  margin: 0;
-  accent-color: var(--md-sys-color-primary);
-}
-.md-checkbox>span { overflow-wrap: anywhere; }
-
 /* Feed settings */
 .form.record-editor.feed-editor { max-width: none; gap: 20px; }
-.feed-editor-description { max-width: 65ch; color: var(--md-sys-color-on-surface-variant); }
+.feed-editor-description { max-width: 65ch; color: var(--text-secondary); }
 .feed-editor-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px; align-items: start; }
-.feed-editor .md-settings-group {
-  display: grid;
-  gap: 0;
-  padding: 4px 12px 12px;
-  border: 0;
-  border-radius: var(--md-sys-shape-corner-medium);
-  background: var(--md-sys-color-surface-container-low);
-}
-.feed-editor .md-settings-group legend { padding-inline: 8px; font-size: 1rem; font-weight: 600; }
-.feed-editor>.form-actions { gap: 8px; }
 @media (max-width: 800px) {
   .feed-editor-grid { grid-template-columns: minmax(0,1fr); }
 }
