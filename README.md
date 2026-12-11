@@ -18,7 +18,7 @@ The web interface has five main areas, available on phones, tablets and computer
 
 | Area | What you can do |
 | --- | --- |
-| Home | Open your apps, return to recent activity and see an overview of your day. |
+| Home | Check the news, return to recent activity and see an overview of your day. |
 | Inbox | Read mail, including connected Gmail, and follow agent conversations. |
 | Apps | Open, create or install focused tools for everyday activities. |
 | Agents | Talk to Micro or configure your own agents with the services they can use. |
