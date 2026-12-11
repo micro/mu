@@ -34,15 +34,17 @@ var presenceMutex sync.RWMutex
 var userPresence = map[string]time.Time{} // username -> last seen time
 
 type Account struct {
-	System       bool      `json:"system,omitempty"`
-	ID           string    `json:"id"`
-	Name         string    `json:"name"`
-	Avatar       string    `json:"avatar,omitempty"`
-	Secret       string    `json:"secret"`
-	Created      time.Time `json:"created"`
-	Admin        bool      `json:"admin"`
-	Language     string    `json:"language"`
-	CodexPreview bool      `json:"codex_preview,omitempty"` // Admin-only, opt-in assistant provider test.
+	System       bool            `json:"system,omitempty"`
+	ID           string          `json:"id"`
+	Name         string          `json:"name"`
+	Avatar       string          `json:"avatar,omitempty"`
+	Secret       string          `json:"secret"`
+	Created      time.Time       `json:"created"`
+	Admin        bool            `json:"admin"`
+	Language     string          `json:"language"`
+	CodexPreview bool            `json:"codex_preview,omitempty"` // Admin-only, opt-in assistant provider test.
+	Feed         FeedPreferences `json:"feed,omitzero"`
+
 	// Place is where this account is, in words — "London", "Lisbon,
 	// Portugal" — with Lat and Lon where they are known and Zone the IANA
 	// timezone.
@@ -294,11 +296,14 @@ func UpdateAccount(acc *Account) error {
 	mutex.Lock()
 	defer mutex.Unlock()
 
-	if _, ok := accounts[acc.ID]; !ok {
+	current := accounts[acc.ID]
+	if current == nil {
 		return errors.New("account does not exist")
 	}
 
-	accounts[acc.ID] = acc
+	next := *acc
+	next.Feed = current.Feed
+	accounts[acc.ID] = &next
 	data.SaveJSON("accounts.json", accounts)
 
 	return nil

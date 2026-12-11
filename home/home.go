@@ -6,6 +6,7 @@ import (
 	"html"
 	"mu/internal/service"
 	"net/http"
+	"slices"
 	"sort"
 	"strings"
 
@@ -19,6 +20,9 @@ import (
 	"mu/internal/quota"
 	"mu/service/blog"
 	"mu/service/events"
+	"mu/service/markets"
+	"mu/service/news"
+	"mu/service/video"
 	"mu/service/weather"
 )
 
@@ -30,6 +34,19 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 	}
 	if r.URL.Query().Get("session") != "" || r.URL.Query().Get("continue") != "" {
 		agent.ConsoleHandler(w, r)
+		return
+	}
+	if r.URL.Query().Get("view") == "feed" && r.URL.Query().Get("edit") == "1" {
+		w.Header().Set("Cache-Control", "private, no-store")
+		switch r.Method {
+		case http.MethodGet:
+			auth.SetCSRFCookie(w, r)
+			app.Respond(w, r, app.Response{Title: "Edit feed", HTML: feedSettingsPage(r, acc.ID)})
+		case http.MethodPost:
+			saveFeedSettings(w, r, acc.ID)
+		default:
+			app.MethodNotAllowed(w, r)
+		}
 		return
 	}
 	if r.Method != http.MethodGet {
@@ -85,7 +102,7 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 			body += workspace(acc.ID, agent.Prompt(acc.ID))
 		}
 	} else {
-		body += `<p>News, reading and live updates from your services.</p>`
+		body += `<div class="form-actions"><a class="btn btn-quiet" href="` + editFeedURL + `">Edit feed</a></div>`
 	}
 	body += `</div><div data-home-overview id="home-overview-content" data-source="` + html.EscapeString(source) + `" data-pending="` + fmt.Sprint(pending) + `">` + content + `</div>`
 	app.Respond(w, r, app.Response{Title: "Home", HTML: header + `<div class="page-stack">` + body + `</div>`})
@@ -136,22 +153,44 @@ func overviewHTML(acc *auth.Account) string {
 
 func feedHTML(snapshot overviewSnapshot, owner string) string {
 	var left, right strings.Builder
-	left.WriteString(shortBrief())
-	reading := blog.LatestPreview(owner)
-	if reading == "" {
-		reading = `<p class="text-muted">Published articles will appear here.</p>`
+	prefs := auth.FeedSettings(owner)
+	if !slices.Contains(prefs.Hidden, "brief") {
+		left.WriteString(shortBrief())
 	}
-	left.WriteString(app.PreviewCard("home-blog", "Blog", "/blog", `<div class="home-card-content">`+reading+`</div>`))
+	if !slices.Contains(prefs.Hidden, "blog") {
+		reading := blog.LatestPreview(owner)
+		if reading == "" {
+			reading = `<p class="text-muted">Published articles will appear here.</p>`
+		}
+		left.WriteString(app.PreviewCard("home-blog", "Blog", "/blog", `<div class="home-card-content">`+reading+`</div>`))
+	}
 	for _, spec := range feedServices() {
+		if slices.Contains(prefs.Hidden, spec.Name) {
+			continue
+		}
 		column := &left
 		if spec.Name == "video" || spec.Name == "images" || spec.Name == "prayer" || spec.Name == "markets" {
 			column = &right
 		}
 		body := snapshot.cards[spec.Name]
+		switch {
+		case spec.Name == "news" && len(prefs.News) != 0:
+			body = news.PersonalHeadlines(prefs.News)
+		case spec.Name == "video" && len(prefs.Video) != 0:
+			body = video.PersonalVideos(prefs.Video)
+		case spec.Name == "markets" && len(prefs.Markets) != 0:
+			body = markets.PersonalPrices(prefs.Markets)
+		}
 		if body == "" {
 			body = `<p class="text-muted">` + html.EscapeString(spec.Description) + `</p>`
 		}
 		column.WriteString(app.PreviewCard("home-service-"+spec.Name, spec.NavLabel(), spec.Page, `<div class="home-card-content">`+body+`</div>`))
+	}
+	if left.Len() == 0 && right.Len() == 0 {
+		return `<p class="text-muted">No cards to show. <a href="` + editFeedURL + `">Edit feed</a> to add them back.</p>`
+	}
+	if left.Len() == 0 || right.Len() == 0 {
+		return `<div class="page-stack">` + left.String() + right.String() + `</div>`
 	}
 	return `<div class="page-stack"><div class="dashboard-columns feed-columns"><div class="page-stack">` + left.String() + `</div><div class="page-stack">` + right.String() + `</div></div></div>`
 }

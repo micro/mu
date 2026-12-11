@@ -106,7 +106,7 @@ func (Server) Search(ctx context.Context, req *SearchRequest, rsp *SearchRespons
 		return err
 	}
 
-	_, results, err := getResults(q, strings.TrimSpace(req.Channel))
+	_, results, err := getResults(q, strings.TrimSpace(req.Channel), nil)
 	if err != nil {
 		return err
 	}
