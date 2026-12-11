@@ -29,13 +29,13 @@ func feedCardOptions() map[string]string {
 func feedSettingsPage(r *http.Request, owner string) string {
 	p := auth.FeedSettings(owner)
 	var b strings.Builder
-	b.WriteString(`<form class="form record-editor" action="` + editFeedURL + `" method="post">` + app.CSRFField(auth.CSRFToken(r)))
-	writeFeedChoices(&b, "hidden", "Hide cards", feedCardOptions(), p.Hidden)
-	b.WriteString(`<p class="text-muted">Choose what to follow. Each section uses the default selection when left blank.</p>`)
+	b.WriteString(`<form class="form record-editor feed-editor" action="` + editFeedURL + `" method="post">` + app.CSRFField(auth.CSRFToken(r)))
+	b.WriteString(`<p class="feed-editor-description">Choose what appears in your Feed. Leave sources, channels or symbols unchecked to keep the default selection for that group.</p><div class="feed-editor-grid">`)
+	writeFeedChoices(&b, "hidden", "Cards to hide", feedCardOptions(), p.Hidden)
 	writeFeedChoices(&b, "news", "News sources", news.FeedSources(), p.News)
 	writeFeedChoices(&b, "video", "Video channels", video.FeedChannels(), p.Video)
 	writeFeedChoices(&b, "markets", "Market symbols", markets.FeedSymbols(), p.Markets)
-	b.WriteString(`<div class="form-actions"><button name="action" value="save">Save Feed</button><button class="btn-quiet" name="action" value="reset">Reset to defaults</button></div></form>`)
+	b.WriteString(`</div><div class="form-actions"><button class="md-button md-button-filled" name="action" value="save">Save feed</button><button class="md-button md-button-text" name="action" value="reset">Reset to defaults</button></div></form>`)
 	return app.EditorPage(feedURL, "Back to Feed", b.String())
 }
 
@@ -45,13 +45,13 @@ func writeFeedChoices(b *strings.Builder, field, title string, options map[strin
 	}
 	keys := slices.Collect(maps.Keys(options))
 	slices.SortFunc(keys, func(a, b string) int { return strings.Compare(options[a], options[b]) })
-	fmt.Fprintf(b, `<fieldset><legend>%s</legend>`, title)
+	fmt.Fprintf(b, `<fieldset class="md-settings-group"><legend>%s</legend>`, title)
 	for _, key := range keys {
 		checked := ""
 		if slices.Contains(selected, key) {
 			checked = " checked"
 		}
-		fmt.Fprintf(b, `<label class="check-label"><input type="checkbox" name="%s" value="%s"%s><span>%s</span></label>`,
+		fmt.Fprintf(b, `<label class="check-label md-checkbox"><input type="checkbox" name="%s" value="%s"%s><span>%s</span></label>`,
 			field, html.EscapeString(key), checked, html.EscapeString(options[key]))
 	}
 	b.WriteString(`</fieldset>`)

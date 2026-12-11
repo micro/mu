@@ -102,7 +102,7 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 			body += workspace(acc.ID, agent.Prompt(acc.ID))
 		}
 	} else {
-		body += `<div class="form-actions"><a class="btn btn-quiet" href="` + editFeedURL + `">Edit feed</a></div>`
+		body += `<div class="form-actions"><a class="md-button md-button-tonal" href="` + editFeedURL + `">Edit feed</a></div>`
 	}
 	body += `</div><div data-home-overview id="home-overview-content" data-source="` + html.EscapeString(source) + `" data-pending="` + fmt.Sprint(pending) + `">` + content + `</div>`
 	app.Respond(w, r, app.Response{Title: "Home", HTML: header + `<div class="page-stack">` + body + `</div>`})
