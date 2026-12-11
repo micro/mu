@@ -106,8 +106,20 @@ func TestLandingCanvasBrowser(t *testing.T) {
 				const assistant = document.querySelector('.guest-assistant');
 				const start = intro.getBoundingClientRect();
 				const demo = assistant.getBoundingClientRect();
-				return !!intro.querySelector('h1') &&
-					(innerWidth > 760 ? start.right <= demo.left : start.bottom <= demo.top);
+				const cards = [...document.querySelectorAll('.guest-discover > .section-card')];
+				const video = document.querySelector('#guest-video .card-body');
+				const rows = document.createElement('div');
+				rows.className = 'preview-rows';
+				const thumb = document.createElement('div');
+				thumb.className = 'thumbnail';
+				rows.append(thumb);
+				video.replaceChildren(rows);
+				const thumbStyle = getComputedStyle(thumb);
+				return !!intro.querySelector('h1') && cards.length === 3 &&
+					thumbStyle.borderBottomWidth === '0px' && thumbStyle.paddingTop === '0px' &&
+					(innerWidth > 760
+						? start.right <= demo.left && cards.every(card => card.offsetTop === cards[0].offsetTop)
+						: start.bottom <= demo.top);
 			})()`, &guestLayoutOK)); err != nil || !guestLayoutOK {
 				t.Fatalf("guest introduction layout at %dpx: %t (%v)", width, guestLayoutOK, err)
 			}
