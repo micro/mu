@@ -97,7 +97,8 @@ dd{margin:0 0 12px;overflow-wrap:anywhere}
 .guest-welcome .form-actions{align-items:center;margin:20px 0 0}
 .public-app-hub .launcher-section{margin:0}
 .guest-discover{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:start;gap:16px;margin-top:16px}
-.guest-discover .section-card{margin:0;min-width:0;overflow-wrap:anywhere}
+.public-app-hub .guest-discover>.section-card{margin:0;min-width:0;overflow-wrap:anywhere}
+.guest-discover .preview-rows>.thumbnail{padding:0;border:0}
 .guest-discover img{max-width:100%;height:auto}
 .public-app-hub .guest-kids-activity{margin-bottom:16px}
 .guest-kids-activity .embedded-app{display:block}
