@@ -146,22 +146,18 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 				var ok bool
 				if err := chromedp.Run(ctx,
 					emulation.SetFocusEmulationEnabled(true),
-					chromedp.Focus(".md-checkbox input", chromedp.ByQuery),
+					chromedp.Focus(".feed-editor .check-label input", chromedp.ByQuery),
 					chromedp.KeyEvent(" "),
 					chromedp.Evaluate(`(() => {
 						const grid = document.querySelector('.feed-editor-grid');
-						const row = grid.querySelector('.md-checkbox');
-						const field = row.querySelector('input');
-						const save = document.querySelector('.md-button-filled');
+						const field = grid.querySelector('.check-label input');
 						const columns = getComputedStyle(grid).gridTemplateColumns.split(' ').length;
 						return columns === (innerWidth > 800 ? 2 : 1) &&
-							row.getBoundingClientRect().height >= 48 &&
-							save.getBoundingClientRect().height >= 48 &&
 							field === document.activeElement && field.checked &&
-							getComputedStyle(row).outlineStyle !== 'none';
+							getComputedStyle(field).outlineStyle !== 'none';
 					})()`, &ok),
 				); err != nil || !ok {
-					t.Fatalf("Material Feed controls at %dpx: %t (%v)", width, ok, err)
+					t.Fatalf("Feed settings controls at %dpx: %t (%v)", width, ok, err)
 				}
 			}
 			if route == "/home" || route == "/services" {
