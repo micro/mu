@@ -73,10 +73,10 @@ func publicHubHTML(kids bool) string {
 			continue
 		}
 		slug := html.EscapeString(url.PathEscape(record.Slug))
-		fmt.Fprintf(&tiles, `<a href="/apps/%s" class="launcher-tile"><img src="/apps/%s/icon.svg?v=%s" alt="" width="44" height="44"><span>%s</span></a>`,
+		fmt.Fprintf(&tiles, `<a href="/apps/%s" class="launcher-tile"><img src="/apps/%s/icon.svg?v=%s" alt="" width="44" height="44" loading="lazy"><span>%s</span></a>`,
 			slug, slug, strconv.FormatInt(record.UpdatedAt.Unix(), 10), html.EscapeString(record.Name))
 		shown++
-		if shown == 10 {
+		if shown == 20 {
 			break
 		}
 	}
@@ -87,10 +87,10 @@ func publicHubHTML(kids bool) string {
 	tabs := `<nav class="page-menu" aria-label="Public Home"><a href="/" aria-current="page">Home</a><a href="/?view=kids">Kids</a></nav>`
 	if kids {
 		return `<div class="public-app-hub"><nav class="page-menu" aria-label="Public Home"><a href="/">Home</a><a href="/?view=kids" aria-current="page">Kids</a></nav>
-` + guestKidsActivity(public) + `
+<div class="guest-kids-grid">` + guestKidsActivity(public) + `
 <section class="launcher-section guest-apps" aria-labelledby="guest-apps-title">
 <div class="guest-apps-heading"><h1 id="guest-apps-title">Play and learn</h1><a href="/apps?category=kids&amp;pricing=free">See all Kids apps</a></div>
-` + body + `</section></div>`
+` + body + `</section></div></div>`
 	}
 	return `<div class="public-app-hub">` + tabs + `
 <div class="guest-intro-grid">
@@ -142,7 +142,7 @@ func guestKidsActivity(public []*apps.App) string {
 	var b strings.Builder
 	b.WriteString(`<section class="launcher-section guest-kids-activity" aria-label="Featured activities">`)
 	if game != nil {
-		b.WriteString(`<h2>Play Pattern Play</h2>` + apps.EmbedHTML("", game.Slug, game.Name))
+		b.WriteString(`<div class="guest-apps-heading"><h2>Pattern Play</h2><a href="/apps/pattern-play">Open full app</a></div>` + apps.EmbedHTML("", game.Slug, game.Name))
 	}
 	if story != nil {
 		b.WriteString(`<p><a href="/apps/story-time-library">Read or watch a story</a></p>`)

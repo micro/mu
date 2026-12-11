@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"strings"
 	"testing"
 	"time"
 
@@ -27,6 +28,16 @@ func TestLandingCanvasBrowser(t *testing.T) {
 	if _, err := apps.CreateApp(owner, "Shopping List", "hub-shopping-list", "", "", "<p>Shopping list</p>", "", 0, true); err != nil {
 		t.Fatal(err)
 	}
+	for i := range 20 {
+		if _, err := apps.CreateApp(owner, fmt.Sprintf("Test app %02d", i), fmt.Sprintf("hub-test-app-%02d", i), "", "", "<p>Free app</p>", "", 0, true); err != nil {
+			t.Fatal(err)
+		}
+	}
+	auth.SetAccountForTest(&auth.Account{ID: "asim", Approved: true})
+	defer auth.RemoveAccountForTest("asim")
+	if _, err := apps.CreateApp("asim", "Pattern Play", "pattern-play", "", "kids", "<button>Choose a pattern</button>", "", 0, true); err != nil {
+		t.Fatal(err)
+	}
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case "/":
@@ -36,11 +47,13 @@ func TestLandingCanvasBrowser(t *testing.T) {
 			IndexHandler(w, r)
 		case "/workspace-preview.png", "/feed-preview.png", "/account.png", "/apps.svg":
 			http.ServeFile(w, r, "../app/html"+r.URL.Path)
-		case "/apps/hub-shopping-list/icon.svg":
-			apps.Handler(w, r)
 		case "/mu.css":
 			http.ServeFile(w, r, "../app/html/mu.css")
 		default:
+			if strings.HasPrefix(r.URL.Path, "/apps/") {
+				apps.Handler(w, r)
+				return
+			}
 			http.NotFound(w, r)
 		}
 	}))
@@ -90,7 +103,7 @@ func TestLandingCanvasBrowser(t *testing.T) {
 				chromedp.Navigate(server.URL+"/?hosted-test"),
 				chromedp.WaitVisible(".public-app-hub", chromedp.ByQuery),
 				chromedp.Poll(`(() => {
-					const appIcon = document.querySelector('.public-app-hub a[href="/apps/hub-shopping-list"] img');
+					const appIcon = document.querySelector('.public-app-hub .launcher-tile img');
 					return appIcon?.naturalWidth > 0 &&
 						!!document.querySelector('.public-app-hub a[href="/apps?pricing=free"]') &&
 						!!document.querySelector('header a[href="/login"]') &&
@@ -115,7 +128,9 @@ func TestLandingCanvasBrowser(t *testing.T) {
 				rows.append(thumb);
 				video.replaceChildren(rows);
 				const thumbStyle = getComputedStyle(thumb);
+				const appTiles = [...document.querySelectorAll('.guest-apps .launcher-tile')].filter(tile => tile.offsetHeight > 0);
 				return !!intro.querySelector('h1') && cards.length === 3 &&
+					appTiles.length === (innerWidth > 760 ? 20 : 9) &&
 					thumbStyle.borderBottomWidth === '0px' && thumbStyle.paddingTop === '0px' &&
 					(innerWidth > 760
 						? start.right <= demo.left && cards.every(card => card.offsetTop === cards[0].offsetTop)
@@ -133,6 +148,24 @@ func TestLandingCanvasBrowser(t *testing.T) {
 				})()`, nil, chromedp.WithPollingTimeout(3*time.Second)),
 			); err != nil {
 				t.Fatalf("guest field focus at %dpx: %v", width, err)
+			}
+
+			if err := chromedp.Run(ctx,
+				chromedp.Navigate(server.URL+"/?hosted-test&view=kids"),
+				chromedp.WaitVisible(".guest-kids-activity .embedded-app", chromedp.ByQuery),
+				chromedp.Poll(`(() => {
+					const frame = document.querySelector('.guest-kids-activity .embedded-app');
+					const box = frame.getBoundingClientRect();
+					const grid = document.querySelector('.guest-kids-grid');
+					const apps = grid.querySelector('.guest-apps').getBoundingClientRect();
+					return frame.src.includes('/apps/pattern-play?raw=1') &&
+						!!grid.querySelector('a[href="/apps/pattern-play"]') &&
+						box.width <= 560 && box.top < 260 && box.height >= 360 && box.height <= 440 &&
+						document.documentElement.scrollWidth <= innerWidth + 1 &&
+						(innerWidth > 760 ? box.right <= apps.left : box.bottom <= apps.top);
+				})()`, nil, chromedp.WithPollingTimeout(3*time.Second)),
+			); err != nil {
+				t.Fatalf("featured Kids app at %dpx: %v", width, err)
 			}
 
 		})
