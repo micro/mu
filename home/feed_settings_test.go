@@ -37,7 +37,7 @@ func TestFeedSettingsAccountJourney(t *testing.T) {
 	}
 	const edit = "/home?view=feed&edit=1"
 	initial := request(owner, "GET", feedURL, nil, false)
-	if initial.Code != 200 || !strings.Contains(initial.Body.String(), "Edit feed") || !strings.Contains(initial.Body.String(), `id="home-blog"`) {
+	if initial.Code != 200 || !strings.Contains(initial.Body.String(), `href="/home?view=feed&amp;edit=1" class="link-text">Edit feed</a>`) || !strings.Contains(initial.Body.String(), `id="home-blog"`) {
 		t.Fatal("initial Feed is missing its controls or default Blog card")
 	}
 	form := url.Values{"action": {"save"}, "hidden": {"blog", "not-a-card"}, "markets": {"BTC", "not-a-symbol", "BTC"}}
