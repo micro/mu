@@ -1,11 +1,11 @@
 # Mu
 
-Mu is a self-hosted personal workspace
+Mu is a self-hosted AI personal workspace
 
 ## Overview
 
-Mu includes apps, agents and services which enable access mail, calendar, tasks, docs,
-files and chat. Use the tools directly, add apps for everyday activities, or ask **Micro**, the built-in assistant, for help.
+Mu is an AI based workspace which includes apps, agents and services that summarisation and management over mail, calendar, tasks, docs,
+files, news, chat and more. Use the tools directly, add apps for everyday activities, or ask **Micro**, the built-in assistant, for help.
 
 It is for people who want their everyday tools on a server they control,
 with their own domain and a choice of model providers.
