@@ -543,7 +543,7 @@ Shared blog digests and daily images are enabled. Set `BLOG_DIGESTS=off` or `DAI
 
 #### Isolated admin preview
 
-Codex is an opt-in provider for an administrator's direct conversations. It
+Codex is an opt-in provider for an administrator's direct chats, HTML app builds, edits and repairs. It
 does not replace the site provider, change scheduled work or require a separate
 agent. The Account page has a **Codex preview** section for admins only.
 
@@ -564,13 +564,13 @@ mu codex check
 
 Login uses a separate `~/.mu/codex-auth` credential store. It does not copy or
 modify `~/.codex`, its sessions, memories, skills or personal configuration.
-Check verifies the actual sandbox, the pinned protocol and a real GPT-6-Astra
+Check verifies the actual sandbox, the pinned protocol and a real GPT-6.3 Astra
 request with a harmless test tool. It consumes a small amount of the signed-in
 ChatGPT allowance. Only a successful check unlocks the Account setting. A failed
 check leaves the preview unavailable; there is no unsandboxed fallback. Do not
 disable system-wide security controls to work around a failed namespace check.
 
-After it passes, open **Account → Codex preview → Enable for my conversations**.
+Run `mu codex check` again after a model upgrade. After it passes, open **Account → Codex preview → Enable for chats and HTML apps**.
 Continue using the normal Micro conversation UI. Choose **Use the site provider**
 in the same section to revert. No other account is switched. Revoking admin
 access also disables the preview at dispatch time. The general `AI_PROVIDER`

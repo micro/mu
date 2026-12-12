@@ -53,6 +53,10 @@ func TestCodexPreferenceIsAdminSelfService(t *testing.T) {
 	p := filepath.Join(dir.Root(), "codex-auth")
 	os.MkdirAll(p, 0700)
 	os.WriteFile(filepath.Join(p, "checked"), []byte(codex.Version), 0600)
+	if codex.Checked() {
+		t.Fatal("a check for the old model must expire")
+	}
+	os.WriteFile(filepath.Join(p, "checked"), []byte(codex.Version+" "+codex.Model), 0600)
 	w := httptest.NewRecorder()
 	CodexHandler(w, request(admin.ID, "on", true))
 	if w.Code != 303 || !auth.CodexPreviewEnabled(admin.ID) || auth.CodexPreviewEnabled(other.ID) {

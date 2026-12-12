@@ -68,7 +68,7 @@ func (rf refinement) run() (written, int, error) {
 
 	var last []string
 	for attempt := 1; attempt <= buildAttempts; attempt++ {
-		raw, err := model.Ask(&model.Prompt{
+		raw, err := model.AskHTMLApp(rf.author, &model.Prompt{
 			System:    rf.system,
 			Question:  question,
 			Caller:    rf.caller,

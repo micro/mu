@@ -11,17 +11,17 @@ func codexCard(acc *auth.Account) string {
 	if !acc.Admin {
 		return ""
 	}
-	state, label := "on", "Enable for my conversations"
-	text := "Off. Your conversations use the site's current provider."
+	state, label := "on", "Enable for chats and HTML apps"
+	text := "Off. Your chats and HTML app builds and edits use the site's current provider."
 	if acc.CodexPreview {
 		state, label = "off", "Use the site provider"
-		text = "On. Your direct assistant conversations use GPT-6-Astra through Codex. Other accounts and scheduled work keep the site's provider."
+		text = "On. Your direct chats, HTML app builds and edits use GPT-6.3 Astra through Codex. Other accounts and scheduled work keep the site's provider."
 	}
 	form := app.Form{Action: "/account/codex", Hidden: map[string]string{"state": state}, Submit: label}.HTML()
 	if !acc.CodexPreview && !codex.Checked() {
 		form = app.Note("Server setup is required: run mu codex login, then mu codex check as the Micro server user.")
 	}
-	return app.SectionID("codex", "Codex preview", `<p>`+text+`</p>`, app.Note("Admin testing only. Uses the server's ChatGPT allowance. Micro supplies your conversation and permitted tools; personal Codex history and connectors are excluded."), form)
+	return app.SectionID("codex", "Codex preview", `<p>`+text+`</p>`, app.Note("Admin testing only. Uses the server's ChatGPT allowance. Micro sends chat context or app prompts and code; personal Codex history and connectors are excluded."), form)
 }
 
 // CodexHandler changes only the signed-in admin's own preference.
