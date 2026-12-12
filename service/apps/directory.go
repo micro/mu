@@ -133,7 +133,7 @@ func appDirectory(w http.ResponseWriter, r *http.Request, list []*App, viewer *a
 	}
 	actions := ""
 	if owner != "" {
-		actions = `<div class="form-actions">` + app.ActionLink("/apps/generate", "Build an app") + `</div>`
+		actions = `<div class="form-actions mb-3">` + app.ActionLink("/apps/generate", "Build an app") + `</div>`
 	}
 	var search strings.Builder
 	fmt.Fprintf(&search, `<div class="search-bar"><input type="search" name="q" value="%s" placeholder="Search apps" aria-label="Search apps"><button type="submit">Search</button></div>`, html.EscapeString(v.query))
