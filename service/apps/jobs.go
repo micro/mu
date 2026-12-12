@@ -197,7 +197,7 @@ func runNextBuild() {
 		if !checkpointBuild(&j) {
 			return
 		}
-		raw, err := model.Ask(&model.Prompt{System: buildSystem, Question: j.Question, Caller: "app-build", MaxTokens: buildTokens})
+		raw, err := model.AskHTMLApp(j.Account, &model.Prompt{System: buildSystem, Question: j.Question, Caller: "app-build", MaxTokens: buildTokens})
 		if err != nil {
 			j.State = "failed"
 			j.Error = model.FailureMessage(err)

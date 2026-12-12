@@ -9,9 +9,12 @@ import (
 	"sync"
 	"time"
 
+	gmai "go-micro.dev/v6/model"
 	"golang.org/x/sync/semaphore"
 
 	"mu/internal/app"
+	"mu/internal/auth"
+	"mu/internal/codex"
 	"mu/internal/settings"
 )
 
@@ -246,8 +249,13 @@ func isAtlasModel(model string) bool {
 		strings.HasPrefix(model, "minimax")
 }
 
-// generate sends a prompt to the configured LLM provider
-func generate(prompt *Prompt) (string, error) {
+// AskHTMLApp uses the authenticated owner's preview for HTML generation only.
+// Keep account selection outside Prompt so a client cannot request Codex.
+func AskHTMLApp(owner string, prompt *Prompt) (string, error) {
+	return generate(prompt, owner)
+}
+
+func generate(prompt *Prompt, appOwner string) (string, error) {
 	// Acquire semaphore to limit concurrent requests
 	ctx, cancel := context.WithTimeout(context.Background(), llmTimeout+5*time.Second)
 	defer cancel()
@@ -263,6 +271,26 @@ func generate(prompt *Prompt) (string, error) {
 	systemPromptText, err := BuildSystemPrompt(prompt)
 	if err != nil {
 		return "", err
+	}
+
+	if appOwner != "" && auth.CodexPreviewEnabled(appOwner) {
+		ctx, err := codex.ForAccount(ctx, appOwner)
+		if err != nil {
+			return "", err
+		}
+		m := gmai.New("codex", gmai.WithModel(codex.Model), gmai.WithMaxTokens(prompt.MaxTokens))
+		started := time.Now()
+		resp, err := m.Generate(ctx, &gmai.Request{SystemPrompt: systemPromptText, Prompt: prompt.Question})
+		var used gmai.Usage
+		if resp != nil {
+			used = resp.Usage
+			recordUsage(prompt.Caller, codex.Model, used.InputTokens, used.OutputTokens, 0, 0)
+		}
+		logModelCall("codex", codex.Model, prompt.Caller, "generate", started, err, used)
+		if err != nil {
+			return "", fmt.Errorf("codex: %w", err)
+		}
+		return completedText(resp)
 	}
 
 	app.Log("ai", "[LLM] Question: %s", truncateLog(prompt.Question, 100))

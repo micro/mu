@@ -12,7 +12,7 @@ import (
 
 const prefix = `{"id":1,"result":{}}
 {"id":2,"result":{"account":{"type":"chatgpt","email":"not-model-context@example.com"}}}
-{"id":3,"result":{"thread":{"id":"mine","ephemeral":true},"model":"gpt-6-astra","instructionSources":[]}}
+{"id":3,"result":{"thread":{"id":"mine","ephemeral":true},"model":"gpt-6.3-astra","instructionSources":[]}}
 `
 const turn = `{"id":4,"result":{"turn":{"id":"turn1"}}}
 `

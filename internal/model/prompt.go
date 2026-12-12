@@ -102,7 +102,7 @@ func BuildSystemPrompt(p *Prompt) (string, error) {
 
 // Ask sends a prompt to the LLM and returns the response
 func Ask(prompt *Prompt) (string, error) {
-	return generate(prompt)
+	return generate(prompt, "")
 }
 
 // AskStream sends a prompt to the LLM and streams tokens via the callback.

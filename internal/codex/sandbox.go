@@ -19,7 +19,7 @@ import (
 )
 
 const Version = "0.156.1"
-const Model = "gpt-6-astra"
+const Model = "gpt-6.3-astra"
 
 //go:embed config.toml
 var config []byte
@@ -30,7 +30,7 @@ func marker() string  { return filepath.Join(authDir(), "checked") }
 // Checked is a cheap local readiness hint, never a substitute for the sandbox.
 func Checked() bool {
 	b, e := os.ReadFile(marker())
-	return e == nil && string(b) == Version
+	return e == nil && string(b) == Version+" "+Model
 }
 
 func binary() (string, error) {
@@ -156,7 +156,7 @@ func Check(ctx context.Context) error {
 	if e = os.MkdirAll(authDir(), 0700); e != nil {
 		return e
 	}
-	return persist.WritePath(marker(), []byte(Version))
+	return persist.WritePath(marker(), []byte(Version+" "+Model))
 }
 
 // Login creates a separate credential store. No personal Codex files are copied.
