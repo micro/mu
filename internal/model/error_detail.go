@@ -12,7 +12,7 @@ var bearerCredential = regexp.MustCompile(`(?i)(\bbearer\s+)[a-z0-9._~+/=-]+`)
 // ProviderErrorDetail retains diagnostics while removing configured credentials
 // and credentials embedded in URLs or headers by a provider's HTTP client.
 func ProviderErrorDetail(detail string) string {
-	for _, key := range []string{"ANTHROPIC_API_KEY", "GEMINI_API_KEY", "ATLASCLOUD_API_KEY", "ATLAS_API_KEY", "OPENROUTER_API_KEY", "OPENAI_API_KEY"} {
+	for _, key := range []string{"ANTHROPIC_API_KEY", "GEMINI_API_KEY", "ATLASCLOUD_API_KEY", "ATLAS_API_KEY", "OPENROUTER_API_KEY", "AIMLAPI_API_KEY", "OPENAI_API_KEY"} {
 		if secret := settings.Get(key); secret != "" {
 			detail = strings.ReplaceAll(detail, secret, "[redacted]")
 		}

@@ -6,6 +6,7 @@ import (
 	"os"
 	"strings"
 
+	"mu/internal/model"
 	"mu/internal/settings"
 	"mu/internal/setup"
 )
@@ -24,7 +25,21 @@ func runSetup(_ []string) int {
 	fmt.Println("  2) Atlas Cloud / DeepSeek")
 	fmt.Println("  3) OpenRouter")
 	fmt.Println("  4) Ollama / OpenAI-compatible (local)")
-	choice := prompt(in, "Provider [1-4]: ")
+	fmt.Println("  5) AI/ML API (one key, many models)")
+	// Enter picks AI/ML API on an instance with no provider yet. On one that
+	// already has a provider, Enter keeps it: rerunning setup changes nothing
+	// unless a number is typed.
+	configured := model.Configured()
+	label := "Provider [1-5, Enter for 5]: "
+	if configured {
+		fmt.Println("A provider is already configured.")
+		label = "Provider [1-5, Enter to keep it]: "
+	}
+	choice := prompt(in, label)
+	if choice == "" && configured {
+		fmt.Println("No change.")
+		return 0
+	}
 
 	var provider, key, baseURL string
 	switch choice {
@@ -40,8 +55,12 @@ func runSetup(_ []string) int {
 	case "4":
 		provider = "ollama"
 		baseURL = prompt(in, "Base URL [http://localhost:11434/v1]: ")
+	case "5", "":
+		provider = "aimlapi"
+		fmt.Println("Get a key at https://aimlapi.com/app/keys")
+		key = prompt(in, "AI/ML API key: ")
 	default:
-		return setupErr("pick 1, 2, 3 or 4")
+		return setupErr("pick 1, 2, 3, 4 or 5")
 	}
 	if err := setup.ApplyProvider(provider, key, baseURL); err != nil {
 		return setupErr(err.Error())

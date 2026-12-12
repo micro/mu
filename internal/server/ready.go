@@ -66,7 +66,7 @@ func missingPieces() []string {
 
 	if !model.Configured() {
 		out = append(out, "A model. The agent cannot answer anything without one — "+
-			"ANTHROPIC_API_KEY, ATLAS_API_KEY or OPENROUTER_API_KEY, or run `mu setup`.")
+			"ANTHROPIC_API_KEY, ATLAS_API_KEY, OPENROUTER_API_KEY or AIMLAPI_API_KEY, or run `mu setup`.")
 	}
 	if strings.TrimSpace(settings.Get("MAIL_DOMAIN")) == "" {
 		out = append(out, "MAIL_DOMAIN — no address here can receive or send mail without it.")

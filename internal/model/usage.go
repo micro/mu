@@ -185,6 +185,11 @@ func providerName(model string) string {
 		return "gemini"
 	}
 	if strings.Contains(model, "/") {
+		// Both aggregators use provider/model ids. OpenRouter wins when both
+		// keys are set, as it does in resolveProvider.
+		if getOpenRouterAPIKey() == "" && getAIMLAPIKey() != "" {
+			return ProviderAIMLAPI
+		}
 		return "openrouter"
 	}
 	return "claude"
