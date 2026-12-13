@@ -528,10 +528,11 @@ func jsString(s string) string {
 }
 
 // sandboxPage wraps an app in the frame that isolates it.
-func sandboxPage(slug, title, owner, homeControl string) string {
+func sandboxPage(slug, title, owner, homeControl, head string) string {
 	var b strings.Builder
 	b.WriteString(`<!doctype html><html class="app-frame-root"><head><meta charset="utf-8">`)
 	b.WriteString(`<meta name="viewport" content="width=device-width, initial-scale=1">`)
+	b.WriteString(head)
 	b.WriteString(`<title>` + html.EscapeString(title) + `</title>`)
 	// The white flash between the two documents.
 	//

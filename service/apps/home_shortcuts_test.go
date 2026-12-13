@@ -75,7 +75,7 @@ func TestAppNavigationDoesNotDependOnShortcutEligibility(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, viewer := range []string{"", owner, "navigation-visitor"} {
-		body := homeShortcutControl(httptest.NewRequest(http.MethodGet, "/apps/navigation-test", nil), "navigation-test", viewer)
+		body := appNavigation(httptest.NewRequest(http.MethodGet, "/apps/navigation-test", nil), "navigation-test", viewer, "")
 		if !strings.Contains(body, `href="/apps">Apps</a>`) {
 			t.Fatalf("%q has no Apps navigation", viewer)
 		}

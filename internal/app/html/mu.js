@@ -1101,6 +1101,43 @@ if ('serviceWorker' in navigator && !document.body.dataset.agentApp) {
 
 function muToggleSyslog(id){const row=document.getElementById(id);if(row)row.hidden=!row.hidden;}
 
+// Device controls belong to the app shell, never the sandboxed document.
+if (typeof document !== 'undefined') (function () {
+  const share = document.getElementById('device-share');
+  if (!share) return;
+  const url = document.querySelector('link[rel="canonical"]').href;
+  share.addEventListener('click', async () => {
+    if (navigator.share) {
+      try { await navigator.share({title: document.title, url}); return; }
+      catch (err) { if (err.name === 'AbortError') return; }
+    }
+    try {
+      await navigator.clipboard.writeText(url);
+      share.textContent = 'Copied';
+      setTimeout(() => { share.textContent = 'Share'; }, 1800);
+    } catch { window.prompt('Copy app link', url); }
+  });
+
+  const native = document.querySelector('.app-home-bar install');
+  if (window.matchMedia('(display-mode: standalone)').matches || navigator.standalone) {
+    native.hidden = true;
+    return;
+  }
+  if ('HTMLInstallElement' in window) return;
+  native.hidden = true;
+  const button = document.getElementById('device-install');
+  window.addEventListener('beforeinstallprompt', event => {
+    event.preventDefault();
+    button.hidden = false;
+    button.onclick = async () => {
+      button.hidden = true;
+      button.onclick = null;
+      try { await event.prompt(); } catch { /* Browser declined the prompt. */ }
+    };
+  });
+  window.addEventListener('appinstalled', () => { button.hidden = true; button.onclick = null; });
+})();
+
 // Service forms use the shared browser script.
 if(typeof document !== "undefined"){
 (function(){

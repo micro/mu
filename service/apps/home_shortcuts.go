@@ -74,8 +74,8 @@ func homeShortcutApp(slug, account string) (App, bool) {
 	return App{}, false
 }
 
-func homeShortcutControl(r *http.Request, slug string, account string) string {
-	navigation := `<nav class="section-actions app-home-bar" aria-label="App navigation"><a href="/apps">Apps</a>`
+func appNavigation(r *http.Request, slug, account, actions string) string {
+	navigation := `<nav class="section-actions app-home-bar" aria-label="App navigation"><a href="/apps">Apps</a>` + actions
 	a, ok := homeShortcutApp(slug, account)
 	if !ok {
 		return navigation + `</nav>`

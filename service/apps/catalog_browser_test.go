@@ -93,3 +93,41 @@ func TestCatalogBrowser(t *testing.T) {
 		t.Fatal("browser installation failed ownership/privacy check")
 	}
 }
+
+func TestCatalogBrowserDevice(t *testing.T) {
+	browser := os.Getenv("CHROME_PATH")
+	if browser == "" {
+		t.Skip("requires CHROME_PATH")
+	}
+	t.Setenv("HOME", t.TempDir())
+	a := deviceFixture(t)
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/mu.js", "/mu.css":
+			http.ServeFile(w, r, "../../internal/app/html"+r.URL.Path)
+		default:
+			Handler(w, r)
+		}
+	}))
+	defer server.Close()
+	allocator, stop := chromedp.NewExecAllocator(context.Background(), append(chromedp.DefaultExecAllocatorOptions[:], chromedp.ExecPath(browser), chromedp.NoSandbox)...)
+	defer stop()
+	browserCtx, closeBrowser := chromedp.NewContext(allocator)
+	defer closeBrowser()
+	ctx, cancel := context.WithTimeout(browserCtx, 30*time.Second)
+	defer cancel()
+	base := server.URL + "/apps/" + a.Slug
+	for _, width := range []int64{390, 1440} {
+		var ok bool
+		if err := chromedp.Run(ctx,
+			emulation.SetDeviceMetricsOverride(width, 900, 1, width < 600),
+			chromedp.Navigate(base+"/?launch="+a.ID),
+			chromedp.WaitVisible("#device-share", chromedp.ByQuery),
+			chromedp.Evaluate(`document.querySelector('link[rel=manifest]').href === location.origin + '/apps/learning-companion/manifest.webmanifest' &&
+				document.querySelector('#app-frame').contentDocument === null &&
+				document.documentElement.scrollWidth <= innerWidth+1`, &ok),
+		); err != nil || !ok {
+			t.Fatalf("standalone shell at %d: %v, %v", width, ok, err)
+		}
+	}
+}
