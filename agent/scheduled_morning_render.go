@@ -3,6 +3,7 @@ package agent
 import (
 	"fmt"
 	"net/url"
+	"slices"
 	"strings"
 	"time"
 
@@ -32,19 +33,26 @@ type morningFeed struct {
 func loadMorningFeed(owner string) morningFeed {
 	var feed morningFeed
 	base := origin.Self()
-	if p := blog.LatestFor(owner); p != nil {
-		feed.post = morningCard{Title: p.Title, URL: base + "/blog/post?id=" + url.QueryEscape(p.ID)}
-	}
-	if src, theme, ok := images.FeedImage(); ok {
-		if strings.HasPrefix(src, "/") {
-			src = base + src
+	prefs := auth.FeedSettings(owner)
+	if !slices.Contains(prefs.Hidden, "blog") {
+		if p := blog.LatestFor(owner); p != nil {
+			feed.post = morningCard{Title: p.Title, URL: base + "/blog/post?id=" + url.QueryEscape(p.ID)}
 		}
-		feed.image = morningCard{Title: theme, URL: base + "/images", Preview: src}
 	}
-	if v := video.FeedVideo(auth.FeedSettings(owner).Video); v != nil {
-		feed.video = morningCard{Title: v.Title, URL: base + "/video?id=" + url.QueryEscape(v.ID)}
-		if thumb := video.ThumbURL(v.ID); thumb != "" {
-			feed.video.Preview = base + thumb
+	if !slices.Contains(prefs.Hidden, "images") {
+		if src, theme, ok := images.FeedImage(); ok {
+			if strings.HasPrefix(src, "/") {
+				src = base + src
+			}
+			feed.image = morningCard{Title: theme, URL: base + "/images", Preview: src}
+		}
+	}
+	if !slices.Contains(prefs.Hidden, "video") {
+		if v := video.FeedVideo(prefs.Video); v != nil {
+			feed.video = morningCard{Title: v.Title, URL: base + "/video?id=" + url.QueryEscape(v.ID)}
+			if thumb := video.ThumbURL(v.ID); thumb != "" {
+				feed.video.Preview = base + thumb
+			}
 		}
 	}
 	return feed
