@@ -42,7 +42,14 @@ func sourceForChannel(id string) string {
 	return ""
 }
 
-func PersonalVideos(sources []string) string {
+// FeedVideo follows the viewer's channel choices, including an empty selection.
+func FeedVideo(sources []string) *Result {
+	if len(sources) == 0 {
+		if items := LatestVideos(1); len(items) > 0 {
+			return items[0]
+		}
+		return nil
+	}
 	mutex.RLock()
 	defer mutex.RUnlock()
 	var latest *Result
@@ -53,6 +60,11 @@ func PersonalVideos(sources []string) string {
 			}
 		}
 	}
+	return latest
+}
+
+func PersonalVideos(sources []string) string {
+	latest := FeedVideo(sources)
 	if latest == nil {
 		return `<p class="text-muted">No recent videos from your selected channels.</p>`
 	}

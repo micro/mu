@@ -16,24 +16,22 @@ import (
 	"mu/service/news"
 	"mu/service/prayer"
 	"mu/service/tasks"
-	"mu/service/transit"
 	"mu/service/weather"
 )
 
 type briefSource struct {
-	Prayer []BriefItem `json:"-"`
-	Name   string      `json:"source"`
-	Text   string      `json:"text"`
-	URL    string      `json:"url,omitempty"`
+	Name string `json:"source"`
+	Text string `json:"text"`
+	URL  string `json:"url,omitempty"`
 }
 
 // Fetch a fixed set of read-only sources before the single included model call.
 // In particular, a scheduled brief must not depend on someone having opened Home
 // recently to warm its in-memory calendar cache.
-func morningFacts(ctx context.Context, owner string, schedule *events.Event, now time.Time) (string, string, []BriefItem) {
+func morningFacts(ctx context.Context, owner string, schedule *events.Event, now time.Time) (string, string) {
 	acc, err := auth.GetAccount(owner)
 	if err != nil {
-		return "Account unavailable.", "", nil
+		return "Account unavailable.", ""
 	}
 	loc, err := time.LoadLocation(schedule.Zone)
 	if err != nil {
@@ -75,24 +73,6 @@ func morningFacts(ctx context.Context, owner string, schedule *events.Event, now
 		jobs = append(jobs, lookup{"Weather", func() briefSource {
 			return briefSource{Name: "Weather — saved location; use the provider's dated rows", Text: weather.ForecastText(ctx, acc.Lat, acc.Lon), URL: origin.Self() + "/weather"}
 		}})
-		jobs = append(jobs, lookup{"Prayer times", func() briefSource {
-			times, err := prayer.GetPrayerTimes(acc.Lat, acc.Lon, loc.String(), "isna")
-			if err != nil {
-				return briefSource{Name: "Prayer times", Prayer: []BriefItem{{Text: "Today's calculation was unavailable."}}}
-			}
-			return briefSource{Name: "Prayer times", Prayer: briefPrayerItems(times)}
-		}})
-		// TfL covers London. Never label its result as local travel for other cities,
-		// nor imply that it includes the user's National Rail route.
-		if acc.Lat >= 51.28 && acc.Lat <= 51.70 && acc.Lon >= -0.52 && acc.Lon <= 0.34 {
-			jobs = append(jobs, lookup{"London transport", func() briefSource {
-				var rsp transit.StatusResponse
-				if err := (transit.Server{}).Status(ctx, &transit.StatusRequest{}, &rsp); err != nil {
-					return briefSource{Name: "London transport", Text: "TfL status was unavailable."}
-				}
-				return briefSource{Name: "London transport — TfL network only, not National Rail or a specific journey", Text: rsp.Text, URL: "https://tfl.gov.uk/tube-dlr-overground/status/"}
-			}})
-		}
 	}
 	results := make(chan briefSource, len(jobs))
 	fetchCtx, cancel := context.WithTimeout(ctx, 25*time.Second)
@@ -116,13 +96,8 @@ func morningFacts(ctx context.Context, owner string, schedule *events.Event, now
 	}
 	sort.Strings(keys)
 	reflection := ""
-	var prayerItems []BriefItem
 	for _, k := range keys {
 		src := sections[k]
-		if src.Name == "Prayer times" {
-			prayerItems = src.Prayer
-			continue
-		}
 		if src.Name == "Daily reminder" {
 			reflection = src.Text
 			continue
@@ -134,7 +109,7 @@ func morningFacts(ctx context.Context, owner string, schedule *events.Event, now
 		appendBriefSource(&b, briefSource{Name: "News published in the last 24 hours", Text: briefNews(news.GetFeed(), now)})
 	}
 	b.WriteString("\nOnly the sources supplied above are available. Missing calendar entries cannot establish availability. No inbox messages have been evaluated for whether a reply is owed.\n")
-	return b.String(), reflection, prayerItems
+	return b.String(), reflection
 }
 func appendBriefSource(b *strings.Builder, src briefSource) {
 	if strings.TrimSpace(src.Text) == "" {
@@ -304,20 +279,5 @@ func morningReminder(d *prayer.ReminderData, date string) string {
 	if d == nil || d.Date != date || strings.TrimSpace(d.Verse) == "" {
 		return ""
 	}
-	return "## Daily reminder\n\n" + strings.TrimSpace(d.Verse) + "\n\n[Read the daily reminder](" + origin.Self() + "/prayer?date=" + date + ")"
-}
-
-// Exact service values, in prayer order: the model never rewrites these times.
-func briefPrayerItems(times *prayer.PrayerTimes) []BriefItem {
-	if times == nil {
-		return nil
-	}
-	var items []BriefItem
-	for _, row := range times.Ordered() {
-		if row.Name == "Sunrise" || strings.TrimSpace(row.Time) == "" {
-			continue
-		}
-		items = append(items, BriefItem{Title: row.Name, Text: row.Time, URL: origin.Self() + "/prayer"})
-	}
-	return items
+	return strings.TrimSpace(d.Verse) + "\n\n[Read the daily reminder](" + origin.Self() + "/prayer?date=" + date + ")"
 }

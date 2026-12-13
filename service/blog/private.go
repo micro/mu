@@ -107,6 +107,14 @@ func hasTag(tags, selected string) bool {
 // LatestPreview returns one newest published post visible to the owner.
 // Select by creation time so editing an old reading does not displace new posts.
 func LatestPreview(owner string) string {
+	if p := LatestFor(owner); p != nil {
+		return previewPost(p)
+	}
+	return ""
+}
+
+// LatestFor returns a snapshot of the latest post visible in this owner's feed.
+func LatestFor(owner string) *Post {
 	mutex.RLock()
 	defer mutex.RUnlock()
 	var latest *Post
@@ -126,7 +134,8 @@ func LatestPreview(owner string) string {
 		}
 	}
 	if latest == nil {
-		return ""
+		return nil
 	}
-	return previewPost(latest)
+	post := *latest
+	return &post
 }
