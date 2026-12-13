@@ -190,7 +190,7 @@ func appDirectory(w http.ResponseWriter, r *http.Request, list []*App, viewer *a
 				fmt.Fprintf(&b, `<span>Updated <time datetime="%s">%s</time></span>`, a.UpdatedAt.Format("2006-01-02"), a.UpdatedAt.Format("2 Jan 2006"))
 			}
 			b.WriteString(`</div>`)
-			fmt.Fprintf(&b, `<div class="form-actions"><a class="btn" href="/apps/%s">Open</a><details class="action-menu record-actions-menu"><summary class="mini-btn" aria-label="Actions for %s">⋯</summary><div class="action-menu-items">`, slug, html.EscapeString(a.Name))
+			fmt.Fprintf(&b, `<div class="form-actions"><a class="btn" href="/apps/%s">Open</a>%s<details class="action-menu record-actions-menu"><summary class="mini-btn" aria-label="Actions for %s">⋯</summary><div class="action-menu-items">`, slug, deviceInstall(a), html.EscapeString(a.Name))
 			if owner != "" && !isManagedXYZ(a) && (owner == a.AuthorID || admin) {
 				fmt.Fprintf(&b, `<a class="menu-item" href="/apps/%s/edit">Edit</a>`, slug)
 				if owner == a.AuthorID {

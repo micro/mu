@@ -363,6 +363,8 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 	switch {
 	case path == "" || path == "/":
 		handleList(w, r)
+	case path == "/"+slug+"/manifest.webmanifest", path == "/"+slug+"/icon-192.png", path == "/"+slug+"/icon-512.png":
+		deviceAsset(w, r, slug, strings.TrimPrefix(path, "/"+slug+"/"))
 	case isHomeShortcutPath(path, slug):
 		handleHomeShortcut(w, r, slug)
 	case path == "/-/catalog":
@@ -1124,6 +1126,10 @@ func handleApp(w http.ResponseWriter, r *http.Request, slug string) {
 	mutex.RLock()
 	a, ok := apps[slug]
 	mutex.RUnlock()
+	if r.URL.Query().Has("launch") && (!deviceEligible(a) || r.URL.Query().Get("launch") != a.ID) {
+		http.NotFound(w, r)
+		return
+	}
 	if !ok {
 		app.Error(w, r, http.StatusNotFound, "App not found")
 		return
@@ -1223,11 +1229,14 @@ func handleApp(w http.ResponseWriter, r *http.Request, slug string) {
 		owner = viewer.ID
 	}
 	widget := r.URL.Query().Get("widget") == "1"
-	control := ""
+	control, head := "", ""
 	if !widget {
-		control = homeShortcutControl(r, slug, owner)
+		control = appNavigation(r, slug, owner, deviceControls(a))
+		if deviceEligible(a) {
+			head = deviceHead(a)
+		}
 	}
-	w.Write([]byte(sandboxPage(a.Slug, a.Name, owner, control)))
+	w.Write([]byte(sandboxPage(a.Slug, a.Name, owner, control, head)))
 }
 
 // injectSDK injects a script/HTML block after <head> or at the top of the document.
