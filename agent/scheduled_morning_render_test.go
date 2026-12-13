@@ -14,7 +14,7 @@ func TestBriefRendererOwnsStructure(t *testing.T) {
 	off := false
 	e := &events.Event{Zone: "Europe/London", WorldNews: &off}
 	c := BriefContent{Day: []BriefItem{{Text: "Meeting\n## Surprise", URL: "javascript:alert(1)"}}, Headlines: []BriefItem{{Text: "Hidden news"}}, Priorities: []BriefItem{{Text: "Hidden plan"}}}
-	result := renderMorningBrief(c, "Asim", e, time.Date(2026, 9, 27, 23, 30, 0, 0, time.UTC), "## Daily reminder\n\nA verse.\n\n# Spiritual Reflection\n\nReflection text.", false)
+	result := renderMorningBrief(c, "Asim", e, time.Date(2026, 9, 27, 23, 30, 0, 0, time.UTC), "A verse.", false)
 	if strings.Contains(result, "\n## Surprise") || strings.Contains(result, "javascript:") || strings.Contains(result, "Hidden") {
 		t.Fatal(result)
 	}
@@ -22,7 +22,7 @@ func TestBriefRendererOwnsStructure(t *testing.T) {
 		t.Fatal("timezone lost", result)
 	}
 	previous := -1
-	for _, heading := range []string{"## Your day", "## Daily reminder", "## Spiritual Reflection"} {
+	for _, heading := range []string{"## Brief", "A verse.", "## Upcoming"} {
 		position := strings.Index(result, heading)
 		if position <= previous {
 			t.Fatal(result)
@@ -79,19 +79,31 @@ func TestMorningMarketsRenderEveryAssetInOrder(t *testing.T) {
 	}
 }
 
-func TestMorningTravelAppearsAfterWeather(t *testing.T) {
-	content, err := parseBriefContent(`{"day":[{"text":"Meeting at 09:00"}],"travel":[{"text":"TfL: Central line delays","url":"https://tfl.gov.uk/"}]}`, nil, nil)
+func TestMorningFeedOrder(t *testing.T) {
+	c, err := parseBriefContent(`{"overview":"A busy day.","travel":[{"text":"TfL delays"}],"prayer":[{"text":"Fajr"}],"headlines":[{"text":"News"}]}`, []BriefItem{{Text: "Quotes"}})
 	if err != nil {
 		t.Fatal(err)
 	}
-	result := renderMorningBrief(content, "", &events.Event{Zone: "UTC"}, time.Now(), "## Daily reminder\n\nA reminder.", false)
-	travel := strings.Index(result, "## Travel")
-	if travel < strings.Index(result, "## Your day") || travel > strings.Index(result, "## Daily reminder") || strings.Contains(result[:travel], "Central line") || !strings.Contains(result[travel:], "Central line delays") {
-		t.Fatal(result)
+	c.feed = morningFeed{
+		post:  morningCard{Title: "Latest post", URL: "https://micro.mu/blog/post?id=1"},
+		image: morningCard{Title: "Landscape", URL: "https://micro.mu/images", Preview: "/images/file/123"},
+		video: morningCard{Title: "Watch", URL: "https://micro.mu/video?id=abc", Preview: "https://micro.mu/video/thumb?id=abc"},
 	}
-	empty := renderMorningBrief(BriefContent{}, "", &events.Event{Zone: "UTC"}, time.Now(), "", false)
-	if strings.Contains(empty, "## Travel") {
-		t.Fatal("empty travel section rendered")
+	got := renderMorningBrief(c, "", &events.Event{Zone: "UTC"}, time.Now(), "", false)
+	last := -1
+	for _, h := range []string{"Brief", "Upcoming", "Headlines", "Markets", "Blog", "Image", "Video"} {
+		pos := strings.Index(got, "## "+h+"\n")
+		if pos <= last {
+			t.Fatal(got)
+		}
+		last = pos
+	}
+	if strings.Contains(got, "TfL") || strings.Contains(got, "Fajr") || strings.Count(got, "## ") != 7 {
+		t.Fatal(got)
+	}
+	html := app.RenderString(got)
+	if strings.Count(html, "<img ") != 2 || !strings.Contains(html, `href="https://micro.mu/blog/post?id=1"`) || !strings.Contains(html, `href="https://micro.mu/video?id=abc"`) {
+		t.Fatal(html)
 	}
 }
 
@@ -126,64 +138,33 @@ func TestMorningBriefSeparatesContentFromSources(t *testing.T) {
 		t.Fatal("rendered hierarchy lost", rendered)
 	}
 	sources := strings.Index(result, "Sources:")
-	if sources < strings.Index(result, "## Daily reminder") || strings.Contains(result[:sources], "https://") || strings.Count(result, "https://micro.mu/events") != 1 {
+	if sources < strings.Index(result, "## Headlines") || strings.Contains(result[:sources], "https://") || strings.Count(result, "https://micro.mu/events") != 1 {
 		t.Fatal("sources must be deduplicated and follow the content", result)
 	}
 }
 
 func TestBriefOmitsEmptyOptionalSections(t *testing.T) {
-	c := BriefContent{Weather: []BriefItem{{Text: "  "}}, Travel: []BriefItem{{Text: ""}}, Priorities: []BriefItem{{Text: ""}}}
+	c := BriefContent{Weather: []BriefItem{{Text: "  "}}, Priorities: []BriefItem{{Text: ""}}}
 	got := renderMorningBrief(c, "", &events.Event{Zone: "UTC"}, time.Now(), "", true)
-	for _, heading := range []string{"## Weather", "## Travel", "## Prayer times", "## Headlines", "## Markets", "## One small step"} {
+	for _, heading := range []string{"## Weather", "## Travel", "## Prayer times", "## Headlines", "## Markets", "## One small step", "## Blog", "## Image", "## Video"} {
 		if strings.Contains(got, heading) {
 			t.Fatal("empty section", got)
 		}
 	}
-	if !strings.Contains(got, "may not include all your commitments") || !strings.Contains(got, "Today's verse is unavailable") {
+	if !strings.Contains(got, "may not include all your commitments") {
 		t.Fatal("missing important availability notice", got)
 	}
 }
 
-func TestMorningPrayerTimesAreIndividualBullets(t *testing.T) {
-	times := &prayer.PrayerTimes{Fajr: "05:57", Sunrise: "07:30", Dhuhr: "11:49", Asr: "13:40", Maghrib: "16:00", Isha: "17:40"}
-	items := briefPrayerItems(times)
-	result := renderMorningBrief(BriefContent{Prayer: items}, "", &events.Event{Zone: "Europe/London"}, time.Now(), "", false)
-	start := strings.Index(result, "## Prayer times")
-	end := strings.Index(result, "## Daily reminder")
-	section := result[start:end]
-	for _, want := range []string{"- **Fajr** — 05:57", "- **Dhuhr** — 11:49", "- **Asr** — 13:40", "- **Maghrib** — 16:00", "- **Isha** — 17:40"} {
-		if strings.Count(section, want) != 1 {
-			t.Fatalf("missing or repeated %q: %s", want, section)
-		}
-	}
-	if strings.Count(section, "\n- ") != 5 || strings.Contains(section, "Sunrise") || strings.Contains(section, "- **Prayer times**") {
-		t.Fatal(section)
-	}
-	if !strings.Contains(section, "\n\nISNA calculation, not congregation times.\n") {
-		t.Fatal("calculation note must be separate", section)
-	}
-	rendered := app.RenderString(section)
-	if strings.Count(rendered, "<li>") != 5 || !strings.Contains(rendered, "<p>ISNA calculation, not congregation times.</p>") {
-		t.Fatal("rendered prayer layout", rendered)
-	}
-	times.Fajr = ""
-	if len(briefPrayerItems(times)) != 4 || len(briefPrayerItems(nil)) != 0 {
-		t.Fatal("missing times were invented")
-	}
-}
-
 func TestMorningOverviewPrecedesDetails(t *testing.T) {
-	content, err := parseBriefContent(`{"overview":"Rail services have resumed after overnight repairs. Rain is expected before your afternoon appointment.","day":[{"text":"Appointment at 14:00"}],"prayer":[{"title":"Prayer times","text":"Invented times"}]}`, nil, nil)
+	content, err := parseBriefContent(`{"overview":"Rail services have resumed after overnight repairs. Rain is expected before your afternoon appointment.","day":[{"text":"Appointment at 14:00"}],"prayer":[{"title":"Prayer times","text":"Invented times"}]}`, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(content.Prayer) != 0 {
-		t.Fatal("model prayer times must not be used")
-	}
 	result := renderMorningBrief(content, "Asim", &events.Event{Zone: "UTC"}, time.Now(), "", false)
-	heading := strings.Index(result, "## Overview")
-	day := strings.Index(result, "## Your day")
-	if heading < 0 || heading > day || !strings.Contains(result, "## Overview\n\n"+content.Overview+"\n") {
+	heading := strings.Index(result, "## Brief")
+	day := strings.Index(result, "## Upcoming")
+	if heading < 0 || heading > day || !strings.Contains(result, "## Brief\n\n"+content.Overview+"\n") {
 		t.Fatal("missing overview paragraph", result)
 	}
 	content.Overview = "Text\n## Injected <script>"

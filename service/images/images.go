@@ -308,15 +308,22 @@ func SetPublic(owner, id string, public bool) error {
 }
 
 // CardHTML renders the home card: today's ambient image with its theme.
-func CardHTML() string {
+// FeedImage returns the cached daily preview without starting generation.
+func FeedImage() (src, theme string, ok bool) {
 	d := getDaily()
-	// No image, no card. See the comment on chat.Card: a card that reports
-	// nothing to report is worse than absent.
 	if d.URL == "" {
+		return "", "", false
+	}
+	return d.previewURL(), strings.Title(d.Theme), true
+}
+
+func CardHTML() string {
+	src, theme, ok := FeedImage()
+	if !ok {
 		return ""
 	}
-	theme := html.EscapeString(strings.Title(d.Theme))
-	return `<a href="/images" class="no-underline inherit-color"><img src="` + html.EscapeString(d.previewURL()) + `" decoding="async" alt="Daily ` + theme + ` image" class="w-full rounded-lg d-block" loading="lazy">
+	theme = html.EscapeString(theme)
+	return `<a href="/images" class="no-underline inherit-color"><img src="` + html.EscapeString(src) + `" decoding="async" alt="Daily ` + theme + ` image" class="w-full rounded-lg d-block" loading="lazy">
 <p class="text-sm text-muted mt-2 m-0">Daily image · ` + theme + `</p></a>`
 }
 

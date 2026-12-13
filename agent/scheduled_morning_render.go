@@ -2,12 +2,17 @@ package agent
 
 import (
 	"fmt"
-	"regexp"
-
-	"mu/service/events"
 	"net/url"
+	"slices"
 	"strings"
 	"time"
+
+	"mu/internal/auth"
+	"mu/internal/origin"
+	"mu/service/blog"
+	"mu/service/events"
+	"mu/service/images"
+	"mu/service/video"
 )
 
 // The application owns headings, ordering, fallbacks and optional sections.
@@ -17,8 +22,41 @@ func briefText(s string) string {
 	return strings.NewReplacer("\\", "\\\\", "*", "\\*", "_", "\\_", "[", "\\[", "]", "\\]", "#", "\\#", "<", "&lt;", ">", "&gt;", "`", "\\`", "!", "\\!", "|", "\\|").Replace(s)
 }
 
-// Imported reflections use section headings, never a second document title.
-var reminderTitle = regexp.MustCompile(`(?m)^ {0,3}#([[:blank:]]+)`)
+type morningCard struct {
+	Title, URL, Preview string
+}
+
+type morningFeed struct {
+	post, image, video morningCard
+}
+
+func loadMorningFeed(owner string) morningFeed {
+	var feed morningFeed
+	base := origin.Self()
+	prefs := auth.FeedSettings(owner)
+	if !slices.Contains(prefs.Hidden, "blog") {
+		if p := blog.LatestFor(owner); p != nil {
+			feed.post = morningCard{Title: p.Title, URL: base + "/blog/post?id=" + url.QueryEscape(p.ID)}
+		}
+	}
+	if !slices.Contains(prefs.Hidden, "images") {
+		if src, theme, ok := images.FeedImage(); ok {
+			if strings.HasPrefix(src, "/") {
+				src = base + src
+			}
+			feed.image = morningCard{Title: theme, URL: base + "/images", Preview: src}
+		}
+	}
+	if !slices.Contains(prefs.Hidden, "video") {
+		if v := video.FeedVideo(prefs.Video); v != nil {
+			feed.video = morningCard{Title: v.Title, URL: base + "/video?id=" + url.QueryEscape(v.ID)}
+			if thumb := video.ThumbURL(v.ID); thumb != "" {
+				feed.video.Preview = base + thumb
+			}
+		}
+	}
+	return feed
+}
 
 func renderMorningBrief(c BriefContent, name string, e *events.Event, now time.Time, reminder string, plan bool) string {
 	loc, err := time.LoadLocation(e.Zone)
@@ -48,7 +86,7 @@ func renderMorningBrief(c BriefContent, name string, e *events.Event, now time.T
 				if !seenSources[u.String()] {
 					seenSources[u.String()] = true
 					label := title
-					if item.Title != "" && title != "Prayer times" {
+					if item.Title != "" {
 						label = item.Title
 					}
 					sources = append(sources, "["+briefText(label+" · "+u.Hostname())+"](<"+u.String()+">)")
@@ -70,35 +108,52 @@ func renderMorningBrief(c BriefContent, name string, e *events.Event, now time.T
 			b.WriteString(fallback + "\n")
 		}
 	}
+	b.WriteString("\n## Brief\n")
+	start := b.Len()
 	if overview := briefText(c.Overview); overview != "" {
-		fmt.Fprintf(&b, "\n## Overview\n\n%s\n", overview)
+		fmt.Fprintf(&b, "\n%s\n", overview)
 	}
-	section("Your day", c.Day, 8, "No calendar items were available. This may not include all your commitments.")
-	section("Weather", c.Weather, 1, "")
-	if len(c.Travel) > 0 {
-		section("Travel", c.Travel, 3, "")
-	}
-	section("Prayer times", c.Prayer, 5, "")
-	for _, row := range c.Prayer {
-		if row.Title != "" && strings.TrimSpace(row.Text) != "" {
-			b.WriteString("\nISNA calculation, not congregation times.\n")
-			break
+	if len(c.Weather) > 0 {
+		if text := briefText(c.Weather[0].Text); text != "" {
+			fmt.Fprintf(&b, "\n**Weather** — %s\n", text)
 		}
 	}
+	if plan && len(c.Priorities) > 0 {
+		if text := briefText(c.Priorities[0].Text); text != "" {
+			fmt.Fprintf(&b, "\n**One small step** — %s\n", text)
+		}
+	}
+	if reminder != "" {
+		b.WriteString("\n" + reminder + "\n")
+	}
+	if b.Len() == start {
+		b.WriteString("\nNo summary was available today.\n")
+	}
+	section("Upcoming", c.Day, 8, "No calendar items were available. This may not include all your commitments.")
 	if BriefWorldNews(e) {
 		section("Headlines", c.Headlines, 5, "")
 	}
 	section("Markets", c.Markets, 8, "")
-	if plan && len(c.Priorities) > 0 {
-		section("One small step", c.Priorities, 1, "")
-	}
-	if reminder != "" {
-		b.WriteString("\n" + reminderTitle.ReplaceAllString(reminder, "##$1") + "\n")
-	} else {
-		b.WriteString("\n## Daily reminder\n\nToday's verse is unavailable.\n")
-	}
 	if len(sources) > 0 {
 		b.WriteString("\nSources: " + strings.Join(sources, " · ") + "\n")
 	}
+	card := func(heading string, item morningCard) {
+		if item.URL == "" {
+			return
+		}
+		title := briefText(item.Title)
+		if title == "" {
+			title = heading
+		}
+		fmt.Fprintf(&b, "\n## %s\n\n", heading)
+		if u, err := url.Parse(item.Preview); err == nil && !strings.ContainsAny(item.Preview, "\n\r<>") &&
+			((u.Host != "" && (u.Scheme == "https" || u.Scheme == "http")) || (strings.HasPrefix(item.Preview, "/") && !strings.HasPrefix(item.Preview, "//"))) {
+			fmt.Fprintf(&b, "[![%s](<%s>)](<%s>)\n\n", title, u.String(), item.URL)
+		}
+		fmt.Fprintf(&b, "[%s](<%s>)\n", title, item.URL)
+	}
+	card("Blog", c.feed.post)
+	card("Image", c.feed.image)
+	card("Video", c.feed.video)
 	return strings.TrimSpace(b.String())
 }
