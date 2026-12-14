@@ -69,6 +69,10 @@ func publicHubHTML(kids bool) string {
 	shown := 0
 	public := apps.Public()
 	for _, record := range public {
+		// Public visibility alone does not qualify an app for the landing page.
+		if record.AuthorID != auth.OperatorID && record.AuthorID != "asim" {
+			continue
+		}
 		if record.Price != 0 || kids && !record.IsKids() {
 			continue
 		}
