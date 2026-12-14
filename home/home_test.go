@@ -3,6 +3,7 @@ package home
 import (
 	"mu/internal/auth"
 	"mu/internal/thread"
+	"mu/service/apps"
 	"mu/service/tasks"
 	"net/http"
 	"net/http/httptest"
@@ -99,4 +100,50 @@ func TestActivityRetainsFailedScheduledRuns(t *testing.T) {
 		t.Fatalf("failure duplicates notification: %+v", rows)
 	}
 
+}
+
+func TestKidsHome(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	const owner = "kids-home-owner"
+	auth.SetAccountForTest(&auth.Account{ID: owner, Approved: true})
+	defer auth.RemoveAccountForTest(owner)
+	sess, err := auth.CreateSession(owner)
+	if err != nil {
+		t.Fatal(err)
+	}
+	r := httptest.NewRequest("GET", "/home?view=kids", nil)
+	r.AddCookie(&http.Cookie{Name: "session", Value: sess.Token})
+	w := httptest.NewRecorder()
+	Handler(w, r)
+	body := w.Body.String()
+	if w.Code != 200 || !strings.Contains(body, "data-kids-recent") || !strings.Contains(body, "Play and learn") {
+		t.Fatal("missing Kids view")
+	}
+	for _, unwanted := range []string{"data-home-prompt", "home-inbox-preview", "data-home-recent", "home-events-card", "guest-news-title"} {
+		if strings.Contains(body, unwanted) {
+			t.Errorf("unexpected %s on Kids", unwanted)
+		}
+	}
+}
+
+func TestKidsCatalogue(t *testing.T) {
+	public := []*apps.App{
+		{AuthorID: auth.OperatorID, Public: true, Tags: "kids", Slug: "maths"},
+		{AuthorID: "asim", Public: true, Tags: "kids", Slug: "pattern-play"},
+		{AuthorID: "other", Public: true, Tags: "kids", Slug: "untrusted"},
+		{AuthorID: "asim", Public: true, Slug: "adult"},
+		{AuthorID: "asim", Public: true, Tags: "kids", Slug: "paid", Price: 5},
+		{AuthorID: "asim", Tags: "kids", Slug: "private"},
+	}
+	body := KidsHTML(public, false)
+	for _, want := range []string{"/apps/maths", "/apps/pattern-play?raw=1", "Learning", "Explore"} {
+		if !strings.Contains(body, want) {
+			t.Errorf("missing %s", want)
+		}
+	}
+	for _, unwanted := range []string{"data-kids-recent", "/apps/untrusted", "/apps/adult", "/apps/paid", "/apps/private"} {
+		if strings.Contains(body, unwanted) {
+			t.Errorf("unexpected %s", unwanted)
+		}
+	}
 }
