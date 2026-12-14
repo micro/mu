@@ -156,11 +156,12 @@ func TestLandingCanvasBrowser(t *testing.T) {
 				chromedp.Poll(`(() => {
 					const frame = document.querySelector('.guest-kids-activity .embedded-app');
 					const box = frame.getBoundingClientRect();
-					const grid = document.querySelector('.guest-kids-grid');
+					const intro = document.querySelector('#guest-kids-title').closest('section').getBoundingClientRect();
+						const grid = document.querySelector('.guest-kids-grid');
 					const apps = grid.querySelector('.guest-apps').getBoundingClientRect();
 					return frame.src.includes('/apps/pattern-play?raw=1') &&
 						!!grid.querySelector('a[href="/apps/pattern-play"]') &&
-						box.width <= 560 && box.top < 260 && box.height >= 360 && box.height <= 440 &&
+						box.width <= 560 && box.top >= intro.bottom + 12 && box.top < intro.bottom + 160 && box.height >= 360 && box.height <= 440 &&
 						document.documentElement.scrollWidth <= innerWidth + 1 &&
 						(innerWidth > 760 ? box.right <= apps.left : box.bottom <= apps.top);
 				})()`, nil, chromedp.WithPollingTimeout(3*time.Second)),
