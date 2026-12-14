@@ -22,7 +22,7 @@ func TestLandingCanvasBrowser(t *testing.T) {
 		t.Skip("browser test requires CHROME_PATH")
 	}
 	t.Setenv("HOME", t.TempDir())
-	const owner = "public-hub-browser-fixture"
+	const owner = auth.OperatorID
 	auth.SetAccountForTest(&auth.Account{ID: owner, Approved: true})
 	defer auth.RemoveAccountForTest(owner)
 	if _, err := apps.CreateApp(owner, "Shopping List", "hub-shopping-list", "", "", "<p>Shopping list</p>", "", 0, true); err != nil {
