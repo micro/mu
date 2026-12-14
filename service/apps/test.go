@@ -56,7 +56,7 @@ func TestHTML(html, authorID string) *TestResult {
 	}
 
 	if !strings.Contains(lower, "</script>") || !strings.Contains(lower, "</html>") {
-		result.Issues = append(result.Issues, "Incomplete document: close the script and HTML tags")
+		result.Issues = append(result.Issues, incompleteDocument)
 	}
 
 	// Extract and test SDK calls

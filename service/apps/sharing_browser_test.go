@@ -14,7 +14,8 @@ import (
 	"mu/internal/auth"
 )
 
-func TestAppSharingBrowser(t *testing.T) {
+func appBrowser(t *testing.T, edit http.HandlerFunc) (context.Context, string) {
+	t.Helper()
 	chrome := os.Getenv("CHROME_PATH")
 	if testing.Short() || chrome == "" {
 		t.Skip("requires CHROME_PATH")
@@ -23,12 +24,12 @@ func TestAppSharingBrowser(t *testing.T) {
 	a := deviceFixture(t)
 	a.Name = "An app with a very long title that should leave space for all the controls"
 	auth.SetAccountForTest(&auth.Account{ID: a.AuthorID, Approved: true})
-	defer auth.RemoveAccountForTest(a.AuthorID)
+	t.Cleanup(func() { auth.RemoveAccountForTest(a.AuthorID) })
 	session, err := auth.CreateSession(a.AuthorID)
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer auth.EndSession(session.Token)
+	t.Cleanup(func() { auth.EndSession(session.Token) })
 	assets := app.Serve()
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		r.AddCookie(&http.Cookie{Name: "session", Value: session.Token})
@@ -40,17 +41,25 @@ func TestAppSharingBrowser(t *testing.T) {
 			app.RespondJSON(w, map[string]string{"account": a.AuthorID})
 			return
 		}
+		if edit != nil && r.URL.Path == "/apps/"+a.Slug+"/ai-edit" {
+			edit(w, r)
+			return
+		}
 		Handler(w, r)
 	}))
-	defer server.Close()
+	t.Cleanup(server.Close)
 	alloc, stop := chromedp.NewExecAllocator(context.Background(), append(chromedp.DefaultExecAllocatorOptions[:], chromedp.ExecPath(chrome),
 		chromedp.NoSandbox)...)
-	defer stop()
+	t.Cleanup(stop)
 	ctx, closeBrowser := chromedp.NewContext(alloc)
-	defer closeBrowser()
+	t.Cleanup(closeBrowser)
 	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
-	defer cancel()
-	base := server.URL + "/apps/" + a.Slug
+	t.Cleanup(cancel)
+	return ctx, server.URL + "/apps/" + a.Slug
+}
+
+func TestAppSharingBrowser(t *testing.T) {
+	ctx, base := appBrowser(t, nil)
 	for _, width := range []int64{320, 390, 1440} {
 		var ok bool
 		err := chromedp.Run(ctx,

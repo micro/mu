@@ -33,6 +33,9 @@ func TestBuildRetryTimeout(t *testing.T) {
 func TestDeepSeekBuildBudget(t *testing.T) {
 	const id = "deepseek-ai/deepseek-v4.1-flash-1017"
 	limit := appOutputLimit(ProviderAtlasCloud, id, "app-build", 8000)
+	if appOutputLimit(ProviderAtlasCloud, id, "app-edit", 8000) != 32000 || generationTimeout("app-edit", 32000) != 4*llmTimeout {
+		t.Fatal("full-document edits need the same budget as builds")
+	}
 	if limit != 32000 || generationTimeout("app-build", limit) != 4*llmTimeout {
 		t.Fatal("expected a full first attempt with time for the response")
 	}

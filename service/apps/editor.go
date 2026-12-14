@@ -44,6 +44,7 @@ func editPageHTML(a *App) string {
            placeholder="e.g. add a Notes field, or change the total to average">
     <button type="submit">Apply</button>
   </div>
+  <div role="status" data-edit-status></div>
   <p class="ai-edit-note">%d credits. Your current version is saved first — undo any change from <a href="/apps/%s/versions">versions</a>.</p>
 </form>`, htmlpkg.EscapeString(a.Slug), quota.OperationCost(quota.OpAppEdit), htmlpkg.EscapeString(a.Slug))
 
@@ -106,7 +107,7 @@ func editPageHTML(a *App) string {
   </div>
   <div class="d-flex between items-center text-sm text-muted">
     <span id="savedAt">%s</span>
-    <span>%s</span>
+    <span id="app-version-link">%s</span>
   </div>
 </div>
 

@@ -386,7 +386,7 @@ func completedText(resp *gmai.Response) (string, error) {
 const deepSeekAppTokens = 32000
 
 func deepSeekBuild(provider, model, caller string) bool {
-	return caller == "app-build" && provider == ProviderAtlasCloud && strings.HasPrefix(strings.ToLower(model), "deepseek-ai/deepseek-v4")
+	return (caller == "app-build" || caller == "app-edit") && provider == ProviderAtlasCloud && strings.HasPrefix(strings.ToLower(model), "deepseek-ai/deepseek-v4")
 }
 
 func appOutputLimit(provider, model, caller string, limit int) int {
@@ -410,10 +410,10 @@ func generationText(resp *gmai.Response, provider, model, caller string, limit i
 }
 
 func generationTimeout(caller string, maxTokens int) time.Duration {
-	if caller == "app-build" && maxTokens >= deepSeekAppTokens {
+	if (caller == "app-build" || caller == "app-edit") && maxTokens >= deepSeekAppTokens {
 		return 4 * llmTimeout
 	}
-	if caller == "app-build" && maxTokens > 8000 {
+	if (caller == "app-build" || caller == "app-edit") && maxTokens > 8000 {
 		return 2 * llmTimeout
 	}
 	return llmTimeout
