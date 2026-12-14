@@ -53,7 +53,7 @@ func TestFreshStateContainsNoPersonalContext(t *testing.T) {
 	if e != nil || len(files) != 1 || files[0].Name() != "config.toml" {
 		t.Fatal("personal state imported")
 	}
-	for _, setting := range []string{`"apps" = false`, `"plugins" = false`, `"memories" = false`, `"shell_tool" = false`, `"unified_exec" = false`, `"multi_agent" = false`, `"view_image" = false`, `"browser_use" = false`, `"computer_use" = false`, `use_memories = false`, `generate_memories = false`, `web_search = "disabled"`, `persistence = "none"`} {
+	for _, setting := range []string{`default_permissions = "micro"`, `[permissions.micro.filesystem]`, `":root" = "none"`, `[permissions.micro.network]`+"\n"+`enabled = false`, `"apps" = false`, `"plugins" = false`, `"memories" = false`, `"shell_tool" = false`, `"unified_exec" = false`, `"multi_agent" = false`, `"view_image" = false`, `"browser_use" = false`, `"computer_use" = false`, `use_memories = false`, `generate_memories = false`, `web_search = "disabled"`, `persistence = "none"`} {
 		if !strings.Contains(string(config), setting) {
 			t.Fatalf("missing isolation setting %s", setting)
 		}
