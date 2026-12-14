@@ -1211,7 +1211,7 @@ func handleApp(w http.ResponseWriter, r *http.Request, slug string) {
 		// localStorage answers synchronously, so what it answers with has to be
 		// in the document before anything can ask. injectSDK puts each block
 		// straight after <head>, so the last one injected ends up first.
-		rawHTML = injectSDK(rawHTML, appShimJS+namedShim()+learningShim()+themeShim())
+		rawHTML = injectSDK(rawHTML, appShimJS+namedShim()+learningShim()+themeShim()+framedTitleShim(a.Name))
 		if _, acc := auth.TrySession(r); acc != nil {
 			rawHTML = injectSDK(rawHTML, appSeedJS(a.Slug, acc.ID))
 		}
@@ -1231,7 +1231,7 @@ func handleApp(w http.ResponseWriter, r *http.Request, slug string) {
 	widget := r.URL.Query().Get("widget") == "1"
 	control, head := "", ""
 	if !widget {
-		control = appNavigation(r, slug, owner, deviceControls(a))
+		control = appNavigation(r, slug, owner, a.Name, deviceControls(a))
 		if deviceEligible(a) {
 			head = deviceHead(a)
 		}

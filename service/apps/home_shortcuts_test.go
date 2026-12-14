@@ -75,8 +75,8 @@ func TestAppNavigationDoesNotDependOnShortcutEligibility(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, viewer := range []string{"", owner, "navigation-visitor"} {
-		body := appNavigation(httptest.NewRequest(http.MethodGet, "/apps/navigation-test", nil), "navigation-test", viewer, "")
-		if !strings.Contains(body, `href="/apps">Apps</a>`) {
+		body := appNavigation(httptest.NewRequest(http.MethodGet, "/apps/navigation-test", nil), "navigation-test", viewer, "Notes & <lists>", "")
+		if !strings.Contains(body, `href="/apps">Apps</a><span class="record-title truncate" role="heading" aria-level="1">Notes &amp; &lt;lists&gt;</span>`) {
 			t.Fatalf("%q has no Apps navigation", viewer)
 		}
 		if (viewer != "") != strings.Contains(body, `name="shortcut"`) {
