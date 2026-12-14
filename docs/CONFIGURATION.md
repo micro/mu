@@ -157,6 +157,7 @@ one, the agent, chat and AI summaries are off and everything else works.
 | `ATLASCLOUD_API_KEY` | Atlas Cloud (DeepSeek, Qwen) — also image generation. `ATLAS_API_KEY` still works |
 | `GEMINI_API_KEY` | Google Gemini. Not `GOOGLE_API_KEY`, which this instance uses for Maps |
 | `GEMINI_MODEL` | Pin a Gemini model. Unset follows `gemini-pro-latest`, which Google keeps pointed at the current generation |
+| `ATLAS_FLASH_APP_TOKENS` | AtlasCloud DeepSeek V4.1 Flash output allowance per app build or edit attempt, including reasoning. Default 64000, range 32000–128000. Check provider limits before raising. Up to three model calls per operation. The 1017 usage estimate uses DeepSeek direct peak rates as a proxy. Check actual Atlas charges separately. |
 | `ATLAS_MODEL` | Override the Atlas model used when the caller did not name one (default `deepseek-ai/deepseek-v4-pro`) |
 | `OPENROUTER_API_KEY` | OpenRouter — one key for Claude, GPT, Gemini and the rest of their catalogue |
 | `OPENROUTER_MODEL` | Override the OpenRouter slug (default `openai/gpt-4o-mini`) |

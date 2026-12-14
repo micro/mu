@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"html"
 	"net/http"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -223,10 +224,7 @@ func runNextBuild() {
 	}
 	problems := buildProblems(j.Candidate.HTML, j.Account)
 	if len(problems) > 0 {
-		j.Error = strings.Join(problems, "; ")
-		j.Question = "Build this app: " + j.Prompt + "\nCorrect these problems: " + j.Error + "\nPrevious candidate:\n" + j.Candidate.HTML
-		j.Candidate = nil
-		j.State = "queued"
+		repairBuild(&j, problems)
 		checkpointBuild(&j)
 		return
 	}
@@ -239,6 +237,27 @@ func runNextBuild() {
 	}
 	finishBuild(&j)
 }
+
+func repairBuild(j *BuildJob, problems []string) {
+	j.State = "queued"
+	j.Error = strings.Join(problems, "; ")
+	if slices.Contains(problems, incompleteDocument) {
+		// A partial implementation can be almost as large as the output limit.
+		// Retry from the original request without feeding all of it back.
+		j.Question = "Build this app: " + j.Prompt + "\nThe previous response stopped early. Use concise procedural code. Return one complete HTML document including the closing script and HTML tags."
+		j.Error = "The app was incomplete. Retrying from your original request."
+		if j.Attempts >= buildAttempts {
+			j.Error = "Micro couldn’t finish the full app. Try a simpler scene or fewer features."
+		}
+	} else {
+		j.Question = "Build this app: " + j.Prompt + "\nCorrect these problems: " + j.Error + "\nPrevious candidate:\n" + j.Candidate.HTML
+	}
+	j.Candidate = nil
+	if j.Attempts >= buildAttempts {
+		j.State = "failed"
+	}
+}
+
 func buildPrompt(j *BuildJob) *model.Prompt {
 	p := &model.Prompt{System: buildSystem, Question: j.Question, Caller: "app-build", MaxTokens: buildTokens}
 	if j.Error == retryEmpty {
