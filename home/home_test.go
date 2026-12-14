@@ -135,6 +135,10 @@ func TestKidsCatalogue(t *testing.T) {
 		{AuthorID: "asim", Public: true, Tags: "kids", Slug: "paid", Price: 5},
 		{AuthorID: "asim", Tags: "kids", Slug: "private"},
 	}
+	signedIn := KidsHTML(public, true)
+	if !strings.Contains(signedIn, "/apps/pattern-play?widget=1") || strings.Contains(signedIn, "?raw=1") {
+		t.Fatal("signed-in Kids player must use the personal widget bridge")
+	}
 	body := KidsHTML(public, false)
 	for _, want := range []string{"/apps/maths", "/apps/pattern-play?raw=1", "Learning", "Explore"} {
 		if !strings.Contains(body, want) {
