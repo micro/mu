@@ -12,7 +12,7 @@ import (
 
 const prefix = `{"id":1,"result":{}}
 {"id":2,"result":{"account":{"type":"chatgpt","email":"not-model-context@example.com"}}}
-{"id":3,"result":{"thread":{"id":"mine","ephemeral":true},"model":"gpt-6.3-astra","instructionSources":[]}}
+{"id":3,"result":{"thread":{"id":"mine","ephemeral":true},"model":"gpt-6.3-astra","instructionSources":[],"activePermissionProfile":{"id":"micro"}}}
 `
 const turn = `{"id":4,"result":{"turn":{"id":"turn1"}}}
 `
@@ -43,6 +43,12 @@ func TestScopedToolsAndFreshThread(t *testing.T) {
 			var req map[string]any
 			if e = dec.Decode(&req); e != nil {
 				t.Fatal(e)
+			}
+			if req["method"] == "thread/start" || req["method"] == "turn/start" {
+				p := req["params"].(map[string]any)
+				if p["permissions"] != "micro" || p["sandbox"] != nil || p["sandboxPolicy"] != nil {
+					t.Fatal("expected only the named Micro permissions profile")
+				}
 			}
 			if req["method"] == "thread/start" {
 				p := req["params"].(map[string]any)
