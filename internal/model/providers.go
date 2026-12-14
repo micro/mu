@@ -286,11 +286,13 @@ func generate(prompt *Prompt, appOwner string) (string, error) {
 			used = resp.Usage
 			recordUsage(prompt.Caller, codex.Model, used.InputTokens, used.OutputTokens, 0, 0)
 		}
-		logModelCall("codex", codex.Model, prompt.Caller, "generate", started, err, used)
 		if err != nil {
+			logModelCall("codex", codex.Model, prompt.Caller, "generate", started, err, used)
 			return "", fmt.Errorf("codex: %w", err)
 		}
-		return completedText(resp)
+		reply, err := completedText(resp)
+		logModelCall("codex", codex.Model, prompt.Caller, "generate", started, err, used)
+		return reply, err
 	}
 
 	app.Log("ai", "[LLM] Question: %s", truncateLog(prompt.Question, 100))
