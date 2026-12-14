@@ -158,6 +158,7 @@ func wireHooks() {
 		watchGoogleCalendarReminders()
 	}
 	watchScheduleEvents()
+	watchBuildNotifications()
 	watchGroupMessages()
 
 	// Work an agent is asked to do — a task assigned, a standing instruction
