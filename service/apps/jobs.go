@@ -231,6 +231,7 @@ func runNextBuild() {
 	}
 	out := j.Candidate
 	j.App = &App{Source: j.Thread, ID: j.ID, Slug: "build-" + j.ID, Name: out.Title, Description: j.Prompt, AuthorID: j.Account, Author: AuthorNameFor(j.Account), HTML: out.HTML, Tags: out.Tags, Icon: emojiSVG(out.Emoji), Public: false, CreatedAt: time.Now(), UpdatedAt: time.Now()}
+	snapshotVersion(j.App, "Initial version")
 	j.State = "saving"
 	if !checkpointBuild(&j) {
 		return
@@ -283,7 +284,8 @@ func finishBuild(j *BuildJob) {
 		return
 	}
 	if existing == nil {
-		apps[j.App.Slug] = j.App
+		copy := *j.App
+		apps[j.App.Slug] = &copy
 	}
 	list := make([]*App, 0, len(apps))
 	for _, a := range apps {
@@ -347,7 +349,7 @@ func buildStatus(j *BuildJob) BuildStatusResponse {
 	r := BuildStatusResponse{Thread: j.Thread, Prompt: j.Prompt, Created: j.Created, Updated: j.Updated, ID: j.ID, State: j.State, Attempts: j.Attempts, Recoveries: j.Recoveries, Error: buildMessage(j)}
 	if j.State == "complete" && j.App != nil {
 		r.Item = appResult(j.App)
-		r.URL = "/apps/" + j.App.Slug
+		r.URL = "/apps/" + shareSlug(j.App.Slug)
 	}
 	return r
 }
@@ -376,7 +378,7 @@ func buildPage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if j.State == "complete" {
-		http.Redirect(w, r, "/apps/"+j.App.Slug, http.StatusSeeOther)
+		http.Redirect(w, r, "/apps/"+shareSlug(j.App.Slug), http.StatusSeeOther)
 		return
 	}
 	body := `<p><a href="/studio?view=builds">Back to My builds</a></p><h1>Building your app</h1><p>` + html.EscapeString(j.Prompt) + `</p>`

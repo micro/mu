@@ -65,7 +65,7 @@ func CreateApp(authorID, name, slug, description, tags, html, icon string, price
 	// name, not for that exact URL, and refusing would make an agent guess.
 	mutex.Lock()
 	base := slug
-	for i := 2; apps[slug] != nil; i++ {
+	for i := 2; slugTaken(slug); i++ {
 		slug = fmt.Sprintf("%s-%d", base, i)
 	}
 

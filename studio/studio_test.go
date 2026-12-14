@@ -57,9 +57,24 @@ func TestBuildHistory(t *testing.T) {
 		{ID: "next", State: "generating", Prompt: "New game"},
 		{ID: "done", State: "complete", Prompt: "Puzzle"},
 	})
+	if strings.Count(body, `class="list-row"`) != 3 {
+		t.Fatal("expected one row per build")
+	}
 	for _, want := range []string{"Explore &lt;London&gt;", "/apps/builds/london", "Failed", "Building", "Ready", "Open app"} {
 		if !strings.Contains(body, want) {
 			t.Errorf("missing %q", want)
 		}
+	}
+}
+
+func TestMyApps(t *testing.T) {
+	body := myApps([]apps.SavedApp{{Slug: "game", Name: "A <game>"}})
+	for _, want := range []string{"A &lt;game&gt;", "/apps/game/edit", "/apps/game/versions", "/apps/game/share"} {
+		if !strings.Contains(body, want) {
+			t.Errorf("missing %s", want)
+		}
+	}
+	if !strings.Contains(myApps(nil), `href="/studio"`) {
+		t.Fatal("empty list should offer creation")
 	}
 }

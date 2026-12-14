@@ -1119,6 +1119,7 @@ if (typeof document !== 'undefined') (function () {
   });
 
   const native = document.querySelector('.app-home-bar install');
+  if (!native) return;
   if (window.matchMedia('(display-mode: standalone)').matches || navigator.standalone) {
     native.hidden = true;
     return;
