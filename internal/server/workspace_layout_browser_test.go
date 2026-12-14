@@ -165,7 +165,7 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 					const full=frame.getBoundingClientRect();
 					const viewport=document.documentElement.clientWidth;
 					toggle.click();
-					const ok=layout && recent.nextElementSibling===apps && full.width>=viewport-32 &&
+					const ok=layout && Math.abs(inline.width-player.parentElement.getBoundingClientRect().width)<1 && recent.nextElementSibling===apps && full.width>=viewport-32 &&
 						full.height>innerHeight*.75 && full.bottom<=innerHeight+1 &&
 						Math.abs(player.getBoundingClientRect().width-inline.width)<1;
 					if(!ok)throw new Error(JSON.stringify({inline,side,full,viewport,innerHeight,layout}));
