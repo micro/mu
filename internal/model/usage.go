@@ -93,10 +93,14 @@ var knownPricing = map[string]modelPricing{
 	ModelGLMFlash: {0.15, 0.50, 0, 0},
 	// No cache rate recorded: what they charge for one is small
 	// enough to be noise and is not Anthropic's, which is what mattered.
-	"deepseek-ai/deepseek-v4-pro":   {1.68, 3.38, 0, 0},
-	"deepseek-ai/deepseek-v4-flash": {0.14, 0.28, 0, 0},
-	"deepseek-ai/deepseek-v3":       {0.26, 0.38, 0, 0},
-	"qwen/qwen3.6-plus":             {0.33, 1.95, 0, 0},
+	// Planning estimate for Atlas routing, using DeepSeek direct peak cache-miss
+	// rates as a proxy (https://api-docs.deepseek.com/quick_start/pricing/).
+	// This is not a verified Atlas invoice rate.
+	"deepseek-ai/deepseek-v4.1-flash-1017": {0.30, 1.20, 0, 0},
+	"deepseek-ai/deepseek-v4-pro":          {1.68, 3.38, 0, 0},
+	"deepseek-ai/deepseek-v4-flash":        {0.14, 0.28, 0, 0},
+	"deepseek-ai/deepseek-v3":              {0.26, 0.38, 0, 0},
+	"qwen/qwen3.6-plus":                    {0.33, 1.95, 0, 0},
 
 	// Google.
 	"gemini-pro-latest":   {1.25, 10.0, 0, 0.31},
