@@ -170,6 +170,7 @@ func generateViaMicro(model, systemPrompt string, messages []map[string]string, 
 		}
 	}
 
+	maxTok = appOutputLimit(provider, useModel, caller, maxTok)
 	opts := []gmai.Option{gmai.WithAPIKey(apiKey), gmai.WithModel(useModel)}
 	if baseURL != "" {
 		// The library appends its own /v1; the setting carries one. See
@@ -222,7 +223,7 @@ func generateViaMicro(model, systemPrompt string, messages []map[string]string, 
 	recordUsage(caller, useModel, resp.Usage.InputTokens, resp.Usage.OutputTokens, 0, 0)
 	app.Log("ai", "[LLM] Usage [%s]: input=%d output=%d (go-micro %s)",
 		caller, resp.Usage.InputTokens, resp.Usage.OutputTokens, provider)
-	return completedText(resp)
+	return generationText(resp, provider, useModel, caller, maxTok)
 }
 
 // streamViaMicro streams a model response through go-micro, invoking onToken
@@ -380,9 +381,38 @@ func completedText(resp *gmai.Response) (string, error) {
 	return resp.Reply, nil
 }
 
-// Studio doubles the output budget after an empty build. Allow the larger
-// response the same time per token without extending other requests.
+// DeepSeek V4 shares the completion budget between reasoning and visible HTML.
+// Give Studio room for both on the first call. Keep other callers unchanged.
+const deepSeekAppTokens = 32000
+
+func deepSeekBuild(provider, model, caller string) bool {
+	return caller == "app-build" && provider == ProviderAtlasCloud && strings.HasPrefix(strings.ToLower(model), "deepseek-ai/deepseek-v4")
+}
+
+func appOutputLimit(provider, model, caller string, limit int) int {
+	if deepSeekBuild(provider, model, caller) && limit < deepSeekAppTokens {
+		return deepSeekAppTokens
+	}
+	return limit
+}
+
+func generationText(resp *gmai.Response, provider, model, caller string, limit int) (string, error) {
+	text, err := completedText(resp)
+	// The Atlas adapter does not forward finish_reason. Avoid paying for
+	// another identical full-budget request when no HTML was returned.
+	if errors.Is(err, ErrEmptyText) && limit == deepSeekAppTokens && deepSeekBuild(provider, model, caller) {
+		if resp.Usage.OutputTokens < limit {
+			return "", errors.New("The model returned no app. You can edit the request and try again.")
+		}
+		return "", fmt.Errorf("The model used all %d output tokens without returning an app. Try a smaller first version.", limit)
+	}
+	return text, err
+}
+
 func generationTimeout(caller string, maxTokens int) time.Duration {
+	if caller == "app-build" && maxTokens >= deepSeekAppTokens {
+		return 4 * llmTimeout
+	}
 	if caller == "app-build" && maxTokens > 8000 {
 		return 2 * llmTimeout
 	}

@@ -4,6 +4,7 @@ import (
 	"strings"
 	"testing"
 
+	gmai "go-micro.dev/v6/model"
 	"mu/internal/auth"
 )
 
@@ -26,5 +27,26 @@ func TestBuildRetryTimeout(t *testing.T) {
 	}
 	if generationTimeout("app-build", 8000) != llmTimeout || generationTimeout("brief", 16000) != llmTimeout {
 		t.Fatal("ordinary model calls must keep their deadline")
+	}
+}
+
+func TestDeepSeekBuildBudget(t *testing.T) {
+	const id = "deepseek-ai/deepseek-v4.1-flash-1017"
+	limit := appOutputLimit(ProviderAtlasCloud, id, "app-build", 8000)
+	if limit != 32000 || generationTimeout("app-build", limit) != 4*llmTimeout {
+		t.Fatal("expected a full first attempt with time for the response")
+	}
+	if appOutputLimit(ProviderAtlasCloud, id, "brief", 2048) != 2048 ||
+		appOutputLimit("openrouter", id, "app-build", 8000) != 8000 ||
+		appOutputLimit(ProviderAtlasCloud, "other", "app-build", 8000) != 8000 {
+		t.Fatal("unrelated requests must keep their output limits")
+	}
+	resp := &gmai.Response{Usage: gmai.Usage{OutputTokens: limit}}
+	if _, err := generationText(resp, ProviderAtlasCloud, id, "app-build", limit); err == nil || !strings.Contains(err.Error(), "32000") {
+		t.Fatal("an exhausted budget should explain the limit instead of retrying")
+	}
+	resp.Reply = "<!doctype html><html></html>"
+	if got, err := generationText(resp, ProviderAtlasCloud, id, "app-build", limit); err != nil || got != resp.Reply {
+		t.Fatal("preserve usable HTML for validation")
 	}
 }

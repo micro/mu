@@ -1,6 +1,7 @@
 const fs = require('node:fs'), vm = require('node:vm'), assert = require('node:assert/strict');
 const source = fs.readFileSync('html/mu.js', 'utf8');
-const scheduler = source.slice(source.indexOf('function muPollDelay('), source.indexOf('// Update only message/list regions.'));
+const scheduler = source.slice(source.indexOf('function muPollDelay('), source.indexOf('// Only active builds'));
+const build = source.slice(source.indexOf('// Only active builds'), source.indexOf('// Update only message/list regions.'));
 const inbox = source.slice(source.indexOf('// Update only message/list regions.'), source.indexOf('// The remaining controls run in pages'));
 const activity = source.slice(source.indexOf('// One live work projection'), source.indexOf("if (typeof document !== 'undefined') {\n  const initReferenceIndex"));
 function harness() {
@@ -139,5 +140,21 @@ function harness() {
   await failed.advance(1); assert.equal(attempts, 2);
   await failed.advance(119999); assert.equal(attempts, 2);
   await failed.advance(1); assert.equal(attempts, 3);
+  for (const terminal of ['complete', 'failed']) {
+    const page = harness();
+    const state = {}, detail = {};
+    let reloads = 0, current = 'generating';
+    page.context.document.querySelector = () => ({querySelector: key => key === '[data-build-state]' ? state : detail});
+    page.context.location = {href: '/apps/builds/test', reload() { reloads++; }};
+    page.context.fetch = async () => ({ok: true, json: async () => ({state: current, error: 'retrying'})});
+    vm.runInContext(build, page.context);
+    await page.advance(5000);
+    assert.equal(state.textContent, 'generating');
+    assert.equal(detail.textContent, 'retrying');
+    assert.equal(reloads, 0);
+    current = terminal;
+    await page.advance(5000);
+    assert.equal(reloads, 1);
+  }
   console.log('PASS: hourly request budget, active/idle transitions, visibility, offline, bfcache, overlap and failure backoff');
 })().catch(error => { console.error(error); process.exitCode = 1; });
