@@ -2529,7 +2529,6 @@ if(typeof document!=='undefined')document.querySelector('[data-app-copy-link]')?
  const player=document.querySelector('[data-kids-player]');
  if(!player)return;
  const open=player.querySelector('a');
- const expand=player.querySelector('[data-expand-player]');
  let frame=player.querySelector('iframe');
  const suffix=frame.hasAttribute('sandbox')?'?raw=1':'?widget=1';
  const tiles=Array.from(document.querySelectorAll('[data-kids-catalogue] .launcher-tile'));
@@ -2540,14 +2539,6 @@ if(typeof document!=='undefined')document.querySelector('[data-app-copy-link]')?
   }
  }
  select(open.getAttribute('href'));
- expand.hidden=false;
- function resize(full){
-  player.toggleAttribute('data-expanded',full);
-  expand.setAttribute('aria-pressed',String(full));
-  expand.textContent=full?'Collapse':'Expand';
- }
- expand.onclick=()=>resize(!player.hasAttribute('data-expanded'));
- document.addEventListener('keydown',e=>{if(e.key==='Escape'&&player.hasAttribute('data-expanded'))resize(false)});
  document.addEventListener('click',e=>{
   if(e.defaultPrevented||e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
   const link=e.target.closest('[data-kids-catalogue] .launcher-tile,[data-kids-recent] .launcher-tile');
