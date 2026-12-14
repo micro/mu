@@ -163,10 +163,13 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 					const layout=innerWidth<=760 ? side.top>=inline.bottom : side.left>=inline.right && inline.width>side.width;
 					toggle.click();
 					const full=frame.getBoundingClientRect();
+					const viewport=document.documentElement.clientWidth;
 					toggle.click();
-					return layout && recent.nextElementSibling===apps && full.width>innerWidth-40 &&
+					const ok=layout && recent.nextElementSibling===apps && full.width>=viewport-32 &&
 						full.height>innerHeight*.75 && full.bottom<=innerHeight+1 &&
 						Math.abs(player.getBoundingClientRect().width-inline.width)<1;
+					if(!ok)throw new Error(JSON.stringify({inline,side,full,viewport,innerHeight,layout}));
+					return ok;
 				})()`, &valid)); err != nil || !valid {
 					t.Fatalf("Kids layout and expanded game at %dpx: %v", width, err)
 				}
