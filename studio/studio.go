@@ -22,7 +22,7 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "private, no-store")
 	auth.SetCSRFCookie(w, r)
 	body := `<div class="section-body">
-<section class="record-card"><h2>Build an app</h2>` + apps.BuildForm(r, acc.Admin) + `</section>
+<section class="record-card"><h2>Build an app</h2>` + apps.BuildForm(r, acc) + `</section>
 <section class="record-card"><h2>Create an agent</h2>
 <p>Give your agent instructions and choose the services it can use.</p>
 <div class="form-actions"><a class="btn" href="/agent/new">New agent</a><a href="/services">Explore services</a></div></section>
