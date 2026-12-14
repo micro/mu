@@ -41,7 +41,11 @@ func testKeepExistingAppOnHome(t *testing.T) {
 	// find elements inside an opaque iframe. Chrome can keep that iframe in
 	// another renderer process, where a parent DOM query cannot find it.
 	const fixture = `<!doctype html><html><head><title>Shopping List</title></head>
-<body><p id="list"></p><script>
+<body><header><div class="eyebrow">Everyday</div><h1>Shopping List</h1><button>New list</button></header><h2>Groceries</h2><p id="list"></p><script>
+document.addEventListener('DOMContentLoaded', () => {
+  const visible = selector => document.querySelector(selector).getClientRects().length > 0;
+  parent.postMessage({titleLayout: !visible('h1') && !visible('.eyebrow') && visible('button') && visible('h2')}, '*');
+});
 const list = document.querySelector('#list');
 function render() {
   list.textContent = localStorage.getItem('list') || 'Empty';
@@ -59,6 +63,7 @@ if (window === top) {
   window.__muHomeTestValue = null;
   window.addEventListener('message', event => {
     const frame = document.querySelector('#app-frame');
+    if (frame && event.source === frame.contentWindow && event.data?.titleLayout) window.__titleLayout=true;
     const value = event.data?.homeShortcutTestValue;
     if (frame && event.source === frame.contentWindow && typeof value === 'string') {
       window.__muHomeTestValue = value;
@@ -127,7 +132,7 @@ if (window === top) {
 	}
 	listIs := func(ctx context.Context, want string) {
 		t.Helper()
-		expr := fmt.Sprintf("window.__muHomeTestValue === %q", want)
+		expr := fmt.Sprintf("window.__muHomeTestValue === %q && window.__titleLayout && document.querySelector('.app-home-bar h1')?.textContent === 'Shopping List' && document.documentElement.scrollWidth <= innerWidth", want)
 		if err := chromedp.Run(ctx, chromedp.Poll(expr, nil, chromedp.WithPollingTimeout(5*time.Second))); err != nil {
 			var state string
 			_ = chromedp.Run(ctx, chromedp.Evaluate(`JSON.stringify([location.pathname, document.querySelector('#app-frame')?.getAttribute('src'), window.__muHomeTestValue])`, &state))
