@@ -38,6 +38,9 @@ func TestLandingCanvasBrowser(t *testing.T) {
 	if _, err := apps.CreateApp("asim", "Pattern Play", "pattern-play", "", "kids", "<button>Choose a pattern</button>", "", 0, true); err != nil {
 		t.Fatal(err)
 	}
+	if _, err := apps.CreateApp("asim", "Draw", "kids-draw", "", "kids", "<p>Draw</p>", "", 0, true); err != nil {
+		t.Fatal(err)
+	}
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case "/":
@@ -47,6 +50,9 @@ func TestLandingCanvasBrowser(t *testing.T) {
 			IndexHandler(w, r)
 		case "/workspace-preview.png", "/feed-preview.png", "/account.png", "/apps.svg":
 			http.ServeFile(w, r, "../app/html"+r.URL.Path)
+		case "/mu.js":
+			w.Header().Set("Content-Type", "text/javascript")
+			http.ServeFile(w, r, "../app/html/mu.js")
 		case "/mu.css":
 			http.ServeFile(w, r, "../app/html/mu.css")
 		default:
@@ -169,6 +175,23 @@ func TestLandingCanvasBrowser(t *testing.T) {
 				t.Fatalf("featured Kids app at %dpx: %v", width, err)
 			}
 
+			var switched bool
+			if err := chromedp.Run(ctx, chromedp.Evaluate(`(()=>{
+				const player=document.querySelector('[data-kids-player]');
+				const tile=document.querySelector('[data-kids-catalogue] a[href="/apps/kids-draw"]');
+				tile.click();
+				const frame=player.querySelector('iframe');
+				const toggle=player.querySelector('button');
+				toggle.click();
+				const full=player.hasAttribute('data-expanded');
+				toggle.click();
+				return full && !player.hasAttribute('data-expanded') && frame===player.querySelector('iframe') &&
+					frame.hasAttribute('sandbox') && frame.src.endsWith('/apps/kids-draw?raw=1') &&
+					player.querySelector('a').getAttribute('href')==='/apps/kids-draw' &&
+					location.search.includes('view=kids');
+			})()`, &switched)); err != nil || !switched {
+				t.Fatalf("switching Kids activity at %dpx: %v", width, err)
+			}
 		})
 	}
 }
