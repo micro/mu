@@ -43,7 +43,7 @@ func testKeepExistingAppOnHome(t *testing.T) {
 	const fixture = `<!doctype html><html><head><title>Shopping List</title></head>
 <body><header><div class="eyebrow">Everyday</div><h1>Shopping List</h1><button>New list</button></header><h2>Groceries</h2><p id="list"></p><script>
 window.addEventListener('load', () => {
-  const visible = selector => document.querySelector(selector).getClientRects().length > 0;
+  const visible = selector => getComputedStyle(document.querySelector(selector)).display !== 'none';
   parent.postMessage({titleLayout: ['h1','.eyebrow','button','h2'].map(visible).join(',')}, '*');
 });
 const list = document.querySelector('#list');
