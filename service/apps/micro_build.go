@@ -100,7 +100,7 @@ func handleMicroGenerate(w http.ResponseWriter, r *http.Request) {
 
 	if r.Method == http.MethodGet {
 		auth.SetCSRFCookie(w, r)
-		body := BuildForm(r, acc.Admin)
+		body := BuildForm(r, acc)
 		app.Respond(w, r, app.Response{Title: "Generate an app", HTML: app.EditorPage("/apps", "Apps", body)})
 		return
 	}
@@ -127,10 +127,26 @@ func handleMicroGenerate(w http.ResponseWriter, r *http.Request) {
 }
 
 // BuildForm keeps Studio and Apps on the same generation and billing path.
-func BuildForm(r *http.Request, admin bool) string {
-	body := `<p>Describe a small app you want to use. Micro builds it privately; you can review it before sharing.</p><form method="POST" action="/apps/generate" class="form record-editor">` + app.CSRFField(auth.CSRFToken(r)) + `<input type="hidden" name="request_key" value="` + uuid.New().String() + `"><label class="field-label">What should the app do?<textarea name="description" rows="5" required maxlength="8000" placeholder="A number bonds game for my six-year-old, with spoken hints and a choice of difficulty"></textarea></label><p>` + fmt.Sprint(quota.OperationCost(quota.OpAppBuild)) + ` credits per build. Connected services may have separate usage costs.</p><div class="form-actions"><button type="submit">Generate app</button></div></form><p>Already have app code? See <a href="/developers#build-apps">creating apps with other assistants</a>.</p>`
-	if admin {
+func BuildForm(r *http.Request, acc *auth.Account) string {
+	actions := buildActions(0, 0)
+	if quota.Charging() && !acc.Admin && !acc.Agent {
+		actions = buildActions(quota.OperationCost(quota.OpAppBuild), quota.Available(acc.ID))
+	}
+	body := `<p>Describe a small app you want to use. Micro builds it privately; you can review it before sharing.</p><form method="POST" action="/apps/generate" class="form record-editor">` + app.CSRFField(auth.CSRFToken(r)) + `<input type="hidden" name="request_key" value="` + uuid.New().String() + `"><label class="field-label">What should the app do?<textarea name="description" rows="5" required maxlength="8000" placeholder="A number bonds game for my six-year-old, with spoken hints and a choice of difficulty"></textarea></label>` + actions + `</form><p>Already have app code? See <a href="/developers#build-apps">creating apps with other assistants</a>.</p>`
+	if acc.Admin {
 		body += `<p><a href="/apps/new">New app from HTML</a></p>`
 	}
 	return body
+}
+
+func buildActions(cost, available int) string {
+	const generate = `<button type="submit">Generate app</button>`
+	if cost <= 0 {
+		return `<div class="form-actions">` + generate + `</div>`
+	}
+	price := fmt.Sprintf("<p>%d credits per build. You have %d available. Connected services may have separate usage costs.</p>", cost, available)
+	if available < cost {
+		return price + `<p>Add credit to generate this app.</p><div class="form-actions"><a class="btn" href="/account/topup">Add credit</a></div>`
+	}
+	return price + `<div class="form-actions">` + generate + `<a href="/account/topup">Add credit</a></div>`
 }
