@@ -119,7 +119,7 @@ func TestKidsHome(t *testing.T) {
 	if w.Code != 200 || !strings.Contains(body, "data-kids-recent") || !strings.Contains(body, "Play and learn") {
 		t.Fatal("missing Kids view")
 	}
-	for _, unwanted := range []string{"data-home-prompt", "home-inbox-preview", "data-home-recent", "home-events-card", "guest-news-title", `aria-label="Site information"`} {
+	for _, unwanted := range []string{"data-home-prompt", "home-inbox-preview", "data-home-recent", "home-events-card", "guest-news-title", `aria-label="Site information"`, `class="public-app-hub"`} {
 		if strings.Contains(body, unwanted) {
 			t.Errorf("unexpected %s on Kids", unwanted)
 		}
