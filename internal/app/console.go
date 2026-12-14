@@ -28,6 +28,7 @@ func shellHTML(title, body string, acc *auth.Account, returnTo ...string) string
 		links += `<a href="/logout">Logout</a></div></details>`
 	}
 	navigation := ""
+	navStyles := ""
 	menuButton := ""
 	if acc != nil {
 		here := ""
@@ -38,6 +39,11 @@ func shellHTML(title, body string, acc *auth.Account, returnTo ...string) string
 			}
 		}
 		navigation = runtimeNavigation(here)
+		// The standalone client shares mu.css but has a different navigation shell.
+		navStyles = `<style>
+@media(min-width:701px){.account-menu-links>a[href="/studio"]{display:none}}
+@media(max-width:700px){.runtime-navigation a[href="/studio"]{display:none}}
+</style>`
 	}
 
 	if title != "Micro" {
@@ -79,10 +85,10 @@ func shellHTML(title, body string, acc *auth.Account, returnTo ...string) string
 	if acc != nil {
 		recent = RecentContext(acc.ID)
 	}
-	return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content, viewport-fit=cover"><meta name="apple-mobile-web-app-title" content="Mu"><meta name="application-name" content="Mu"><link rel="manifest" href="/manifest.webmanifest"><meta name="referrer" content="no-referrer"><title>` + html.EscapeString(title) + `</title><link rel="icon" href="/favicon.ico"><link rel="stylesheet" href="/mu.css?v=` + stylesVersion + `"><script defer src="/mu.js?v=` + scriptsVersion + `"></script><link rel="apple-touch-icon" href="/icon-192.png"><meta name="theme-color" content="#ffffff"></head><body class="` + pageClass + `">` + recent + navigation + `<div class="page"><header>` + menuButton + `<a href="` + brandPath + `" class="brand" aria-label="Mu home">Mu</a><nav class="desktop-navigation" aria-label="Navigation">` + links + `</nav></header><main>` + body + `</main></div>` + footer + `</body></html>`
+	return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content, viewport-fit=cover"><meta name="apple-mobile-web-app-title" content="Mu"><meta name="application-name" content="Mu"><link rel="manifest" href="/manifest.webmanifest"><meta name="referrer" content="no-referrer"><title>` + html.EscapeString(title) + `</title><link rel="icon" href="/favicon.ico"><link rel="stylesheet" href="/mu.css?v=` + stylesVersion + `">` + navStyles + `<script defer src="/mu.js?v=` + scriptsVersion + `"></script><link rel="apple-touch-icon" href="/icon-192.png"><meta name="theme-color" content="#ffffff"></head><body class="` + pageClass + `">` + recent + navigation + `<div class="page"><header>` + menuButton + `<a href="` + brandPath + `" class="brand" aria-label="Mu home">Mu</a><nav class="desktop-navigation" aria-label="Navigation">` + links + `</nav></header><main>` + body + `</main></div>` + footer + `</body></html>`
 }
 
-// The product destinations stay the same across screen sizes. Services retain
+// Studio moves to the account menu on narrow screens. Services retain
 // their own URLs and authorization; navigation only identifies their section.
 func runtimeNavigation(path string) string {
 	active := ""
