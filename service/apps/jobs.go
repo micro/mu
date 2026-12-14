@@ -331,6 +331,9 @@ type BuildStatusResponse struct {
 }
 
 func buildMessage(j *BuildJob) string {
+	if j.Error == "atlascloud: failed to parse response: unexpected end of JSON input" {
+		return "The model response ended before the app was complete. You can edit the request and try again."
+	}
 	if j.Error == retryEmpty {
 		return "The model returned no app. Retrying automatically with a higher output limit."
 	}
