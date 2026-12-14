@@ -45,9 +45,13 @@ func writeTile(tiles *strings.Builder, record *apps.App) {
 // signed-in page has a slot for account-scoped device history.
 func KidsHTML(public []*apps.App, signedIn bool) string {
 	var learning, explore strings.Builder
+	var featured *apps.App
 	for _, record := range public {
 		if !catalogueApp(record) || !record.IsKids() {
 			continue
+		}
+		if featured == nil || record.Slug == "pattern-play" {
+			featured = record
 		}
 		switch strings.SplitN(record.Slug, "-", 2)[0] {
 		case "maths", "math", "reading", "writing", "spelling", "phonics", "literacy", "learning":
@@ -65,7 +69,7 @@ func KidsHTML(public []*apps.App, signedIn bool) string {
 	if signedIn {
 		b.WriteString(`<section class="launcher-section" data-kids-recent hidden><h2>Continue playing</h2><div class="launcher-grid"></div></section>`)
 	}
-	b.WriteString(`<div class="guest-kids-grid">` + guestKidsActivity(public) + `<section class="launcher-section guest-apps" data-kids-catalogue aria-labelledby="guest-apps-title">
+	b.WriteString(`<div class="guest-kids-grid">` + kidsPlayer(featured, signedIn) + `<section class="launcher-section guest-apps" data-kids-catalogue aria-labelledby="guest-apps-title">
 <div class="guest-apps-heading"><h2 id="guest-apps-title">Kids apps</h2><a href="/apps?category=kids&amp;pricing=free">See all Kids apps</a></div>`)
 	if learning.Len()+explore.Len() == 0 {
 		b.WriteString(`<p class="text-muted">No Kids apps are available yet.</p>`)
@@ -79,31 +83,27 @@ func KidsHTML(public []*apps.App, signedIn bool) string {
 	return b.String() + `</section></div>`
 }
 
-// Only feature the catalogue publisher's known activities in the Kids page.
-func guestKidsActivity(public []*apps.App) string {
-	var game, story *apps.App
-	for _, record := range public {
-		if !catalogueApp(record) || !record.IsKids() {
-			continue
-		}
-		switch record.Slug {
-		case "pattern-play":
-			game = record
-		case "story-time-library":
-			story = record
-		}
-	}
-	if game == nil && story == nil {
+// The authenticated widget provides the storage bridge. Anonymous embeds
+// keep the raw document's sandbox and never receive an account bridge.
+func kidsPlayer(record *apps.App, signedIn bool) string {
+	if record == nil {
 		return ""
 	}
-	var b strings.Builder
-	b.WriteString(`<section class="launcher-section guest-kids-activity" aria-label="Featured activities">`)
-	if game != nil {
-		b.WriteString(`<div class="guest-apps-heading"><h2>Pattern Play</h2><a href="/apps/pattern-play">Open full app</a></div>` + apps.EmbedHTML("", game.Slug, game.Name))
+	name := html.EscapeString(record.Name)
+	path := "/apps/" + html.EscapeString(url.PathEscape(record.Slug))
+	frame := apps.EmbedHTML("", record.Slug, record.Name)
+	if signedIn {
+		frame = `<iframe class="embedded-app" loading="lazy" title="` + name + `" src="` + path + `?widget=1"></iframe>`
 	}
-	if story != nil {
-		b.WriteString(`<p><a href="/apps/story-time-library">Read or watch a story</a></p>`)
-	}
-	b.WriteString(`</section>`)
-	return b.String()
+	return `<section class="launcher-section guest-kids-activity" data-kids-player aria-label="Activity player">
+<style>
+[data-kids-player]{min-width:0;align-self:start}
+[data-kids-player] .embedded-app{border:0}
+[data-kids-player][data-expanded]{position:fixed;inset:0;z-index:150;display:flex;flex-direction:column;margin:0;border-radius:0;padding:max(12px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom))}
+[data-kids-player][data-expanded] .embedded-app{flex:1;min-height:0;max-width:none}
+[data-kids-catalogue] a[aria-current="true"]{outline:2px solid currentColor;border-radius:8px}
+</style>
+<div class="guest-apps-heading"><h2 aria-live="polite">` + name + `</h2>
+<button type="button" data-expand-player hidden aria-pressed="false">Expand</button>
+<a href="` + path + `">Open full app</a></div>` + frame + `</section>`
 }

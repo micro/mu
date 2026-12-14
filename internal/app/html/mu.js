@@ -2523,6 +2523,54 @@ if(typeof document!=='undefined')document.querySelector('[data-app-copy-link]')?
  render();
 })();
 
+// The player swaps only catalogue tiles. Links still open normally without JS.
+(()=>{
+ if(typeof document==='undefined')return;
+ const player=document.querySelector('[data-kids-player]');
+ if(!player)return;
+ const open=player.querySelector('a');
+ const expand=player.querySelector('[data-expand-player]');
+ let frame=player.querySelector('iframe');
+ const suffix=frame.hasAttribute('sandbox')?'?raw=1':'?widget=1';
+ const tiles=Array.from(document.querySelectorAll('[data-kids-catalogue] .launcher-tile'));
+ function select(path){
+  for(const t of tiles){
+   if(t.getAttribute('href')===path)t.setAttribute('aria-current','true');
+   else t.removeAttribute('aria-current');
+  }
+ }
+ select(open.getAttribute('href'));
+ expand.hidden=false;
+ function resize(full){
+  player.toggleAttribute('data-expanded',full);
+  expand.setAttribute('aria-pressed',String(full));
+  expand.textContent=full?'Collapse':'Expand';
+ }
+ expand.onclick=()=>resize(!player.hasAttribute('data-expanded'));
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&player.hasAttribute('data-expanded'))resize(false)});
+ document.addEventListener('click',e=>{
+  if(e.defaultPrevented||e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
+  const link=e.target.closest('[data-kids-catalogue] .launcher-tile,[data-kids-recent] .launcher-tile');
+  if(!link)return;
+  const path=link.getAttribute('href');
+  const tile=tiles.find(t=>t.getAttribute('href')===path);
+  if(!tile||!/^\/apps\/[a-z0-9-]+$/.test(path))return;
+  e.preventDefault();
+  if(open.getAttribute('href')!==path){
+   const title=tile.textContent.trim();
+   const next=frame.cloneNode(false);
+   next.title=title;next.src=path+suffix;
+   frame.replaceWith(next);frame=next;
+   player.querySelector('h2').textContent=title;
+   open.href=path;
+   select(path);
+  }
+  tile.dispatchEvent(new Event('mu:kids-play',{bubbles:true}));
+  player.scrollIntoView({block:'nearest'});
+  frame.focus({preventScroll:true});
+ });
+})();
+
 // Account-separated local launch history. No requests, polling, prompts or message bodies.
 (()=>{
  if(typeof document==='undefined')return;
@@ -2570,6 +2618,10 @@ if(typeof document!=='undefined')document.querySelector('[data-app-copy-link]')?
   }).catch(()=>appChecks.set(row.url,'failed')).finally(render);
   return 'pending';
  }
+ document.querySelector('[data-kids-catalogue]')?.addEventListener('mu:kids-play',e=>{
+  const tile=e.target;
+  remember({kind:'app',title:tile.textContent.trim(),url:tile.getAttribute('href')});
+ });
  function renderKids(section){
   const grid=section.querySelector('.launcher-grid');
   grid.replaceChildren();
@@ -2577,7 +2629,9 @@ if(typeof document!=='undefined')document.querySelector('[data-app-copy-link]')?
   const tiles=new Map(Array.from(document.querySelectorAll('[data-kids-catalogue] .launcher-tile'),tile=>[tile.getAttribute('href'),tile]));
   for(const row of read()){
    if(row.kind!=='app'||!tiles.has(row.url))continue;
-   grid.append(tiles.get(row.url).cloneNode(true));
+   const copy=tiles.get(row.url).cloneNode(true);
+   copy.removeAttribute('aria-current');
+   grid.append(copy);
    tiles.delete(row.url);
    if(grid.children.length===4)break;
   }
