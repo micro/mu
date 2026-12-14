@@ -38,6 +38,17 @@ func TestStudioUsesPrivateAppBuilder(t *testing.T) {
 			t.Errorf("missing %s", want)
 		}
 	}
+	if strings.Contains(body, `id="builds"`) || !strings.Contains(body, `href="/studio?view=builds"`) {
+		t.Fatal("Create should link to history without rendering it")
+	}
+	r = httptest.NewRequest("GET", "/studio?view=builds", nil)
+	r.AddCookie(&http.Cookie{Name: "session", Value: sess.Token})
+	w = httptest.NewRecorder()
+	Handler(w, r)
+	body = w.Body.String()
+	if w.Code != http.StatusOK || !strings.Contains(body, `id="builds"`) || strings.Contains(body, `action="/apps/generate"`) || strings.Contains(body, `href="/agent/new"`) {
+		t.Fatal("My builds should show history without creation forms")
+	}
 }
 
 func TestBuildHistory(t *testing.T) {
