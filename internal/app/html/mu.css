@@ -1305,6 +1305,8 @@ body.signed-in:has(.room-layout,.conversation-layout)>footer{display:none}
 .runtime-navigation a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-width:0;min-height:52px;padding:6px 4px;border-radius:10px;text-decoration:none;color:var(--text-secondary);font-size:.75rem}
 .runtime-navigation a[aria-current="page"]{color:#285f47;background:#e8f0df}
 .runtime-navigation a:hover{background:var(--surface);color:#285f47}
+@media(min-width:701px){.account-menu-links>a[href="/studio"]{display:none}}
+@media(max-width:700px){.runtime-navigation a[href="/studio"]{display:none}}
 .runtime-navigation svg{flex:none;width:22px;height:22px}
 .signed-in{padding-bottom:env(safe-area-inset-bottom)}
 .signed-in>.page,.signed-in>footer{margin-left:calc(92px + env(safe-area-inset-left))}
