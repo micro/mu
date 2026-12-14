@@ -3,6 +3,7 @@ package apps
 import (
 	"context"
 	"mu/internal/auth"
+	"mu/internal/model"
 	"mu/internal/persist"
 	"mu/internal/service"
 	"strings"
@@ -76,5 +77,58 @@ func TestReadUsesEditedAppAndPreservesOmittedPrice(t *testing.T) {
 	}
 	if len(collection.Items) != 0 {
 		t.Fatal("foreign app in collection")
+	}
+}
+
+func TestEmptyBuildRetryBudget(t *testing.T) {
+	j := &BuildJob{Question: "Explore central London in 3D", Attempts: 1}
+	buildFailure(j, model.ErrEmptyText)
+	p := buildPrompt(j)
+	if j.State != "queued" || !strings.Contains(p.Question, j.Question) || p.MaxTokens <= buildTokens {
+		t.Fatal("empty build should retry with the request intact and extra room")
+	}
+	j.Attempts = buildAttempts
+	buildFailure(j, model.ErrEmptyText)
+	if j.State != "failed" || !strings.Contains(j.Error, "no app") {
+		t.Fatal("empty builds must stop at the existing attempt cap")
+	}
+	j.Attempts = 1
+	buildFailure(j, context.Canceled)
+	if j.State != "failed" {
+		t.Fatal("cancellation must not trigger an automatic retry")
+	}
+}
+
+func TestStudioBuildCompletionEvent(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	const owner = "studio-build-event-owner"
+	auth.SetAccountForTest(&auth.Account{ID: owner, Approved: true})
+	defer auth.RemoveAccountForTest(owner)
+	for _, state := range []string{"complete", "failed"} {
+		j, err := submitBuild("private build prompt", owner, "studio-test-"+state)
+		if err != nil {
+			t.Fatal(err)
+		}
+		j.State = state
+		if !checkpointBuild(j) || !checkpointBuild(j) {
+			t.Fatal("saving build")
+		}
+		keys, err := persist.List("outbox/log")
+		if err != nil {
+			t.Fatal(err)
+		}
+		count := 0
+		for _, key := range keys {
+			b, _ := persist.Read("outbox/log/" + key)
+			if strings.Contains(string(b), j.ID) && strings.Contains(string(b), "apps.build.finished") {
+				count++
+				if strings.Contains(string(b), j.Prompt) {
+					t.Fatal("prompt leaked into event")
+				}
+			}
+		}
+		if count != 1 {
+			t.Fatalf("%s emitted %d completion events", state, count)
+		}
 	}
 }
