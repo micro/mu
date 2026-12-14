@@ -84,13 +84,13 @@ func appNavigation(r *http.Request, slug, account, title, actions string) string
 	if err != nil {
 		return navigation + `</nav>`
 	}
-	action, label := "add", "Pin to Home"
+	action, label, suffix := "add", "Pin", " to Home"
 	if slices.Contains(ids, a.ID) {
-		action, label = "remove", "Unpin from Home"
+		action, label, suffix = "remove", "Unpin", " from Home"
 	}
 	return navigation + `<form method="POST" action="/apps/` +
 		html.EscapeString(a.Slug) + `/home">` + app.CSRFField(auth.CSRFToken(r)) +
-		`<button type="submit" class="btn btn-quiet" name="shortcut" value="` + action + `">` + label + `</button></form></nav>`
+		`<button type="submit" class="btn btn-quiet" name="shortcut" value="` + action + `" aria-label="` + label + suffix + `">` + label + `<span>` + suffix + `</span></button></form></nav>`
 }
 
 func handleHomeShortcut(w http.ResponseWriter, r *http.Request, slug string) {

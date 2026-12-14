@@ -60,20 +60,26 @@ func handleShare(w http.ResponseWriter, r *http.Request, slug string) {
 	if a.Public {
 		visibility = "public"
 	}
-	body := `<p>Share the app itself. Your account, conversations and credit balance are not shared. Online features may still require the visitor to sign in.</p><form method="POST" class="form record-editor">` + app.CSRFField(auth.CSRFToken(r)) + `<label class="field-label">Who can use this app?<select name="visibility">`
-	for _, o := range [][2]string{{"private", "Private — only you"}, {"unlisted", "Unlisted — anyone with the link"}, {"public", "Public — also listed in Apps and your collection"}} {
-		selected := ""
-		if visibility == o[0] {
-			selected = " selected"
-		}
-		body += fmt.Sprintf(`<option value="%s"%s>%s</option>`, o[0], selected, html.EscapeString(o[1]))
-	}
-	body += `</select></label><p class="text-muted">Unlisted links can be forwarded and are not password-protected. Changing back to Private stops new visits; it cannot remove copies already downloaded.</p><div class="form-actions"><button>Save visibility</button><a href="/apps">Back to apps</a></div></form>`
+	body := `<div class="page-stack app-sharing">`
 	if visibility != "private" {
-		body += `<div class="form-actions"><a data-app-share-link href="/apps/` + html.EscapeString(shareSlug(slug)) + `">Open shared app</a><button type="button" data-app-copy-link>Copy link</button><p data-app-share-status role="status"></p></div>`
+		body += `<section class="record-card"><div class="form-actions"><a data-app-share-link href="/apps/` + html.EscapeString(shareSlug(slug)) + `">Open shared app</a><button type="button" data-app-copy-link>Copy link</button></div><p data-app-share-status role="status"></p></section>`
 	}
-	body += `<p><a href="/apps?author=` + url.QueryEscape(acc.ID) + `">Your public app collection</a> — only published apps appear here.</p>`
-	app.Respond(w, r, app.Response{Title: "Share " + a.Name, HTML: app.EditorPage("/apps/"+slug, "Back to app", `<div class="page-stack">`+body+`</div>`)})
+	body += `<form method="POST" class="form record-editor">` + app.CSRFField(auth.CSRFToken(r)) + `<fieldset><legend>Who can use this app?</legend>`
+	for _, o := range [][3]string{
+		{"private", "Private", "Only you can open the app."},
+		{"unlisted", "Unlisted", "Anyone with the link can open it and forward the link."},
+		{"public", "Public", "Listed in Apps and your public collection."},
+	} {
+		checked := ""
+		if visibility == o[0] {
+			checked = " checked"
+		}
+		body += fmt.Sprintf(`<label><input type="radio" name="visibility" value="%s"%s><span><strong>%s</strong><span class="text-muted">%s</span></span></label>`, o[0], checked, o[1], o[2])
+	}
+	body += `</fieldset><div class="form-actions"><button>Save visibility</button><a href="/apps">Back to apps</a></div></form>
+<p class="text-muted">Sharing keeps your account, conversations and credits private. Some features require sign-in. Making an app private stops new visits but cannot remove downloaded copies.</p>
+<a href="/apps?author=` + url.QueryEscape(acc.ID) + `">Your public app collection</a></div>`
+	app.Respond(w, r, app.Response{Title: "Share " + a.Name, HTML: app.EditorPage("/apps/"+slug, "Back to app", body)})
 }
 
 // ShareRequest changes only an owned app's discoverability, never its stored data.
