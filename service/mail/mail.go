@@ -1348,7 +1348,7 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 		}
 		navigation.WriteString(`<option value="` + folder.value + `"` + selected + `>` + folder.label + `</option>`)
 	}
-	navigation.WriteString(`</select><noscript><button>Open</button></noscript></form><a class="btn" href="/mail?compose=true">Compose</a><a class="btn btn-quiet" href="` + SettingsURL + `">Mail settings</a>`)
+	navigation.WriteString(`</select><noscript><button>Open</button></noscript></form><a class="btn" href="/mail?compose=true">Compose</a><a class="btn btn-quiet" href="/mail/zero">Inbox Zero</a><a class="btn btn-quiet" href="` + SettingsURL + `">Mail settings</a>`)
 
 	readAction := ""
 	if unreadCount > 0 && view != "sent" && view != "filtered" {
