@@ -70,7 +70,7 @@ func handleShare(w http.ResponseWriter, r *http.Request, slug string) {
 	}
 	body += `</select></label><p class="text-muted">Unlisted links can be forwarded and are not password-protected. Changing back to Private stops new visits; it cannot remove copies already downloaded.</p><div class="form-actions"><button>Save visibility</button><a href="/apps">Back to apps</a></div></form>`
 	if visibility != "private" {
-		body += `<div class="form-actions"><a data-app-share-link href="/apps/` + html.EscapeString(slug) + `">Open shared app</a><button type="button" data-app-copy-link>Copy link</button><p data-app-share-status role="status"></p></div>`
+		body += `<div class="form-actions"><a data-app-share-link href="/apps/` + html.EscapeString(shareSlug(slug)) + `">Open shared app</a><button type="button" data-app-copy-link>Copy link</button><p data-app-share-status role="status"></p></div>`
 	}
 	body += `<p><a href="/apps?author=` + url.QueryEscape(acc.ID) + `">Your public app collection</a> — only published apps appear here.</p>`
 	app.Respond(w, r, app.Response{Title: "Share " + a.Name, HTML: app.EditorPage("/apps/"+slug, "Back to app", `<div class="page-stack">`+body+`</div>`)})
@@ -92,7 +92,7 @@ func (Server) Share(ctx context.Context, req *ShareRequest, rsp *ShareResponse) 
 	if err := setVisibility(owner, req.Slug, req.Visibility); err != nil {
 		return err
 	}
-	rsp.URL = "/apps/" + url.PathEscape(req.Slug)
+	rsp.URL = "/apps/" + url.PathEscape(shareSlug(req.Slug))
 	rsp.Collection = "/apps?author=" + url.QueryEscape(owner)
 	rsp.Visibility = req.Visibility
 	return nil
@@ -115,6 +115,7 @@ func setVisibility(owner, slug, visibility string) error {
 		return fmt.Errorf("unlisted sharing requires a free app")
 	}
 	a.Public, a.Unlisted = visibility == "public", visibility == "unlisted"
+	assignPublicSlug(a)
 	a.UpdatedAt = time.Now()
 	mutex.Unlock()
 	save()

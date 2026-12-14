@@ -77,6 +77,7 @@ type App struct {
 	Source       string        `json:"source,omitempty"` // Opaque provenance supplied by the authenticated caller.
 	ID           string        `json:"id"`
 	Slug         string        `json:"slug"`
+	PublicSlug   string        `json:"public_slug,omitempty"`
 	Name         string        `json:"name"`
 	Description  string        `json:"description"`
 	AuthorID     string        `json:"author_id"`
@@ -246,7 +247,14 @@ func Load() {
 					a.Slug = repairSlug(a)
 					app.Log("apps", "app %q had no address; it is now /apps/%s", a.Name, a.Slug)
 				}
+				if len(a.Versions) == 0 && a.Slug == "build-"+a.ID {
+					snapshotVersion(a, "Initial version")
+				}
 				apps[a.Slug] = a
+			}
+			// Allocate only after every existing slug has been reserved.
+			for _, a := range loaded {
+				assignPublicSlug(a)
 			}
 			mutex.Unlock()
 			app.Log("apps", "Loaded %d apps", len(loaded))
@@ -265,6 +273,10 @@ func Load() {
 func save() {
 	mutex.RLock()
 	defer mutex.RUnlock()
+	_ = saveLocked()
+}
+
+func saveLocked() error {
 	list := make([]*App, 0, len(apps))
 	for _, a := range apps {
 		list = append(list, a)
@@ -274,7 +286,7 @@ func save() {
 		return list[i].CreatedAt.Before(list[j].CreatedAt)
 	})
 
-	data.SaveJSON("apps.json", list)
+	return data.SaveJSON("apps.json", list)
 }
 
 // Preview returns HTML for the home dashboard card.
@@ -312,7 +324,7 @@ func Preview() string {
 		}
 		sb.WriteString(fmt.Sprintf(`<p class="d-flex items-center gap-2"><img src="/apps/%s/icon.svg" width="20" height="20"><a href="/apps/%s">%s</a> — %s %s</p>`,
 			htmlpkg.EscapeString(a.Slug),
-			htmlpkg.EscapeString(a.Slug),
+			htmlpkg.EscapeString(shareSlugLocked(a.Slug)),
 			htmlpkg.EscapeString(a.Name),
 			htmlpkg.EscapeString(truncate(a.Description, 50)),
 			priceTag,
@@ -341,6 +353,9 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 	// Every representation of a private app belongs to its owner, including
 	// JSON, versions, icons and the raw document used by the sandbox.
 	slug := strings.Split(strings.TrimPrefix(path, "/"), "/")[0]
+	if (r.Method == http.MethodGet || r.Method == http.MethodHead) && path == "/"+slug && servePublicLink(w, r, slug) {
+		return
+	}
 	if a := GetApp(slug); a != nil && !a.Public {
 		if a.Unlisted {
 			w.Header().Set("X-Robots-Tag", "noindex, nofollow")
@@ -385,6 +400,8 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 		handleSDK(w, r)
 	case path == "/sdk.css":
 		handleStaticFile(w, "static/sdk.css", "text/css")
+	case path == "/"+slug+"/diagnostics":
+		handleDiagnostic(w, r, slug)
 	case strings.HasSuffix(path, "/share"):
 		handleShare(w, r, slug)
 	case strings.HasSuffix(path, "/ai-edit"):
@@ -680,7 +697,7 @@ func handleCreate(w http.ResponseWriter, r *http.Request) {
 	// Ensure unique slug
 	mutex.RLock()
 	base := slug
-	for i := 2; apps[slug] != nil; i++ {
+	for i := 2; slugTaken(slug); i++ {
 		slug = fmt.Sprintf("%s-%d", base, i)
 	}
 	mutex.RUnlock()
@@ -882,6 +899,10 @@ func handleEdit(w http.ResponseWriter, r *http.Request, slug string) {
 func handleVersions(w http.ResponseWriter, r *http.Request, slug string) {
 	mutex.RLock()
 	a, ok := apps[slug]
+	if ok {
+		copy := *a
+		a = &copy
+	}
 	mutex.RUnlock()
 	if !ok {
 		app.Error(w, r, http.StatusNotFound, "App not found")
@@ -907,53 +928,16 @@ func handleVersions(w http.ResponseWriter, r *http.Request, slug string) {
 			app.Error(w, r, http.StatusBadRequest, "Invalid version number")
 			return
 		}
-		mutex.Lock()
-		for _, v := range a.Versions {
-			if v.Number == num {
-				if a.Installation != nil {
-					a.Installation.Auto = false
-				}
-				a.HTML = v.HTML
-				a.Name = v.Name
-				// Restore the spec with the markup so a later AI edit works
-				// from what is actually on screen. Versions saved before specs
-				// were stored have none; leaving the current one in place then
-				// would describe an app the restored HTML no longer matches.
-				a.Spec = v.Spec
-				if v.Icon != "" {
-					a.Icon = v.Icon
-				}
-				a.UpdatedAt = time.Now()
-				snapshotVersion(a, fmt.Sprintf("Restored from v%d", num))
-				break
-			}
+		if _, err := restoreVersion(acc.ID, slug, num, 0); err != nil {
+			app.Error(w, r, http.StatusBadRequest, "Could not restore this version")
+			return
 		}
-		mutex.Unlock()
-		save()
 		http.Redirect(w, r, "/apps/"+slug, http.StatusSeeOther)
 		return
 	}
 
 	if app.WantsJSON(r) {
-		// Return versions without HTML to keep response small
-		type versionSummary struct {
-			Number  int       `json:"number"`
-			Name    string    `json:"name"`
-			SavedAt time.Time `json:"saved_at"`
-			Summary string    `json:"summary,omitempty"`
-			Size    int       `json:"size"`
-		}
-		summaries := make([]versionSummary, len(a.Versions))
-		for i, v := range a.Versions {
-			summaries[i] = versionSummary{
-				Number:  v.Number,
-				Name:    v.Name,
-				SavedAt: v.SavedAt,
-				Summary: v.Summary,
-				Size:    len(v.HTML),
-			}
-		}
-		app.RespondJSON(w, summaries)
+		app.RespondJSON(w, summaries(a.Versions))
 		return
 	}
 
@@ -1029,7 +1013,7 @@ func handleFork(w http.ResponseWriter, r *http.Request, slug string) {
 	newSlug := slug
 	mutex.RLock()
 	base := newSlug
-	for i := 2; apps[newSlug] != nil; i++ {
+	for i := 2; slugTaken(newSlug); i++ {
 		newSlug = fmt.Sprintf("%s-%d", base, i)
 	}
 	mutex.RUnlock()
@@ -1084,7 +1068,7 @@ func ForkApp(slug, newSlug, authorID, authorName string) (*App, error) {
 
 	mutex.Lock()
 	base := newSlug
-	for i := 2; apps[newSlug] != nil; i++ {
+	for i := 2; slugTaken(newSlug); i++ {
 		newSlug = fmt.Sprintf("%s-%d", base, i)
 	}
 
@@ -1231,10 +1215,23 @@ func handleApp(w http.ResponseWriter, r *http.Request, slug string) {
 	widget := r.URL.Query().Get("widget") == "1"
 	control, head := "", ""
 	if !widget {
-		control = appNavigation(r, slug, owner, a.Name, deviceControls(a))
+		actions := deviceControls(a)
 		if deviceEligible(a) {
 			head = deviceHead(a)
+		} else if owner != "" && owner == a.AuthorID {
+			actions = `<a class="btn btn-quiet" href="/apps/` + htmlpkg.EscapeString(slug) + `/share">Share</a>`
+		} else if a.Public || a.Unlisted {
+			head = `<link rel="canonical" href="/apps/` + htmlpkg.EscapeString(shareSlug(slug)) + `">`
+			actions = `<button class="btn btn-quiet" type="button" id="device-share">Share</button>`
 		}
+		control = appNavigation(r, slug, owner, a.Name, actions)
+	}
+	if owner != "" && owner == a.AuthorID {
+		auth.SetCSRFCookie(w, r)
+		mutex.RLock()
+		version := latestVersion(a)
+		mutex.RUnlock()
+		head += `<meta name="mu-diagnostic-version" content="` + fmt.Sprint(version) + `">`
 	}
 	w.Write([]byte(sandboxPage(a.Slug, a.Name, owner, control, head)))
 }
@@ -1297,13 +1294,14 @@ func handleUpdate(w http.ResponseWriter, r *http.Request, slug string) {
 			return
 		}
 		mutex.Lock()
-		if _, exists := apps[newSlug]; exists {
+		if slugTaken(newSlug) {
 			mutex.Unlock()
 			app.RespondError(w, http.StatusConflict, "Slug already taken")
 			return
 		}
 		delete(apps, slug)
 		a.Slug = newSlug
+		a.PublicSlug = ""
 		apps[newSlug] = a
 		a.UpdatedAt = time.Now()
 		mutex.Unlock()
@@ -1345,6 +1343,7 @@ func handleUpdate(w http.ResponseWriter, r *http.Request, slug string) {
 	if req.Public != nil {
 		a.Unlisted = false
 		a.Public = *req.Public
+		assignPublicSlug(a)
 	}
 	if req.Price != nil {
 		p := *req.Price

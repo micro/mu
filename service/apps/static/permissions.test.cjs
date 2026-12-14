@@ -44,3 +44,18 @@ if(process.env.APP_BRIDGE_FIXTURE){
   assert.equal(s.requests.length,3);
  });
 }
+
+if (process.env.APP_BRIDGE_FIXTURE) test('diagnostics belong to the current owner frame and omit arbitrary data',()=>{
+  const s=setup(true),port=s.connect();
+  const send=()=>port.onmessage({data:{mu:'diagnostic',kind:'TypeError',line:3,column:9,message:'private'}});
+  s.context.document.querySelector=()=>null;
+  send();
+  assert.equal(s.requests.length,0);
+  s.context.document.querySelector=()=>({content:'2'});
+  send();
+  assert.deepEqual(JSON.parse(s.requests[0].options.body),{version:2,kind:'TypeError',line:3,column:9});
+  s.setToken('different');send();
+  assert.equal(s.requests.length,1);
+  s.setToken('same');s.connect();send();
+  assert.equal(s.requests.length,1);
+});

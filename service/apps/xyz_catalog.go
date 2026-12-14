@@ -79,10 +79,10 @@ func addXYZApp(entry catalogEntry, spec CreateRequest) {
 		}
 	}
 	slug := entry.Slug
-	if a := apps[slug]; a != nil {
+	if a := apps[slug]; a != nil || aliasTarget(slug) != nil {
 		// Link an identical, public, untracked copy in place. Keep its
 		// owner, slug, storage and pins. Later local edits pause syncing.
-		if a.Public && !a.Official && a.Price == 0 && a.HTML == spec.HTML && a.Name == spec.Name && a.Description == spec.Description && a.Tags == spec.Tags && a.Icon == spec.Icon && a.Mode == "" && a.Spec == nil && a.Installation == nil {
+		if a != nil && a.Public && !a.Official && a.Price == 0 && a.HTML == spec.HTML && a.Name == spec.Name && a.Description == spec.Description && a.Tags == spec.Tags && a.Icon == spec.Icon && a.Mode == "" && a.Spec == nil && a.Installation == nil {
 			a.Installation = &Installation{Catalog: defaultCatalogURL, Slug: entry.Slug, Version: entry.Version,
 				SHA256: entry.SHA256, Fingerprint: appFingerprint(a), Auto: true, Managed: true}
 			mutex.Unlock()
@@ -94,7 +94,7 @@ func addXYZApp(entry catalogEntry, spec CreateRequest) {
 			base = strings.TrimRight(base[:46], "-")
 		}
 		slug = base
-		for i := 2; apps[slug] != nil; i++ {
+		for i := 2; slugTaken(slug); i++ {
 			slug = fmt.Sprintf("%s-%d", base, i)
 		}
 	}

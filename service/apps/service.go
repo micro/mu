@@ -45,14 +45,14 @@ func (Server) Build(ctx context.Context, req *BuildRequest, rsp *BuildResponse) 
 	}
 	rsp.Item = &result.Item{Kind: "app-build", ID: j.ID, Title: "Building your app", URL: "/apps/builds/" + j.ID}
 	rsp.ID = j.ID
-	rsp.Slug = "build-" + j.ID
 	rsp.State = j.State
+	rsp.Slug = "build-" + j.ID
 	rsp.URL = "/apps/builds/" + j.ID
 	if j.State == "complete" && j.App != nil {
 		rsp.Item = appResult(j.App)
 		rsp.Name = j.App.Name
 		rsp.Slug = j.App.Slug
-		rsp.URL = "/apps/" + j.App.Slug
+		rsp.URL = "/apps/" + shareSlug(j.App.Slug)
 		rsp.Run = rsp.URL
 	}
 
@@ -152,7 +152,7 @@ func (Server) Read(ctx context.Context, req *AppReadRequest, rsp *AppReadRespons
 		rsp.HTML = a.RenderHTML()
 		rsp.Source = a.Source
 	}
-	rsp.Text = a.Name + " (" + a.Slug + ") by " + a.Author + "\n" + a.Description + "\nTags: " + a.Tags + "\nOpen: /apps/" + a.Slug
+	rsp.Text = a.Name + " (" + a.Slug + ") by " + a.Author + "\n" + a.Description + "\nTags: " + a.Tags + "\nOpen: /apps/" + shareSlug(a.Slug)
 	return nil
 }
 
@@ -164,6 +164,9 @@ var Spec = service.Spec{
 	Icon:        "apps.svg",
 	Card:        service.Glance(Preview),
 	Endpoints: map[string]service.Endpoint{
+		"Versions":    {Needs: service.Caller, Doc: "List saved versions of your app, oldest first. Use the last number as current when restoring"},
+		"Restore":     {Writes: true, Needs: service.Caller, Doc: "Restore a saved version of your app immediately, including public copies. Confirm the change with the owner first. Disables automatic catalogue updates"},
+		"Diagnostics": {Needs: service.Caller, Doc: "Recent errors reported by your own browser for this app version. Locations refer to the rendered frame. Empty results do not prove the app works"},
 		"Share":       {Writes: true, Needs: service.Caller, Doc: "Set an owned app to private, unlisted or public. Shares the app, not account data or credits. Returns its link and your public Apps page"},
 		"Collection":  {Needs: service.Caller, Doc: "List your saved apps and their source references"},
 		"Builds":      {Needs: service.Caller, Doc: "List your app build jobs and outcomes"},
@@ -189,5 +192,5 @@ func appResult(a *App) *result.Item {
 	if a == nil || a.Price > 0 {
 		return nil
 	}
-	return &result.Item{Kind: "app", ID: a.Slug, URL: "/apps/" + a.Slug, Title: a.Name}
+	return &result.Item{Kind: "app", ID: a.Slug, URL: "/apps/" + shareSlug(a.Slug), Title: a.Name}
 }

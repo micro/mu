@@ -329,6 +329,14 @@ const appShimJS = `<script>
     };
   })();
 
+  window.addEventListener('error',function(e){
+    var name=e.error && e.error.name;
+    var kind=['SyntaxError','ReferenceError','TypeError','RangeError'].includes(name)?name:'Error';
+    connection.postMessage({mu:'diagnostic',kind:kind,line:e.lineno||0,column:e.colno||0});
+  });
+  window.addEventListener('unhandledrejection',function(){
+    connection.postMessage({mu:'diagnostic',kind:'UnhandledRejection',line:0,column:0});
+  });
   window.onerror=function(msg,src,line){mu.errors.push({type:'error',message:msg,source:src,line:line});};
   window.onunhandledrejection=function(e){mu.errors.push({type:'promise',message:String(e.reason)});};
 })();
@@ -419,6 +427,18 @@ func appBridgeJS(slug string, owner ...string) string {
   ` + appWikipediaJS + `
   var wikipediaBusy=false;
 
+  var reports=0;
+  function diagnostic(m){
+    var version=document.querySelector('meta[name="mu-diagnostic-version"]');
+    if(!version||reports>=5||!pageCSRF||csrf()!==pageCSRF) return;
+    if(!['Error','SyntaxError','ReferenceError','TypeError','RangeError','UnhandledRejection'].includes(m.kind))return;
+    if(!Number.isInteger(m.line)||!Number.isInteger(m.column))return;
+    reports++;
+    fetch('/apps/'+encodeURIComponent(SLUG)+'/diagnostics',{method:'POST',
+      headers:{'Content-Type':j,'X-CSRF-Token':pageCSRF},
+      body:JSON.stringify({version:Number(version.content),kind:m.kind,line:m.line,column:m.column})
+    }).catch(function(){});
+  }
   var connection;
   window.addEventListener('message', function(e){
     // A WindowProxy survives navigation. A MessagePort belongs to one
@@ -432,6 +452,7 @@ func appBridgeJS(slug string, owner ...string) string {
     var target={postMessage:function(message){port.postMessage(message)}};
     port.onmessage=function(event){
       if(connection!==port) return;
+      if(event.data&&event.data.mu==='diagnostic'){diagnostic(event.data);return;}
       handle(event.data,target);
     };
     port.start();

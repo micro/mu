@@ -21,6 +21,8 @@ service Apps {
   rpc Collection(CollectionRequest) returns (CollectionResponse);
   // Create an app — a small, self-contained HTML tool hosted here. Takes the HTML; apps_build writes it for you from a description Apps run in a sandbox. Use fetch('/api/v1/<service>/<method>') or mu.service(name, method, args); mu.api does not exist. Direct external fetch is blocked. Inspect real service schemas and data before coding; never invent fields, rankings or claim runtime verification from static checks.
   rpc Create(CreateRequest) returns (CreateResponse);
+  // Recent errors reported by your own browser for this app version. Locations refer to the rendered frame. Empty results do not prove the app works
+  rpc Diagnostics(AppReadRequest) returns (DiagnosticsResponse);
   // Edit an app you own — its name, description, tags, icon, HTML or price. Fields left out keep their value Apps run in a sandbox. Use fetch('/api/v1/<service>/<method>') or mu.service(name, method, args); mu.api does not exist. Direct external fetch is blocked. Inspect real service schemas and data before coding; never invent fields, rankings or claim runtime verification from static checks.
   rpc Edit(EditRequest) returns (EditResponse);
   // Show a saved micro app in the conversation. Embedding preserves access permissions and does not publish the app
@@ -29,12 +31,16 @@ service Apps {
   rpc Fork(ForkRequest) returns (ForkResponse);
   // Read an app or build status by slug, including source HTML for apps you own
   rpc Read(AppReadRequest) returns (AppReadResponse);
+  // Restore a saved version of your app immediately, including public copies. Confirm the change with the owner first. Disables automatic catalogue updates
+  rpc Restore(RestoreRequest) returns (RestoreResponse);
   // Find your saved private micro apps by name, description or tag
   rpc Search(AppSearchRequest) returns (AppSearchResponse);
   // Set an owned app to private, unlisted or public. Shares the app, not account data or credits. Returns its link and your public Apps page
   rpc Share(ShareRequest) returns (ShareResponse);
   // Test an app by checking its HTML and checking supported SDK calls; this is not browser execution, so an author finds out what is broken without opening it
   rpc Test(TestRequest) returns (TestResponse);
+  // List saved versions of your app, oldest first. Use the last number as current when restoring
+  rpc Versions(AppReadRequest) returns (VersionsResponse);
 }
 
 message AppReadRequest {
@@ -134,6 +140,18 @@ message CreateResponse {
   string result = 2 [json_name = "result"];
 }
 
+message Diagnostic {
+  string kind = 1 [json_name = "kind"];
+  int64 line = 2 [json_name = "line"];
+  int64 column = 3 [json_name = "column"];
+  google.protobuf.Timestamp at = 4 [json_name = "at"];
+}
+
+message DiagnosticsResponse {
+  int64 version = 1 [json_name = "version"];
+  repeated Diagnostic errors = 2 [json_name = "errors"];
+}
+
 message EditRequest {
   // The app's URL slug, e.g. pomodoro-timer
   string slug = 1 [json_name = "slug"];
@@ -178,6 +196,20 @@ message ForkRequest {
 message ForkResponse {
   // Confirmation, with the new app's slug and URL
   string result = 1 [json_name = "result"];
+}
+
+message RestoreRequest {
+  // App slug
+  string slug = 1 [json_name = "slug"];
+  // Saved version number from apps_versions
+  int64 version = 2 [json_name = "version"];
+  // Latest version number when you inspected the app
+  int64 current = 3 [json_name = "current"];
+}
+
+message RestoreResponse {
+  int64 version = 1 [json_name = "version"];
+  string url = 2 [json_name = "url"];
 }
 
 message ResultEmbed {
@@ -225,5 +257,17 @@ message TestRequest {
 message TestResponse {
   // Which of the app's API calls work and which fail
   string text = 1 [json_name = "text"];
+}
+
+message VersionSummary {
+  int64 number = 1 [json_name = "number"];
+  string name = 2 [json_name = "name"];
+  google.protobuf.Timestamp saved_at = 3 [json_name = "saved_at"];
+  string summary = 4 [json_name = "summary"];
+  int64 size = 5 [json_name = "size"];
+}
+
+message VersionsResponse {
+  repeated VersionSummary versions = 1 [json_name = "versions"];
 }
 

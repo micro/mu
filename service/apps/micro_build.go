@@ -41,7 +41,7 @@ func BuildMicroApp(description, authorID, authorName string) (*App, error) {
 
 	mutex.RLock()
 	base := slug
-	for i := 2; apps[slug] != nil; i++ {
+	for i := 2; slugTaken(slug); i++ {
 		slug = fmt.Sprintf("%s-%d", base, i)
 	}
 	mutex.RUnlock()
