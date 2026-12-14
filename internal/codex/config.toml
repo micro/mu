@@ -2,7 +2,7 @@
 cli_auth_credentials_store = "file"
 check_for_update_on_startup = false
 approval_policy = "never"
-sandbox_mode = "read-only"
+default_permissions = "micro"
 web_search = "disabled"
 project_doc_max_bytes = 0
 
@@ -163,3 +163,9 @@ enabled = false
 "workspace_owner_usage_nudge" = false
 "worktrees" = false
 "write_stdin_approval" = false
+
+[permissions.micro.filesystem]
+":root" = "none"
+
+[permissions.micro.network]
+enabled = false

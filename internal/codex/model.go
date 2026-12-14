@@ -108,11 +108,14 @@ func (p *provider) generate(ctx context.Context, c *rpc, req *gmai.Request) (*gm
 		} `json:"thread"`
 		Model              string   `json:"model"`
 		InstructionSources []string `json:"instructionSources"`
+		Profile            struct {
+			ID string `json:"id"`
+		} `json:"activePermissionProfile"`
 	}
-	if e := c.call("thread/start", map[string]any{"model": model, "allowProviderModelFallback": false, "ephemeral": true, "cwd": "/work", "environments": []any{}, "selectedCapabilityRoots": []any{}, "runtimeWorkspaceRoots": []any{}, "approvalPolicy": "never", "sandbox": "read-only", "baseInstructions": req.SystemPrompt, "developerInstructions": "Use only the supplied Micro tools. You have no access to ChatGPT history, personal connectors or host files.", "dynamicTools": tools}, &thread); e != nil {
+	if e := c.call("thread/start", map[string]any{"model": model, "allowProviderModelFallback": false, "ephemeral": true, "cwd": "/work", "environments": []any{}, "selectedCapabilityRoots": []any{}, "runtimeWorkspaceRoots": []any{}, "approvalPolicy": "never", "permissions": "micro", "baseInstructions": req.SystemPrompt, "developerInstructions": "Use only the supplied Micro tools. You have no access to ChatGPT history, personal connectors or host files.", "dynamicTools": tools}, &thread); e != nil {
 		return nil, e
 	}
-	if thread.Thread.ID == "" || !thread.Thread.Ephemeral || thread.Model != model || len(thread.InstructionSources) != 0 {
+	if thread.Thread.ID == "" || !thread.Thread.Ephemeral || thread.Model != model || thread.Profile.ID != "micro" || len(thread.InstructionSources) != 0 {
 		return nil, fmt.Errorf("Codex did not establish the requested isolated session")
 	}
 	// Preserve roles. Never flatten untrusted history into the system prompt.
@@ -259,7 +262,7 @@ func (p *provider) generate(ctx context.Context, c *rpc, req *gmai.Request) (*gm
 			ID string `json:"id"`
 		} `json:"turn"`
 	}
-	e := c.call("turn/start", map[string]any{"threadId": thread.Thread.ID, "input": []any{map[string]any{"type": "text", "text": req.Prompt, "text_elements": []any{}}}, "environments": []any{}, "approvalPolicy": "never", "sandboxPolicy": map[string]any{"type": "readOnly", "access": map[string]any{"type": "restricted", "includePlatformDefaults": false, "readableRoots": []any{}}}}, &turn)
+	e := c.call("turn/start", map[string]any{"threadId": thread.Thread.ID, "input": []any{map[string]any{"type": "text", "text": req.Prompt, "text_elements": []any{}}}, "environments": []any{}, "approvalPolicy": "never", "permissions": "micro"}, &turn)
 	if e != nil {
 		return nil, e
 	}
