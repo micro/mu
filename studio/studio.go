@@ -54,6 +54,7 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 	}
 	body := tabs("create") + `<div class="page-stack studio-create">
 <section class="record-card"><h2>Build an app</h2>` + apps.BuildForm(r, acc) + `</section>
+` + showcase() + `
 <section class="record-card"><h2>Create an agent</h2>
 <p>Give your agent instructions and choose the services it can use.</p>
 <div class="form-actions"><a class="btn" href="/agent/new">New agent</a><a href="/services">Explore services</a></div></section>
@@ -68,14 +69,27 @@ func introduction() string {
 		price = "Each AI build costs " + strconv.Itoa(quota.OperationCost(quota.OpAppBuild)) + " credits. Connected services may cost extra."
 	}
 	return `<div class="page-stack studio-create">
-<section class="record-card"><h2>Turn an idea into an app you can share.</h2>
-<p>Describe what you want in everyday language. Micro builds a private app you can try in your browser.</p>
-<blockquote>Make a spelling game with this week’s words. Read each word aloud and let me practise the ones I miss.</blockquote>
+<section class="record-card"><h2>Build intelligent apps.</h2>
+<p>Describe an idea in everyday language. Studio builds a private app you can run in your browser. Connect it to services and let Micro help with a specific task.</p>
+<blockquote>Make a meal planner that suggests five dinners for two under £50, then lets me review the ingredients before adding them to my checklist.</blockquote>
 <div class="form-actions"><a class="btn" href="/signup?redirect=%2Fstudio">Create an account</a><a href="/login?redirect=%2Fstudio">Sign in to Studio</a></div>
 <p class="text-muted">` + price + ` <a href="/pricing">See pricing</a></p></section>
+` + showcase() + `
 <section class="record-card"><h2>Decide who can use it</h2>
 <p>Keep your app private, send an unlisted link to friends or publish it in <a href="/apps">Apps</a>. Anyone can open a free shared app without an account. Online features may require sign-in.</p>
 <h2>Build with your own tools</h2><p>Create an agent with instructions and access to selected services, or <a href="/developers#build-apps">connect another assistant</a> to save apps in Studio.</p></section></div>`
+}
+
+func showcase() string {
+	link := "/apps?q=Meal+Planner"
+	label := "Find Meal Planner"
+	if slug := apps.PublicXYZSlug("meal-planner"); slug != "" {
+		link = "/apps/" + url.PathEscape(slug)
+		label = "Open Meal Planner"
+	}
+	return `<section class="record-card"><h2>See how Meal Planner works</h2>
+<p>Plan a week by hand for free. Choose <strong>Help me plan</strong> to ask Micro for meal ideas based on your budget and the meals you’ve already added. Review the suggestions before saving. AI suggestions require sign-in and may use credits.</p>
+<div class="form-actions"><a class="btn" href="` + html.EscapeString(link) + `">` + label + `</a></div></section>`
 }
 
 func tabs(active string) string {

@@ -169,3 +169,23 @@ func TestUpdatePageFlowRetainsSavedPlaylists(t *testing.T) {
 		t.Fatal("restore did not restore code and stop automatic updates")
 	}
 }
+
+func TestSyncRefreshesRecentSnapshot(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	t.Setenv("APPS_CATALOG_URL", defaultCatalogURL)
+	t.Setenv(xyzSyncSetting, "on")
+	catalogCache.Lock()
+	previous := catalogCache.snapshot
+	catalogCache.snapshot = catalogSnapshot{URL: defaultCatalogURL, Fetched: time.Now()}
+	catalogCache.lastErr = nil
+	catalogCache.Unlock()
+	defer func() { catalogCache.Lock(); catalogCache.snapshot = previous; catalogCache.Unlock() }()
+	calls := 0
+	syncUpdates(func(_ context.Context, address string, _ int64) ([]byte, error) {
+		calls++
+		return []byte("[]"), nil
+	})
+	if calls != 1 {
+		t.Fatalf("expected a fresh catalogue request, got %d", calls)
+	}
+}

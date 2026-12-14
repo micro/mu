@@ -101,7 +101,7 @@ func handleMicroGenerate(w http.ResponseWriter, r *http.Request) {
 	if r.Method == http.MethodGet {
 		auth.SetCSRFCookie(w, r)
 		body := BuildForm(r, acc)
-		app.Respond(w, r, app.Response{Title: "Generate an app", BodyClass: "studio-page", HTML: app.EditorPage("/apps", "Apps", body)})
+		app.Respond(w, r, app.Response{Title: "Generate an app", BodyClass: "studio-page", HTML: app.EditorPage("/apps", "Apps", `<section class="record-card">`+body+`</section>`)})
 		return
 	}
 
