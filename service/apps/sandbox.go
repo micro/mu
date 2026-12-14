@@ -546,7 +546,17 @@ func sandboxPage(slug, title, owner, homeControl, head string) string {
 	// Canvas is the system background and color-scheme is what tells the
 	// browser which one to use. Two words, no media query, and it follows the
 	// reader rather than a guess made here.
-	b.WriteString(`<link rel="stylesheet" href="/mu.css">`)
+	b.WriteString(`<link rel="stylesheet" href="/mu.css">
+<style>
+.app-home-bar{gap:8px;padding-inline:12px}
+.app-home-bar h1{flex:1 1 7rem;min-width:0;margin:0;font-size:1rem;text-align:center;overflow-wrap:anywhere}
+.app-home-bar form{flex:none}
+@media(max-width:480px){
+ .app-home-bar{gap:6px;padding-inline:8px}
+ .app-home-bar .btn{padding-inline:8px}
+ .app-home-bar h1{flex-basis:5rem;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+}
+</style>`)
 
 	b.WriteString(`</head><body class="app-frame-page">`)
 	b.WriteString(homeControl)
@@ -555,7 +565,7 @@ func sandboxPage(slug, title, owner, homeControl, head string) string {
 	// The app itself, not /run. That word is retired — see embed.go — and the
 	// document is at the app's own address with raw=1.
 	b.WriteString(`<iframe id="app-frame" src="/apps/` + html.EscapeString(slug) +
-		`?raw=1" sandbox="allow-scripts allow-forms allow-popups allow-modals" ` +
+		`?raw=1" title="` + html.EscapeString(title) + `" sandbox="allow-scripts allow-forms allow-popups allow-modals" ` +
 		`allow="geolocation"></iframe>`)
 	b.WriteString(app.RecentContext(owner) + app.RecentItem("app", title, "/apps/"+slug, "/apps/"+slug+"/icon.svg"))
 	b.WriteString(`<script defer src="/mu.js?v=` + app.Version + `"></script>`)
