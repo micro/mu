@@ -202,7 +202,7 @@ func generateViaMicro(model, systemPrompt string, messages []map[string]string, 
 	started := time.Now()
 	var used gmai.Usage
 	defer func() { logModelCall(provider, useModel, caller, "generate", started, err, used) }()
-	ctx, cancel := context.WithTimeout(context.Background(), llmTimeout)
+	ctx, cancel := context.WithTimeout(context.Background(), generationTimeout(caller, maxTok))
 	defer cancel()
 	usage.RecordModels(1)
 	resp, err := m.Generate(ctx, &gmai.Request{
@@ -211,6 +211,10 @@ func generateViaMicro(model, systemPrompt string, messages []map[string]string, 
 		Prompt:       question,
 	})
 	if err != nil {
+		// A deadline during a body read can surface as a JSON decode error.
+		if ctx.Err() != nil {
+			return "", ctx.Err()
+		}
 		return "", fmt.Errorf("%s: %w", provider, err)
 	}
 
@@ -374,4 +378,13 @@ func completedText(resp *gmai.Response) (string, error) {
 		return "", ErrEmptyText
 	}
 	return resp.Reply, nil
+}
+
+// Studio doubles the output budget after an empty build. Allow the larger
+// response the same time per token without extending other requests.
+func generationTimeout(caller string, maxTokens int) time.Duration {
+	if caller == "app-build" && maxTokens > 8000 {
+		return 2 * llmTimeout
+	}
+	return llmTimeout
 }
