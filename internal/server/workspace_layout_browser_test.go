@@ -54,6 +54,11 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
+	auth.SetAccountForTest(&auth.Account{ID: auth.OperatorID, Approved: true})
+	defer auth.RemoveAccountForTest(auth.OperatorID)
+	if _, err := apps.CreateApp(auth.OperatorID, "Drawing", "layout-kids-drawing", "", "kids", "<p>Draw</p>", "", 0, true); err != nil {
+		t.Fatal(err)
+	}
 	session, err := auth.CreateSession(owner)
 	if err != nil {
 		t.Fatal(err)
@@ -145,6 +150,27 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 			}
 			check()
 			capture(fmt.Sprintf("workspace-%d-%s", width, strings.NewReplacer("/", "", "?", "-", "=", "-").Replace(route)))
+			if route == "/home?view=kids" {
+				var valid bool
+				if err := chromedp.Run(ctx, chromedp.Evaluate(`(()=>{
+					const player=document.querySelector('.home-launcher-main [data-kids-player]');
+					const recent=document.querySelector('.home-widgets [data-kids-recent]');
+					const apps=document.querySelector('.home-widgets [data-kids-catalogue]');
+					const toggle=player.querySelector('[data-expand-player]');
+					const frame=player.querySelector('iframe');
+					const inline=player.getBoundingClientRect();
+					const side=apps.getBoundingClientRect();
+					const layout=innerWidth<=760 ? side.top>=inline.bottom : side.left>=inline.right && inline.width>side.width;
+					toggle.click();
+					const full=frame.getBoundingClientRect();
+					toggle.click();
+					return layout && recent.nextElementSibling===apps && full.width>innerWidth-40 &&
+						full.height>innerHeight*.75 && full.bottom<=innerHeight+1 &&
+						Math.abs(player.getBoundingClientRect().width-inline.width)<1;
+				})()`, &valid)); err != nil || !valid {
+					t.Fatalf("Kids layout and expanded game at %dpx: %v", width, err)
+				}
+			}
 			if route == "/home?view=feed&edit=1" {
 				var ok bool
 				if err := chromedp.Run(ctx,
