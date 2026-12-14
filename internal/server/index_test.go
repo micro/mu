@@ -182,6 +182,9 @@ func TestHostedWorkspaceEntryPoints(t *testing.T) {
 		}
 		if tc.path == "/?view=kids" {
 			body := w.Body.String()
+			if !strings.Contains(body, `id="guest-kids-title"`) || !strings.Contains(body, "Read a story") {
+				t.Fatal("Kids must introduce the free activities")
+			}
 			if !strings.Contains(body, `href="/apps/hub-kids-fixture"`) || strings.Contains(body, "hub-free-fixture") ||
 				strings.Contains(body, "hub-paid-fixture") || strings.Contains(body, "hub-private-fixture") ||
 				strings.Contains(body, "data-demo-form") || strings.Contains(body, "guest-news-title") {
