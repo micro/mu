@@ -19,3 +19,12 @@ func TestHTMLAppCodexRequiresHostCheck(t *testing.T) {
 		}
 	}
 }
+
+func TestBuildRetryTimeout(t *testing.T) {
+	if generationTimeout("app-build", 16000) != 2*llmTimeout {
+		t.Fatal("a larger Studio retry needs a longer deadline")
+	}
+	if generationTimeout("app-build", 8000) != llmTimeout || generationTimeout("brief", 16000) != llmTimeout {
+		t.Fatal("ordinary model calls must keep their deadline")
+	}
+}
