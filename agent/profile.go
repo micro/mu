@@ -104,7 +104,7 @@ func profileLinksForm(owner, id string) string {
 	if a := For(owner, id); a != nil {
 		website, booking = a.Website, a.BookingURL
 	}
-	return app.Field{ID: "b-website", Label: "Website (public HTTPS address)", Value: website, Wide: true}.HTML() + app.Field{ID: "b-booking", Label: "Booking page (optional; defaults to website)", Value: booking, Wide: true}.HTML()
+	return app.Field{ID: "b-website", Name: "website", Label: "Website (public HTTPS address)", Value: website, Wide: true}.HTML() + app.Field{ID: "b-booking", Name: "booking_url", Label: "Booking page (optional; defaults to website)", Value: booking, Wide: true}.HTML()
 }
 func sessionPrice(p *pay.Policy) string {
 	symbol := map[string]string{"gbp": "£", "usd": "$"}[p.Currency]
