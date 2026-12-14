@@ -72,7 +72,7 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 			app.RespondJSON(w, map[string]any{"html": content, "pending": false})
 			return
 		}
-		app.Respond(w, r, app.Response{Title: "Home", HTML: tabs("kids") + `<div class="public-app-hub">` + content + `</div>`})
+		app.Respond(w, r, app.Response{Title: "Home", HTML: tabs("kids") + `<div class="section-stack home-launcher">` + content + `</div>`})
 		return
 	}
 	view := "overview"
