@@ -75,7 +75,7 @@ func shellHTML(title, body string, acc *auth.Account, returnTo ...string) string
 	if publicPage || strings.Contains(body, `class="landing-introduction"`) {
 		pageClass += " public-page"
 	}
-	if publicAppHub {
+	if publicAppHub && acc == nil {
 		footer = `<footer aria-label="Site information"><a href="/about">About</a><a href="/privacy">Privacy</a><a href="/status">Status</a></footer>`
 	} else if acc == nil || publicPage {
 		footer = `<footer aria-label="Site information">` + strings.ReplaceAll(FooterLinks(), " · ", "") + `</footer>`
