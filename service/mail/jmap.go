@@ -210,7 +210,7 @@ func JMAPHandler(w http.ResponseWriter, r *http.Request) {
 				} else if strings.HasPrefix(blob, "body:") {
 					body = []byte(m.Body)
 					if m.Markdown || imapLooksHTML(m.Body) {
-						body = []byte(Rendered(m))
+						body = []byte(clientHTML(m))
 					}
 					w.Header().Set("Content-Type", "text/plain; charset=utf-8")
 				} else if strings.HasPrefix(blob, "message:") {

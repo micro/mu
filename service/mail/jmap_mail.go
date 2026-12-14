@@ -87,6 +87,14 @@ func jmapAddresses(name, address string) []jmapObject {
 	}
 	return []jmapObject{{"name": name, "email": address}}
 }
+
+func clientHTML(m *Message) string {
+	if m.Markdown {
+		return clientBody(m)
+	}
+	return Rendered(m)
+}
+
 func jmapEmail(m *Message, boxes map[string]bool, args jmapObject) jmapObject {
 	keywords := map[string]bool{}
 	if m.Read {
@@ -98,7 +106,7 @@ func jmapEmail(m *Message, boxes map[string]bool, args jmapObject) jmapObject {
 	htmlBody := []any{}
 	if imapLooksHTML(m.Body) || m.Markdown {
 		bodyType = "text/html"
-		text = Rendered(m)
+		text = clientHTML(m)
 	}
 	part := jmapObject{"partId": "1", "blobId": jmapID("body:" + m.ID), "size": len(text), "name": nil, "type": bodyType, "charset": "utf-8", "disposition": nil, "cid": nil, "language": nil, "location": nil}
 	if bodyType == "text/html" {

@@ -269,7 +269,17 @@ func RenderLines(md []byte) []byte {
 	return render(md, false, false, parser.HardLineBreak)
 }
 
+// RenderMail renders generated Markdown outside the web app, where the
+// document origin belongs to the mail reader.
+func RenderMail(md []byte, base string) []byte {
+	return renderMarkdown(md, false, true, 0, base)
+}
+
 func render(md []byte, trusted, noImages bool, extra parser.Extensions) []byte {
+	return renderMarkdown(md, trusted, noImages, extra, "")
+}
+
+func renderMarkdown(md []byte, trusted, noImages bool, extra parser.Extensions, base string) []byte {
 	md = []byte(protectCurrencyDollars(StripLatexDollars(string(md))))
 
 	extensions := (parser.CommonExtensions &^ parser.MathJax) | parser.AutoHeadingIDs | parser.NoEmptyLineBeforeBlock | extra
@@ -284,7 +294,7 @@ func render(md []byte, trusted, noImages bool, extra parser.Extensions) []byte {
 		htmlFlags |= html.SkipHTML | html.Safelink
 		stripUnsafeImages(doc)
 	}
-	opts := html.RendererOptions{Flags: htmlFlags}
+	opts := html.RendererOptions{Flags: htmlFlags, AbsolutePrefix: base}
 	renderer := html.NewRenderer(opts)
 
 	return markdown.Render(doc, renderer)

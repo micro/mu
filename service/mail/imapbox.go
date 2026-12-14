@@ -45,6 +45,7 @@ import (
 	"time"
 
 	"mu/internal/data"
+	"mu/internal/origin"
 )
 
 const (
@@ -701,7 +702,7 @@ func imapTextBody(m *Message) (string, string) {
 // clientBody formats stored reports and generated mail for email clients.
 func clientBody(m *Message) string {
 	if m.Markdown {
-		return string(app.RenderNoImages([]byte(m.Body)))
+		return string(app.RenderMail([]byte(m.Body), origin.Self()))
 	}
 	if !m.Bridged {
 		if report, _ := renderStoredAttachment(m); report != "" {
