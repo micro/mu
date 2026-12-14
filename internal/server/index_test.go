@@ -159,7 +159,7 @@ func TestHostedWorkspaceEntryPoints(t *testing.T) {
 	}{
 		{"/", "text/html", "", IndexHandler, 200},
 		{"/?view=kids", "text/html", "", IndexHandler, 200},
-		{"/pricing", "text/html", "/login?redirect=%2Faccount%23subscription", PricingHandler, 303},
+		{"/pricing", "text/html", "", PricingHandler, 200},
 		{"/pricing", "application/json", "", PricingHandler, 200},
 		{"/about", "text/html", "", AboutHandler, 200},
 	} {
@@ -173,7 +173,7 @@ func TestHostedWorkspaceEntryPoints(t *testing.T) {
 		if tc.path == "/" {
 			body := w.Body.String()
 			if !strings.Contains(body, `href="/login"`) || !strings.Contains(body, `href="/apps?pricing=free"`) || strings.Contains(body, "heymicro.org") ||
-				strings.Contains(body, `href="/pricing"`) || strings.Contains(body, `landing-introduction`) {
+				!strings.Contains(body, `href="/studio"`) || !strings.Contains(body, `href="/pricing"`) || strings.Contains(body, `landing-introduction`) {
 				t.Fatal("public app hub is missing app or sign-in navigation")
 			}
 			for _, control := range []string{`data-demo-form`, `action="/news"`, `id="guest-blog"`, `id="guest-video"`, `id="guest-markets"`, `id="guest-home-title">Your personal space.`, `href="/signup"`} {

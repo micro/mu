@@ -80,7 +80,7 @@ func publicHubHTML(kids bool) string {
 <section class="guest-welcome" aria-labelledby="guest-home-title">
 <h1 id="guest-home-title">Your personal space.</h1>
 <p>Micro brings your calendar, messages, apps and an assistant together. Try a public app or ask a question here.</p>
-<div class="form-actions"><a class="btn" href="/login">Sign in</a><a href="/signup">Create an account</a></div>
+<div class="form-actions"><a class="btn" href="/login">Sign in</a><a href="/signup">Create an account</a><a href="/studio">Studio</a><a href="/pricing">Pricing</a></div>
 </section>
 <section class="launcher-section guest-assistant" aria-labelledby="guest-assistant-title">
 <h2 id="guest-assistant-title">Ask Micro</h2>
@@ -152,7 +152,7 @@ func landingHTML() string {
 	return `<section class="landing-introduction">
 <h1 class="landing-headline">Your personal workspace.</h1>
 <p class="landing-description">Keep your everyday tools together. Read your mail, organise your day, open an app or ask Micro for help.</p>
-<div class="form-actions"><a class="btn" href="/signup">Get started</a></div>
+<div class="form-actions"><a class="btn" href="/signup">Get started</a><a href="/studio">Explore Studio</a></div>
 </section>` + landingCanvas() + `
 <section class="landing-section" aria-labelledby="landing-preview-title"><h2 id="landing-preview-title">Home in Mu</h2>
 <figure class="landing-preview"><img src="/workspace-preview.png" width="1200" height="800" loading="lazy" alt="Mu’s Home Overview showing Ask Micro, apps, recently opened apps, upcoming events and Inbox messages."><figcaption>Home Overview with sample apps, events and messages.</figcaption></figure></section>

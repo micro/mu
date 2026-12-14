@@ -14,6 +14,7 @@ import (
 	"github.com/chromedp/chromedp"
 	"mu/internal/auth"
 	"mu/service/apps"
+	"mu/studio"
 )
 
 func TestLandingCanvasBrowser(t *testing.T) {
@@ -22,6 +23,7 @@ func TestLandingCanvasBrowser(t *testing.T) {
 		t.Skip("browser test requires CHROME_PATH")
 	}
 	t.Setenv("HOME", t.TempDir())
+	t.Setenv("STRIPE_SECRET_KEY", "test-only")
 	const owner = auth.OperatorID
 	auth.SetAccountForTest(&auth.Account{ID: owner, Approved: true})
 	defer auth.RemoveAccountForTest(owner)
@@ -50,6 +52,11 @@ func TestLandingCanvasBrowser(t *testing.T) {
 			IndexHandler(w, r)
 		case "/workspace-preview.png", "/feed-preview.png", "/account.png", "/apps.svg":
 			http.ServeFile(w, r, "../app/html"+r.URL.Path)
+		case "/studio":
+			studio.Handler(w, r)
+		case "/pricing":
+			r.Host = "micro.mu"
+			PricingHandler(w, r)
 		case "/mu.js":
 			w.Header().Set("Content-Type", "text/javascript")
 			http.ServeFile(w, r, "../app/html/mu.js")
@@ -114,7 +121,9 @@ func TestLandingCanvasBrowser(t *testing.T) {
 						!!document.querySelector('.public-app-hub a[href="/apps?pricing=free"]') &&
 						!!document.querySelector('header a[href="/login"]') &&
 						document.documentElement.scrollWidth <= innerWidth &&
-						!document.querySelector('a[href*="heymicro.org"], a[href="/pricing"]');
+						!!document.querySelector('.guest-welcome a[href="/pricing"]') &&
+						!!document.querySelector('.guest-welcome a[href="/studio"]') &&
+						!document.querySelector('a[href*="heymicro.org"]');
 				})()`, nil),
 			); err != nil {
 				t.Fatalf("hosted workspace entry: %v", err)
@@ -154,6 +163,16 @@ func TestLandingCanvasBrowser(t *testing.T) {
 				})()`, nil, chromedp.WithPollingTimeout(3*time.Second)),
 			); err != nil {
 				t.Fatalf("guest field focus at %dpx: %v", width, err)
+			}
+			if err := chromedp.Run(ctx,
+				chromedp.Click(`.guest-welcome a[href="/studio"]`, chromedp.ByQuery),
+				chromedp.WaitVisible(".studio-create", chromedp.ByQuery),
+				chromedp.Poll(`getComputedStyle(document.body).backgroundColor === 'rgb(255, 255, 255)' && document.documentElement.scrollWidth <= innerWidth`, nil),
+				chromedp.Click(`.studio-create a[href="/pricing"]`, chromedp.ByQuery),
+				chromedp.WaitVisible(`.plan-section a[href="/studio"]`, chromedp.ByQuery),
+				chromedp.Poll(`!!document.querySelector(".comparison-grid") && document.documentElement.scrollWidth <= innerWidth`, nil),
+			); err != nil {
+				t.Fatalf("public Studio and pricing at %dpx: %v", width, err)
 			}
 
 			if err := chromedp.Run(ctx,

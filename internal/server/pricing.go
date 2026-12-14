@@ -19,15 +19,19 @@ func PricingHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if hostedWorkspace(r) && (r.Method == http.MethodGet || r.Method == http.MethodHead) {
-		destination := "/account#subscription"
-		if _, acc := auth.TrySession(r); acc == nil {
-			destination = "/login?redirect=%2Faccount%23subscription"
+		if _, acc := auth.TrySession(r); acc != nil {
+			http.Redirect(w, r, "/account#subscription", http.StatusSeeOther)
+			return
 		}
-		http.Redirect(w, r, destination, http.StatusSeeOther)
-		return
 	}
 	var b strings.Builder
 	b.WriteString(app.Column())
+	b.WriteString(`<section class="plan-section section-stack"><h2>Build with <a href="/studio">Micro Studio</a></h2><p>Open free public apps without an account. Sign in to create your own apps and choose who can use them.</p>`)
+	if billing.PaymentsEnabled() {
+		cost := strconv.Itoa(quota.OperationCost(quota.OpAppBuild))
+		b.WriteString(`<p>Generating an app costs <strong>` + cost + ` credits</strong> (` + cost + `¢ at the pay-as-you-go rate). You can use your monthly credits or top up. Connected services may cost extra.</p>`)
+	}
+	b.WriteString(`</section>`)
 
 	description := "Use Micro’s apps, assistant and everyday tools. Choose a monthly plan or pay as you go."
 	if !billing.PaymentsEnabled() {

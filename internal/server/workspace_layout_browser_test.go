@@ -59,6 +59,10 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 	if _, err := apps.CreateApp(auth.OperatorID, "Drawing", "layout-kids-drawing", "", "kids", "<p>Draw</p>", "", 0, true); err != nil {
 		t.Fatal(err)
 	}
+	var build apps.BuildResponse
+	if err := (apps.Server{}).Build(service.WithAccount(context.Background(), owner), &apps.BuildRequest{Prompt: "Make a spelling game with spoken hints."}, &build); err != nil {
+		t.Fatal(err)
+	}
 	session, err := auth.CreateSession(owner)
 	if err != nil {
 		t.Fatal(err)
@@ -134,7 +138,7 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 		}
 	}
 	for _, width := range []int64{320, 390, 768, 1440} {
-		for _, route := range []string{"/apps", "/home", "/home?view=kids", "/studio", "/home?view=feed&edit=1", "/account", "/services", "/agents", "/inbox", "/mail", "/mail?view=settings", "/events?view=settings", "/docs", "/files", "/agent/micro?new=1"} {
+		for _, route := range []string{"/apps", "/home", "/home?view=kids", "/studio", "/studio?view=builds", build.URL, "/home?view=feed&edit=1", "/account", "/services", "/agents", "/inbox", "/mail", "/mail?view=settings", "/events?view=settings", "/docs", "/files", "/agent/micro?new=1"} {
 			if err := chromedp.Run(ctx, emulation.SetDeviceMetricsOverride(width, 900, 1, width < 600), chromedp.Navigate(srv.URL+route), chromedp.WaitVisible("main", chromedp.ByQuery)); err != nil {
 				t.Fatal(err)
 			}
@@ -149,6 +153,14 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 				}
 			}
 			check()
+			if route == build.URL || strings.HasPrefix(route, "/studio") {
+				var valid bool
+				if err := chromedp.Run(ctx, chromedp.Evaluate(`getComputedStyle(document.body).backgroundColor === 'rgb(255, 255, 255)' &&
+					(location.pathname === '/studio' && !location.search ||
+					!!document.querySelector('.studio-updates a[href="/inbox"]') && !!document.querySelector('#push-go') && [...document.querySelectorAll('.studio-updates button, .studio-updates a[href="/account#notifications"]')].some(el=>el.offsetWidth>0))`, &valid)); err != nil || !valid {
+					t.Fatalf("Studio canvas or build updates missing on %s: %v", route, err)
+				}
+			}
 			capture(fmt.Sprintf("workspace-%d-%s", width, strings.NewReplacer("/", "", "?", "-", "=", "-").Replace(route)))
 			if route == "/home?view=kids" {
 				var valid bool

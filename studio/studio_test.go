@@ -18,8 +18,16 @@ func TestStudioUsesPrivateAppBuilder(t *testing.T) {
 	r := httptest.NewRequest("GET", "/studio", nil)
 	w := httptest.NewRecorder()
 	Handler(w, r)
-	if w.Code == http.StatusOK || !strings.Contains(w.Header().Get("Location"), "/login") {
-		t.Fatal("Studio must require sign-in")
+	if w.Code != http.StatusOK || !strings.Contains(w.Body.String(), `href="/pricing"`) || !strings.Contains(w.Body.String(), `href="/signup?redirect=%2Fstudio"`) || strings.Contains(w.Body.String(), "request_key") {
+		t.Fatal("expected public Studio introduction without private builder")
+	}
+	for _, path := range []string{"/studio?view=apps", "/studio?view=builds", "/studio?retry=private"} {
+		r = httptest.NewRequest("GET", path, nil)
+		w = httptest.NewRecorder()
+		Handler(w, r)
+		if w.Code == http.StatusOK || !strings.Contains(w.Header().Get("Location"), "/login") {
+			t.Fatal("private Studio views must require sign-in")
+		}
 	}
 	sess, err := auth.CreateSession(owner)
 	if err != nil {

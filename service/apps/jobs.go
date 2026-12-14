@@ -19,6 +19,7 @@ import (
 	"mu/internal/data"
 	"mu/internal/event"
 	"mu/internal/model"
+	"mu/internal/push"
 	"mu/internal/result"
 	"mu/internal/service"
 )
@@ -381,14 +382,22 @@ func buildPage(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, "/apps/"+shareSlug(j.App.Slug), http.StatusSeeOther)
 		return
 	}
-	body := `<p><a href="/studio?view=builds">Back to My builds</a></p><h1>Building your app</h1><p>` + html.EscapeString(j.Prompt) + `</p>`
+	auth.SetCSRFCookie(w, r)
+	title := "Building your app"
+	body := `<section class="record-card studio-progress"><p><a href="/studio?view=builds">Back to My builds</a></p><p>` + html.EscapeString(j.Prompt) + `</p>`
 	if j.State == "failed" {
-		reason := buildMessage(j)
-		body = `<p><a href="/studio?view=builds">Back to My builds</a></p><h1>Build failed</h1><p>` + html.EscapeString(j.Prompt) + `</p><p>` + html.EscapeString(reason) + `</p><a class="btn" href="/studio?retry=` + html.EscapeString(j.ID) + `">Edit and retry</a>`
+		title = "Build failed"
+		body += `<p>` + html.EscapeString(buildMessage(j)) + `</p><div class="form-actions"><a class="btn" href="/studio?retry=` + html.EscapeString(j.ID) + `">Edit and retry</a></div>`
 	} else {
-		body += `<div data-build-watch role="status"><p data-build-state>` + html.EscapeString(j.State) + `</p><p data-build-detail>` + html.EscapeString(buildMessage(j)) + `</p></div><p>This page updates automatically. You can leave this page. Find this build in Studio or check your Inbox for the result.</p><a href="/apps/builds/` + html.EscapeString(j.ID) + `">Refresh status</a>`
+		body += `<div data-build-watch role="status"><strong data-build-state>` + html.EscapeString(j.State) + `</strong><p data-build-detail>` + html.EscapeString(buildMessage(j)) + `</p></div>
+<p class="text-muted">This page updates automatically. <a href="/apps/builds/` + html.EscapeString(j.ID) + `">Refresh now</a></p>` + BuildUpdates(r, acc.ID)
 	}
-	app.Respond(w, r, app.Response{Title: "App build", HTML: `<section class="record-card">` + body + `</section>`})
+	app.Respond(w, r, app.Response{Title: title, BodyClass: "studio-page", HTML: body + `</section>`})
+}
+
+// BuildUpdates keeps the Inbox fallback visible even without browser push.
+func BuildUpdates(r *http.Request, owner string) string {
+	return `<div class="studio-updates"><p>You can leave this page. Studio sends a message to your <a href="/inbox">Inbox</a> when a build finishes or fails.</p>` + push.Ask(r, owner) + `<a href="/account#notifications">Manage device notifications</a></div>`
 }
 
 // BuildSummary is the owner's progress entry, without prompts or candidates.
