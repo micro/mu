@@ -18,6 +18,7 @@ import (
 	"mu/internal/app"
 	"mu/internal/auth"
 	"mu/internal/quota"
+	"mu/service/apps"
 	"mu/service/blog"
 	"mu/service/events"
 	"mu/service/markets"
@@ -65,6 +66,15 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.Header().Set("Cache-Control", "private, no-store")
+	if r.URL.Query().Get("view") == "kids" {
+		content := KidsHTML(apps.Public(), true)
+		if app.WantsJSON(r) {
+			app.RespondJSON(w, map[string]any{"html": content, "pending": false})
+			return
+		}
+		app.Respond(w, r, app.Response{Title: "Home", HTML: tabs("kids") + `<div class="public-app-hub">` + content + `</div>`})
+		return
+	}
 	view := "overview"
 	if r.URL.Query().Get("view") == "feed" {
 		view = "feed"
@@ -110,7 +120,8 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 
 func tabs(active string) string {
 	return app.ViewNavigation("Home views", active, []app.ViewLink{
-		{Key: "overview", Label: "Overview", URL: "/home"},
+		{Key: "overview", Label: "Home", URL: "/home"},
+		{Key: "kids", Label: "Kids", URL: "/home?view=kids"},
 		{Key: "feed", Label: "Feed", URL: "/home?view=feed"},
 	}, false)
 }
