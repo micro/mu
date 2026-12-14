@@ -183,7 +183,13 @@ func TestLandingCanvasBrowser(t *testing.T) {
 				const frame=player.querySelector('iframe');
 				const toggle=player.querySelector('button');
 				toggle.click();
-				const full=player.hasAttribute('data-expanded');
+				const panel=player.getBoundingClientRect();
+				const game=frame.getBoundingClientRect();
+				const heading=player.querySelector('.guest-apps-heading').getBoundingClientRect();
+				const full=player.hasAttribute('data-expanded') &&
+					Math.abs(panel.height-innerHeight)<2 && Math.abs(panel.width-innerWidth)<2 &&
+					game.top>=heading.bottom && game.bottom>=innerHeight-16 && game.bottom<=innerHeight &&
+					game.height>=innerHeight-heading.height-48 && game.width>=innerWidth-32;
 				toggle.click();
 				return full && !player.hasAttribute('data-expanded') && frame===player.querySelector('iframe') &&
 					frame.hasAttribute('sandbox') && frame.src.endsWith('/apps/kids-draw?raw=1') &&
