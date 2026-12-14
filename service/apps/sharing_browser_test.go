@@ -1,0 +1,82 @@
+package apps
+
+import (
+	"context"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"testing"
+	"time"
+
+	"github.com/chromedp/cdproto/emulation"
+	"github.com/chromedp/chromedp"
+	"mu/internal/app"
+	"mu/internal/auth"
+)
+
+func TestAppSharingBrowser(t *testing.T) {
+	chrome := os.Getenv("CHROME_PATH")
+	if testing.Short() || chrome == "" {
+		t.Skip("requires CHROME_PATH")
+	}
+	t.Setenv("HOME", t.TempDir())
+	a := deviceFixture(t)
+	a.Name = "An app with a very long title that should leave space for all the controls"
+	auth.SetAccountForTest(&auth.Account{ID: a.AuthorID, Approved: true})
+	defer auth.RemoveAccountForTest(a.AuthorID)
+	session, err := auth.CreateSession(a.AuthorID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer auth.EndSession(session.Token)
+	assets := app.Serve()
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		r.AddCookie(&http.Cookie{Name: "session", Value: session.Token})
+		if r.URL.Path == "/mu.css" || r.URL.Path == "/mu.js" {
+			assets.ServeHTTP(w, r)
+			return
+		}
+		if r.URL.Path == "/session" {
+			app.RespondJSON(w, map[string]string{"account": a.AuthorID})
+			return
+		}
+		Handler(w, r)
+	}))
+	defer server.Close()
+	alloc, stop := chromedp.NewExecAllocator(context.Background(), append(chromedp.DefaultExecAllocatorOptions[:], chromedp.ExecPath(chrome),
+		chromedp.NoSandbox)...)
+	defer stop()
+	ctx, closeBrowser := chromedp.NewContext(alloc)
+	defer closeBrowser()
+	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
+	defer cancel()
+	base := server.URL + "/apps/" + a.Slug
+	for _, width := range []int64{320, 390, 1440} {
+		var ok bool
+		err := chromedp.Run(ctx,
+			emulation.SetDeviceMetricsOverride(width, 850, 1, width < 600),
+			chromedp.Navigate(base),
+			chromedp.WaitVisible("#device-share", chromedp.ByQuery),
+			chromedp.Evaluate(`(()=>{
+    document.querySelector('install').hidden=true;
+    document.querySelector('#device-install').hidden=false;
+    const bar=document.querySelector('.app-home-bar');
+    return bar.offsetHeight<65 && bar.scrollWidth<=innerWidth && bar.querySelector('.record-title').offsetWidth>30 &&
+      [...bar.querySelectorAll('a,button')].every(el=>el.offsetWidth>0 && el.getBoundingClientRect().right<=innerWidth)
+  })()`, &ok))
+		if err != nil || !ok {
+			t.Fatalf("app bar at %d: %v, %v", width, ok, err)
+		}
+		err = chromedp.Run(ctx,
+			chromedp.Navigate(base+"/share"),
+			chromedp.WaitVisible("[data-app-copy-link]", chromedp.ByQuery),
+			chromedp.Evaluate(`(()=>{
+    document.querySelector('[data-app-share-status]').textContent='https://example.org/apps/'+'a'.repeat(100);
+    return document.documentElement.scrollWidth<=innerWidth && document.querySelectorAll('input[name=visibility]').length===3 &&
+      document.querySelector('input[name=visibility]:checked').value==='public'
+  })()`, &ok))
+		if err != nil || !ok {
+			t.Fatalf("share view at %d: %v, %v", width, ok, err)
+		}
+	}
+}

@@ -1725,6 +1725,23 @@ a.traffic-row:focus-visible{outline:2px solid var(--text-primary);outline-offset
 .app-frame-page{display:flex;flex-direction:column}
 #app-agent-access{padding:8px 16px;flex-shrink:0}
 .app-home-bar{justify-content:space-between;padding:6px 16px;border-bottom:1px solid var(--border);background:var(--surface);flex-shrink:0}
+.app-home-bar>.record-title{flex:1 1 0;text-align:center}
+.app-home-bar button[name=shortcut]{display:inline-block}
+.app-sharing [role=status]:empty{display:none}
+.app-sharing{width:100%;max-width:var(--form-width);overflow-wrap:anywhere}
+.app-sharing fieldset{margin:0;padding:0;border:0;min-width:0}
+.app-sharing legend{padding:0;font-weight:600}
+.app-sharing label{display:flex;gap:12px;align-items:flex-start;padding-block:12px;cursor:pointer}
+.app-sharing label+label{border-top:1px solid var(--border)}
+.app-sharing input[type=radio]{margin:4px 0 0;flex:none}
+.app-sharing label .text-muted{display:block}
+.app-sharing .form-actions{justify-content:space-between}
+@media(max-width:600px){
+ .app-home-bar{gap:4px;padding:2px 8px}
+ .app-home-bar>a,.app-home-bar .btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;min-width:44px;padding-inline:6px}
+ .app-home-bar button[name=shortcut] span{display:none}
+ .app-sharing .form-actions>*{min-height:44px;display:inline-flex;align-items:center}
+}
 .app-permission{flex-shrink:0;max-height:50dvh;overflow:auto;padding:16px;background:var(--surface);border-bottom:1px solid var(--border)}
 .app-permission h2{font-size:1rem;margin:0 0 8px}.app-permission p{margin:8px 0}.app-permission pre{white-space:pre-wrap;overflow-wrap:anywhere}.app-permission details{margin:8px 0}
 .app-frame-page #app-frame{display:block;width:100%;flex:1;min-height:0;border:0;background:Canvas}
