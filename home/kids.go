@@ -122,7 +122,7 @@ func kidsPlayer(record *apps.App, signedIn bool) string {
 	return `<section class="` + card + `" data-kids-player aria-label="Activity player">
 <style>
 [data-kids-player]{min-width:0}
-[data-kids-player]:not([data-expanded]){align-self:start}
+.guest-kids-grid [data-kids-player]:not([data-expanded]){align-self:start}
 [data-kids-player] .embedded-app{border:0}
 [data-kids-player] .section-card-head{flex-wrap:wrap;align-items:center;gap:8px}
 [data-kids-player] .section-card-head h2{margin-right:auto}
