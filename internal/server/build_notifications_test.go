@@ -12,6 +12,7 @@ import (
 
 func TestBuildNotificationReplay(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
+	t.Setenv("MU_DOMAIN", "studio.example.org")
 	const owner = "studio-notification-test"
 	auth.SetAccountForTest(&auth.Account{ID: owner, Approved: true})
 	defer auth.RemoveAccountForTest(owner)
@@ -32,6 +33,10 @@ func TestBuildNotificationReplay(t *testing.T) {
 		th := thread.Open(owner, "studio", "studio-build:"+e.Resource)
 		if count != 1 || th == nil || th.Subject == "" {
 			t.Fatalf("missing inbox record or duplicate device notification: %d", count)
+		}
+		messages := thread.Messages(owner, th.ID, 2)
+		if len(messages) != 1 || !strings.Contains(messages[0].Text, "(https://studio.example.org/apps/builds/"+e.Resource+")") {
+			t.Fatalf("expected one absolute link for %s", state)
 		}
 	}
 }
