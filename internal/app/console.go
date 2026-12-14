@@ -21,7 +21,7 @@ func shellHTML(title, body string, acc *auth.Account, returnTo ...string) string
 	}
 	links := `<a href="` + html.EscapeString(login) + `">Sign in</a>`
 	if acc != nil {
-		links = `<details class="account-menu"><summary aria-label="Main menu" title="` + html.EscapeString(acc.ID) + `">` + Avatar(acc) + `</summary><div class="account-menu-links"><a href="/account">Account</a><a href="/@` + html.EscapeString(acc.ID) + `">Profile</a>`
+		links = `<details class="account-menu"><summary aria-label="Main menu" title="` + html.EscapeString(acc.ID) + `">` + Avatar(acc) + `</summary><div class="account-menu-links"><a href="/account">Account</a><a href="/@` + html.EscapeString(acc.ID) + `">Profile</a><a href="/studio">Studio</a>`
 		if acc.Admin {
 			links += `<a href="/admin">Admin</a>`
 		}
@@ -95,6 +95,8 @@ func runtimeNavigation(path string) string {
 		active = "Agents"
 	case path == "/work" || strings.HasPrefix(path, "/work/"):
 		active = "Agents"
+	case path == "/studio":
+		active = "Studio"
 	case path == "/apps" || strings.HasPrefix(path, "/apps/"):
 		active = "Apps"
 	case path == "/services" || strings.HasPrefix(path, "/services/") || path == "/tools":
@@ -115,6 +117,7 @@ func runtimeNavigation(path string) string {
 		{"/agents", "Agents", `M4 4h16v12H9l-5 4V4ZM8 8h8M8 12h5`},
 		{"/apps", "Apps", `M3 3h7v7H3V3ZM14 3h7v7h-7V3ZM3 14h7v7H3v-7ZM14 14h7v7h-7v-7Z`},
 		{"/services", "Services", `M4 5h16v5H4zM4 14h16v5H4zM7 7h1M7 16h1`},
+		{"/studio", "Studio", `M4 20h4L21 7l-4-4L4 16v4ZM14 6l4 4M12 20h9`},
 	} {
 		current := ""
 		if active == item.label {
