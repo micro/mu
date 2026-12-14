@@ -355,6 +355,9 @@ func logModelCall(provider, model, caller, method string, started time.Time, err
 	app.Log("timing", "phase=model caller=%s provider=%s model=%s status=%s duration_ms=%.3f", caller, provider, model, outcome, float64(duration)/float64(time.Millisecond))
 }
 
+// ErrEmptyText identifies a successful call without usable output.
+var ErrEmptyText = errors.New("model returned empty text")
+
 // Text-only requests must never treat pending tool calls as completed writing.
 func completedText(resp *gmai.Response) (string, error) {
 	if resp == nil {
@@ -368,7 +371,7 @@ func completedText(resp *gmai.Response) (string, error) {
 		return "", fmt.Errorf("model response is incomplete: %s", resp.StopReason)
 	}
 	if strings.TrimSpace(resp.Reply) == "" {
-		return "", fmt.Errorf("model returned empty text")
+		return "", ErrEmptyText
 	}
 	return resp.Reply, nil
 }
