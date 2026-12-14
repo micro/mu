@@ -19,8 +19,8 @@ func AboutHandler(w http.ResponseWriter, r *http.Request) {
 		app.Respond(w, r, app.Response{
 			Title:       "About",
 			Description: "A personal workspace for apps, AI assistants, email and calendars.",
-			HTML: `<div class="public-app-hub"><p>Micro is a personal workspace that brings your apps, email, calendar and AI assistants together.</p>
-<p>Ask Micro what’s coming up today, create an agent to help with a specific task, or build an app and share it with others.</p>
+			HTML: `<div class="public-app-hub"><p>Mu brings your apps, email and calendar together in a personal workspace. Micro is your built-in AI assistant.</p>
+<p>Ask Micro what’s coming up today, create an agent for a specific task or build an app to share with others.</p>
 <p>Micro XYZ Ltd runs micro.mu using <a href="https://github.com/micro/mu">Mu</a>, the open-source software you can also run on your own server.</p><p><a href="/">Back to Home</a></p></div>`,
 		})
 		return
