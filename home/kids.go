@@ -122,18 +122,13 @@ func kidsPlayer(record *apps.App, signedIn bool) string {
 	return `<section class="` + card + `" data-kids-player aria-label="Activity player">
 <style>
 [data-kids-player]{min-width:0}
-.guest-kids-grid [data-kids-player]:not([data-expanded]){align-self:start}
+.guest-kids-grid [data-kids-player]{align-self:start}
 [data-kids-player] .embedded-app{border:0}
 [data-kids-player] .section-card-head{flex-wrap:wrap;align-items:center;gap:8px}
 [data-kids-player] .section-card-head h2{margin-right:auto}
-[data-kids-player].section-card:not([data-expanded]) .embedded-app{display:block;width:100%;height:clamp(360px,65dvh,800px)}
-[data-kids-player][data-expanded] .section-card-head{margin:0}
-html:has([data-kids-player][data-expanded]),body:has([data-kids-player][data-expanded]){overflow:hidden}
-section[data-kids-player][data-expanded]{position:fixed;inset:0;z-index:150;box-sizing:border-box;width:100%;max-width:none;height:100vh;height:100dvh;display:grid;grid-template-rows:auto minmax(0,1fr);row-gap:12px;margin:0;border-radius:0;padding:max(12px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom))}
-[data-kids-player][data-expanded] .embedded-app{width:100%;height:100%;min-height:0;max-height:none;max-width:none;margin:0}
+[data-kids-player].section-card .embedded-app{display:block;width:100%;height:clamp(360px,65dvh,800px)}
 [data-kids-catalogue] a[aria-current="true"]{outline:2px solid currentColor;border-radius:8px}
 </style>
 <div class="` + heading + `"><h2 aria-live="polite">` + name + `</h2>
-<button type="button" data-expand-player hidden aria-pressed="false">Expand</button>
-<a href="` + path + `">Open full app</a></div>` + frame + `</section>`
+<a href="` + path + `">Open App</a></div>` + frame + `</section>`
 }
