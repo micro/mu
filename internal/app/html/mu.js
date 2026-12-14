@@ -1680,6 +1680,27 @@ function muPoll(refresh, initial = 60000) {
   return run;
 }
 
+// Only active builds render a watcher. The server handles redirects and retry links.
+(function () {
+  if (typeof document === 'undefined') return;
+  const watch = document.querySelector('[data-build-watch]');
+  if (!watch) return;
+  const state = watch.querySelector('[data-build-state]');
+  const detail = watch.querySelector('[data-build-detail]');
+  muPoll(async () => {
+    const response = await fetch(location.href, { headers: { Accept: 'application/json' }, cache: 'no-store' });
+    if (!response.ok || response.redirected) throw Error('Build status unavailable');
+    const build = await response.json();
+    if (build.state === 'complete' || build.state === 'failed') {
+      location.reload();
+      return;
+    }
+    state.textContent = build.state;
+    detail.textContent = build.error || '';
+    return 5000;
+  }, 5000);
+})();
+
 // Update only message/list regions. Composers, focus and drafts stay mounted.
 (function () {
   if (typeof document === 'undefined') return;

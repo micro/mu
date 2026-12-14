@@ -330,8 +330,21 @@ type BuildStatusResponse struct {
 	URL        string       `json:"url,omitempty"`
 }
 
+func buildMessage(j *BuildJob) string {
+	if j.Error == "atlascloud: failed to parse response: unexpected end of JSON input" {
+		return "The model response ended before the app was complete. You can edit the request and try again."
+	}
+	if j.Error == retryEmpty {
+		return "The model returned no app. Retrying automatically with a higher output limit."
+	}
+	if j.Error == model.ErrEmptyText.Error() {
+		return "The model returned no app. You can edit the request and try again."
+	}
+	return j.Error
+}
+
 func buildStatus(j *BuildJob) BuildStatusResponse {
-	r := BuildStatusResponse{Thread: j.Thread, Prompt: j.Prompt, Created: j.Created, Updated: j.Updated, ID: j.ID, State: j.State, Attempts: j.Attempts, Recoveries: j.Recoveries, Error: j.Error}
+	r := BuildStatusResponse{Thread: j.Thread, Prompt: j.Prompt, Created: j.Created, Updated: j.Updated, ID: j.ID, State: j.State, Attempts: j.Attempts, Recoveries: j.Recoveries, Error: buildMessage(j)}
 	if j.State == "complete" && j.App != nil {
 		r.Item = appResult(j.App)
 		r.URL = "/apps/" + j.App.Slug
@@ -357,6 +370,7 @@ func buildPage(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
+	w.Header().Set("Cache-Control", "private, no-store")
 	if app.WantsJSON(r) {
 		app.RespondJSON(w, buildStatus(j))
 		return
@@ -365,19 +379,14 @@ func buildPage(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, "/apps/"+j.App.Slug, http.StatusSeeOther)
 		return
 	}
-	body := `<p><a href="/studio#builds">Back to Studio builds</a></p><h1>Building your app</h1><p>` + html.EscapeString(j.Prompt) + `</p>`
+	body := `<p><a href="/studio?view=builds">Back to My builds</a></p><h1>Building your app</h1><p>` + html.EscapeString(j.Prompt) + `</p>`
 	if j.State == "failed" {
-		reason := j.Error
-		if reason == model.ErrEmptyText.Error() {
-			reason = "The model returned no app. You can edit the request and try again."
-		}
-		body = `<p><a href="/studio#builds">Back to Studio builds</a></p><h1>Build failed</h1><p>` + html.EscapeString(j.Prompt) + `</p><p>` + html.EscapeString(reason) + `</p><a class="btn" href="/studio?retry=` + html.EscapeString(j.ID) + `">Edit and retry</a>`
+		reason := buildMessage(j)
+		body = `<p><a href="/studio?view=builds">Back to My builds</a></p><h1>Build failed</h1><p>` + html.EscapeString(j.Prompt) + `</p><p>` + html.EscapeString(reason) + `</p><a class="btn" href="/studio?retry=` + html.EscapeString(j.ID) + `">Edit and retry</a>`
 	} else {
-		body += `<p>` + html.EscapeString(j.State) + `</p><p>` + html.EscapeString(j.Error) + `</p><p>You can leave this page. Find this build in Studio or check your Inbox for the result.</p><a href="/apps/builds/` + html.EscapeString(j.ID) + `">Refresh status</a>`
+		body += `<div data-build-watch role="status"><p data-build-state>` + html.EscapeString(j.State) + `</p><p data-build-detail>` + html.EscapeString(buildMessage(j)) + `</p></div><p>This page updates automatically. You can leave this page. Find this build in Studio or check your Inbox for the result.</p><a href="/apps/builds/` + html.EscapeString(j.ID) + `">Refresh status</a>`
 	}
-	w.Header().Set("Cache-Control", "no-store")
-	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	w.Write([]byte(app.RenderHTML("App build", "", body, acc)))
+	app.Respond(w, r, app.Response{Title: "App build", HTML: `<section class="record-card">` + body + `</section>`})
 }
 
 // BuildSummary is the owner's progress entry, without prompts or candidates.

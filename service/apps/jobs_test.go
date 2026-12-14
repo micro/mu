@@ -132,3 +132,11 @@ func TestStudioBuildCompletionEvent(t *testing.T) {
 		}
 	}
 }
+
+func TestBuildStatusExplainsIncompleteResponse(t *testing.T) {
+	const raw = "atlascloud: failed to parse response: unexpected end of JSON input"
+	j := &BuildJob{State: "failed", Error: raw}
+	if got := buildStatus(j).Error; !strings.Contains(got, "try again") || strings.Contains(got, "JSON") || j.Error != raw {
+		t.Fatal("explain incomplete responses without changing the stored diagnostic")
+	}
+}
