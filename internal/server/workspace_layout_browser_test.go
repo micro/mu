@@ -156,22 +156,16 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 					const player=document.querySelector('.home-launcher-main [data-kids-player]');
 					const recent=document.querySelector('.home-widgets [data-kids-recent]');
 					const apps=document.querySelector('.home-widgets [data-kids-catalogue]');
-					const toggle=player.querySelector('[data-expand-player]');
+					const open=player.querySelector('a');
 					const frame=player.querySelector('iframe');
 					const inline=player.getBoundingClientRect();
 					const side=apps.getBoundingClientRect();
 					const layout=innerWidth<=760 ? side.top>=inline.bottom : side.left>=inline.right && inline.width>side.width;
-					toggle.click();
-					const full=frame.getBoundingClientRect();
-					const viewport=document.documentElement.clientWidth;
-					toggle.click();
-					const ok=layout && Math.abs(inline.width-player.parentElement.getBoundingClientRect().width)<1 && recent.nextElementSibling===apps && full.width>=viewport-32 &&
-						full.height>innerHeight*.75 && full.bottom<=innerHeight+1 &&
-						Math.abs(player.getBoundingClientRect().width-inline.width)<1;
-					if(!ok)throw new Error(JSON.stringify({inline,side,full,viewport,innerHeight,layout}));
-					return ok;
+					return layout && Math.abs(inline.width-player.parentElement.getBoundingClientRect().width)<1 &&
+						recent.nextElementSibling===apps && player.querySelectorAll('a,button').length===1 &&
+						open.textContent==='Open App' && open.pathname===new URL(frame.src).pathname;
 				})()`, &valid)); err != nil || !valid {
-					t.Fatalf("Kids layout and expanded game at %dpx: %v", width, err)
+					t.Fatalf("Kids layout and app link at %dpx: %v", width, err)
 				}
 			}
 			if route == "/home?view=feed&edit=1" {
