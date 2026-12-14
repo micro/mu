@@ -2570,7 +2570,23 @@ if(typeof document!=='undefined')document.querySelector('[data-app-copy-link]')?
   }).catch(()=>appChecks.set(row.url,'failed')).finally(render);
   return 'pending';
  }
- function render(){const list=document.querySelector('[data-home-recent]');if(!list)return;list.replaceChildren();const rows=read().filter(row=>row.kind!=='app'||checkApp(row)!=='missing');for(const row of rows.slice(0,4)){
+ function renderKids(section){
+  const grid=section.querySelector('.launcher-grid');
+  grid.replaceChildren();
+  // History supplies ordering only. Never display stored titles or arbitrary URLs.
+  const tiles=new Map(Array.from(document.querySelectorAll('[data-kids-catalogue] .launcher-tile'),tile=>[tile.getAttribute('href'),tile]));
+  for(const row of read()){
+   if(row.kind!=='app'||!tiles.has(row.url))continue;
+   grid.append(tiles.get(row.url).cloneNode(true));
+   tiles.delete(row.url);
+   if(grid.children.length===4)break;
+  }
+  section.hidden=!grid.children.length;
+ }
+ function render(){
+  const kids=document.querySelector('[data-kids-recent]');
+  if(kids)return renderKids(kids);
+  const list=document.querySelector('[data-home-recent]');if(!list)return;list.replaceChildren();const rows=read().filter(row=>row.kind!=='app'||checkApp(row)!=='missing');for(const row of rows.slice(0,4)){
   // Reuse the server-rendered Apps tile, including its current name and versioned icon.
   const templates=document.querySelector('[data-home-app-tiles]');
   const tile=row.kind==='app'&&Array.from(templates?.content.querySelectorAll('[data-home-app]')||[]).find(t=>t.getAttribute('href')===row.url);

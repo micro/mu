@@ -29,6 +29,7 @@ import (
 	"mu/service/images"
 	"mu/service/mail"
 	"mu/service/news"
+	"mu/studio"
 	host402 "mu/x402"
 	"strings"
 )
@@ -74,6 +75,8 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 		switch r.URL.Path {
 		case "/session":
 			host402.SessionHandler(w, api.CredentialRequest(r))
+		case "/studio":
+			studio.Handler(w, r)
 		case "/home":
 			home.Handler(w, r)
 		case "/apps":
@@ -126,7 +129,7 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 		}
 	}
 	for _, width := range []int64{320, 390, 768, 1440} {
-		for _, route := range []string{"/apps", "/home", "/home?view=feed&edit=1", "/account", "/services", "/agents", "/inbox", "/mail", "/mail?view=settings", "/events?view=settings", "/docs", "/files", "/agent/micro?new=1"} {
+		for _, route := range []string{"/apps", "/home", "/home?view=kids", "/studio", "/home?view=feed&edit=1", "/account", "/services", "/agents", "/inbox", "/mail", "/mail?view=settings", "/events?view=settings", "/docs", "/files", "/agent/micro?new=1"} {
 			if err := chromedp.Run(ctx, emulation.SetDeviceMetricsOverride(width, 900, 1, width < 600), chromedp.Navigate(srv.URL+route), chromedp.WaitVisible("main", chromedp.ByQuery)); err != nil {
 				t.Fatal(err)
 			}
@@ -164,7 +167,7 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 				var verified bool
 				expression := `(() => {
 					const icons = [...document.querySelectorAll('.runtime-navigation svg')];
-					if (icons.length !== 5 || icons.some(icon => getComputedStyle(icon).color !== getComputedStyle(icon.closest("a")).color)) return false;
+					if (icons.length !== 6 || icons.some(icon => getComputedStyle(icon).color !== getComputedStyle(icon.closest("a")).color)) return false;
 					const apps = document.querySelector('#home-apps');
 					if (apps) {
 						const upcoming = document.querySelector('#home-events-card');

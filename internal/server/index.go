@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"html"
 	"mu/agent"
+	"mu/home"
 	"mu/internal/app"
 	"mu/internal/auth"
 	"mu/internal/origin"
@@ -14,7 +15,6 @@ import (
 	"mu/service/video"
 	"net/http"
 	"net/url"
-	"strconv"
 	"strings"
 )
 
@@ -53,7 +53,11 @@ func IndexHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if _, acc := auth.TrySession(r); acc != nil {
-		http.Redirect(w, r, "/home", http.StatusSeeOther)
+		target := "/home"
+		if r.URL.Query().Get("view") == "kids" {
+			target += "?view=kids"
+		}
+		http.Redirect(w, r, target, http.StatusSeeOther)
 		return
 	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
@@ -65,41 +69,12 @@ func IndexHandler(w http.ResponseWriter, r *http.Request) {
 }
 
 func publicHubHTML(kids bool) string {
-	var tiles strings.Builder
-	shown := 0
 	public := apps.Public()
-	for _, record := range public {
-		// Public visibility alone does not qualify an app for the landing page.
-		if record.AuthorID != auth.OperatorID && record.AuthorID != "asim" {
-			continue
-		}
-		if record.Price != 0 || kids && !record.IsKids() {
-			continue
-		}
-		slug := html.EscapeString(url.PathEscape(record.Slug))
-		fmt.Fprintf(&tiles, `<a href="/apps/%s" class="launcher-tile"><img src="/apps/%s/icon.svg?v=%s" alt="" width="44" height="44" loading="lazy"><span>%s</span></a>`,
-			slug, slug, strconv.FormatInt(record.UpdatedAt.Unix(), 10), html.EscapeString(record.Name))
-		shown++
-		if shown == 20 {
-			break
-		}
-	}
-	body := `<p class="text-muted">No public apps are available yet.</p>`
-	if shown > 0 {
-		body = `<div class="launcher-grid">` + tiles.String() + `</div>`
-	}
-	tabs := `<nav class="page-menu" aria-label="Public Home"><a href="/" aria-current="page">Home</a><a href="/?view=kids">Kids</a></nav>`
 	if kids {
-		return `<div class="public-app-hub"><nav class="page-menu" aria-label="Public Home"><a href="/">Home</a><a href="/?view=kids" aria-current="page">Kids</a></nav>
-<section class="guest-welcome" aria-labelledby="guest-kids-title">
-<h1 id="guest-kids-title">Play and learn.</h1>
-<p>Read a story, practise maths or solve a puzzle together. Pick a free activity to get started.</p>
-</section>
-<div class="guest-kids-grid">` + guestKidsActivity(public) + `
-<section class="launcher-section guest-apps" aria-labelledby="guest-apps-title">
-<div class="guest-apps-heading"><h2 id="guest-apps-title">Kids apps</h2><a href="/apps?category=kids&amp;pricing=free">See all Kids apps</a></div>
-` + body + `</section></div></div>`
+		return `<div class="public-app-hub"><nav class="page-menu" aria-label="Public Home"><a href="/">Home</a><a href="/?view=kids" aria-current="page">Kids</a></nav>` + home.KidsHTML(public, false) + `</div>`
 	}
+	body := home.PublicTiles(public)
+	tabs := `<nav class="page-menu" aria-label="Public Home"><a href="/" aria-current="page">Home</a><a href="/?view=kids">Kids</a></nav>`
 	return `<div class="public-app-hub">` + tabs + `
 <div class="guest-intro-grid">
 <section class="guest-welcome" aria-labelledby="guest-home-title">
@@ -128,35 +103,6 @@ func publicHubHTML(kids bool) string {
 </div>
 ` + guestDiscoverCards() + `
 </div>`
-}
-
-// Only feature the catalogue publisher's known activities in the Kids page.
-func guestKidsActivity(public []*apps.App) string {
-	var game, story *apps.App
-	for _, record := range public {
-		if record.AuthorID != "asim" || record.Price != 0 || !record.IsKids() {
-			continue
-		}
-		switch record.Slug {
-		case "pattern-play":
-			game = record
-		case "story-time-library":
-			story = record
-		}
-	}
-	if game == nil && story == nil {
-		return ""
-	}
-	var b strings.Builder
-	b.WriteString(`<section class="launcher-section guest-kids-activity" aria-label="Featured activities">`)
-	if game != nil {
-		b.WriteString(`<div class="guest-apps-heading"><h2>Pattern Play</h2><a href="/apps/pattern-play">Open full app</a></div>` + apps.EmbedHTML("", game.Slug, game.Name))
-	}
-	if story != nil {
-		b.WriteString(`<p><a href="/apps/story-time-library">Read or watch a story</a></p>`)
-	}
-	b.WriteString(`</section>`)
-	return b.String()
 }
 
 func guestDiscoverCards() string {

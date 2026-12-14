@@ -71,7 +71,7 @@ service events into `internal/thread`, caching content, previews and source
 references alongside local read state. Recording arrivals does not depend on an
 agent deciding to answer. Agent conversations are written directly by Agent.
 
-**Home** is the signed-in personal space: date/weather, Overview/Feed, Ask Micro, Recent and Apps. Services remain in the main navigation. Opening an app gives it the canvas.
+**Home** is the signed-in personal space: Home/Kids/Feed tabs, date/weather, Ask Micro, Recent and Apps. Services remain in the main navigation. Opening an app gives it the canvas.
 
 ## Where this goes
 
@@ -94,10 +94,10 @@ we build it" the measure and capped breadth at what one team can operate.
 Breadth behind one account is the value.
 
 **Mu is the runtime and client app; Micro is its general-purpose agent.** The web/PWA and Android installed app use Mu. Conversations show the selected agent’s name and saved description. The primary product destinations are Home, Inbox, Agents, Apps and Services. Agents contains
-Agents and Scheduled tabs. Agent names open their chats and purpose; All chats and New chat are actions, not tabs. Work details remain reachable from conversations and Work history; existing /work links remain valid. The runtime uses the same five destinations in a fixed, full-height left sidebar with top-aligned items on desktop/tablet and a full-width bottom bar attached to the screen edge on phones. Navigation has no floating pill container or outer shadow. Reserve space for navigation and device safe areas so it never covers content or chat composers. The focused assistant client keeps its separate compact header.
+Agents and Scheduled tabs. Agent names open their chats and purpose; All chats and New chat are actions, not tabs. Work details remain reachable from conversations and Work history; existing /work links remain valid. The web console adds Studio (/studio) to those five destinations in the fixed, full-height desktop/tablet sidebar. Phones keep the five shared destinations in the full-width bottom bar and expose Studio through the avatar menu. Studio reuses the Apps creation flow and links to agent creation. Navigation has no floating pill container or outer shadow. Reserve space for navigation and device safe areas so it never covers content or chat composers. The focused assistant client keeps its separate compact header.
 Account and Admin stay in the account menu. Keep the styling sparse.
 
-Home shows date/weather and Overview/Feed tabs, then Ask Micro, Recent (apps, services, agents and threads opened on this device, scoped to the account), Apps with All/Kids categories. Home is a launcher: distinct sections, app icons with labels beneath, mixed Recent destinations as labelled rows, and ordinary links opening apps on their own pages. Services remain available through the main navigation. Do not restore Inbox/Agents/Scheduled dashboard cards or a permanent chat column. Legacy overview JSON and client contracts remain compatible. Feed composes blog, news, markets, video and additional
+Home has Home, Kids and Feed tabs. Home shows date/weather, Ask Micro, Recent (apps, services, agents and threads opened on this device, scoped to the account) and Apps. Kids shares public catalogue activities and limits Continue playing to current free Kids tiles from that account’s device history. Home is a launcher: distinct sections, app icons with labels beneath, mixed Recent destinations as labelled rows, and ordinary links opening apps on their own pages. Services remain available through the main navigation. Do not restore Inbox/Agents/Scheduled dashboard cards or a permanent chat column. Legacy overview JSON and client contracts remain compatible. Feed composes blog, news, markets, video and additional
 service cards, including Images and account-scoped Prayer. Pins are compact service shortcuts on Overview. Home Library
 composes owned notes, documents, apps and files; it is not saved messages.
 Inbox owns messages. All, Unread, Saved and Sent filter conversations; Saved
@@ -143,7 +143,7 @@ none.
 
 The UI calls web conversations Chats; internal conversation/thread identifiers remain unchanged. `/agent?view=chats` lists personal web chats and accessible group chats, while ordinary agent links resume the most recently visited chat. Home shows one row per conversational agent, linking to its resumable chat, with separate Inbox and Scheduled previews. Do not display static Groups or Users directories as Home cards. Groups remain usable through Chats and Services; any future overview activity must represent actual activity. The activity history composes chats, incoming messages and delegated work. Work is folded into its originating conversation rather than listed twice. An activity row opens that conversation, with work details as a fallback for jobs without a conversation. A shared live work projection appears in chats and Inbox; final outputs arrive in the original transcript.
 
-Groups is a service, not a primary navigation destination. Home and Inbox compose personal and shared chats; New chat chooses a personal or group context. Agents exposes assistants available through current group membership. Group management remains in Services and the group-name link in chat. The account menu contains only account actions; there is no global personal/group mode switch. The global Home, Inbox, Agents
+Groups is a service, not a primary navigation destination. Home and Inbox compose personal and shared chats; New chat chooses a personal or group context. Agents exposes assistants available through current group membership. Group management remains in Services and the group-name link in chat. The account menu contains account actions and, on phones, Studio; there is no global personal/group mode switch. The global Home, Inbox, Agents
 and Services navigation never changes when a group is opened. Group-specific
 navigation stays within the group page. XMPP protocol addresses are not exposed
 as everyday group identities. Invitation links use `/join#token` with 128-bit
