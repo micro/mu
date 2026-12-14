@@ -72,6 +72,7 @@ import (
 	"mu/service/wallet"
 	"mu/service/weather"
 	"mu/service/web"
+	"mu/studio"
 )
 
 // authRequired reports, per path, whether a caller must be signed in.
@@ -98,6 +99,7 @@ func authRequired() map[string]bool {
 		"/.well-known/host-meta.json": false, // How a browser finds the above
 		"/app/":                       false,
 		"/home":                       false, // Public viewing
+		"/studio":                     true,
 		"/blog":                       false, // Public viewing, auth for posting
 		"/markets":                    false, // Public viewing
 		"/text":                       false, // Public: the tools are callable without an account
@@ -427,6 +429,7 @@ func registerRoutes() {
 
 	// Old shared entry URLs resolve to the conversation or optional Services feed.
 	http.HandleFunc("/home", home.Handler)
+	http.HandleFunc("/studio", studio.Handler)
 	http.HandleFunc("/brief", agent.BriefHandler)
 	http.HandleFunc("/home/apps", home.AppsHandler)
 	http.HandleFunc("/home/library", home.LibraryHandler)
