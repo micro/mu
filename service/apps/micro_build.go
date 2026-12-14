@@ -132,7 +132,13 @@ func BuildForm(r *http.Request, acc *auth.Account) string {
 	if quota.Charging() && !acc.Admin && !acc.Agent {
 		actions = buildActions(quota.OperationCost(quota.OpAppBuild), quota.Available(acc.ID))
 	}
-	body := `<p>Describe a small app you want to use. Micro builds it privately; you can review it before sharing.</p><form method="POST" action="/apps/generate" class="form record-editor">` + app.CSRFField(auth.CSRFToken(r)) + `<input type="hidden" name="request_key" value="` + uuid.New().String() + `"><label class="field-label">What should the app do?<textarea name="description" rows="5" required maxlength="8000" placeholder="A number bonds game for my six-year-old, with spoken hints and a choice of difficulty"></textarea></label>` + actions + `</form><p>Already have app code? See <a href="/developers#build-apps">creating apps with other assistants</a>.</p>`
+	description := ""
+	if id := r.URL.Query().Get("retry"); id != "" && r.URL.Path == "/studio" {
+		if j, err := readBuild(id, acc.ID); err == nil && j.State == "failed" {
+			description = htmlpkg.EscapeString(j.Prompt)
+		}
+	}
+	body := `<p>Describe a small app you want to use. Micro builds it privately; you can review it before sharing.</p><form method="POST" action="/apps/generate" class="form record-editor">` + app.CSRFField(auth.CSRFToken(r)) + `<input type="hidden" name="request_key" value="` + uuid.New().String() + `"><label class="field-label">What should the app do?<textarea name="description" rows="5" required maxlength="8000" placeholder="A number bonds game for my six-year-old, with spoken hints and a choice of difficulty">` + description + `</textarea></label>` + actions + `</form><p>Already have app code? See <a href="/developers#build-apps">creating apps with other assistants</a>.</p>`
 	if acc.Admin {
 		body += `<p><a href="/apps/new">New app from HTML</a></p>`
 	}
