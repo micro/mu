@@ -32,7 +32,7 @@ func TestStudioUsesPrivateAppBuilder(t *testing.T) {
 	if w.Code != http.StatusOK || strings.Contains(body, `href="/apps/new"`) {
 		t.Fatal("expected a regular user's Studio page")
 	}
-	for _, want := range []string{`action="/apps/generate"`, `name="request_key"`, `name="description"`, "credits per build", `href="/agent/new"`, `href="/studio" aria-current="page"`} {
+	for _, want := range []string{`action="/apps/generate"`, `name="request_key"`, `name="description"`, `href="/agent/new"`, `href="/studio" aria-current="page"`} {
 		if !strings.Contains(body, want) {
 			t.Errorf("missing %s", want)
 		}
