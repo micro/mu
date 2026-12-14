@@ -1,14 +1,16 @@
-// Package studio provides the signed-in workspace for creating apps and agents.
+// Package studio introduces Studio and provides the workspace for creating apps and agents.
 package studio
 
 import (
 	"html"
 	"net/http"
 	"net/url"
+	"strconv"
 	"strings"
 
 	"mu/internal/app"
 	"mu/internal/auth"
+	"mu/internal/quota"
 	"mu/internal/service"
 	"mu/service/apps"
 )
@@ -16,6 +18,10 @@ import (
 func Handler(w http.ResponseWriter, r *http.Request) {
 	_, acc, err := auth.RequireSession(r)
 	if err != nil {
+		if r.Method == http.MethodGet && !r.URL.Query().Has("view") && !r.URL.Query().Has("retry") {
+			app.Respond(w, r, app.Response{Title: "Micro Studio", BodyClass: "studio-page", HTML: introduction()})
+			return
+		}
 		app.RedirectToLogin(w, r)
 		return
 	}
@@ -34,26 +40,42 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 		if err != nil {
 			body = `<p>Your apps are unavailable. <a href="/studio?view=apps">Refresh</a></p>`
 		}
-		app.Respond(w, r, app.Response{Title: "Studio", HTML: tabs("apps") + body})
+		app.Respond(w, r, app.Response{Title: "Studio", BodyClass: "studio-page", HTML: tabs("apps") + body})
 		return
 	case "builds":
 		var history apps.BuildsResponse
 		err := (apps.Server{}).Builds(ctx, &apps.CollectionRequest{}, &history)
-		body := buildHistory(history.Items)
+		body := buildHistory(history.Items) + apps.BuildUpdates(r, acc.ID)
 		if err != nil {
 			body = `<p>Build history is unavailable. <a href="/studio?view=builds">Refresh</a></p>`
 		}
-		app.Respond(w, r, app.Response{Title: "Studio", HTML: tabs("builds") + body})
+		app.Respond(w, r, app.Response{Title: "Studio", BodyClass: "studio-page", HTML: tabs("builds") + body})
 		return
 	}
-	body := tabs("create") + `<div class="section-body">
+	body := tabs("create") + `<div class="page-stack studio-create">
 <section class="record-card"><h2>Build an app</h2>` + apps.BuildForm(r, acc) + `</section>
 <section class="record-card"><h2>Create an agent</h2>
 <p>Give your agent instructions and choose the services it can use.</p>
 <div class="form-actions"><a class="btn" href="/agent/new">New agent</a><a href="/services">Explore services</a></div></section>
-<p>Building with another assistant? <a href="/developers">Connect to Micro</a> and save your work to <a href="/studio?view=apps">My apps</a>.</p>
+
 </div>`
-	app.Respond(w, r, app.Response{Title: "Studio", HTML: body})
+	app.Respond(w, r, app.Response{Title: "Studio", BodyClass: "studio-page", HTML: body})
+}
+
+func introduction() string {
+	price := "This instance does not charge for builds."
+	if quota.Charging() {
+		price = "Each AI build costs " + strconv.Itoa(quota.OperationCost(quota.OpAppBuild)) + " credits. Connected services may cost extra."
+	}
+	return `<div class="page-stack studio-create">
+<section class="record-card"><h2>Turn an idea into an app you can share.</h2>
+<p>Describe what you want in everyday language. Micro builds a private app you can try in your browser.</p>
+<blockquote>Make a spelling game with this week’s words. Read each word aloud and let me practise the ones I miss.</blockquote>
+<div class="form-actions"><a class="btn" href="/signup?redirect=%2Fstudio">Create an account</a><a href="/login?redirect=%2Fstudio">Sign in to Studio</a></div>
+<p class="text-muted">` + price + ` <a href="/pricing">See pricing</a></p></section>
+<section class="record-card"><h2>Decide who can use it</h2>
+<p>Keep your app private, send an unlisted link to friends or publish it in <a href="/apps">Apps</a>. Anyone can open a free shared app without an account. Online features may require sign-in.</p>
+<h2>Build with your own tools</h2><p>Create an agent with instructions and access to selected services, or <a href="/developers#build-apps">connect another assistant</a> to save apps in Studio.</p></section></div>`
 }
 
 func tabs(active string) string {
@@ -93,7 +115,7 @@ func buildHistory(items []apps.BuildStatusResponse) string {
 		}
 		b.WriteString(`<div class="list-row"><div class="grow"><a class="record-title" href="` + link + `">` + html.EscapeString(string(title)) + `</a><div class="text-muted text-sm">` + state + ` · ` + app.TimeAgo(item.Updated) + `</div></div><a href="` + link + `">` + action + `</a></div>`)
 	}
-	b.WriteString(`<p class="text-muted">Studio sends the result to your Inbox. <a href="/account">Manage device notifications</a></p></section>`)
+	b.WriteString(`</section>`)
 	return b.String()
 }
 

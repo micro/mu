@@ -99,7 +99,7 @@ func authRequired() map[string]bool {
 		"/.well-known/host-meta.json": false, // How a browser finds the above
 		"/app/":                       false,
 		"/home":                       false, // Public viewing
-		"/studio":                     true,
+		"/studio":                     false, // Studio authenticates private views and retries.
 		"/blog":                       false, // Public viewing, auth for posting
 		"/markets":                    false, // Public viewing
 		"/text":                       false, // Public: the tools are callable without an account

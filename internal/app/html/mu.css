@@ -2005,3 +2005,17 @@ details:not(.account-menu):not(.action-menu):not(.collection-disclosure){margin-
 @media (max-width: 800px) {
   .feed-editor-grid { grid-template-columns: minmax(0,1fr); }
 }
+
+/* Studio keeps the prompt and build status on a white canvas. */
+:root:has(body.studio-page),body.studio-page{--page-bg:#fff;background:#fff}
+.studio-page .view-tabs{margin-bottom:16px}
+.studio-create,.studio-progress{width:100%;max-width:var(--reading-width);overflow-wrap:anywhere}
+.studio-create .record-editor{max-width:none}
+.studio-create blockquote{margin:0;padding:12px 16px;background:var(--bg-secondary);border-radius:8px}
+.studio-progress [data-build-state]{display:inline-block;text-transform:capitalize}
+.studio-progress [data-build-state]::before{content:"";display:inline-block;width:9px;height:9px;background:currentColor;border-radius:50%;margin-right:8px}
+.studio-progress [data-build-detail]:empty{display:none}
+.studio-updates{border-top:1px solid var(--border);padding-top:12px;margin-top:12px;overflow-wrap:anywhere}
+.studio-updates .push-ask{flex-wrap:wrap;margin:6px 0 0}
+.studio-updates .push-ask:not([hidden])+a{display:none}
+.studio-updates a,.studio-progress a:not(.btn),.studio-create p a{text-decoration:underline;text-underline-offset:3px}
