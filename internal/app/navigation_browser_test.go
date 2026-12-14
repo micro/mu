@@ -101,7 +101,7 @@ func TestResponsiveRuntimeNavigation(t *testing.T) {
 		err := chromedp.Run(ctx,
 			emulation.SetDeviceMetricsOverride(width, 844, 1, width <= 700),
 			chromedp.Navigate(server.URL+"/home"),
-			chromedp.WaitVisible(".runtime-navigation"),
+			chromedp.WaitVisible("nav.runtime-navigation", chromedp.ByQuery),
 			chromedp.Evaluate(`(()=>{const nav=document.querySelector('.runtime-navigation'),r=nav.getBoundingClientRect();return [...nav.querySelectorAll('a')].filter(a=>a.offsetWidth).length===(innerWidth<=700?5:6) && (getComputedStyle(nav.querySelector('a[href="/studio"]')).display==='none')===(innerWidth<=700) && (getComputedStyle(document.querySelector('.account-menu-links a[href="/studio"]')).display==='none')===(innerWidth>700) && !document.querySelector('.mobile-menu-toggle,.mobile-drawer') && document.querySelector('.runtime-navigation [aria-current="page"]').textContent==='Home' && document.documentElement.scrollWidth<=innerWidth && (r.bottom<=innerHeight && r.left===0 && r.right<=innerWidth && getComputedStyle(nav).boxShadow==="none" && getComputedStyle(nav).borderRadius==="0px" && (innerWidth<=700 ? Math.abs(r.bottom-innerHeight)<1 && Math.abs(r.width-innerWidth)<1 && r.top>innerHeight/2 && document.querySelector('.page').getBoundingClientRect().left===0 : r.top===0 && Math.abs(r.height-innerHeight)<1 && nav.querySelector("a").getBoundingClientRect().top<80 && document.querySelector('.page').getBoundingClientRect().left>=r.right))})()`, &valid),
 		)
 		if err != nil {
@@ -111,12 +111,12 @@ func TestResponsiveRuntimeNavigation(t *testing.T) {
 			t.Fatalf("navigation layout at %d", width)
 		}
 		capture(fmt.Sprintf("runtime-home-%d", width))
-		_, err = chromedp.RunResponse(ctx, chromedp.Click(`.runtime-navigation a[href="/agents"]`))
+		_, err = chromedp.RunResponse(ctx, chromedp.Click(`.runtime-navigation a[href="/agents"]`, chromedp.ByQuery))
 		if err != nil {
 			t.Fatal(err)
 		}
 		err = chromedp.Run(ctx,
-			chromedp.WaitVisible(`.runtime-navigation a[href="/agents"][aria-current="page"]`),
+			chromedp.WaitVisible(`.runtime-navigation a[href="/agents"][aria-current="page"]`, chromedp.ByQuery),
 			chromedp.Navigate(server.URL+"/agent/micro"),
 			chromedp.WaitVisible("#command-input"),
 			chromedp.Evaluate(`(()=>{const box=document.querySelector('#command-form').getBoundingClientRect(),nav=document.querySelector('.runtime-navigation').getBoundingClientRect();return box.right<=innerWidth && (innerWidth<=700 ? box.bottom<=nav.top && box.left>=0 : box.left>=nav.right && box.bottom<=innerHeight)})()`, &valid),
