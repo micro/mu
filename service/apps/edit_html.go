@@ -51,6 +51,10 @@ import (
 // case came to be a message instead of a code path — the dispatch was in the
 // caller, so there was nowhere for the second branch to go.
 func EditApp(accountID, slug, instruction string) (*App, error) {
+	return editAppWithProgress(accountID, slug, instruction, nil)
+}
+
+func editAppWithProgress(accountID, slug, instruction string, progress func(string)) (*App, error) {
 	a, err := editable(accountID, slug, instruction)
 	if err != nil {
 		return nil, err
@@ -58,7 +62,7 @@ func EditApp(accountID, slug, instruction string) (*App, error) {
 	if a.Spec != nil {
 		return EditMicroApp(accountID, slug, instruction)
 	}
-	res, err := EditHTMLApp(accountID, slug, instruction)
+	res, err := editHTMLAppWithProgress(accountID, slug, instruction, progress)
 	if err != nil {
 		return nil, err
 	}
@@ -78,6 +82,10 @@ type Edited struct {
 
 // EditHTMLApp rewrites a document app from an instruction.
 func EditHTMLApp(accountID, slug, instruction string) (*Edited, error) {
+	return editHTMLAppWithProgress(accountID, slug, instruction, nil)
+}
+
+func editHTMLAppWithProgress(accountID, slug, instruction string, progress func(string)) (*Edited, error) {
 	a, err := editable(accountID, slug, instruction)
 	if err != nil {
 		return nil, err
@@ -87,13 +95,14 @@ func EditHTMLApp(accountID, slug, instruction string) (*Edited, error) {
 	}
 
 	mutex.RLock()
-	current := a.HTML
+	current, updated := a.HTML, a.UpdatedAt
 	name := a.Name
 	mutex.RUnlock()
 
 	instruction = strings.TrimSpace(instruction)
 	out, attempts, err := refinement{
 		system:    editSystem,
+		progress:  progress,
 		caller:    "app-edit",
 		first:     editQuestion(current, instruction),
 		describes: name,
@@ -110,6 +119,10 @@ func EditHTMLApp(accountID, slug, instruction string) (*Edited, error) {
 	}
 
 	mutex.Lock()
+	if apps[slug] != a || a.HTML != current || !a.UpdatedAt.Equal(updated) {
+		mutex.Unlock()
+		return nil, fmt.Errorf("This app changed while Micro was editing it. Reload to see the latest version before trying again.")
+	}
 	// The previous state first, so any turn is one click from being undone.
 	snapshotVersion(a, summarise(instruction))
 	a.HTML = out.HTML

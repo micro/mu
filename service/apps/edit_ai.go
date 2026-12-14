@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"net/http"
 	"strings"
+	"sync"
 	"time"
 
 	"mu/internal/app"
@@ -31,6 +32,11 @@ func EditMicroApp(accountID, slug, instruction string) (*App, error) {
 
 	mutex.RLock()
 	a := apps[slug]
+	var original *micro.Spec
+	var updated time.Time
+	if a != nil {
+		original, updated = a.Spec, a.UpdatedAt
+	}
 	mutex.RUnlock()
 	if a == nil {
 		return nil, fmt.Errorf("app not found")
@@ -40,11 +46,11 @@ func EditMicroApp(accountID, slug, instruction string) (*App, error) {
 	if a.AuthorID != accountID {
 		return nil, fmt.Errorf("only the author can edit this app")
 	}
-	if a.Spec == nil {
+	if original == nil {
 		return nil, fmt.Errorf("this app was built before edits were supported — fork it to get an editable copy")
 	}
 
-	spec, err := micro.Edit(a.Spec, instruction)
+	spec, err := micro.Edit(original, instruction)
 	if err != nil {
 		return nil, err
 	}
@@ -54,6 +60,10 @@ func EditMicroApp(accountID, slug, instruction string) (*App, error) {
 	}
 
 	mutex.Lock()
+	if apps[slug] != a || a.Spec != original || !a.UpdatedAt.Equal(updated) {
+		mutex.Unlock()
+		return nil, fmt.Errorf("This app changed while Micro was editing it. Reload to see the latest version before trying again.")
+	}
 	snapshotVersion(a, summarise(instruction))
 	a.Spec = spec
 	a.HTML = html
@@ -81,6 +91,11 @@ func summarise(instruction string) string {
 	return s
 }
 
+// Only active web edits have progress. Never store prompts or generated code here.
+type editKey struct{ owner, slug string }
+
+var activeEdits sync.Map // editKey -> string
+
 // handleAIEdit serves POST /apps/{slug}/ai-edit. Credits are charged by the
 // wallet middleware, which maps this path to app_edit.
 func handleAIEdit(w http.ResponseWriter, r *http.Request, slug string) {
@@ -106,14 +121,28 @@ func handleAIEdit(w http.ResponseWriter, r *http.Request, slug string) {
 
 	// EditApp rather than EditMicroApp: an app written as a document is edited
 	// as a document, and this door should not have to know which kind it has.
-	a, err := EditApp(acc.ID, slug, instruction)
+	key := editKey{acc.ID, slug}
+	if _, busy := activeEdits.LoadOrStore(key, "Applying your change…"); busy {
+		app.Error(w, r, http.StatusConflict, "An edit is already running for this app.")
+		return
+	}
+	defer activeEdits.Delete(key)
+	a, err := editAppWithProgress(acc.ID, slug, instruction, func(status string) { activeEdits.Store(key, status) })
 	if err != nil {
 		app.Error(w, r, http.StatusBadRequest, err.Error())
 		return
 	}
 
 	if app.WantsJSON(r) || app.SendsJSON(r) {
-		app.RespondJSON(w, a)
+		mutex.RLock()
+		result := *a
+		mutex.RUnlock()
+		if r.Header.Get("X-App-Editor") == "1" {
+			// The editor already has the metadata. Avoid sending every prior version.
+			app.RespondJSON(w, map[string]any{"html": result.HTML, "name": result.Name, "icon": result.Icon})
+			return
+		}
+		app.RespondJSON(w, &result)
 		return
 	}
 	http.Redirect(w, r, "/apps/"+a.Slug+"/edit", http.StatusSeeOther)

@@ -885,6 +885,13 @@ func handleEdit(w http.ResponseWriter, r *http.Request, slug string) {
 		app.Forbidden(w, r, "You can only edit your own apps")
 		return
 	}
+	if r.URL.Query().Has("progress") {
+		w.Header().Set("Cache-Control", "private, no-store")
+		status, _ := activeEdits.Load(editKey{acc.ID, slug})
+		app.RespondJSON(w, map[string]any{"status": status})
+		return
+	}
+	auth.SetCSRFCookie(w, r)
 	var sb strings.Builder
 	sb.WriteString(`<div class="collection-head"><a href="/apps">All apps</a></div>` + editPageHTML(a))
 

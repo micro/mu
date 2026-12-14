@@ -1497,6 +1497,75 @@ document.getElementById('appPublic').checked = initial.public;
 document.getElementById('appPrice').value = initial.price;
 showPreview();
 
+const aiEdit = document.querySelector('form.ai-edit');
+const instruction = aiEdit.elements.instruction;
+const editStatus = aiEdit.querySelector('[data-edit-status]');
+const applyEdit = aiEdit.querySelector('button');
+const nameField = document.getElementById('appName');
+const saveButton = document.querySelector('[data-app-action="saveApp"]');
+let savedCode = codeEl.value, savedName = nameField.value;
+aiEdit.addEventListener('submit', async event => {
+  event.preventDefault();
+  if (applyEdit.disabled) return;
+  if (saveButton.disabled || codeEl.value.trim() !== savedCode.trim() || nameField.value.trim() !== savedName.trim()) {
+    editStatus.textContent = 'Save your code and name before applying an AI edit.';
+    return;
+  }
+  const controls = [instruction, applyEdit, codeEl, nameField, saveButton, document.querySelector('[data-app-action="deleteApp"]')];
+  controls.forEach(el => el.disabled = true);
+  const started = Date.now();
+  const base = '/apps/' + encodeURIComponent(editSlug);
+  let active = true, polling = false;
+  editStatus.textContent = 'Applying your change… Keep this tab open.';
+  applyEdit.textContent = 'Editing…';
+  const clock = setInterval(() => {
+    applyEdit.textContent = 'Editing · ' + Math.floor((Date.now()-started)/1000) + 's';
+  }, 1000);
+  const poll = setInterval(async () => {
+    if (polling || document.hidden) return;
+    polling = true;
+    try {
+      const response = await fetch(base+'/edit?progress=1', {cache:'no-store', headers:{Accept:'application/json'}});
+      const update = await response.json();
+      if (active && update.status) editStatus.textContent = update.status + '. Keep this tab open.';
+    } catch (_) { /* Only the original POST determines the outcome. */ }
+    finally { polling = false; }
+  }, 4000);
+  try {
+    const response = await fetch(base+'/ai-edit', {
+      method:'POST', headers:{Accept:'application/json','Content-Type':'application/json','X-App-Editor':'1'},
+      body: JSON.stringify({instruction:instruction.value})
+    });
+    const data = await response.json();
+    if (data.error) {
+      editStatus.textContent = data.error;
+      return;
+    }
+    if (!response.ok || !data.html || !data.name) throw Error();
+    codeEl.value = data.html;
+    savedCode = codeEl.value;
+    savedName = nameField.value = data.name;
+    appIcon = data.icon;
+    showPreview();
+    instruction.value = '';
+    document.getElementById('savedAt').textContent = 'Last saved just now';
+    const versions = document.createElement('a');
+    versions.href = base+'/versions';
+    versions.textContent = 'Version history';
+    document.getElementById('app-version-link').replaceChildren(versions);
+    document.getElementById('page-title').textContent = 'Edit ' + data.name;
+    editStatus.textContent = 'Changes saved. Try the updated preview below.';
+  } catch (_) {
+    editStatus.textContent = 'Couldn’t confirm the result. Check Versions before trying again to avoid paying twice.';
+  } finally {
+    active = false;
+    clearInterval(clock);
+    clearInterval(poll);
+    controls.forEach(el => el.disabled = false);
+    applyEdit.textContent = 'Apply';
+  }
+});
+
 codeEl.addEventListener('keydown', function(e) {
   if (e.key === 'Tab') {
     e.preventDefault();
@@ -1524,6 +1593,7 @@ function saveApp() {
   if (!name) { document.getElementById('statusMsg').textContent = 'App name is required'; return; }
   if (!html) { document.getElementById('statusMsg').textContent = 'No code to save'; return; }
 
+  saveButton.disabled = true;
   // If slug changed, rename first
   if (newSlug && newSlug !== editSlug) {
     document.getElementById('statusMsg').textContent = 'Renaming...';
@@ -1532,11 +1602,11 @@ function saveApp() {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ slug: newSlug })
     }).then(function(r){ return r.json(); }).then(function(data){
-      if (data.error) { document.getElementById('statusMsg').textContent = data.error; return; }
+      if (data.error) { saveButton.disabled = false; document.getElementById('statusMsg').textContent = data.error; return; }
       editSlug = data.slug || newSlug;
       document.getElementById('appSlugInput').value = editSlug;
       doSave();
-    }).catch(function(e){ document.getElementById('statusMsg').textContent = e.message; });
+    }).catch(function(e){ saveButton.disabled = false; document.getElementById('statusMsg').textContent = e.message; });
     return;
   }
   doSave();
@@ -1558,6 +1628,8 @@ function saveApp() {
   })
   .then(function(data) {
     if (data.error) { document.getElementById('statusMsg').textContent = data.error; return; }
+    savedCode = html;
+    savedName = name;
     var now = new Date();
     var months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
     var ts = now.getDate() + ' ' + months[now.getMonth()] + ' ' + now.getFullYear() + ' ' + String(now.getHours()).padStart(2,'0') + ':' + String(now.getMinutes()).padStart(2,'0');
@@ -1565,7 +1637,8 @@ function saveApp() {
     document.getElementById('statusMsg').textContent = 'Saved!';
     setTimeout(function() { document.getElementById('statusMsg').textContent = ''; }, 3000);
   })
-  .catch(function(e) { document.getElementById('statusMsg').textContent = e.message || 'Save failed'; });
+  .catch(function(e) { document.getElementById('statusMsg').textContent = e.message || 'Save failed'; })
+  .finally(function(){ saveButton.disabled = false; });
   } // end doSave
 }
 

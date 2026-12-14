@@ -6,6 +6,7 @@ package apps
 import (
 	"fmt"
 	"regexp"
+	"slices"
 	"strings"
 
 	"mu/internal/model"
@@ -13,6 +14,7 @@ import (
 
 // buildAttempts bounds generation and repair costs.
 const buildAttempts = 3
+const incompleteDocument = "Incomplete document: close the script and HTML tags"
 
 // buildTokens bounds one document. A single-page app with its styles and its
 // script is a few thousand tokens; this is room for a generous one and short of
@@ -52,10 +54,11 @@ type written struct {
 // to drift apart — and the one that drifts is always the one somebody added
 // later, which here is the edit.
 type refinement struct {
-	system string // what the model is
-	caller string // how the spend is attributed
-	first  string // the question, the first time
-	again  func(problems []string) string
+	progress func(string)
+	system   string // what the model is
+	caller   string // how the spend is attributed
+	first    string // the question, the first time
+	again    func(problems []string) string
 	// describes is the app in a few words, used for a title when the model
 	// returns a document without one.
 	describes string
@@ -64,27 +67,51 @@ type refinement struct {
 
 // run asks until the checks pass, and reports how many turns that took.
 func (rf refinement) run() (written, int, error) {
+	return rf.runWith(model.AskHTMLApp)
+}
+
+func (rf refinement) runWith(ask func(string, *model.Prompt) (string, error)) (written, int, error) {
 	question := rf.first
+	tokens := buildTokens
 
 	var last []string
 	for attempt := 1; attempt <= buildAttempts; attempt++ {
-		raw, err := model.AskHTMLApp(rf.author, &model.Prompt{
+		if rf.progress != nil {
+			rf.progress(fmt.Sprintf("Editing your app · Attempt %d of %d", attempt, buildAttempts))
+		}
+		raw, err := ask(rf.author, &model.Prompt{
 			System:    rf.system,
 			Question:  question,
 			Caller:    rf.caller,
-			MaxTokens: buildTokens,
+			MaxTokens: tokens,
 		})
 		if err != nil {
 			return written{}, attempt, fmt.Errorf("could not reach the model: %w", err)
 		}
 
 		out := splitHeader(raw, rf.describes)
+		if rf.progress != nil {
+			rf.progress(fmt.Sprintf("Checking the changes · Attempt %d of %d", attempt, buildAttempts))
+		}
 		problems := buildProblems(out.HTML, rf.author)
 		if len(problems) == 0 {
 			return out, attempt, nil
 		}
 		last = problems
+		if rf.caller == "app-edit" && slices.Contains(problems, incompleteDocument) {
+			// Reuse the intact source. Appending another partial copy can crowd
+			// the requested change out of the context on large games.
+			tokens = min(tokens*2, 32000)
+			question = rf.first + "\nThe previous response ended early. Keep the code concise and return the complete app including closing script and HTML tags."
+			continue
+		}
 		question = rf.again(problems) + "\n\nPrevious candidate document (repair this implementation):\n" + out.HTML
+	}
+	if rf.caller == "app-edit" {
+		if slices.Contains(last, incompleteDocument) {
+			return written{}, buildAttempts, fmt.Errorf("Micro couldn’t finish the full app in %d attempts. Your saved version is unchanged. Try asking for one smaller change.", buildAttempts)
+		}
+		return written{}, buildAttempts, fmt.Errorf("The edit failed checks after %d attempts. Your saved version is unchanged. %s", buildAttempts, strings.Join(last, "; "))
 	}
 	return written{}, buildAttempts, fmt.Errorf("three attempts, still: %s",
 		strings.Join(last, "; "))
