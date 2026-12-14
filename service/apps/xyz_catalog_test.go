@@ -56,6 +56,9 @@ func TestXYZSyncKeepsExistingAppsAndSharesCatalog(t *testing.T) {
 	if a := GetApp(public); a.ID != published.ID || a.AuthorID != "alice" || !isManagedXYZ(a) {
 		t.Fatal("existing public app was not linked in place")
 	}
+	if PublicXYZSlug(occupied) != "xyz-"+occupied {
+		t.Fatal("showcase link must use the managed copy")
+	}
 	snapshot.Entries = []catalogEntry{nextEntry}
 	publicPayload = nextPayload
 	t.Setenv(xyzSyncSetting, "off")

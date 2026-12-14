@@ -128,6 +128,15 @@ func serveUpdates(w http.ResponseWriter, r *http.Request, fetch catalogFetch) {
 			app.Forbidden(w, r, "Reload and try again")
 			return
 		}
+		if r.PostFormValue("action") == "xyz-sync" {
+			if !xyzSyncEnabled() || snapshot.URL != defaultCatalogURL {
+				app.BadRequest(w, r, "Enable the built-in XYZ catalogue first.")
+				return
+			}
+			go syncUpdates(fetch)
+			http.Redirect(w, r, "/apps/-/updates", http.StatusSeeOther)
+			return
+		}
 		if r.PostFormValue("action") == "xyz-updates" {
 			if settings.Source(xyzSyncSetting) == "env" {
 				app.BadRequest(w, r, "XYZ updates are configured by the server environment")
@@ -217,6 +226,15 @@ func serveUpdates(w http.ResponseWriter, r *http.Request, fetch catalogFetch) {
 		}
 		fmt.Fprintf(&b, `<form method="post" action="/apps/-/updates" class="form-actions">%s<input type="hidden" name="action" value="xyz-updates"><button name="enabled" value="%s">%s</button></form>`, app.CSRFField(auth.CSRFToken(r)), value, label)
 	}
+	if snapshot.URL == defaultCatalogURL && xyzSyncEnabled() {
+		if !snapshot.Fetched.IsZero() {
+			fmt.Fprintf(&b, `<p>Catalogue fetched %s · %d apps</p>`, snapshot.Fetched.UTC().Format("2 Jan 2006 15:04 UTC"), len(snapshot.Entries))
+		}
+		updatesStatus.RLock()
+		message := updatesStatus.message
+		updatesStatus.RUnlock()
+		fmt.Fprintf(&b, `<form method="post" action="/apps/-/updates" class="form-actions">%s<button name="action" value="xyz-sync">Sync now</button><a href="/apps/-/updates">Refresh status</a></form><p role="status">%s</p>`, app.CSRFField(auth.CSRFToken(r)), html.EscapeString(message))
+	}
 	b.WriteString(`</section><details class="record-card"><summary>Older app installs</summary>`)
 	if loadErr != nil {
 		b.WriteString(`<p role="status">The latest catalogue is loading or unavailable. Reload to check again.</p>`)
@@ -296,7 +314,21 @@ func startAppUpdates() {
 		}()
 	})
 }
-func runAutomaticUpdates() {
+
+var updatesStatus struct {
+	sync.RWMutex
+	message string
+}
+
+func setUpdateStatus(message string) {
+	updatesStatus.Lock()
+	updatesStatus.message = message
+	updatesStatus.Unlock()
+}
+
+func runAutomaticUpdates() { syncUpdates(fetchCatalog) }
+
+func syncUpdates(fetch catalogFetch) {
 	if !automaticUpdatesMu.TryLock() {
 		return
 	}
@@ -316,20 +348,32 @@ func runAutomaticUpdates() {
 
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
 	defer cancel()
-	_, _ = currentCatalog(ctx, false, fetchCatalog)
+	setUpdateStatus("Syncing the catalogue…")
+	_, _ = currentCatalog(ctx, true, fetch)
 	if awaitCatalog(ctx) != nil {
+		setUpdateStatus("Catalogue sync timed out. Try again.")
 		return
 	}
-	snapshot, err := currentCatalog(ctx, false, fetchCatalog)
+	snapshot, err := currentCatalog(ctx, false, fetch)
 	if err != nil {
+		setUpdateStatus("Could not refresh the catalogue. " + err.Error())
 		return
 	}
+	failures := 0
 	if xyzSyncEnabled() && snapshot.URL == defaultCatalogURL {
-		syncXYZApps(ctx, snapshot, fetchCatalog)
+		failures = syncXYZApps(ctx, snapshot, fetch)
 	}
-	updateInstalledApps(ctx, snapshot, fetchCatalog)
+	failures += updateInstalledApps(ctx, snapshot, fetch)
+	switch {
+	case ctx.Err() != nil:
+		setUpdateStatus("Sync timed out. Some apps may still need updates.")
+	case failures > 0:
+		setUpdateStatus(fmt.Sprintf("Sync finished with %d package errors. Check the server log for details.", failures))
+	default:
+		setUpdateStatus("Sync complete.")
+	}
 }
-func updateInstalledApps(ctx context.Context, snapshot catalogSnapshot, fetch catalogFetch) {
+func updateInstalledApps(ctx context.Context, snapshot catalogSnapshot, fetch catalogFetch) (failures int) {
 	mutex.RLock()
 	var candidates []App
 	for _, a := range apps {
@@ -351,8 +395,10 @@ func updateInstalledApps(ctx context.Context, snapshot catalogSnapshot, fetch ca
 				err = applyCatalogUpdate(a.Slug, a.AuthorID, a.Installation.Fingerprint, snapshot.URL, entry, spec, true)
 			}
 			if err != nil {
+				failures++
 				app.Log("apps", "Update %s failed: %v", a.Slug, err)
 			}
 		}
 	}
+	return
 }

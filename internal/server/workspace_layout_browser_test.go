@@ -155,7 +155,7 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 			check()
 			if route == build.URL || strings.HasPrefix(route, "/studio") {
 				var valid bool
-				if err := chromedp.Run(ctx, chromedp.Evaluate(`getComputedStyle(document.body).backgroundColor === 'rgb(255, 255, 255)' &&
+				if err := chromedp.Run(ctx, chromedp.Evaluate(`getComputedStyle(document.body).backgroundColor === 'rgb(250, 247, 239)' && getComputedStyle(document.querySelector('.record-card')).backgroundColor === 'rgb(255, 255, 255)' &&
 					(location.pathname === '/studio' && !location.search ||
 					!!document.querySelector('.studio-updates a[href="/inbox"]') && !!document.querySelector('#push-go') && [...document.querySelectorAll('.studio-updates button, .studio-updates a[href="/account#notifications"]')].some(el=>el.offsetWidth>0))`, &valid)); err != nil || !valid {
 					t.Fatalf("Studio canvas or build updates missing on %s: %v", route, err)

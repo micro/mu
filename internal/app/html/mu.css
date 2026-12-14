@@ -2010,8 +2010,7 @@ details:not(.account-menu):not(.action-menu):not(.collection-disclosure){margin-
   .feed-editor-grid { grid-template-columns: minmax(0,1fr); }
 }
 
-/* Studio keeps the prompt and build status on a white canvas. */
-:root:has(body.studio-page),body.studio-page{--page-bg:#fff;background:#fff}
+.studio-page .record-card{background:var(--surface-raised)}
 .studio-page .view-tabs{margin-bottom:16px}
 .studio-create,.studio-progress{width:100%;max-width:var(--reading-width);overflow-wrap:anywhere}
 .studio-create .record-editor{max-width:none}

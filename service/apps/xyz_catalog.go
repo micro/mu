@@ -29,6 +29,17 @@ func isManagedXYZ(a *App) bool {
 	return a.Installation != nil && a.Installation.Managed && a.Installation.Catalog == defaultCatalogURL
 }
 
+// PublicXYZSlug resolves the installed catalogue identity even when a local
+// app already occupied the original slug.
+func PublicXYZSlug(source string) string {
+	for _, a := range Public() {
+		if isManagedXYZ(a) && a.Installation.Slug == source && a.Price == 0 {
+			return a.Slug
+		}
+	}
+	return ""
+}
+
 // Only the built-in catalogue can publish instance-wide apps automatically.
 func xyzPackage(address string) bool {
 	u, err := catalogURL(address)
@@ -37,7 +48,7 @@ func xyzPackage(address string) bool {
 		strings.HasSuffix(u.Path, ".json") && !strings.Contains(u.Path, "..")
 }
 
-func syncXYZApps(ctx context.Context, snapshot catalogSnapshot, fetch catalogFetch) {
+func syncXYZApps(ctx context.Context, snapshot catalogSnapshot, fetch catalogFetch) (failures int) {
 	if snapshot.URL != defaultCatalogURL {
 		return
 	}
@@ -58,11 +69,13 @@ func syncXYZApps(ctx context.Context, snapshot catalogSnapshot, fetch catalogFet
 		}
 		spec, err := downloadUpdate(ctx, entry, fetch)
 		if err != nil {
+			failures++
 			app.Log("apps", "Could not sync XYZ app %s: %v", entry.Slug, err)
 			continue
 		}
 		addXYZApp(entry, spec)
 	}
+	return
 }
 
 // addXYZApp leaves existing apps and their storage at their original slugs.

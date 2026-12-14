@@ -167,7 +167,7 @@ func TestLandingCanvasBrowser(t *testing.T) {
 			if err := chromedp.Run(ctx,
 				chromedp.Click(`.guest-welcome a[href="/studio"]`, chromedp.ByQuery),
 				chromedp.WaitVisible(".studio-create", chromedp.ByQuery),
-				chromedp.Poll(`getComputedStyle(document.body).backgroundColor === 'rgb(255, 255, 255)' && document.documentElement.scrollWidth <= innerWidth`, nil),
+				chromedp.Poll(`getComputedStyle(document.body).backgroundColor === 'rgb(250, 247, 239)' && getComputedStyle(document.querySelector('.record-card')).backgroundColor === 'rgb(255, 255, 255)' && document.documentElement.scrollWidth <= innerWidth`, nil),
 				chromedp.Click(`.studio-create a[href="/pricing"]`, chromedp.ByQuery),
 				chromedp.WaitVisible(`.plan-section a[href="/studio"]`, chromedp.ByQuery),
 				chromedp.Poll(`!!document.querySelector(".comparison-grid") && document.documentElement.scrollWidth <= innerWidth`, nil),
