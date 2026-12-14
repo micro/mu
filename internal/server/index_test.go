@@ -131,7 +131,13 @@ func TestRootProtocolDispatch(t *testing.T) {
 
 func TestHostedWorkspaceEntryPoints(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
-	const owner = "public-hub-test-owner"
+	const owner = "asim"
+	const community = "public-hub-test-owner"
+	auth.SetAccountForTest(&auth.Account{ID: community, Approved: true})
+	defer auth.RemoveAccountForTest(community)
+	if _, err := apps.CreateApp(community, "Calculator", "hub-community-fixture", "", "kids", "<p>App</p>", "", 0, true); err != nil {
+		t.Fatal(err)
+	}
 	auth.SetAccountForTest(&auth.Account{ID: owner, Approved: true})
 	defer auth.RemoveAccountForTest(owner)
 	for _, fixture := range []struct {
@@ -180,8 +186,14 @@ func TestHostedWorkspaceEntryPoints(t *testing.T) {
 				t.Fatal("public app hub must show free public apps only")
 			}
 		}
+		if (tc.path == "/" || tc.path == "/?view=kids") && strings.Contains(w.Body.String(), "hub-community-fixture") {
+			t.Fatal("public community apps must not be featured automatically")
+		}
 		if tc.path == "/?view=kids" {
 			body := w.Body.String()
+			if !strings.Contains(body, `id="guest-kids-title"`) || !strings.Contains(body, "Read a story") {
+				t.Fatal("Kids must introduce the free activities")
+			}
 			if !strings.Contains(body, `href="/apps/hub-kids-fixture"`) || strings.Contains(body, "hub-free-fixture") ||
 				strings.Contains(body, "hub-paid-fixture") || strings.Contains(body, "hub-private-fixture") ||
 				strings.Contains(body, "data-demo-form") || strings.Contains(body, "guest-news-title") {

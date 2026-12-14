@@ -69,6 +69,10 @@ func publicHubHTML(kids bool) string {
 	shown := 0
 	public := apps.Public()
 	for _, record := range public {
+		// Public visibility alone does not qualify an app for the landing page.
+		if record.AuthorID != auth.OperatorID && record.AuthorID != "asim" {
+			continue
+		}
 		if record.Price != 0 || kids && !record.IsKids() {
 			continue
 		}
@@ -87,9 +91,13 @@ func publicHubHTML(kids bool) string {
 	tabs := `<nav class="page-menu" aria-label="Public Home"><a href="/" aria-current="page">Home</a><a href="/?view=kids">Kids</a></nav>`
 	if kids {
 		return `<div class="public-app-hub"><nav class="page-menu" aria-label="Public Home"><a href="/">Home</a><a href="/?view=kids" aria-current="page">Kids</a></nav>
+<section class="guest-welcome" aria-labelledby="guest-kids-title">
+<h1 id="guest-kids-title">Play and learn.</h1>
+<p>Read a story, practise maths or solve a puzzle together. Pick a free activity to get started.</p>
+</section>
 <div class="guest-kids-grid">` + guestKidsActivity(public) + `
 <section class="launcher-section guest-apps" aria-labelledby="guest-apps-title">
-<div class="guest-apps-heading"><h1 id="guest-apps-title">Play and learn</h1><a href="/apps?category=kids&amp;pricing=free">See all Kids apps</a></div>
+<div class="guest-apps-heading"><h2 id="guest-apps-title">Kids apps</h2><a href="/apps?category=kids&amp;pricing=free">See all Kids apps</a></div>
 ` + body + `</section></div></div>`
 	}
 	return `<div class="public-app-hub">` + tabs + `

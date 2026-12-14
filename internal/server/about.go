@@ -18,9 +18,10 @@ func AboutHandler(w http.ResponseWriter, r *http.Request) {
 	if hostedWorkspace(r) && (r.Method == http.MethodGet || r.Method == http.MethodHead) {
 		app.Respond(w, r, app.Response{
 			Title:       "About",
-			Description: "A public start page from Micro XYZ Ltd.",
-			HTML: `<div class="public-app-hub"><p>Micro.mu is a public start page from Micro XYZ Ltd. Ask Micro a question, play a learning game or catch up on the news without an account.</p>
-<p>Sign in to save notes and conversations, connect your calendar and open your inbox. Mu is the open-source software that runs this site.</p><p><a href="/">Back to Home</a></p></div>`,
+			Description: "A personal workspace for apps, AI assistants, email and calendars.",
+			HTML: `<div class="public-app-hub"><p>Mu brings your apps, email and calendar together in a personal workspace. Micro is your built-in AI assistant.</p>
+<p>Ask Micro what’s coming up today, create an agent for a specific task or build an app to share with others.</p>
+<p>Micro XYZ Ltd runs micro.mu using <a href="https://github.com/micro/mu">Mu</a>, the open-source software you can also run on your own server.</p><p><a href="/">Back to Home</a></p></div>`,
 		})
 		return
 	}
