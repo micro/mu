@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"html"
 	"net/http"
@@ -50,7 +51,16 @@ var buildLoadError error
 func storeBuild(j *BuildJob) error {
 	j.Updated = time.Now()
 	j.EventStored = true
-	return data.CommitJSON("app-builds/"+j.ID+".json", j, event.Record{Type: "apps.build.changed", Service: "apps", Account: j.Account, Resource: j.ID, Version: j.Updated.UTC().Format(time.RFC3339Nano)})
+	changed := event.Record{Type: "apps.build.changed", Service: "apps", Account: j.Account, Resource: j.ID, Version: j.Updated.UTC().Format(time.RFC3339Nano)}
+	records := []event.Record{changed}
+	// Emit only on a live transition. Restoring old jobs must not send alerts.
+	if prior := buildJobs[j.ID]; prior != nil && prior.State != "complete" && prior.State != "failed" && (j.State == "complete" || j.State == "failed") && j.Thread == "" {
+		done := changed
+		done.Type = "apps.build.finished"
+		done.Data = map[string]interface{}{"state": j.State}
+		records = append(records, done)
+	}
+	return data.CommitJSON("app-builds/"+j.ID+".json", j, records...)
 }
 func loadBuilds() {
 	keys, err := data.ListKeys("app-builds")
@@ -197,10 +207,9 @@ func runNextBuild() {
 		if !checkpointBuild(&j) {
 			return
 		}
-		raw, err := model.AskHTMLApp(j.Account, &model.Prompt{System: buildSystem, Question: j.Question, Caller: "app-build", MaxTokens: buildTokens})
+		raw, err := model.AskHTMLApp(j.Account, buildPrompt(&j))
 		if err != nil {
-			j.State = "failed"
-			j.Error = model.FailureMessage(err)
+			buildFailure(&j, err)
 			checkpointBuild(&j)
 			return
 		}
@@ -228,6 +237,29 @@ func runNextBuild() {
 	}
 	finishBuild(&j)
 }
+func buildPrompt(j *BuildJob) *model.Prompt {
+	p := &model.Prompt{System: buildSystem, Question: j.Question, Caller: "app-build", MaxTokens: buildTokens}
+	if j.Error == retryEmpty {
+		p.MaxTokens *= 2
+		p.Question += "\nReturn a compact, working single HTML document now. Preserve the requested interaction. Prioritise playable controls and a complete scene over extra features."
+	}
+	return p
+}
+
+const retryEmpty = "The model returned no app. Retrying with more room for the response."
+
+func buildFailure(j *BuildJob, err error) {
+	j.State = "failed"
+	j.Error = model.FailureMessage(err)
+	if errors.Is(err, model.ErrEmptyText) {
+		if j.Attempts < buildAttempts {
+			j.State, j.Error = "queued", retryEmpty
+			return
+		}
+		j.Error = "The model returned no app after several attempts. Try a smaller first version."
+	}
+}
+
 func checkpointBuild(j *BuildJob) bool {
 	buildMu.Lock()
 	defer buildMu.Unlock()
@@ -333,8 +365,16 @@ func buildPage(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, "/apps/"+j.App.Slug, http.StatusSeeOther)
 		return
 	}
-	status := html.EscapeString(j.State)
-	body := `<h1>Building your app</h1><p>` + status + `</p><p>` + html.EscapeString(j.Error) + `</p><p>You can close this page. The build is saved.</p><a href="/apps/builds/` + j.ID + `">Refresh status</a>`
+	body := `<p><a href="/studio#builds">Back to Studio builds</a></p><h1>Building your app</h1><p>` + html.EscapeString(j.Prompt) + `</p>`
+	if j.State == "failed" {
+		reason := j.Error
+		if reason == model.ErrEmptyText.Error() {
+			reason = "The model returned no app. You can edit the request and try again."
+		}
+		body = `<p><a href="/studio#builds">Back to Studio builds</a></p><h1>Build failed</h1><p>` + html.EscapeString(j.Prompt) + `</p><p>` + html.EscapeString(reason) + `</p><a class="btn" href="/studio?retry=` + html.EscapeString(j.ID) + `">Edit and retry</a>`
+	} else {
+		body += `<p>` + html.EscapeString(j.State) + `</p><p>` + html.EscapeString(j.Error) + `</p><p>You can leave this page. Find this build in Studio or check your Inbox for the result.</p><a href="/apps/builds/` + html.EscapeString(j.ID) + `">Refresh status</a>`
+	}
 	w.Header().Set("Cache-Control", "no-store")
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.Write([]byte(app.RenderHTML("App build", "", body, acc)))

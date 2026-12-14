@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"mu/internal/auth"
+	"mu/service/apps"
 )
 
 func TestStudioUsesPrivateAppBuilder(t *testing.T) {
@@ -35,6 +36,19 @@ func TestStudioUsesPrivateAppBuilder(t *testing.T) {
 	for _, want := range []string{`action="/apps/generate"`, `name="request_key"`, `name="description"`, `href="/agent/new"`, `href="/studio" aria-current="page"`} {
 		if !strings.Contains(body, want) {
 			t.Errorf("missing %s", want)
+		}
+	}
+}
+
+func TestBuildHistory(t *testing.T) {
+	body := buildHistory([]apps.BuildStatusResponse{
+		{ID: "london", State: "failed", Prompt: "Explore <London>"},
+		{ID: "next", State: "generating", Prompt: "New game"},
+		{ID: "done", State: "complete", Prompt: "Puzzle"},
+	})
+	for _, want := range []string{"Explore &lt;London&gt;", "/apps/builds/london", "Failed", "Building", "Ready", "Open app"} {
+		if !strings.Contains(body, want) {
+			t.Errorf("missing %q", want)
 		}
 	}
 }
