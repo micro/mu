@@ -357,6 +357,7 @@ func buildPage(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
+	w.Header().Set("Cache-Control", "private, no-store")
 	if app.WantsJSON(r) {
 		app.RespondJSON(w, buildStatus(j))
 		return
@@ -365,19 +366,17 @@ func buildPage(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, "/apps/"+j.App.Slug, http.StatusSeeOther)
 		return
 	}
-	body := `<p><a href="/studio?view=builds">Back to Studio builds</a></p><h1>Building your app</h1><p>` + html.EscapeString(j.Prompt) + `</p>`
+	body := `<p><a href="/studio?view=builds">Back to My builds</a></p><h1>Building your app</h1><p>` + html.EscapeString(j.Prompt) + `</p>`
 	if j.State == "failed" {
 		reason := j.Error
 		if reason == model.ErrEmptyText.Error() {
 			reason = "The model returned no app. You can edit the request and try again."
 		}
-		body = `<p><a href="/studio?view=builds">Back to Studio builds</a></p><h1>Build failed</h1><p>` + html.EscapeString(j.Prompt) + `</p><p>` + html.EscapeString(reason) + `</p><a class="btn" href="/studio?retry=` + html.EscapeString(j.ID) + `">Edit and retry</a>`
+		body = `<p><a href="/studio?view=builds">Back to My builds</a></p><h1>Build failed</h1><p>` + html.EscapeString(j.Prompt) + `</p><p>` + html.EscapeString(reason) + `</p><a class="btn" href="/studio?retry=` + html.EscapeString(j.ID) + `">Edit and retry</a>`
 	} else {
-		body += `<p>` + html.EscapeString(j.State) + `</p><p>` + html.EscapeString(j.Error) + `</p><p>You can leave this page. Find this build in Studio or check your Inbox for the result.</p><a href="/apps/builds/` + html.EscapeString(j.ID) + `">Refresh status</a>`
+		body += `<div data-build-watch role="status"><p data-build-state>` + html.EscapeString(j.State) + `</p><p data-build-detail>` + html.EscapeString(j.Error) + `</p></div><p>This page updates automatically. You can leave this page. Find this build in Studio or check your Inbox for the result.</p><a href="/apps/builds/` + html.EscapeString(j.ID) + `">Refresh status</a>`
 	}
-	w.Header().Set("Cache-Control", "no-store")
-	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	w.Write([]byte(app.RenderHTML("App build", "", body, acc)))
+	app.Respond(w, r, app.Response{Title: "App build", HTML: `<section class="record-card">` + body + `</section>`})
 }
 
 // BuildSummary is the owner's progress entry, without prompts or candidates.
