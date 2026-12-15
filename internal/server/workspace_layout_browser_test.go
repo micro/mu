@@ -165,7 +165,13 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 				if err := chromedp.Run(ctx, chromedp.Evaluate(`(()=>{
     const w=document.querySelector('header #head-wallet'),a=document.querySelector('header .account-menu'),b=document.querySelector('header .brand');
     const s=document.querySelector('header .head-studio');
-    return s?.pathname==='/studio'&&s.hasAttribute('aria-current')===(location.pathname==='/studio')&&s.getBoundingClientRect().left>b.getBoundingClientRect().right&&s.getBoundingClientRect().right<=w.getBoundingClientRect().left&&w?.pathname==='/account/topup'&&w.textContent.trim()==='1,234,567 credits'&&w.getBoundingClientRect().left>b.getBoundingClientRect().right&&w.getBoundingClientRect().right<=a.getBoundingClientRect().left&&w.getBoundingClientRect().height>=44;
+    const mobile=innerWidth<=760;
+    const controls=[b,s,w,a].map(el=>el.getBoundingClientRect());
+    return s.pathname==='/studio' && s.hasAttribute('aria-current')===(location.pathname==='/studio') &&
+      s.getAttribute('aria-label')==='Studio' && (s.querySelector('span').offsetWidth===0)===mobile &&
+      w.pathname==='/account/topup' && w.getAttribute('aria-label')==='1,234,567 credits. Top up' &&
+      w.innerText.trim()===(mobile?'1,234,567':'1,234,567 credits') &&
+      controls.slice(1).every((rect,i)=>rect.left>=controls[i].right && rect.width>=44 && rect.height>=44);
     })()`, &fits)); err != nil || !fits {
 					t.Fatalf("credit link at %dpx: %v", width, err)
 				}

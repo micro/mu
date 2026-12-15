@@ -47,7 +47,7 @@ func headBalance(acc *auth.Account) string {
 	if balance == 1 {
 		unit = "credit"
 	}
-	return fmt.Sprintf(`<a id="head-wallet" class="head-wallet%s" href="/account/topup" title="Top up credits" aria-label="%s %s. Top up"> <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M4 6h15a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H5a3 3 0 0 1-3-3V6a2 2 0 0 1 2-2l13-2v4"/><path d="M21 11h-5a2.5 2.5 0 0 0 0 5h5"/></svg><span id="head-wallet-badge">%s %s</span></a>`, state, badge, unit, badge, unit)
+	return fmt.Sprintf(`<a id="head-wallet" class="head-wallet%s" href="/account/topup" title="Top up credits" aria-label="%s %s. Top up"> <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M4 6h15a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H5a3 3 0 0 1-3-3V6a2 2 0 0 1 2-2l13-2v4"/><path d="M21 11h-5a2.5 2.5 0 0 0 0 5h5"/></svg><span id="head-wallet-badge">%s<span class="credit-unit"> %s</span></span></a>`, state, badge, unit, badge, unit)
 }
 
 func formatCredits(n int) string {

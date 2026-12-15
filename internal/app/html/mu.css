@@ -2086,9 +2086,10 @@ header .head-wallet:hover span{text-decoration:underline}
 @media(max-width:760px){
  header:has(.head-studio){display:flex;justify-content:space-between;gap:6px;flex-wrap:nowrap}
  header .desktop-navigation:has(.head-studio){gap:8px}
- header .head-wallet{font-size:.8125rem}
+ header .head-wallet{font-size:.8125rem;min-width:44px;justify-content:center}
+ header .head-studio span,header .head-wallet .credit-unit{display:none}
 }
 @media(max-width:374px){
- header:has(.head-wallet) .head-studio span{display:none}
  header .desktop-navigation:has(.head-wallet){gap:4px}
 }
+header .desktop-navigation .account-menu>summary{min-width:44px}

@@ -31,7 +31,7 @@ func TestHeaderCreditShortcut(t *testing.T) {
 			}
 			continue
 		}
-		if !strings.Contains(page, `href="/account/topup"`) || !strings.Contains(page, ">"+tc.want+"</span>") {
+		if !strings.Contains(page, `href="/account/topup"`) || !strings.Contains(page, `aria-label="`+tc.want+`. Top up"`) {
 			t.Fatal(tc.want)
 		}
 	}
