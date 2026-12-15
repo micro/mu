@@ -46,6 +46,25 @@ func showcaseLink(raw string) (string, string, string, error) {
 	return u.String(), host, title, nil
 }
 
+// Compare URLs without changing the actual link that opens for visitors.
+func showcaseLinkKey(link string) string {
+	u, err := url.Parse(link)
+	if err != nil {
+		return link
+	}
+	u.Fragment = ""
+	u.Path = strings.TrimRight(u.Path, "/")
+	q := u.Query()
+	for k := range q {
+		if strings.HasPrefix(strings.ToLower(k), "utm_") || k == "gclid" || k == "fbclid" {
+			q.Del(k)
+		}
+	}
+	u.RawQuery = q.Encode()
+	u.ForceQuery = false
+	return u.String()
+}
+
 func externalAction(board *showcaseBoard, caller, who, action, raw string, remove bool, now time.Time) error {
 	link, _, _, e := showcaseLink(raw)
 	if e != nil {
@@ -54,17 +73,15 @@ func externalAction(board *showcaseBoard, caller, who, action, raw string, remov
 	if auth.IsBanned(caller) || flag.IsHidden("app", link) {
 		return errors.New("entry unavailable")
 	}
-	for owner, entry := range board.Entries {
-		if entry.Link != link {
+	key := showcaseLinkKey(link)
+	for _, entry := range board.Entries {
+		if entry.Link == "" || showcaseLinkKey(entry.Link) != key {
 			continue
 		}
 		if action == "submit" {
-			if owner == who {
-				return nil
-			}
-			return errors.New("this link is already in this week’s showcase")
+			return errors.New("This link is already in this week’s Showcase.")
 		}
-		if owner == who {
+		if entry.Submitter == caller {
 			return errors.New("you cannot vote for your own submission")
 		}
 		if remove {
@@ -77,9 +94,5 @@ func externalAction(board *showcaseBoard, caller, who, action, raw string, remov
 	if action != "submit" {
 		return errors.New("link is not in this week’s showcase")
 	}
-	if board.Entries[who] != nil {
-		return errors.New("you have already submitted an app this week")
-	}
-	board.Entries[who] = &showcaseRecord{Link: link, Submitter: caller, Submitted: now.Unix(), Voters: map[string]bool{}}
-	return nil
+	return board.add(who, "link/"+key, &showcaseRecord{Link: link, Submitter: caller}, now)
 }

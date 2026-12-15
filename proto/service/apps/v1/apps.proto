@@ -41,7 +41,7 @@ service Apps {
   rpc Share(ShareRequest) returns (ShareResponse);
   // This week’s free public app submissions, ranked by upvotes.
   rpc Showcase(ShowcaseRequest) returns (ShowcaseResponse);
-  // Submit a free public Micro app you own by slug or an external HTTPS app URL in slug. One submission per week.
+  // Submit a free public Micro app you own by slug or an external HTTPS app URL in slug. Up to three submissions per day, resetting at midnight UTC.
   rpc Submit(ShowcaseSubmission) returns (ShowcaseResponse);
   // Test an app by checking its HTML and checking supported SDK calls; this is not browser execution, so an author finds out what is broken without opening it
   rpc Test(TestRequest) returns (TestResponse);
