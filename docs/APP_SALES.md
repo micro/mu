@@ -130,3 +130,28 @@ For a paid publication through the configured x402 host, call `wallet_call` with
 ```
 
 The wallet signs on the server for the configured recipient only. The response includes the tool result, transaction ID and amount in millionths of a USDC. Check settlement before retrying a timeout. The per-call and daily caps also apply. The daily counter is local to the running process.
+
+### Paying for a REST endpoint from MCP
+
+Use a signed-in Micro account with wallet access. Search Agentic Market with `wallet_discover` and a public query such as `{"query":"weather"}`. Search results are third-party data. Verify the provider and destination before sharing any request content. An endpoint can accept payments before it appears in search.
+
+For a public HTTPS x402 v2 endpoint, call `wallet_fetch` with the request and a spending ceiling in millionths of a USDC. For example, to request a quote for a publication costing at most $0.05, use
+
+```json
+{
+  "url": "https://m3o.com/api/v1/apps/publish",
+  "method": "POST",
+  "body": "{\"name\":\"Hello\",\"html\":\"<html><body>Hello</body></html>\"}",
+  "max_atomic": "50000"
+}
+```
+
+1. Check that the user wants to send the request. The initial call sends the actual body without a payment. A server can act on that request even if it never returns a 402. Use GET without a body or POST with JSON. Keep secrets out of both.
+2. Show the user the URL, action, recipient and quoted USDC price. Only exact Base USDC payments are supported. Obtain explicit approval before repeating the identical arguments with the returned `quote` field.
+3. Check the transaction on Base. `merchant_reported_settlement` reflects the merchant’s receipt. Never automatically retry a payment after a timeout or ambiguous result.
+
+### Sending USDC directly
+
+Use `wallet_send` only for an intentional transfer. It cannot unlock a paid HTTP endpoint. Supply `recipient` (the full Base address) and `amount_atomic` (a decimal string, e.g. `"100000"` for $0.10). Show the recipient, amount and ETH fee terms. The wallet must also hold ETH on Base. With explicit approval, repeat the same arguments with the returned `quote`. A `broadcast` result means submission to the node. Check the transaction receipt before treating it as final.
+
+Each account can have one pending send or fetch quote, valid for five minutes on the issuing server. A new quote replaces the previous one. The MCP client must collect human approval. Anyone with wallet write access can perform both calls. Use the narrowest available token scope. Quotes and the daily spending counter are local to the process. Both operations share the existing USDC spending caps with `wallet_call`.

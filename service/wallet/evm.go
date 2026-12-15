@@ -191,3 +191,23 @@ func pointDouble(x, y, p *big.Int) (*big.Int, *big.Int) {
 	ry.Mod(ry, p)
 	return rx, ry
 }
+
+// rlpFields encodes a flat Ethereum transaction list. Integer fields arrive
+// as minimal big-endian bytes, with zero represented by the empty string.
+func rlpFields(fields ...[]byte) []byte {
+	prefix := func(base byte, n int) []byte {
+		if n <= 55 {
+			return []byte{base + byte(n)}
+		}
+		size := big.NewInt(int64(n)).Bytes()
+		return append([]byte{base + 55 + byte(len(size))}, size...)
+	}
+	var payload []byte
+	for _, field := range fields {
+		if len(field) != 1 || field[0] >= 0x80 {
+			payload = append(payload, prefix(0x80, len(field))...)
+		}
+		payload = append(payload, field...)
+	}
+	return append(prefix(0xc0, len(payload)), payload...)
+}

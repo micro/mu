@@ -5023,6 +5023,134 @@
       "type": "string"
     }
   },
+  "wallet.DiscoverRequest": {
+    "query": {
+      "number": 1,
+      "type": "string"
+    }
+  },
+  "wallet.DiscoverResponse": {
+    "results": {
+      "number": 1,
+      "type": "repeated MarketEndpoint"
+    },
+    "total_services": {
+      "number": 2,
+      "type": "int64"
+    }
+  },
+  "wallet.FetchRequest": {
+    "body": {
+      "number": 3,
+      "type": "string"
+    },
+    "max_atomic": {
+      "number": 4,
+      "type": "string"
+    },
+    "method": {
+      "number": 2,
+      "type": "string"
+    },
+    "quote": {
+      "number": 5,
+      "type": "string"
+    },
+    "url": {
+      "number": 1,
+      "type": "string"
+    }
+  },
+  "wallet.MarketEndpoint": {
+    "description": {
+      "number": 5,
+      "type": "string"
+    },
+    "domain": {
+      "number": 2,
+      "type": "string"
+    },
+    "method": {
+      "number": 4,
+      "type": "string"
+    },
+    "name": {
+      "number": 1,
+      "type": "string"
+    },
+    "price": {
+      "number": 6,
+      "type": "string"
+    },
+    "url": {
+      "number": 3,
+      "type": "string"
+    }
+  },
+  "wallet.SendRequest": {
+    "amount_atomic": {
+      "number": 2,
+      "type": "string"
+    },
+    "quote": {
+      "number": 3,
+      "type": "string"
+    },
+    "recipient": {
+      "number": 1,
+      "type": "string"
+    }
+  },
+  "wallet.SpendResponse": {
+    "amount_atomic": {
+      "number": 6,
+      "type": "string"
+    },
+    "expires": {
+      "number": 3,
+      "type": "int64"
+    },
+    "extensions": {
+      "number": 12,
+      "type": "string"
+    },
+    "fee_note": {
+      "number": 9,
+      "type": "string"
+    },
+    "network": {
+      "number": 8,
+      "type": "string"
+    },
+    "payer": {
+      "number": 4,
+      "type": "string"
+    },
+    "quote": {
+      "number": 2,
+      "type": "string"
+    },
+    "recipient": {
+      "number": 5,
+      "type": "string"
+    },
+    "result": {
+      "number": 11,
+      "type": "string"
+    },
+    "status": {
+      "number": 1,
+      "type": "string"
+    },
+    "transaction": {
+      "number": 10,
+      "type": "string"
+    },
+    "usdc": {
+      "number": 7,
+      "type": "string"
+    }
+  },
   "weather.AirRequest": {
     "lat": {
       "number": 1,

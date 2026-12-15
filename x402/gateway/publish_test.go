@@ -47,8 +47,13 @@ func TestWalletPublish(t *testing.T) {
 		t.Fatal(err)
 	}
 	tool.DeriveTools()
-	if !service.ChangingTool("wallet_call") || !api.HasTool("wallet_call") {
-		t.Fatal("missing wallet_call write metadata")
+	toolList := httptest.NewRecorder()
+	api.MCPHandler(toolList, httptest.NewRequest("POST", "https://micro.test/mcp", strings.NewReader(`{"jsonrpc":"2.0","id":1,"method":"tools/list"}`)))
+	for _, name := range []string{"wallet_call", "wallet_fetch", "wallet_send", "wallet_discover"} {
+		tinfo, ok := api.ToolByName(name)
+		if !ok || !tinfo.AccountOnly || service.ChangingTool(name) != (name != "wallet_discover") || !strings.Contains(toolList.Body.String(), name) {
+			t.Fatalf("missing wallet MCP registration or wrong access for %s: %d", name, toolList.Code)
+		}
 	}
 	if !service.ChangingTool("apps_publish") || !api.HasTool("apps_publish") {
 		t.Fatal("missing Publish write metadata")

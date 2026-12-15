@@ -222,3 +222,9 @@ func guardedDial(ctx context.Context, network, address string) (net.Conn, error)
 	}
 	return nil, ErrBlocked
 }
+
+// DialPublic pins each connection to a public address for clients that must
+// inspect response headers. Use without a proxy and disable redirects.
+func DialPublic(ctx context.Context, network, address string) (net.Conn, error) {
+	return guardedDial(ctx, network, address)
+}
