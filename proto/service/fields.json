@@ -413,6 +413,30 @@
       "type": "string"
     }
   },
+  "apps.PublishRequest": {
+    "description": {
+      "number": 3,
+      "type": "string"
+    },
+    "html": {
+      "number": 2,
+      "type": "string"
+    },
+    "name": {
+      "number": 1,
+      "type": "string"
+    }
+  },
+  "apps.PublishResponse": {
+    "slug": {
+      "number": 1,
+      "type": "string"
+    },
+    "url": {
+      "number": 2,
+      "type": "string"
+    }
+  },
   "apps.RestoreRequest": {
     "current": {
       "number": 3,

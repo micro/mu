@@ -769,6 +769,12 @@ func (s *settleWriter) finish() {
 	body := s.body.Bytes()
 
 	if s.holder != nil && s.holder.Verified != nil && succeeded(s.code, body) {
+		// Publish settles before saving. A service-level replay must never cause a second settlement.
+		if s.holder.Verified.operation == quota.OpAppPublish && s.holder.Resp == nil {
+			s.ResponseWriter.WriteHeader(s.code)
+			s.ResponseWriter.Write(body)
+			return
+		}
 		resp := s.holder.Resp
 		var err error
 		if resp == nil {
