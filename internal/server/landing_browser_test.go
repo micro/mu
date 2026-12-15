@@ -173,7 +173,11 @@ func TestLandingCanvasBrowser(t *testing.T) {
 				chromedp.Poll(`(() => {
                     const intro = document.querySelector('.guest-welcome');
                     const cards = document.querySelectorAll('.guest-discover > .record-card');
-                    return !!intro?.querySelector('#guest-studio-title') && cards.length === 3 &&
+                    const grid = document.querySelector('.guest-discover');
+                    const examples = document.querySelector('#studio-examples')?.closest('section');
+                    return grid && examples &&
+                        examples.getBoundingClientRect().top - grid.getBoundingClientRect().bottom === parseFloat(getComputedStyle(grid).rowGap) &&
+                        !!intro?.querySelector('#guest-studio-title') && cards.length === 3 &&
                         intro.getBoundingClientRect().bottom < cards[0].getBoundingClientRect().top;
                 })()`, nil),
 				chromedp.WaitVisible(`.page-menu a[href="/studio"][aria-current="page"]`, chromedp.ByQuery),
