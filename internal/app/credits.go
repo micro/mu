@@ -1,22 +1,5 @@
 package app
 
-// Telling someone what they have before they need it.
-//
-// A first-time user could sign in, find the tools, mint a token for their
-// agent, and get as far as a call failing before anything on the site had
-// mentioned that calls cost credits and that a new account has none. The
-// balance existed only on its own page, which is one you visit because you
-// already know you have a problem.
-//
-// Three things fix that, and they are the three every metered product does:
-// the balance is always in view, an empty one says so before you spend, and
-// the refusal at the moment of failure says what to do about it rather than
-// only what went wrong.
-//
-// None of it applies on an instance with payments switched off — a
-// self-hosted Mu charges nothing, and a banner asking for money there would
-// be a lie.
-
 import (
 	"fmt"
 	"net/http"
@@ -30,25 +13,6 @@ import (
 // agent queries: enough warning to top up before anything breaks, not so much
 // that the banner becomes wallpaper.
 const LowBalance = 20
-
-// The credit balance is also useful for transfers and app purchases by admins,
-// even when their own service calls are exempt from usage charges.
-func headBalance(acc *auth.Account) string {
-	if acc == nil || !quota.Charging() {
-		return ""
-	}
-	balance := quota.BalanceOf(acc.ID)
-	state := ""
-	if !acc.Admin && balance <= LowBalance {
-		state = " low"
-	}
-	badge := formatCredits(balance)
-	unit := "credits"
-	if balance == 1 {
-		unit = "credit"
-	}
-	return fmt.Sprintf(`<a id="head-wallet" class="head-wallet%s" href="/account/topup" title="Top up credits" aria-label="%s %s. Top up"> <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M4 6h15a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H5a3 3 0 0 1-3-3V6a2 2 0 0 1 2-2l13-2v4"/><path d="M21 11h-5a2.5 2.5 0 0 0 0 5h5"/></svg><span id="head-wallet-badge">%s<span class="credit-unit"> %s</span></span></a>`, state, badge, unit, badge, unit)
-}
 
 func formatCredits(n int) string {
 	if n < 0 {
