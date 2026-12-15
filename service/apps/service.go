@@ -164,6 +164,9 @@ var Spec = service.Spec{
 	Icon:        "apps.svg",
 	Card:        service.Glance(Preview),
 	Endpoints: map[string]service.Endpoint{
+		"Showcase":    {Doc: "This week’s free public app submissions, ranked by upvotes.", AppPermission: "View the public app showcase."},
+		"Submit":      {Doc: "Submit one free public app you own to the weekly showcase.", Needs: service.Account, Writes: true, AppPermission: "List your public app in this week’s Showcase."},
+		"Upvote":      {Doc: "Upvote an app in this week’s showcase or remove your vote.", Needs: service.Account, Writes: true, AppPermission: "Change your vote on one app in this week’s Showcase."},
 		"Versions":    {Needs: service.Caller, Doc: "List saved versions of your app, oldest first. Use the last number as current when restoring"},
 		"Restore":     {Writes: true, Needs: service.Caller, Doc: "Restore a saved version of your app immediately, including public copies. Confirm the change with the owner first. Disables automatic catalogue updates"},
 		"Diagnostics": {Needs: service.Caller, Doc: "Recent errors reported by your own browser for this app version. Locations refer to the rendered frame. Empty results do not prove the app works"},

@@ -1773,6 +1773,274 @@ func (x *ShareResponse) GetVisibility() string {
 	return ""
 }
 
+type ShowcaseItem struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Slug          string                 `protobuf:"bytes,1,opt,name=slug,proto3" json:"slug,omitempty"`
+	Name          string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	Description   string                 `protobuf:"bytes,3,opt,name=description,proto3" json:"description,omitempty"`
+	Author        string                 `protobuf:"bytes,4,opt,name=author,proto3" json:"author,omitempty"`
+	Votes         int64                  `protobuf:"varint,5,opt,name=votes,proto3" json:"votes,omitempty"`
+	Submitted     int64                  `protobuf:"varint,6,opt,name=submitted,proto3" json:"submitted,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ShowcaseItem) Reset() {
+	*x = ShowcaseItem{}
+	mi := &file_service_apps_v1_apps_proto_msgTypes[28]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ShowcaseItem) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ShowcaseItem) ProtoMessage() {}
+
+func (x *ShowcaseItem) ProtoReflect() protoreflect.Message {
+	mi := &file_service_apps_v1_apps_proto_msgTypes[28]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ShowcaseItem.ProtoReflect.Descriptor instead.
+func (*ShowcaseItem) Descriptor() ([]byte, []int) {
+	return file_service_apps_v1_apps_proto_rawDescGZIP(), []int{28}
+}
+
+func (x *ShowcaseItem) GetSlug() string {
+	if x != nil {
+		return x.Slug
+	}
+	return ""
+}
+
+func (x *ShowcaseItem) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *ShowcaseItem) GetDescription() string {
+	if x != nil {
+		return x.Description
+	}
+	return ""
+}
+
+func (x *ShowcaseItem) GetAuthor() string {
+	if x != nil {
+		return x.Author
+	}
+	return ""
+}
+
+func (x *ShowcaseItem) GetVotes() int64 {
+	if x != nil {
+		return x.Votes
+	}
+	return 0
+}
+
+func (x *ShowcaseItem) GetSubmitted() int64 {
+	if x != nil {
+		return x.Submitted
+	}
+	return 0
+}
+
+type ShowcaseRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ShowcaseRequest) Reset() {
+	*x = ShowcaseRequest{}
+	mi := &file_service_apps_v1_apps_proto_msgTypes[29]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ShowcaseRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ShowcaseRequest) ProtoMessage() {}
+
+func (x *ShowcaseRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_service_apps_v1_apps_proto_msgTypes[29]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ShowcaseRequest.ProtoReflect.Descriptor instead.
+func (*ShowcaseRequest) Descriptor() ([]byte, []int) {
+	return file_service_apps_v1_apps_proto_rawDescGZIP(), []int{29}
+}
+
+type ShowcaseResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Week          string                 `protobuf:"bytes,1,opt,name=week,proto3" json:"week,omitempty"`
+	Items         []*ShowcaseItem        `protobuf:"bytes,2,rep,name=items,proto3" json:"items,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ShowcaseResponse) Reset() {
+	*x = ShowcaseResponse{}
+	mi := &file_service_apps_v1_apps_proto_msgTypes[30]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ShowcaseResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ShowcaseResponse) ProtoMessage() {}
+
+func (x *ShowcaseResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_service_apps_v1_apps_proto_msgTypes[30]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ShowcaseResponse.ProtoReflect.Descriptor instead.
+func (*ShowcaseResponse) Descriptor() ([]byte, []int) {
+	return file_service_apps_v1_apps_proto_rawDescGZIP(), []int{30}
+}
+
+func (x *ShowcaseResponse) GetWeek() string {
+	if x != nil {
+		return x.Week
+	}
+	return ""
+}
+
+func (x *ShowcaseResponse) GetItems() []*ShowcaseItem {
+	if x != nil {
+		return x.Items
+	}
+	return nil
+}
+
+type ShowcaseSubmission struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Slug          string                 `protobuf:"bytes,1,opt,name=slug,proto3" json:"slug,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ShowcaseSubmission) Reset() {
+	*x = ShowcaseSubmission{}
+	mi := &file_service_apps_v1_apps_proto_msgTypes[31]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ShowcaseSubmission) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ShowcaseSubmission) ProtoMessage() {}
+
+func (x *ShowcaseSubmission) ProtoReflect() protoreflect.Message {
+	mi := &file_service_apps_v1_apps_proto_msgTypes[31]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ShowcaseSubmission.ProtoReflect.Descriptor instead.
+func (*ShowcaseSubmission) Descriptor() ([]byte, []int) {
+	return file_service_apps_v1_apps_proto_rawDescGZIP(), []int{31}
+}
+
+func (x *ShowcaseSubmission) GetSlug() string {
+	if x != nil {
+		return x.Slug
+	}
+	return ""
+}
+
+type ShowcaseVote struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Slug          string                 `protobuf:"bytes,1,opt,name=slug,proto3" json:"slug,omitempty"`
+	Remove        bool                   `protobuf:"varint,2,opt,name=remove,proto3" json:"remove,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ShowcaseVote) Reset() {
+	*x = ShowcaseVote{}
+	mi := &file_service_apps_v1_apps_proto_msgTypes[32]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ShowcaseVote) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ShowcaseVote) ProtoMessage() {}
+
+func (x *ShowcaseVote) ProtoReflect() protoreflect.Message {
+	mi := &file_service_apps_v1_apps_proto_msgTypes[32]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ShowcaseVote.ProtoReflect.Descriptor instead.
+func (*ShowcaseVote) Descriptor() ([]byte, []int) {
+	return file_service_apps_v1_apps_proto_rawDescGZIP(), []int{32}
+}
+
+func (x *ShowcaseVote) GetSlug() string {
+	if x != nil {
+		return x.Slug
+	}
+	return ""
+}
+
+func (x *ShowcaseVote) GetRemove() bool {
+	if x != nil {
+		return x.Remove
+	}
+	return false
+}
+
 type TestRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The app's URL slug
@@ -1783,7 +2051,7 @@ type TestRequest struct {
 
 func (x *TestRequest) Reset() {
 	*x = TestRequest{}
-	mi := &file_service_apps_v1_apps_proto_msgTypes[28]
+	mi := &file_service_apps_v1_apps_proto_msgTypes[33]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1795,7 +2063,7 @@ func (x *TestRequest) String() string {
 func (*TestRequest) ProtoMessage() {}
 
 func (x *TestRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_service_apps_v1_apps_proto_msgTypes[28]
+	mi := &file_service_apps_v1_apps_proto_msgTypes[33]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1808,7 +2076,7 @@ func (x *TestRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TestRequest.ProtoReflect.Descriptor instead.
 func (*TestRequest) Descriptor() ([]byte, []int) {
-	return file_service_apps_v1_apps_proto_rawDescGZIP(), []int{28}
+	return file_service_apps_v1_apps_proto_rawDescGZIP(), []int{33}
 }
 
 func (x *TestRequest) GetSlug() string {
@@ -1828,7 +2096,7 @@ type TestResponse struct {
 
 func (x *TestResponse) Reset() {
 	*x = TestResponse{}
-	mi := &file_service_apps_v1_apps_proto_msgTypes[29]
+	mi := &file_service_apps_v1_apps_proto_msgTypes[34]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1840,7 +2108,7 @@ func (x *TestResponse) String() string {
 func (*TestResponse) ProtoMessage() {}
 
 func (x *TestResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_service_apps_v1_apps_proto_msgTypes[29]
+	mi := &file_service_apps_v1_apps_proto_msgTypes[34]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1853,7 +2121,7 @@ func (x *TestResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TestResponse.ProtoReflect.Descriptor instead.
 func (*TestResponse) Descriptor() ([]byte, []int) {
-	return file_service_apps_v1_apps_proto_rawDescGZIP(), []int{29}
+	return file_service_apps_v1_apps_proto_rawDescGZIP(), []int{34}
 }
 
 func (x *TestResponse) GetText() string {
@@ -1876,7 +2144,7 @@ type VersionSummary struct {
 
 func (x *VersionSummary) Reset() {
 	*x = VersionSummary{}
-	mi := &file_service_apps_v1_apps_proto_msgTypes[30]
+	mi := &file_service_apps_v1_apps_proto_msgTypes[35]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1888,7 +2156,7 @@ func (x *VersionSummary) String() string {
 func (*VersionSummary) ProtoMessage() {}
 
 func (x *VersionSummary) ProtoReflect() protoreflect.Message {
-	mi := &file_service_apps_v1_apps_proto_msgTypes[30]
+	mi := &file_service_apps_v1_apps_proto_msgTypes[35]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1901,7 +2169,7 @@ func (x *VersionSummary) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use VersionSummary.ProtoReflect.Descriptor instead.
 func (*VersionSummary) Descriptor() ([]byte, []int) {
-	return file_service_apps_v1_apps_proto_rawDescGZIP(), []int{30}
+	return file_service_apps_v1_apps_proto_rawDescGZIP(), []int{35}
 }
 
 func (x *VersionSummary) GetNumber() int64 {
@@ -1948,7 +2216,7 @@ type VersionsResponse struct {
 
 func (x *VersionsResponse) Reset() {
 	*x = VersionsResponse{}
-	mi := &file_service_apps_v1_apps_proto_msgTypes[31]
+	mi := &file_service_apps_v1_apps_proto_msgTypes[36]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1960,7 +2228,7 @@ func (x *VersionsResponse) String() string {
 func (*VersionsResponse) ProtoMessage() {}
 
 func (x *VersionsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_service_apps_v1_apps_proto_msgTypes[31]
+	mi := &file_service_apps_v1_apps_proto_msgTypes[36]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1973,7 +2241,7 @@ func (x *VersionsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use VersionsResponse.ProtoReflect.Descriptor instead.
 func (*VersionsResponse) Descriptor() ([]byte, []int) {
-	return file_service_apps_v1_apps_proto_rawDescGZIP(), []int{31}
+	return file_service_apps_v1_apps_proto_rawDescGZIP(), []int{36}
 }
 
 func (x *VersionsResponse) GetVersions() []*VersionSummary {
@@ -2114,7 +2382,23 @@ const file_service_apps_v1_apps_proto_rawDesc = "" +
 	"collection\x12\x1e\n" +
 	"\n" +
 	"visibility\x18\x03 \x01(\tR\n" +
-	"visibility\"!\n" +
+	"visibility\"\xa4\x01\n" +
+	"\fShowcaseItem\x12\x12\n" +
+	"\x04slug\x18\x01 \x01(\tR\x04slug\x12\x12\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name\x12 \n" +
+	"\vdescription\x18\x03 \x01(\tR\vdescription\x12\x16\n" +
+	"\x06author\x18\x04 \x01(\tR\x06author\x12\x14\n" +
+	"\x05votes\x18\x05 \x01(\x03R\x05votes\x12\x1c\n" +
+	"\tsubmitted\x18\x06 \x01(\x03R\tsubmitted\"\x11\n" +
+	"\x0fShowcaseRequest\"^\n" +
+	"\x10ShowcaseResponse\x12\x12\n" +
+	"\x04week\x18\x01 \x01(\tR\x04week\x126\n" +
+	"\x05items\x18\x02 \x03(\v2 .mu.service.apps.v1.ShowcaseItemR\x05items\"(\n" +
+	"\x12ShowcaseSubmission\x12\x12\n" +
+	"\x04slug\x18\x01 \x01(\tR\x04slug\":\n" +
+	"\fShowcaseVote\x12\x12\n" +
+	"\x04slug\x18\x01 \x01(\tR\x04slug\x12\x16\n" +
+	"\x06remove\x18\x02 \x01(\bR\x06remove\"!\n" +
 	"\vTestRequest\x12\x12\n" +
 	"\x04slug\x18\x01 \x01(\tR\x04slug\"\"\n" +
 	"\fTestResponse\x12\x12\n" +
@@ -2126,7 +2410,7 @@ const file_service_apps_v1_apps_proto_rawDesc = "" +
 	"\asummary\x18\x04 \x01(\tR\asummary\x12\x12\n" +
 	"\x04size\x18\x05 \x01(\x03R\x04size\"R\n" +
 	"\x10VersionsResponse\x12>\n" +
-	"\bversions\x18\x01 \x03(\v2\".mu.service.apps.v1.VersionSummaryR\bversions2\xe2\t\n" +
+	"\bversions\x18\x01 \x03(\v2\".mu.service.apps.v1.VersionSummaryR\bversions2\xe3\v\n" +
 	"\x04Apps\x12L\n" +
 	"\x05Build\x12 .mu.service.apps.v1.BuildRequest\x1a!.mu.service.apps.v1.BuildResponse\x12^\n" +
 	"\vBuildStatus\x12&.mu.service.apps.v1.BuildStatusRequest\x1a'.mu.service.apps.v1.BuildStatusResponse\x12S\n" +
@@ -2141,8 +2425,11 @@ const file_service_apps_v1_apps_proto_rawDesc = "" +
 	"\x04Read\x12\".mu.service.apps.v1.AppReadRequest\x1a#.mu.service.apps.v1.AppReadResponse\x12R\n" +
 	"\aRestore\x12\".mu.service.apps.v1.RestoreRequest\x1a#.mu.service.apps.v1.RestoreResponse\x12U\n" +
 	"\x06Search\x12$.mu.service.apps.v1.AppSearchRequest\x1a%.mu.service.apps.v1.AppSearchResponse\x12L\n" +
-	"\x05Share\x12 .mu.service.apps.v1.ShareRequest\x1a!.mu.service.apps.v1.ShareResponse\x12I\n" +
-	"\x04Test\x12\x1f.mu.service.apps.v1.TestRequest\x1a .mu.service.apps.v1.TestResponse\x12T\n" +
+	"\x05Share\x12 .mu.service.apps.v1.ShareRequest\x1a!.mu.service.apps.v1.ShareResponse\x12U\n" +
+	"\bShowcase\x12#.mu.service.apps.v1.ShowcaseRequest\x1a$.mu.service.apps.v1.ShowcaseResponse\x12V\n" +
+	"\x06Submit\x12&.mu.service.apps.v1.ShowcaseSubmission\x1a$.mu.service.apps.v1.ShowcaseResponse\x12I\n" +
+	"\x04Test\x12\x1f.mu.service.apps.v1.TestRequest\x1a .mu.service.apps.v1.TestResponse\x12P\n" +
+	"\x06Upvote\x12 .mu.service.apps.v1.ShowcaseVote\x1a$.mu.service.apps.v1.ShowcaseResponse\x12T\n" +
 	"\bVersions\x12\".mu.service.apps.v1.AppReadRequest\x1a$.mu.service.apps.v1.VersionsResponseBJ\n" +
 	"%mu.micro.client.proto.service.apps.v1P\x01Z\x1fmu/proto/service/apps/v1;appsv1b\x06proto3"
 
@@ -2158,7 +2445,7 @@ func file_service_apps_v1_apps_proto_rawDescGZIP() []byte {
 	return file_service_apps_v1_apps_proto_rawDescData
 }
 
-var file_service_apps_v1_apps_proto_msgTypes = make([]protoimpl.MessageInfo, 32)
+var file_service_apps_v1_apps_proto_msgTypes = make([]protoimpl.MessageInfo, 37)
 var file_service_apps_v1_apps_proto_goTypes = []any{
 	(*AppReadRequest)(nil),        // 0: mu.service.apps.v1.AppReadRequest
 	(*AppReadResponse)(nil),       // 1: mu.service.apps.v1.AppReadResponse
@@ -2188,64 +2475,76 @@ var file_service_apps_v1_apps_proto_goTypes = []any{
 	(*SavedApp)(nil),              // 25: mu.service.apps.v1.SavedApp
 	(*ShareRequest)(nil),          // 26: mu.service.apps.v1.ShareRequest
 	(*ShareResponse)(nil),         // 27: mu.service.apps.v1.ShareResponse
-	(*TestRequest)(nil),           // 28: mu.service.apps.v1.TestRequest
-	(*TestResponse)(nil),          // 29: mu.service.apps.v1.TestResponse
-	(*VersionSummary)(nil),        // 30: mu.service.apps.v1.VersionSummary
-	(*VersionsResponse)(nil),      // 31: mu.service.apps.v1.VersionsResponse
-	(*timestamppb.Timestamp)(nil), // 32: google.protobuf.Timestamp
+	(*ShowcaseItem)(nil),          // 28: mu.service.apps.v1.ShowcaseItem
+	(*ShowcaseRequest)(nil),       // 29: mu.service.apps.v1.ShowcaseRequest
+	(*ShowcaseResponse)(nil),      // 30: mu.service.apps.v1.ShowcaseResponse
+	(*ShowcaseSubmission)(nil),    // 31: mu.service.apps.v1.ShowcaseSubmission
+	(*ShowcaseVote)(nil),          // 32: mu.service.apps.v1.ShowcaseVote
+	(*TestRequest)(nil),           // 33: mu.service.apps.v1.TestRequest
+	(*TestResponse)(nil),          // 34: mu.service.apps.v1.TestResponse
+	(*VersionSummary)(nil),        // 35: mu.service.apps.v1.VersionSummary
+	(*VersionsResponse)(nil),      // 36: mu.service.apps.v1.VersionsResponse
+	(*timestamppb.Timestamp)(nil), // 37: google.protobuf.Timestamp
 }
 var file_service_apps_v1_apps_proto_depIdxs = []int32{
 	23, // 0: mu.service.apps.v1.AppReadResponse.item:type_name -> mu.service.apps.v1.ResultEmbed
 	23, // 1: mu.service.apps.v1.BuildResponse.item:type_name -> mu.service.apps.v1.ResultEmbed
-	32, // 2: mu.service.apps.v1.BuildStatusResponse.created:type_name -> google.protobuf.Timestamp
-	32, // 3: mu.service.apps.v1.BuildStatusResponse.updated:type_name -> google.protobuf.Timestamp
+	37, // 2: mu.service.apps.v1.BuildStatusResponse.created:type_name -> google.protobuf.Timestamp
+	37, // 3: mu.service.apps.v1.BuildStatusResponse.updated:type_name -> google.protobuf.Timestamp
 	23, // 4: mu.service.apps.v1.BuildStatusResponse.item:type_name -> mu.service.apps.v1.ResultEmbed
 	7,  // 5: mu.service.apps.v1.BuildsResponse.items:type_name -> mu.service.apps.v1.BuildStatusResponse
 	25, // 6: mu.service.apps.v1.CollectionResponse.items:type_name -> mu.service.apps.v1.SavedApp
 	23, // 7: mu.service.apps.v1.CreateResponse.item:type_name -> mu.service.apps.v1.ResultEmbed
-	32, // 8: mu.service.apps.v1.Diagnostic.at:type_name -> google.protobuf.Timestamp
+	37, // 8: mu.service.apps.v1.Diagnostic.at:type_name -> google.protobuf.Timestamp
 	13, // 9: mu.service.apps.v1.DiagnosticsResponse.errors:type_name -> mu.service.apps.v1.Diagnostic
 	23, // 10: mu.service.apps.v1.EditResponse.item:type_name -> mu.service.apps.v1.ResultEmbed
 	23, // 11: mu.service.apps.v1.EmbedResponse.item:type_name -> mu.service.apps.v1.ResultEmbed
 	24, // 12: mu.service.apps.v1.ResultEmbed.shape:type_name -> mu.service.apps.v1.ResultPoint
-	32, // 13: mu.service.apps.v1.SavedApp.updated:type_name -> google.protobuf.Timestamp
-	32, // 14: mu.service.apps.v1.VersionSummary.saved_at:type_name -> google.protobuf.Timestamp
-	30, // 15: mu.service.apps.v1.VersionsResponse.versions:type_name -> mu.service.apps.v1.VersionSummary
-	4,  // 16: mu.service.apps.v1.Apps.Build:input_type -> mu.service.apps.v1.BuildRequest
-	6,  // 17: mu.service.apps.v1.Apps.BuildStatus:input_type -> mu.service.apps.v1.BuildStatusRequest
-	9,  // 18: mu.service.apps.v1.Apps.Builds:input_type -> mu.service.apps.v1.CollectionRequest
-	9,  // 19: mu.service.apps.v1.Apps.Collection:input_type -> mu.service.apps.v1.CollectionRequest
-	11, // 20: mu.service.apps.v1.Apps.Create:input_type -> mu.service.apps.v1.CreateRequest
-	0,  // 21: mu.service.apps.v1.Apps.Diagnostics:input_type -> mu.service.apps.v1.AppReadRequest
-	15, // 22: mu.service.apps.v1.Apps.Edit:input_type -> mu.service.apps.v1.EditRequest
-	17, // 23: mu.service.apps.v1.Apps.Embed:input_type -> mu.service.apps.v1.EmbedRequest
-	19, // 24: mu.service.apps.v1.Apps.Fork:input_type -> mu.service.apps.v1.ForkRequest
-	0,  // 25: mu.service.apps.v1.Apps.Read:input_type -> mu.service.apps.v1.AppReadRequest
-	21, // 26: mu.service.apps.v1.Apps.Restore:input_type -> mu.service.apps.v1.RestoreRequest
-	2,  // 27: mu.service.apps.v1.Apps.Search:input_type -> mu.service.apps.v1.AppSearchRequest
-	26, // 28: mu.service.apps.v1.Apps.Share:input_type -> mu.service.apps.v1.ShareRequest
-	28, // 29: mu.service.apps.v1.Apps.Test:input_type -> mu.service.apps.v1.TestRequest
-	0,  // 30: mu.service.apps.v1.Apps.Versions:input_type -> mu.service.apps.v1.AppReadRequest
-	5,  // 31: mu.service.apps.v1.Apps.Build:output_type -> mu.service.apps.v1.BuildResponse
-	7,  // 32: mu.service.apps.v1.Apps.BuildStatus:output_type -> mu.service.apps.v1.BuildStatusResponse
-	8,  // 33: mu.service.apps.v1.Apps.Builds:output_type -> mu.service.apps.v1.BuildsResponse
-	10, // 34: mu.service.apps.v1.Apps.Collection:output_type -> mu.service.apps.v1.CollectionResponse
-	12, // 35: mu.service.apps.v1.Apps.Create:output_type -> mu.service.apps.v1.CreateResponse
-	14, // 36: mu.service.apps.v1.Apps.Diagnostics:output_type -> mu.service.apps.v1.DiagnosticsResponse
-	16, // 37: mu.service.apps.v1.Apps.Edit:output_type -> mu.service.apps.v1.EditResponse
-	18, // 38: mu.service.apps.v1.Apps.Embed:output_type -> mu.service.apps.v1.EmbedResponse
-	20, // 39: mu.service.apps.v1.Apps.Fork:output_type -> mu.service.apps.v1.ForkResponse
-	1,  // 40: mu.service.apps.v1.Apps.Read:output_type -> mu.service.apps.v1.AppReadResponse
-	22, // 41: mu.service.apps.v1.Apps.Restore:output_type -> mu.service.apps.v1.RestoreResponse
-	3,  // 42: mu.service.apps.v1.Apps.Search:output_type -> mu.service.apps.v1.AppSearchResponse
-	27, // 43: mu.service.apps.v1.Apps.Share:output_type -> mu.service.apps.v1.ShareResponse
-	29, // 44: mu.service.apps.v1.Apps.Test:output_type -> mu.service.apps.v1.TestResponse
-	31, // 45: mu.service.apps.v1.Apps.Versions:output_type -> mu.service.apps.v1.VersionsResponse
-	31, // [31:46] is the sub-list for method output_type
-	16, // [16:31] is the sub-list for method input_type
-	16, // [16:16] is the sub-list for extension type_name
-	16, // [16:16] is the sub-list for extension extendee
-	0,  // [0:16] is the sub-list for field type_name
+	37, // 13: mu.service.apps.v1.SavedApp.updated:type_name -> google.protobuf.Timestamp
+	28, // 14: mu.service.apps.v1.ShowcaseResponse.items:type_name -> mu.service.apps.v1.ShowcaseItem
+	37, // 15: mu.service.apps.v1.VersionSummary.saved_at:type_name -> google.protobuf.Timestamp
+	35, // 16: mu.service.apps.v1.VersionsResponse.versions:type_name -> mu.service.apps.v1.VersionSummary
+	4,  // 17: mu.service.apps.v1.Apps.Build:input_type -> mu.service.apps.v1.BuildRequest
+	6,  // 18: mu.service.apps.v1.Apps.BuildStatus:input_type -> mu.service.apps.v1.BuildStatusRequest
+	9,  // 19: mu.service.apps.v1.Apps.Builds:input_type -> mu.service.apps.v1.CollectionRequest
+	9,  // 20: mu.service.apps.v1.Apps.Collection:input_type -> mu.service.apps.v1.CollectionRequest
+	11, // 21: mu.service.apps.v1.Apps.Create:input_type -> mu.service.apps.v1.CreateRequest
+	0,  // 22: mu.service.apps.v1.Apps.Diagnostics:input_type -> mu.service.apps.v1.AppReadRequest
+	15, // 23: mu.service.apps.v1.Apps.Edit:input_type -> mu.service.apps.v1.EditRequest
+	17, // 24: mu.service.apps.v1.Apps.Embed:input_type -> mu.service.apps.v1.EmbedRequest
+	19, // 25: mu.service.apps.v1.Apps.Fork:input_type -> mu.service.apps.v1.ForkRequest
+	0,  // 26: mu.service.apps.v1.Apps.Read:input_type -> mu.service.apps.v1.AppReadRequest
+	21, // 27: mu.service.apps.v1.Apps.Restore:input_type -> mu.service.apps.v1.RestoreRequest
+	2,  // 28: mu.service.apps.v1.Apps.Search:input_type -> mu.service.apps.v1.AppSearchRequest
+	26, // 29: mu.service.apps.v1.Apps.Share:input_type -> mu.service.apps.v1.ShareRequest
+	29, // 30: mu.service.apps.v1.Apps.Showcase:input_type -> mu.service.apps.v1.ShowcaseRequest
+	31, // 31: mu.service.apps.v1.Apps.Submit:input_type -> mu.service.apps.v1.ShowcaseSubmission
+	33, // 32: mu.service.apps.v1.Apps.Test:input_type -> mu.service.apps.v1.TestRequest
+	32, // 33: mu.service.apps.v1.Apps.Upvote:input_type -> mu.service.apps.v1.ShowcaseVote
+	0,  // 34: mu.service.apps.v1.Apps.Versions:input_type -> mu.service.apps.v1.AppReadRequest
+	5,  // 35: mu.service.apps.v1.Apps.Build:output_type -> mu.service.apps.v1.BuildResponse
+	7,  // 36: mu.service.apps.v1.Apps.BuildStatus:output_type -> mu.service.apps.v1.BuildStatusResponse
+	8,  // 37: mu.service.apps.v1.Apps.Builds:output_type -> mu.service.apps.v1.BuildsResponse
+	10, // 38: mu.service.apps.v1.Apps.Collection:output_type -> mu.service.apps.v1.CollectionResponse
+	12, // 39: mu.service.apps.v1.Apps.Create:output_type -> mu.service.apps.v1.CreateResponse
+	14, // 40: mu.service.apps.v1.Apps.Diagnostics:output_type -> mu.service.apps.v1.DiagnosticsResponse
+	16, // 41: mu.service.apps.v1.Apps.Edit:output_type -> mu.service.apps.v1.EditResponse
+	18, // 42: mu.service.apps.v1.Apps.Embed:output_type -> mu.service.apps.v1.EmbedResponse
+	20, // 43: mu.service.apps.v1.Apps.Fork:output_type -> mu.service.apps.v1.ForkResponse
+	1,  // 44: mu.service.apps.v1.Apps.Read:output_type -> mu.service.apps.v1.AppReadResponse
+	22, // 45: mu.service.apps.v1.Apps.Restore:output_type -> mu.service.apps.v1.RestoreResponse
+	3,  // 46: mu.service.apps.v1.Apps.Search:output_type -> mu.service.apps.v1.AppSearchResponse
+	27, // 47: mu.service.apps.v1.Apps.Share:output_type -> mu.service.apps.v1.ShareResponse
+	30, // 48: mu.service.apps.v1.Apps.Showcase:output_type -> mu.service.apps.v1.ShowcaseResponse
+	30, // 49: mu.service.apps.v1.Apps.Submit:output_type -> mu.service.apps.v1.ShowcaseResponse
+	34, // 50: mu.service.apps.v1.Apps.Test:output_type -> mu.service.apps.v1.TestResponse
+	30, // 51: mu.service.apps.v1.Apps.Upvote:output_type -> mu.service.apps.v1.ShowcaseResponse
+	36, // 52: mu.service.apps.v1.Apps.Versions:output_type -> mu.service.apps.v1.VersionsResponse
+	35, // [35:53] is the sub-list for method output_type
+	17, // [17:35] is the sub-list for method input_type
+	17, // [17:17] is the sub-list for extension type_name
+	17, // [17:17] is the sub-list for extension extendee
+	0,  // [0:17] is the sub-list for field type_name
 }
 
 func init() { file_service_apps_v1_apps_proto_init() }
@@ -2260,7 +2559,7 @@ func file_service_apps_v1_apps_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_service_apps_v1_apps_proto_rawDesc), len(file_service_apps_v1_apps_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   32,
+			NumMessages:   37,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
