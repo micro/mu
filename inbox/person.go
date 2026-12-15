@@ -174,7 +174,7 @@ func PersonHandler(w http.ResponseWriter, r *http.Request) {
 		// correspondence, because your correspondence is the inbox and this is
 		// not a second one. What is left is what a profile is: who you are on
 		// this instance, where people reach you, and the way to change it.
-		b.WriteString(yourAddresses(acc.ID))
+		b.WriteString(profileHandle(acc.ID))
 		b.WriteString(`</div>`)
 		app.Respond(w, r, app.Response{
 			Title:       title,
@@ -338,31 +338,11 @@ func conversationsWith(who string, convs []thread.Thread) string {
 	return b.String()
 }
 
-// yourAddresses is where people reach you, on your own page.
-//
-// Your own profile said your name, your handle and a link to settings, which is
-// three lines none of which is a fact you did not already know. What is missing
-// from it is the thing this instance exists to give you: an address. It is on
-// /account, behind a click, in a section about configuration — and it is not
-// configuration, it is your identity here, which is exactly what a profile is
-// for.
-//
-// The handle and the mail address, because those are the two a person hands
-// over. The handle is how somebody here reaches you and the mail address is how
-// anybody else does, which is the whole of the claim that this is a real
-// address on a real network rather than a username on a site.
-func yourAddresses(accountID string) string {
-	var b strings.Builder
-	b.WriteString(`<section class="section-card section-stack"><h2>Where people reach you</h2>` +
-		`<ul class="addr-list">`)
-	b.WriteString(`<li><code>@` + html.EscapeString(accountID) + `</code>` +
-		`<span class="inline-row text-muted"><span class="ib-person-when">here</span></span></li>`)
-	if addr, ok := addressOfPerson("@" + accountID); ok {
-		b.WriteString(`<li><code>` + html.EscapeString(addr) + `</code>` +
-			`<span class="inline-row text-muted"><span class="ib-person-when">mail</span></span></li>`)
-	}
-	b.WriteString(`</ul></section>`)
-	return b.String()
+// Keep the mailbox address in account settings.
+func profileHandle(accountID string) string {
+	return `<section class="section-card section-stack"><h2>Where people reach you</h2><ul class="addr-list">` +
+		`<li><code>@` + html.EscapeString(accountID) + `</code>` +
+		`<span class="inline-row text-muted"><span class="ib-person-when">here</span></span></li></ul></section>`
 }
 
 // namesFor is every way this instance's record might name one of its accounts.
