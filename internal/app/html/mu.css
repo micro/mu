@@ -2022,6 +2022,3 @@ details:not(.account-menu):not(.action-menu):not(.collection-disclosure){margin-
 .studio-updates .push-ask{flex-wrap:wrap;margin:6px 0 0}
 .studio-updates .push-ask:not([hidden])+a{display:none}
 .studio-updates a,.studio-progress a:not(.btn),.studio-create p a{text-decoration:underline;text-underline-offset:3px}
-
-.zero-body { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.6; }
-.record-card:has(.zero-body) { overflow-wrap: anywhere; min-width: 0; }

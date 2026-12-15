@@ -91,7 +91,7 @@ var bridgeOps = map[string]bridgeOp{
 // app is named in the path. They were never the hole; they pass through.
 var sdkProxyOps = map[string]bool{
 	"learn": true, "ai": true, "store": true, "db": true, "fetch": true,
-	"service": true, "services": true,
+	"service": true, "services": true, "unread": true, "mark-read": true,
 }
 
 // bridgeTable is the op table as JSON for the parent-side script.
@@ -165,6 +165,10 @@ const appShimJS = `<script>
   function proxy(op,body){ return ask('sdk:'+op, body); }
 
   window.mu={
+    inbox:{
+      unread:function(id){return proxy('unread',{id:id||''})},
+      markRead:function(id){return proxy('mark-read',{id:id})}
+    },
     service:function(n,m,a){return proxy('service',{service:n,method:m,args:a||{}})},
     services:function(){return proxy('services',{})},
 
@@ -480,7 +484,9 @@ func appBridgeJS(slug string, owner ...string) string {
     if(op==='sdk:learn'&&!await requestPermission(m.id,'Ask Micro together?','Ask a grown-up first. This question uses account credits and goes to the learning model, without private account data or tools.',String(args.question||'').slice(0,1000),'Send question')){reply(target,m.id,null,'Ask a grown-up before using online questions.');return;}
     var serviceKey=String(args.service||'').toLowerCase()+'/'+String(args.method||'').toLowerCase();
     var readScope=op==='sdk:service'&&REPEATABLE_READS[serviceKey]===true?'service:'+serviceKey:'';
-    var personal=op==='user'||(OPS[op]&&OPS[op].m==='POST')||(op==='sdk:service'&&!publicRead)||op==='sdk:ai'||op==='sdk:fetch';
+    var preview=op==='sdk:unread', markRead=op==='sdk:mark-read';
+    if(preview)readScope='inbox:unread';
+    var personal=preview||markRead||op==='user'||(OPS[op]&&OPS[op].m==='POST')||(op==='sdk:service'&&!publicRead)||op==='sdk:ai'||op==='sdk:fetch';
     if(personal&&!(agentOp&&agentAllowed)){
       var detail=JSON.stringify(args);
       if(detail.length>16000){reply(target,m.id,null,'Request too large to review');return;}
@@ -489,6 +495,14 @@ func appBridgeJS(slug string, owner ...string) string {
         ? 'For this page, the app can ask Micro to use your private data, take actions and spend credits. Requests may go to your AI provider. You can revoke access above.'
         : readScope ? 'Allow repeated reads from this service method while this app is open. Results are shared with the app and requests may spend credits. Revoke access above at any time.'
         : 'The result will be shared with this app. This request may access account data, take actions or spend credits.';
+      if(preview){
+        title='Let Inbox Zero read your unread mail?';
+        description='While this page is open, Inbox Zero can read senders, subjects and message bodies from your unread Micro mail. Revoke access above at any time.';
+      }
+      if(markRead){
+        title='Mark this message read?';
+        description='Inbox Zero will mark one message read in your Micro mailbox.';
+      }
       if(!await requestPermission(m.id,title,description,detail,(agentOp||readScope)?'Allow for this page':'Allow request',readScope)){reply(target,m.id,null,'Request declined');return;}
       if(connection!==requestConnection||csrf()!==requestCSRF||accessGeneration!==requestGeneration){reply(target,m.id,null,'Your sign-in or app changed. Reload before continuing.');return;}
       if(agentOp){agentAllowed=true;if(access) access.hidden=false;}

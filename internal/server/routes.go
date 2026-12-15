@@ -159,7 +159,6 @@ func authRequired() map[string]bool {
 		"/.well-known/jmap": false, // Mail token authentication in protocol handler
 		"/mail/jmap":        false,
 		"/mail":             true, // Require auth for inbox
-		"/mail/zero":        true,
 		// The token in the link is the credential, the same as /verify: it
 		// arrived at an address only the recipient reads. An unsubscribe link
 		// that asks you to sign in first is not an unsubscribe link.
@@ -523,7 +522,6 @@ func registerRoutes() {
 
 	// serve mail inbox
 	http.HandleFunc("/mail", mail.Handler)
-	http.HandleFunc("/mail/zero", mail.ZeroHandler)
 	http.HandleFunc("/.well-known/jmap", mail.JMAPHandler)
 	http.HandleFunc("/mail/jmap", mail.JMAPHandler)
 	http.HandleFunc("/mail/jmap/", mail.JMAPHandler)

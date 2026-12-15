@@ -437,6 +437,12 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 	case strings.HasSuffix(path, "/sdk/fetch"):
 		slug := strings.TrimSuffix(strings.TrimPrefix(path, "/"), "/sdk/fetch")
 		handleSDKFetch(w, r, slug)
+	case strings.HasSuffix(path, "/sdk/unread"):
+		slug := strings.TrimSuffix(strings.TrimPrefix(path, "/"), "/sdk/unread")
+		handleSDKInbox(w, r, slug, false)
+	case strings.HasSuffix(path, "/sdk/mark-read"):
+		slug := strings.TrimSuffix(strings.TrimPrefix(path, "/"), "/sdk/mark-read")
+		handleSDKInbox(w, r, slug, true)
 	case strings.HasSuffix(path, "/sdk/services"):
 		slug := strings.TrimSuffix(strings.TrimPrefix(path, "/"), "/sdk/services")
 		handleSDKServices(w, r, slug)
