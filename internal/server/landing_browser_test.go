@@ -14,6 +14,7 @@ import (
 	"github.com/chromedp/chromedp"
 	"mu/agent"
 	"mu/internal/auth"
+	"mu/internal/service"
 	"mu/service/apps"
 	"mu/studio"
 )
@@ -22,6 +23,12 @@ func TestLandingCanvasBrowser(t *testing.T) {
 	browser := os.Getenv("CHROME_PATH")
 	if testing.Short() || browser == "" {
 		t.Skip("browser test requires CHROME_PATH")
+	}
+	// Production registers Apps, which enables the generic service description.
+	if _, ok := service.SpecFor(apps.Spec.Name); !ok {
+		if err := service.Register(apps.Spec); err != nil {
+			t.Fatal(err)
+		}
 	}
 	t.Setenv("HOME", t.TempDir())
 	t.Setenv("STRIPE_SECRET_KEY", "test-only")
@@ -177,7 +184,7 @@ func TestLandingCanvasBrowser(t *testing.T) {
 				chromedp.Click(`.page-menu a[href="/apps"]`, chromedp.ByQuery),
 				chromedp.WaitVisible(`.page-menu a[href="/apps"][aria-current="page"]`, chromedp.ByQuery),
 				chromedp.WaitVisible(`.app-directory-form [data-app-sort]`, chromedp.ByQuery),
-				chromedp.Poll(`document.querySelectorAll('main h1').length === 1 && document.documentElement.scrollWidth <= innerWidth && document.querySelector('.page-menu').scrollWidth <= document.querySelector('.page-menu').clientWidth`, nil, chromedp.WithPollingTimeout(3*time.Second)),
+				chromedp.Poll(`!!document.querySelector('main > .public-app-hub:first-child > .page-menu:first-child + .guest-welcome h1') && document.querySelectorAll('main h1').length === 1 && document.documentElement.scrollWidth <= innerWidth && document.querySelector('.page-menu').scrollWidth <= document.querySelector('.page-menu').clientWidth`, nil, chromedp.WithPollingTimeout(3*time.Second)),
 				chromedp.Click(`.page-menu a[href="/agents"]`, chromedp.ByQuery),
 				chromedp.WaitVisible(`.page-menu a[href="/agents"][aria-current="page"]`, chromedp.ByQuery),
 				chromedp.WaitVisible(`#guest-agents-title`, chromedp.ByQuery),
