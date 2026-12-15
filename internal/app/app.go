@@ -531,7 +531,14 @@ func escapeMeta(s string) string {
 }
 
 func RenderString(v string) string {
-	return string(Render([]byte(v)))
+	body := string(Render([]byte(v)))
+	// Stored brief messages travel as Markdown through conversations and mail.
+	// Match the fixed outline so older editions get the same media bounds.
+	if strings.HasPrefix(v, "Good morning") && strings.Contains(v, "\n## Brief\n") && strings.Contains(v, "\n## Upcoming\n") {
+		body = strings.ReplaceAll(body, `<img `, `<img width="168" style="width:168px;max-width:100%;height:auto;max-height:128px;object-fit:contain" `)
+		return `<div class="morning-brief" style="white-space:normal">` + body + `</div>`
+	}
+	return body
 }
 
 func RenderTemplate(title string, desc, text string) string {

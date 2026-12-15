@@ -68,8 +68,12 @@ func renderMorningBrief(c BriefContent, name string, e *events.Event, now time.T
 		greeting = "Good morning, " + briefText(name) + "."
 	}
 	var b strings.Builder
-	fmt.Fprintf(&b, "%s\n\n%s\n", greeting, now.In(loc).Format("Monday, 2 January 2006"))
-	var sources []string
+	fmt.Fprintf(&b, "%s\n\nIt’s %s.\n", greeting, now.In(loc).Format("Monday, 2 January 2006"))
+	if len(c.Weather) > 0 {
+		if text := briefText(c.Weather[0].Text); text != "" {
+			fmt.Fprintf(&b, "\n%s\n", text)
+		}
+	}
 	seenSources := map[string]bool{}
 	section := func(title string, items []BriefItem, limit int, fallback string) {
 		count := 0
@@ -81,23 +85,24 @@ func renderMorningBrief(c BriefContent, name string, e *events.Event, now time.T
 			if count == 0 {
 				fmt.Fprintf(&b, "\n## %s\n\n", title)
 			}
-			u, err := url.Parse(item.URL)
-			if err == nil && u.Host != "" && (u.Scheme == "https" || u.Scheme == "http") && !strings.ContainsAny(item.URL, "\n\r<>") {
-				if !seenSources[u.String()] {
-					seenSources[u.String()] = true
-					label := title
-					if item.Title != "" {
-						label = item.Title
-					}
-					sources = append(sources, "["+briefText(label+" · "+u.Hostname())+"](<"+u.String()+">)")
+			label := briefText(item.Title)
+			if label != "" {
+				label = "**" + label + "**"
+			} else {
+				label, text = text, ""
+				if title == "Headlines" {
+					label = "**" + label + "**"
 				}
 			}
-			if label := briefText(item.Title); label != "" {
-				text = "**" + label + "** — " + text
-			} else if title == "Headlines" {
-				text = "**" + text + "**"
+			u, err := url.Parse(item.URL)
+			if err == nil && u.Hostname() != "" && (u.Scheme == "https" || u.Scheme == "http") && !strings.ContainsAny(item.URL, "\n\r<>") && !seenSources[u.String()] {
+				seenSources[u.String()] = true
+				label = "[" + label + "](<" + u.String() + ">)"
 			}
-			fmt.Fprintf(&b, "- %s\n", text)
+			if text != "" {
+				label += " — " + text
+			}
+			fmt.Fprintf(&b, "- %s\n", label)
 			count++
 			if count == limit {
 				break
@@ -113,18 +118,10 @@ func renderMorningBrief(c BriefContent, name string, e *events.Event, now time.T
 	if overview := briefText(c.Overview); overview != "" {
 		fmt.Fprintf(&b, "\n%s\n", overview)
 	}
-	if len(c.Weather) > 0 {
-		if text := briefText(c.Weather[0].Text); text != "" {
-			fmt.Fprintf(&b, "\n**Weather** — %s\n", text)
-		}
-	}
 	if plan && len(c.Priorities) > 0 {
 		if text := briefText(c.Priorities[0].Text); text != "" {
 			fmt.Fprintf(&b, "\n**One small step** — %s\n", text)
 		}
-	}
-	if reminder != "" {
-		b.WriteString("\n" + reminder + "\n")
 	}
 	if b.Len() == start {
 		b.WriteString("\nNo summary was available today.\n")
@@ -134,9 +131,6 @@ func renderMorningBrief(c BriefContent, name string, e *events.Event, now time.T
 		section("Headlines", c.Headlines, 5, "")
 	}
 	section("Markets", c.Markets, 8, "")
-	if len(sources) > 0 {
-		b.WriteString("\nSources: " + strings.Join(sources, " · ") + "\n")
-	}
 	card := func(heading string, item morningCard) {
 		if item.URL == "" {
 			return
@@ -148,12 +142,15 @@ func renderMorningBrief(c BriefContent, name string, e *events.Event, now time.T
 		fmt.Fprintf(&b, "\n## %s\n\n", heading)
 		if u, err := url.Parse(item.Preview); err == nil && !strings.ContainsAny(item.Preview, "\n\r<>") &&
 			((u.Host != "" && (u.Scheme == "https" || u.Scheme == "http")) || (strings.HasPrefix(item.Preview, "/") && !strings.HasPrefix(item.Preview, "//"))) {
-			fmt.Fprintf(&b, "[![%s](<%s>)](<%s>)\n\n", title, u.String(), item.URL)
+			fmt.Fprintf(&b, "[![%s](<%s>)](<%s>) ", title, u.String(), item.URL)
 		}
 		fmt.Fprintf(&b, "[%s](<%s>)\n", title, item.URL)
 	}
 	card("Blog", c.feed.post)
 	card("Image", c.feed.image)
 	card("Video", c.feed.video)
+	if reminder = strings.TrimSpace(reminder); reminder != "" {
+		b.WriteString("\n" + reminder + "\n")
+	}
 	return strings.TrimSpace(b.String())
 }

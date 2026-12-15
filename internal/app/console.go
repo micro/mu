@@ -21,15 +21,16 @@ func shellHTML(title, body string, acc *auth.Account, returnTo ...string) string
 	}
 	links := `<a href="` + html.EscapeString(login) + `">Sign in</a>`
 	if acc != nil {
-		links = `<details class="account-menu"><summary aria-label="Main menu" title="` + html.EscapeString(acc.ID) + `">` + Avatar(acc) + `</summary><div class="account-menu-links"><a href="/account">Account</a><a href="/@` + html.EscapeString(acc.ID) + `">Profile</a><a href="/studio">Studio</a>`
+		links = `<details class="account-menu"><summary aria-label="Main menu" title="` + html.EscapeString(acc.ID) + `">` + Avatar(acc) + `</summary><div class="account-menu-links">` +
+			menuLink("/account", "Account", "M4 6h16M4 12h16M4 18h16M8 4v4M16 10v4M10 16v4") +
+			menuLink("/@"+acc.ID, "Profile", "M16 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM4 21v-2a8 5 0 0 1 16 0v2")
 		if acc.Admin {
-			links += `<a href="/admin">Admin</a>`
+			links += menuLink("/admin", "Admin", "M12 2 4 5v6c0 5 4 9 8 11 4-2 8-6 8-11V5ZM8 11l3 3 5-5")
 		}
-		links += `<a href="/logout">Logout</a></div></details>`
+		links += menuLink("/logout", "Logout", "M10 3H4v18h6M10 12h11m-5-5 5 5-5 5") + `</div></details>`
 	}
 	navigation := ""
-	navStyles := ""
-	menuButton := ""
+
 	if acc != nil {
 		here := ""
 		if len(returnTo) > 0 {
@@ -39,11 +40,6 @@ func shellHTML(title, body string, acc *auth.Account, returnTo ...string) string
 			}
 		}
 		navigation = runtimeNavigation(here)
-		// The standalone client shares mu.css but has a different navigation shell.
-		navStyles = `<style>
-@media(min-width:701px){.account-menu-links>a[href="/studio"]{display:none}}
-@media(max-width:700px){.runtime-navigation a[href="/studio"]{display:none}}
-</style>`
 	}
 
 	if title != "Micro" {
@@ -85,11 +81,17 @@ func shellHTML(title, body string, acc *auth.Account, returnTo ...string) string
 	if acc != nil {
 		recent = RecentContext(acc.ID)
 	}
-	return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content, viewport-fit=cover"><meta name="apple-mobile-web-app-title" content="Mu"><meta name="application-name" content="Mu"><link rel="manifest" href="/manifest.webmanifest"><meta name="referrer" content="no-referrer"><title>` + html.EscapeString(title) + `</title><link rel="icon" href="/favicon.ico"><link rel="stylesheet" href="/mu.css?v=` + stylesVersion + `">` + navStyles + `<script defer src="/mu.js?v=` + scriptsVersion + `"></script><link rel="apple-touch-icon" href="/icon-192.png"><meta name="theme-color" content="#ffffff"></head><body class="` + pageClass + `">` + recent + navigation + `<div class="page"><header>` + menuButton + `<a href="` + brandPath + `" class="brand" aria-label="Mu home">Mu</a><nav class="desktop-navigation" aria-label="Navigation">` + links + `</nav></header><main>` + body + `</main></div>` + footer + `</body></html>`
+	return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content, viewport-fit=cover"><meta name="apple-mobile-web-app-title" content="Mu"><meta name="application-name" content="Mu"><link rel="manifest" href="/manifest.webmanifest"><meta name="referrer" content="no-referrer"><title>` + html.EscapeString(title) + `</title><link rel="icon" href="/favicon.ico"><link rel="stylesheet" href="/mu.css?v=` + stylesVersion + `"><script defer src="/mu.js?v=` + scriptsVersion + `"></script><link rel="apple-touch-icon" href="/icon-192.png"><meta name="theme-color" content="#ffffff"></head><body class="` + pageClass + `">` + recent + navigation + `<div class="page"><header><a href="` + brandPath + `" class="brand" aria-label="Mu home">Mu</a><nav class="desktop-navigation" aria-label="Navigation">` + links + `</nav></header><main>` + body + `</main></div>` + footer + `</body></html>`
 }
 
-// Studio moves to the account menu on narrow screens. Services retain
-// their own URLs and authorization; navigation only identifies their section.
+func lineIcon(shape string) string {
+	return `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="` + shape + `"/></svg>`
+}
+
+func menuLink(path, label, shape string) string {
+	return `<a href="` + html.EscapeString(path) + `">` + lineIcon(shape) + html.EscapeString(label) + `</a>`
+}
+
 func runtimeNavigation(path string) string {
 	active := ""
 	switch {
@@ -119,9 +121,9 @@ func runtimeNavigation(path string) string {
 	b.WriteString(`<nav class="runtime-navigation" aria-label="Main navigation">`)
 	for _, item := range []struct{ path, label, shape string }{
 		{"/home", "Home", `M3 10 12 3l9 7M5 9v12h5v-7h4v7h5V9`},
-		{"/inbox", "Inbox", `M4 4h16l2 11v5H2v-5L4 4ZM2 15h6l2 3h4l2-3h6`},
-		{"/agents", "Agents", `M4 4h16v12H9l-5 4V4ZM8 8h8M8 12h5`},
 		{"/apps", "Apps", `M3 3h7v7H3V3ZM14 3h7v7h-7V3ZM3 14h7v7H3v-7ZM14 14h7v7h-7v-7Z`},
+		{"/agents", "Agents", `M4 4h16v12H9l-5 4V4ZM8 8h8M8 12h5`},
+		{"/inbox", "Inbox", `M4 4h16l2 11v5H2v-5L4 4ZM2 15h6l2 3h4l2-3h6`},
 		{"/services", "Services", `M4 5h16v5H4zM4 14h16v5H4zM7 7h1M7 16h1`},
 		{"/studio", "Studio", `M4 20h4L21 7l-4-4L4 16v4ZM14 6l4 4M12 20h9`},
 	} {
@@ -129,7 +131,7 @@ func runtimeNavigation(path string) string {
 		if active == item.label {
 			current = ` aria-current="page"`
 		}
-		b.WriteString(`<a href="` + item.path + `"` + current + `><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="` + item.shape + `"/></svg><span>` + item.label + `</span></a>`)
+		b.WriteString(`<a href="` + item.path + `"` + current + `>` + lineIcon(item.shape) + `<span>` + item.label + `</span></a>`)
 	}
 	b.WriteString(`</nav>`)
 	return b.String()

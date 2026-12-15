@@ -279,5 +279,5 @@ func morningReminder(d *prayer.ReminderData, date string) string {
 	if d == nil || d.Date != date || strings.TrimSpace(d.Verse) == "" {
 		return ""
 	}
-	return strings.TrimSpace(d.Verse) + "\n\n[Read the daily reminder](" + origin.Self() + "/prayer?date=" + date + ")"
+	return "> " + strings.ReplaceAll(strings.TrimSpace(d.Verse), "\n", "\n> ") + "\n\n[Read the daily reminder](" + origin.Self() + "/prayer?date=" + date + ")"
 }
