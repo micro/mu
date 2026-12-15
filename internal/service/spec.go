@@ -294,6 +294,12 @@ const (
 
 // Endpoint is one method of a service.
 type Endpoint struct {
+	// AppPermission opts a scoped method into the sandbox after host approval.
+	// Writes require approval on every call. Empty means no app access.
+	AppPermission string
+	// AppArgs can narrow arguments for apps without changing trusted callers.
+	AppArgs func(map[string]any) bool `json:"-"`
+
 	Commands []Command
 
 	// Doc is what the method does, written for a model rather than a

@@ -59,3 +59,24 @@ if (process.env.APP_BRIDGE_FIXTURE) test('diagnostics belong to the current owne
   s.setToken('same');s.connect();send();
   assert.equal(s.requests.length,1);
 });
+
+if(process.env.APP_BRIDGE_FIXTURE){
+ test('scoped read approval cannot be used for writes or retained after revocation',async()=>{
+  const s=setup(true),port=s.connect();
+  const read=id=>port.onmessage({data:{mu:'call',id,op:'sdk:service',args:{service:'permissionfixture',method:'Read',Method:'Write',args:{}}}});
+  read(1);
+  assert.match(s.get('app-permission-body').textContent,/Preview your test data/);
+  s.get('app-permission-allow').click();
+  await tick();
+  assert.equal(s.requests.length,1);
+  assert(!JSON.stringify(s.requests).includes('"Write"'));
+  let release;
+  s.context.fetch=()=>new Promise(resolve=>{release=resolve});
+  read(2);await tick();
+  s.get('app-agent-revoke').click();
+  release({ok:true,json:async()=>({private:'secret'})});
+  await tick();
+  assert.match(s.sent.at(-1).error,/Permission changed/);
+  read(3);assert.equal(s.get('app-permission').hidden,false);
+ });
+}

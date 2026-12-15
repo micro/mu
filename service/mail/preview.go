@@ -1,5 +1,29 @@
 package mail
 
+import (
+	"context"
+	"mu/internal/service"
+)
+
+type UnreadRequest struct {
+	ID string `json:"id"`
+}
+
+func (Server) Unread(ctx context.Context, req *UnreadRequest, rsp *Preview) error {
+	*rsp = UnreadPreview(service.AccountFrom(ctx), req.ID)
+	return nil
+}
+
+// Keep bulk marking available to the mail client only.
+func singleReadID(args map[string]any) bool {
+	ids, ok := args["ids"].([]any)
+	if len(args) != 1 || !ok || len(ids) != 1 {
+		return false
+	}
+	id, ok := ids[0].(string)
+	return ok && id != ""
+}
+
 // UnreadPreview returns a single account-owned message in oldest-first order.
 // A stale cursor simply restarts at the first unread message.
 func UnreadPreview(owner, id string) Preview {
