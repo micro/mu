@@ -187,6 +187,8 @@ func TestLandingCanvasBrowser(t *testing.T) {
                   document.documentElement.scrollWidth <= innerWidth`, nil, chromedp.WithPollingTimeout(3*time.Second)),
 				chromedp.Click(`.page-menu a[href="/studio"]`, chromedp.ByQuery),
 				chromedp.WaitVisible("#guest-studio-title", chromedp.ByQuery),
+				chromedp.Click(`.studio-rhyme input[value="3"]`, chromedp.ByQuery),
+				chromedp.WaitVisible(`.studio-rhyme [aria-live] span:last-child`, chromedp.ByQuery),
 				chromedp.Poll(`(() => {
                     const intro = document.querySelector('.guest-welcome');
                     const cards = document.querySelectorAll('.guest-discover > .record-card');
