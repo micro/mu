@@ -95,7 +95,7 @@ func editPageHTML(a *App) string {
       <label class="field-label">Slug<input type="text" id="appSlugInput" placeholder="slug"></label>
       <label class="field-label">Description<input type="text" id="appDesc" placeholder="What does this app do?"></label>
       <label class="field-label">Tags<input type="text" id="appTags" placeholder="e.g. productivity"></label>
-      <label class="field-label">Price (credits)<input type="number" id="appPrice" placeholder="0 = free" min="0" max="1000" title="Credits charged per use (0 = free)"></label>
+      <a href="/apps/%s/share">Publish and set price</a>
     </div>
     <div class="form-actions">
       <button data-app-action="saveApp" class="btn">Save</button>
@@ -111,5 +111,5 @@ func editPageHTML(a *App) string {
   </div>
 </div>
 
-<script type="application/json" id="app-editor-state">%s</script>`, htmlpkg.EscapeString(a.Slug), aiPanel, savedAt, versionLink, state))
+<script type="application/json" id="app-editor-state">%s</script>`, htmlpkg.EscapeString(a.Slug), aiPanel, htmlpkg.EscapeString(a.Slug), savedAt, versionLink, state))
 }

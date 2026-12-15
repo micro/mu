@@ -1494,7 +1494,7 @@ document.getElementById('appSlugInput').value = editSlug;
 document.getElementById('appDesc').value = initial.description;
 document.getElementById('appTags').value = initial.tags;
 document.getElementById('appPublic').checked = initial.public;
-document.getElementById('appPrice').value = initial.price;
+
 const aiEdit = document.querySelector('form.ai-edit');
 const instruction = aiEdit.elements.instruction;
 const editStatus = aiEdit.querySelector('[data-edit-status]');
@@ -1626,7 +1626,7 @@ function saveApp() {
   fetch('/apps/' + editSlug, {
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ name: name, icon: appIcon, description: desc, tags: tags, html: html, public: document.getElementById('appPublic').checked, price: parseInt(document.getElementById('appPrice').value)||0 })
+    body: JSON.stringify({ name: name, icon: appIcon, description: desc, tags: tags, html: html, public: document.getElementById('appPublic').checked })
   })
   .then(function(r) {
     if (!r.ok) {
@@ -2581,6 +2581,23 @@ if(typeof document!=='undefined')document.addEventListener('click',event=>{
  const close=document.createElement('button');close.textContent='Close';close.addEventListener('click',()=>dialog.close());
  dialog.append(title,description,close);document.body.append(dialog);dialog.addEventListener('close',()=>{dialog.remove();button.focus();},{once:true});dialog.showModal();
 });
+
+(function publishingPrice(){
+ if(typeof document==='undefined')return;
+ const form=document.querySelector('.app-sharing form');
+ if(!form)return;
+ function update(){
+   const choice=form.querySelector('[name=pricing]:checked')?.value;
+   form.querySelectorAll('[data-price-option]').forEach(el=>el.hidden=el.dataset.priceOption!==choice);
+   const price=form.elements.usd,estimate=form.querySelector('[data-estimate]');
+   if(!price||!estimate)return;
+   const cents=Math.round(Number(price.value)*100);
+   estimate.textContent=/^\d{1,2}(\.\d{0,2})?$/.test(price.value)&&cents>=100?
+     'You receive $'+((cents-Math.round(cents/10))/100).toFixed(2)+' before Stripe fees.':'Enter $1 to $99.99.';
+ }
+ form.addEventListener('input',update);
+ update();
+})();
 
 if(typeof document!=='undefined')document.querySelector('[data-app-copy-link]')?.addEventListener('click',async()=>{
  const link=document.querySelector('[data-app-share-link]'),status=document.querySelector('[data-app-share-status]');

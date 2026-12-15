@@ -142,6 +142,9 @@ func stripeDiagnostic(s string) string {
 }
 
 func stripeRequest(ctx context.Context, method, path string, form url.Values, key string, out any) error {
+	return connectedRequest(ctx, method, path, form, key, "", out)
+}
+func connectedRequest(ctx context.Context, method, path string, form url.Values, key, account string, out any) error {
 	var body io.Reader
 	if form != nil {
 		body = strings.NewReader(form.Encode())
@@ -152,6 +155,9 @@ func stripeRequest(ctx context.Context, method, path string, form url.Values, ke
 	}
 	req.SetBasicAuth(stripeSecret(), "")
 	req.Header.Set("Stripe-Version", stripeVersion)
+	if account != "" {
+		req.Header.Set("Stripe-Account", account)
+	}
 	if form != nil {
 		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	}

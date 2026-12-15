@@ -35,7 +35,6 @@ import (
 	"html"
 	"net/http"
 	"regexp"
-	"strconv"
 	"strings"
 
 	"mu/internal/app"
@@ -104,13 +103,9 @@ func handleEmbed(w http.ResponseWriter, r *http.Request, slug string) {
 		app.TextLink("Open "+a.Name, "/apps/"+a.Slug)))
 	b.WriteString(`<h2 class="embed-title">Embed ` + html.EscapeString(a.Name) + `</h2>`)
 
-	// Paid apps are not offered. ?raw=1 is what the tag points at and it is the
-	// path that does not charge — see handleApp, where the count and the charge
-	// are both skipped for the raw document. Handing out a tag that bypasses
-	// the price is worse than not offering one.
-	if a.Price > 0 {
-		b.WriteString(`<p class="embed-no">This app charges ` + strconv.Itoa(a.Price) +
-			` credits a use, and an embedded copy would not charge anything. ` +
+	if a.paid() {
+		b.WriteString(`<p class="embed-no">This app charges ` + a.priceLabel() +
+			`. ` +
 			`Set its price to nothing to embed it.</p></div>`)
 		app.Respond(w, r, app.Response{Title: "Embed", Description: "Put an app on another page",
 			HTML: b.String()})

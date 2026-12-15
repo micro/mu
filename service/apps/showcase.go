@@ -66,7 +66,7 @@ func (Server) Upvote(ctx context.Context, req *ShowcaseVote, rsp *ShowcaseRespon
 }
 
 func eligibleForShowcase(a *App) bool {
-	return a != nil && a.Public && !a.Unlisted && a.Price == 0 && a.ID != "" && !a.Official && !isManagedXYZ(a)
+	return a != nil && a.Public && !a.Unlisted && !a.paid() && a.ID != "" && !a.Official && !isManagedXYZ(a)
 }
 
 // Launch entries are tied to the installed app ID, never just a matching URL.
@@ -78,7 +78,7 @@ var launchApps = map[string]bool{
 
 func launchApp(a *App) bool {
 	return a != nil && a.AuthorID == auth.OperatorID && isManagedXYZ(a) && launchApps[a.Installation.Slug] &&
-		a.Public && !a.Unlisted && !a.Official && a.Price == 0 && a.ID != ""
+		a.Public && !a.Unlisted && !a.Official && !a.paid() && a.ID != ""
 }
 
 func visibleOnBoard(a *App) bool {
@@ -203,7 +203,7 @@ func StudioPreview(ctx context.Context) (string, []StudioTile) {
 	var tiles []StudioTile
 	icons := make(map[string]string)
 	for _, a := range Public() {
-		if a.Unlisted || a.Price != 0 {
+		if a.Unlisted || a.paid() {
 			continue
 		}
 		if isManagedXYZ(a) && a.Installation.Slug == "showcase" {

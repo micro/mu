@@ -5,6 +5,7 @@ import (
 	"mu/internal/app"
 	"mu/internal/auth"
 	"mu/internal/files"
+	"mu/internal/market"
 	"mu/internal/quota"
 	"mu/x402/billing"
 	"net/http"
@@ -26,10 +27,12 @@ func PricingHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	var b strings.Builder
 	b.WriteString(app.Column())
-	b.WriteString(`<section class="plan-section section-stack"><h2>What’s free?</h2>
-<p>Open free <a href="/apps?pricing=free">apps</a> and play <a href="/?view=kids">Kids activities</a> without an account. Sign up to keep notes, manage your calendar and save your work.</p></section>`)
+	b.WriteString(`<section class="plan-section section-stack"><h2>Build and publish apps with Micro</h2><p>Choose credits for one project or a monthly plan for regular builds. Publishing a free app costs nothing.</p></section>`)
 	description := "Explore free apps and Kids activities. Compare credit costs for Micro and Studio, top-ups and monthly plans."
 	if !billing.PaymentsEnabled() {
+		b.WriteString(`<section class="plan-section section-stack"><h2>What’s free?</h2>
+<p>Open free <a href="/apps?pricing=free">apps</a> and play <a href="/?view=kids">Kids activities</a> without an account. Sign up to keep notes, manage your calendar and save your work.</p></section>`)
+
 		b.WriteString(`<p>No usage charges on this self-hosted instance. <a href="/studio">Create an app in Studio</a>.</p></div>`)
 		app.Respond(w, r, app.Response{Title: "Pricing", HTML: b.String()})
 		return
@@ -38,12 +41,6 @@ func PricingHandler(w http.ResponseWriter, r *http.Request) {
 	_, _, sessionErr := auth.RequireSession(r)
 	buildCost := quota.OperationCost(quota.OpAppBuild)
 	editCost := quota.OperationCost(quota.OpAppEdit)
-	b.WriteString(`<section class="plan-section section-stack"><h2>What do credits buy?</h2>
- <p>Use credits to ask Micro for help, build apps in <a href="/studio">Studio</a> or use paid features inside an app.</p>
- <ul><li>One assistant reply without paid tools costs <strong>` + strconv.Itoa(messageCost) + ` credits</strong>.</li>
- <li>Generating a new app costs <strong>` + strconv.Itoa(buildCost) + ` credits</strong>. Each AI edit costs <strong>` + strconv.Itoa(editCost) + ` credits</strong>.</li></ul>
- <p>For example, building a spelling game and asking Studio for two changes costs <strong>` + strconv.Itoa(buildCost+2*editCost) + ` credits</strong> (` + strconv.Itoa(buildCost+2*editCost) + `¢ at the top-up rate). Playing it in the browser uses no credits unless you use a paid feature.</p></section>
- <section class="plan-section section-stack"><h2>How would you like to pay?</h2><p>Top up for an occasional project. Choose a monthly plan for a fresh credit allowance and scheduled updates.</p></section>`)
 	b.WriteString(`<div class="card-grid comparison-grid" aria-label="Compare plans"><section class="card plan-card"><h2>Pay as you go</h2><p class="plan-price"><strong>1¢ / credit</strong></p><p>Build and edit apps or ask Micro for help when you need it.</p><ul class="plan-benefits"><li>Add credit whenever you need it.</li><li>Purchased credits do not expire.</li><li>Scheduled briefs require a monthly plan.</li></ul><p class="text-sm text-muted">1 credit = 1 US cent.</p><div class="form-actions">`)
 	if billing.TopUpConfigured() {
 		if sessionErr == nil {
@@ -53,6 +50,16 @@ func PricingHandler(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	b.WriteString(`</div></section>` + billing.MonthlyPricingHTML(r) + `</div><p class="text-muted">Monthly plans renew automatically; cancel any time. Choose which scheduled updates to enable.</p>`)
+	if market.Enabled() {
+		b.WriteString(`<section class="plan-section section-stack"><h2>Sell an app</h2><p>Set a one-time price in <a href="/studio?view=apps">Studio</a>. Buyers pay in US dollars. On a $4.99 sale, Micro takes $0.50 and you receive $4.49 before Stripe fees. <a href="/studio?view=sales">Set up Stripe payouts</a> to start selling.</p><p>App purchases are separate from credits and monthly plans. AI features can cost extra.</p></section>`)
+	}
+	b.WriteString(`<section class="plan-section section-stack"><h2>What’s free?</h2>
+<p>Open free <a href="/apps?pricing=free">apps</a> and play <a href="/?view=kids">Kids activities</a> without an account. Sign up to keep notes, manage your calendar and save your work.</p></section>`)
+	b.WriteString(`<section class="plan-section section-stack"><h2>What do credits buy?</h2>
+ <p>Use credits to ask Micro for help, build apps in <a href="/studio">Studio</a> or use paid features inside an app.</p>
+ <ul><li>One assistant reply without paid tools costs <strong>` + strconv.Itoa(messageCost) + ` credits</strong>.</li>
+ <li>Generating a new app costs <strong>` + strconv.Itoa(buildCost) + ` credits</strong>. Each AI edit costs <strong>` + strconv.Itoa(editCost) + ` credits</strong>.</li></ul>
+ <p>For example, building a spelling game and asking Studio for two changes costs <strong>` + strconv.Itoa(buildCost+2*editCost) + ` credits</strong> (` + strconv.Itoa(buildCost+2*editCost) + `¢ at the top-up rate). Playing it in the browser uses no credits unless you use a paid feature.</p></section>`)
 	b.WriteString(`<section class="plan-section section-stack"><h2>Who pays when I share an app?</h2><p>Sharing a free app leaves your credits and personal data private. If someone uses a paid service in your app, they sign in and use their own credits.</p><p>Choose Unlisted to share a free app with anyone who has its link, or Public to list it in the app directory. Unlisted links can be forwarded.</p></section>`)
 	b.WriteString(`<section class="plan-section section-stack"><h2>Share an assistant</h2><p>Create a group for shared conversations, agents and events. Invite people without adding subscriptions for each member. Each group has its own prepaid balance or Starter or Pro plan, with a shared credit allowance and spending limit.</p><p><a href="/groups">Create a group</a></p></section>`)
 	if billing.CryptoConfigured() {

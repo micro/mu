@@ -12,6 +12,7 @@ import (
 	"strings"
 	"time"
 
+	"mu/internal/market"
 	"mu/internal/quota"
 
 	"mu/internal/app"
@@ -493,4 +494,38 @@ func secureCompare(a, b string) bool {
 		result |= a[i] ^ b[i]
 	}
 	return result == 0
+}
+
+func RegisterMarket() {
+	market.Stripe = connectedRequest
+}
+func HandleConnectWebhook(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost || !market.Enabled() {
+		http.NotFound(w, r)
+		return
+	}
+	b, e := io.ReadAll(http.MaxBytesReader(w, r.Body, 1<<20))
+	if e != nil || !verifyStripeSignature(b, r.Header.Get("Stripe-Signature"), settings.Get("STRIPE_CONNECT_WEBHOOK_SECRET")) {
+		w.WriteHeader(400)
+		return
+	}
+	var event struct {
+		Account, Type string
+		Livemode      bool
+		Data          struct{ Object json.RawMessage }
+	}
+	if json.Unmarshal(b, &event) != nil {
+		w.WriteHeader(400)
+		return
+	}
+	if event.Livemode != strings.Contains(stripeSecret(), "_live_") {
+		w.WriteHeader(200)
+		return
+	}
+	if err := market.Event(event.Type, event.Account, event.Data.Object); err != nil {
+		app.Log("market", "settlement failed: %v", err)
+		w.WriteHeader(503)
+		return
+	}
+	w.WriteHeader(200)
 }

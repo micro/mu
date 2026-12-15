@@ -16,7 +16,7 @@ import (
 // Keep the pilot to Maths and the XYZ app that opens in Maths mode. A
 // catalogue collision may give Learning Companion a different local slug.
 func deviceEligible(a *App) bool {
-	if a == nil || !a.Public || a.Unlisted || a.Price != 0 || a.ID == "" || !slugRe.MatchString(a.Slug) {
+	if a == nil || !a.Public || a.Unlisted || a.paid() || a.ID == "" || !slugRe.MatchString(a.Slug) {
 		return false
 	}
 	return a.Slug == "maths" || a.Slug == "learning-companion" ||

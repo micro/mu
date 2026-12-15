@@ -132,7 +132,8 @@ if (window === top) {
 	}
 	listIs := func(ctx context.Context, want string) {
 		t.Helper()
-		expr := fmt.Sprintf("window.__muHomeTestValue === %q && window.__titleLayout === 'false,false,true,true' && document.querySelector('.app-home-bar .record-title')?.textContent === 'Shopping List' && document.documentElement.scrollWidth <= innerWidth", want)
+		// Custom apps retain their own heading and eyebrow. Only managed XYZ apps opt in to title suppression.
+		expr := fmt.Sprintf("window.__muHomeTestValue === %q && window.__titleLayout === 'true,true,true,true' && document.querySelector('.app-home-bar .record-title')?.textContent === 'Shopping List' && document.documentElement.scrollWidth <= innerWidth", want)
 		if err := chromedp.Run(ctx, chromedp.Poll(expr, nil, chromedp.WithPollingTimeout(5*time.Second))); err != nil {
 			var state string
 			_ = chromedp.Run(ctx, chromedp.Evaluate(`JSON.stringify([location.pathname, document.querySelector('#app-frame')?.getAttribute('src'), window.__muHomeTestValue,window.__titleLayout,document.querySelector(".app-home-bar .record-title")?.textContent,document.documentElement.scrollWidth,innerWidth])`, &state))
