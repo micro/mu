@@ -383,6 +383,7 @@ func appBridgeJS(slug string, owner ...string) string {
 	return `<script>
 (function(){
   ` + bridgeTable() + `
+  var APP_PERMISSIONS=` + appPermissions() + `;
   var REPEATABLE_READS=` + repeatableServiceReads() + `;
   var PUBLIC_READS=` + publicServiceReads() + `;
   var SLUG=` + jsString(slug) + `;
@@ -476,6 +477,11 @@ func appBridgeJS(slug string, owner ...string) string {
     // Read grants are scoped to a service method; writes still require approval.
     var agentOp=op==='agent'||op==='agent.stream';
     if(csrf()!==pageCSRF){revokeAgent();reply(target,m.id,null,'Your sign-in changed. Reload this app before continuing.');return;}
+    // Only forward the exact fields used to determine consent. Do not
+    // pass through duplicate case variants accepted by the JSON decoder.
+    if(op==='sdk:service'){
+      args={service:String(args.service||'').trim(),method:String(args.method||'').trim(),args:args.args||{}};
+    }
     var publicRead=op==='sdk:service'&&PUBLIC_READS[String(args.service||'').toLowerCase()+'/'+String(args.method||'').toLowerCase()]===true;
     if(op==='sdk:learn'&&!await requestPermission(m.id,'Ask Micro together?','Ask a grown-up first. This question uses account credits and goes to the learning model, without private account data or tools.',String(args.question||'').slice(0,1000),'Send question')){reply(target,m.id,null,'Ask a grown-up before using online questions.');return;}
     var serviceKey=String(args.service||'').toLowerCase()+'/'+String(args.method||'').toLowerCase();
@@ -489,6 +495,9 @@ func appBridgeJS(slug string, owner ...string) string {
         ? 'For this page, the app can ask Micro to use your private data, take actions and spend credits. Requests may go to your AI provider. You can revoke access above.'
         : readScope ? 'Allow repeated reads from this service method while this app is open. Results are shared with the app and requests may spend credits. Revoke access above at any time.'
         : 'The result will be shared with this app. This request may access account data, take actions or spend credits.';
+      if(op==='sdk:service'&&APP_PERMISSIONS[serviceKey]){
+        description=APP_PERMISSIONS[serviceKey]+' The result is shared with this app.';
+      }
       if(!await requestPermission(m.id,title,description,detail,(agentOp||readScope)?'Allow for this page':'Allow request',readScope)){reply(target,m.id,null,'Request declined');return;}
       if(connection!==requestConnection||csrf()!==requestCSRF||accessGeneration!==requestGeneration){reply(target,m.id,null,'Your sign-in or app changed. Reload before continuing.');return;}
       if(agentOp){agentAllowed=true;if(access) access.hidden=false;}
@@ -505,7 +514,10 @@ func appBridgeJS(slug string, owner ...string) string {
         method:'POST',headers:{'Content-Type':j,'Accept':j,'X-CSRF-Token':csrf()},
         body:JSON.stringify(Object.assign({},args,op==='sdk:service'?{anonymous:publicRead}:{}))})
         .then(function(r){return r.json().then(function(d){if(!r.ok) throw new Error(d.error&&d.error.message||d.error||'Request failed');return d})})
-        .then(function(d){reply(target,m.id,d,null)})
+        .then(function(d){
+          if(connection!==requestConnection||csrf()!==requestCSRF||accessGeneration!==requestGeneration){reply(target,m.id,null,'Permission changed');return;}
+          reply(target,m.id,d,null);
+        })
         .catch(function(err){reply(target,m.id,null,String(err))});
       return;
     }

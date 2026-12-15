@@ -13,3 +13,24 @@ Use `mu-page` for a page, `mu-panel` for a section, `mu-stack` for vertical spac
 Use `/video/thumb?id=VIDEO_ID` for a thumbnail and `mu.service('video', 'Search', {query})` for search. A result can be saved using app-scoped `mu.store`; playlists do not require another copy of the player. Native video searches and recently opened videos can be imported explicitly, then added to a playlist. A direct Add to playlist control on the native video page is not currently provided.
 
 These media methods require the hosted app bridge. They are not available in a raw HTML download or an independently embedded app without that host.
+
+## Account services
+
+Use `await mu.services()` to discover the methods available to this visitor.
+Request access in response to a user action and handle a declined request.
+For example, Inbox Zero reads one message and asks separately before marking it read.
+
+```js
+const page = await mu.service('mail', 'Unread', {})
+// Pass {id: page.next} to skip without changing read status.
+if (page.message) {
+  markButton.onclick = () => mu.service('mail', 'MarkRead', {ids: [page.message.id]})
+}
+```
+
+Account services default to private. A service owner opts a method in through
+its Endpoint.AppPermission description. Set Writes for mutations and use
+AppArgs to restrict the arguments a hosted app may supply. Destructive methods
+remain blocked. The trusted host prompts once per read method per open page,
+and again for every write. Revoking access stops subsequent reads and discards
+pending responses. It cannot recall data already received by an app.

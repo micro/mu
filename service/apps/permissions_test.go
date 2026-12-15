@@ -14,8 +14,8 @@ func TestAppPermissions(t *testing.T) {
 	if err != nil {
 		t.Skip("node unavailable")
 	}
-	if err := service.Register(service.Spec{Name: "permissionfixture", Handler: &ContractReadServer{}, Endpoints: map[string]service.Endpoint{
-		"Read": {Cost: "test", Needs: service.Caller}, "Write": {Writes: true, Needs: service.Caller},
+	if err := service.Register(service.Spec{Name: "permissionfixture", Scoped: true, Handler: &ContractReadServer{}, Endpoints: map[string]service.Endpoint{
+		"Read": {AppPermission: "Preview your test data.", Cost: "test", Needs: service.Caller}, "Write": {AppPermission: "Update one item.", Writes: true, Needs: service.Caller},
 	}}); err != nil {
 		t.Fatal(err)
 	}

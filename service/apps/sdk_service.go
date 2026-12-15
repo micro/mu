@@ -56,7 +56,7 @@ func handleSDKService(w http.ResponseWriter, r *http.Request, slug string) {
 	}
 
 	// Only registered services are reachable, and only the ones exposed to apps.
-	if !sdkServiceAllowed(svc) {
+	if !sdkServiceAllowed(svc) && !appMethodAllowed(svc, req.Method) {
 		app.RespondError(w, http.StatusNotFound, "Unknown service")
 		return
 	}
@@ -77,20 +77,18 @@ func handleSDKService(w http.ResponseWriter, r *http.Request, slug string) {
 		return
 	}
 
-	// Nothing irreversible, whatever the service.
-	//
-	// The allowlist above is per service and that is one level too coarse.
-	// Scoped keeps an app out of mail, files, notes and the rest, but blog is
-	// deliberately unscoped — reading a blog is public — while blog.Delete is
-	// marked Destructive because it is not. So an app, which is public,
-	// forkable and one click to open, could delete the viewer's posts by
-	// calling mu.blog.delete. Nobody had to be tricked; opening the app was
-	// enough.
-	//
-	// Destructive already names exactly this: an irreversible effect nobody
-	// asked for. The agent honours it because the agent reads text strangers
-	// wrote; an app *is* text a stranger wrote, which is the same argument with
-	// one fewer step.
+	if service.AccountScoped(svc) {
+		if !auth.StrictCSRF(r) {
+			app.RespondError(w, http.StatusForbidden, "Invalid form token")
+			return
+		}
+		ep, ok := appMethod(svc, req.Method)
+		if !ok || (ep.AppArgs != nil && !ep.AppArgs(req.Args)) {
+			app.RespondError(w, http.StatusForbidden, "Request outside app permission")
+			return
+		}
+	}
+
 	if service.Destructive(svc, req.Method) {
 		app.RespondError(w, http.StatusForbidden,
 			"This action can only be taken by the person themselves, not by an app")
@@ -116,32 +114,40 @@ func handleSDKService(w http.ResponseWriter, r *http.Request, slug string) {
 	app.RespondJSON(w, rsp)
 }
 
-// sdkServiceAllowed reports whether apps may call a registered service.
-//
-// Apps are public, forkable and one click to open, and this dispatches with the
-// viewer bound as the caller. So "any registered service" meant an app could
-// call wallet.Charge and spend the person's credits, mail.Inbox and read their
-// mail, db and read the records they keep for themselves — all as them, all
-// without asking. Moving app code into a sandbox closed the raw-fetch door and
-// left this one open, which made the rest of it theatre.
-//
-// The line is one that already exists: Scoped on a service's Spec declares that
-// it holds one person's own things. contacts, db, events, files, images, mail,
-// memory, tasks and wallet say so; news, markets, weather, blog, places,
-// prayer, social, stream, video and web do not. An app gets the instance's
-// data and not the viewer's.
-//
-// An app is not left without storage. mu.store and mu.db go through /sdk/store
-// and /sdk/db, which are namespaced per app — its own records, not the
-// account's — and those are unaffected.
-//
-// What this cannot yet express is an app that legitimately wants your tasks,
-// with you agreeing to it. That needs a permission model and a prompt, and
-// until there is one the default has to be no: an app you opened once should
-// not be able to read your mail because nobody thought to stop it.
-//
-// "apps" is excluded on top, because app management is not something a
-// sandboxed app should drive — it would let one rewrite or run another.
+// Scoped services opt in per method. Only bare method names are accepted,
+// so the permission shown by the host matches the dispatched operation.
+func appMethod(name, method string) (service.Endpoint, bool) {
+	spec, ok := service.SpecFor(name)
+	if ok && name != "apps" && spec.Scoped {
+		for m, ep := range spec.Endpoints {
+			if strings.ToLower(method) == strings.ToLower(m) && ep.AppPermission != "" && !ep.Destructive {
+				return ep, true
+			}
+		}
+	}
+	return service.Endpoint{}, false
+}
+
+func appMethodAllowed(name, method string) bool {
+	_, ok := appMethod(name, method)
+	return ok
+}
+
+func appPermissions() string {
+	out := map[string]string{}
+	for _, spec := range service.Specs() {
+		for m, ep := range spec.Endpoints {
+			if appMethodAllowed(spec.Name, m) {
+				out[spec.Name+"/"+strings.ToLower(m)] = ep.AppPermission
+			}
+		}
+	}
+	b, _ := json.Marshal(out)
+	return string(b)
+}
+
+// sdkServiceAllowed covers whole services only. Scoped exceptions are
+// never public and require per-method approval in the trusted parent.
 func sdkServiceAllowed(name string) bool {
 	if name == "apps" {
 		return false
@@ -178,7 +184,7 @@ func handleSDKServices(w http.ResponseWriter, r *http.Request, slug string) {
 	}
 	out := []svcInfo{}
 	for _, name := range service.Services() {
-		if !sdkServiceAllowed(name) {
+		if !sdkServiceAllowed(name) && !service.AccountScoped(name) {
 			continue
 		}
 		scoped := service.AccountScoped(name)
@@ -198,10 +204,13 @@ func handleSDKServices(w http.ResponseWriter, r *http.Request, slug string) {
 			// Not advertised either. The refusal above is what enforces it; this
 			// is so the SDK does not build an accessor for something that will
 			// always say no.
-			if service.Destructive(name, m) {
+			if service.Destructive(name, m) || (scoped && !appMethodAllowed(name, m)) {
 				continue
 			}
 			methods = append(methods, strings.ToLower(m))
+		}
+		if len(methods) == 0 {
+			continue
 		}
 		out = append(out, svcInfo{Name: name, Methods: methods, RequiresLogin: scoped})
 	}
@@ -239,16 +248,14 @@ func publicServiceReads() string {
 	return string(b)
 }
 
-// repeatableServiceReads lists only non-mutating, non-account-scoped methods.
+// repeatableServiceReads lists only non-mutating methods available to apps.
 // Each still needs an explicit page-scoped grant if it uses caller credits.
 func repeatableServiceReads() string {
 	out := map[string]bool{}
 	for _, spec := range service.Specs() {
-		if !sdkServiceAllowed(spec.Name) {
-			continue
-		}
+		allowed := sdkServiceAllowed(spec.Name)
 		for method, ep := range spec.Endpoints {
-			if !ep.Writes && !ep.Destructive {
+			if (allowed || appMethodAllowed(spec.Name, method)) && !ep.Writes && !ep.Destructive {
 				out[spec.Name+"/"+strings.ToLower(method)] = true
 			}
 		}

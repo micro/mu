@@ -120,9 +120,9 @@ availability, not a claim that every installation has these apps.
 | Media | Video service and playlists | Carry the existing player/history into apps; test logged-out dependencies and cross-device persistence. |
 | Find and install | XYZ sources, JSON importer, generation | Browsable catalogue, dependency/permission disclosure, version provenance and safe upgrades. |
 
-The blocking SDK fact is in service/apps/sdk_service.go: account-scoped services
-are rejected by sdkServiceAllowed. Logging in alone does not let a hosted app read
-mail, files, events or tasks. Keep this default until consent is implemented.
+Account-scoped services remain closed by default. A service can opt in
+individual methods through AppPermission. The trusted host manages revocable
+page grants and confirms each write. See [App UI kit](APPS_UI.md).
 
 Build grants for app identity/version, account, service and allowed operations.
 Enforce them at dispatch, support revocation, and separate read access from
