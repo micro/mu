@@ -111,6 +111,9 @@ public class MainActivity extends Activity {
         });
         speak.setOnClickListener(v -> { if (listening || speaking) stopAudio(); else startVoice(false); });
         settings.setOnClickListener(v -> connection());
+        Button apps = findViewById(R.id.apps);
+        apps.setVisibility(BuildConfig.BRANDED ? View.GONE : View.VISIBLE);
+        apps.setOnClickListener(v -> browseApps());
         newChat.setText("Chats");
         newChat.setOnClickListener(v -> { if (signedIn()) chooseChat(""); else connection(); });
         wake.setOnCheckedChangeListener((v, enabled) -> { if (enabled) startVoice(true); else stopAudio(); });
@@ -151,6 +154,52 @@ public class MainActivity extends Activity {
         }
         return super.dispatchTouchEvent(event);
     }
+    private void browseApps() {
+        if (busy || BuildConfig.BRANDED) return;
+        final String server;
+        try { server = AgentApi.origin(account.optString("server", "https://micro.mu")); }
+        catch (IllegalArgumentException invalid) { status.setText(invalid.getMessage()); return; }
+        dismissKeyboard();
+        stopAudio();
+        busy = true;
+        update();
+        status.setText("Loading apps…");
+        worker.execute(() -> {
+            List<DirectoryApp> entries;
+            try { entries = DirectoryApp.freeApps(AgentApi.publicApps(server)); }
+            catch (Exception error) { entries = null; }
+            final List<DirectoryApp> apps = entries;
+            runOnUiThread(() -> {
+                if (destroyed) return;
+                busy = false;
+                update();
+                status.setText("");
+                if (!server.equals(account.optString("server", "https://micro.mu"))) return;
+                AlertDialog.Builder dialog = new AlertDialog.Builder(this).setTitle("Free apps")
+                        .setNegativeButton("Close", null)
+                        .setPositiveButton("All apps", (d, w) -> openApp(server + "/apps"))
+                        .setNeutralButton("Studio", (d, w) -> openApp(server + "/studio"));
+                if (apps == null) dialog.setMessage("Could not load apps. Try All apps in your browser.");
+                else if (apps.isEmpty()) dialog.setMessage("No free public apps on this server yet.");
+                else {
+                    String[] labels = new String[apps.size()];
+                    for (int i = 0; i < apps.size(); i++) labels[i] = apps.get(i).name;
+                    dialog.setItems(labels, (d, i) -> openApp(server + "/apps/" + apps.get(i).slug));
+                }
+                dialog.show();
+            });
+        });
+    }
+
+    private void openApp(String url) {
+        try {
+            new androidx.browser.customtabs.CustomTabsIntent.Builder().setShowTitle(true)
+                    .build().launchUrl(this, Uri.parse(url));
+        } catch (ActivityNotFoundException e) {
+            status.setText("Install a browser to open apps.");
+        }
+    }
+
     private void dismissKeyboard() {
         prompt.clearFocus();
         android.view.inputmethod.InputMethodManager keyboard =
@@ -175,6 +224,7 @@ public class MainActivity extends Activity {
         speak.setEnabled(!busy && signedIn() && agentAvailable);
         settings.setText(signedIn() ? "Account" : "Sign in");
         settings.setEnabled(!busy); newChat.setEnabled(!busy);
+        findViewById(R.id.apps).setEnabled(!busy);
         wake.setEnabled(!busy && signedIn() && agentAvailable);
         wake.setText(getString(R.string.wake, agentName));
         speak.setText(listening || speaking ? R.string.stop : R.string.speak);

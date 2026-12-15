@@ -132,6 +132,15 @@ final class AgentApi {
         return request(endpoint, token, null, "application/json", "");
     }
     private static JSONObject request(String endpoint, String token, String body, String contentType, String operation) throws Exception {
+        return new JSONObject(requestText(endpoint, token, body, contentType, operation));
+    }
+
+    static JSONArray publicApps(String server) throws Exception {
+        if (BuildConfig.BRANDED) throw new IOException("Apps are unavailable in this client.");
+        return new JSONArray(requestText(origin(server) + "/apps", "", null, "application/json", ""));
+    }
+
+    private static String requestText(String endpoint, String token, String body, String contentType, String operation) throws Exception {
         HttpURLConnection c = (HttpURLConnection) new URL(endpoint).openConnection();
         c.setInstanceFollowRedirects(false); // Never forward credentials or replay an action.
         c.setConnectTimeout(15000);
@@ -168,7 +177,7 @@ final class AgentApi {
                     if (out.size() + n > 4 * 1024 * 1024) throw new IOException("Response too large.");
                     out.write(buffer, 0, n);
                 }
-                return new JSONObject(out.toString(StandardCharsets.UTF_8.name()));
+                return out.toString(StandardCharsets.UTF_8.name());
             }
         } finally { c.disconnect(); }
     }

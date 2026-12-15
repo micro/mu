@@ -2,7 +2,12 @@
 
 A focused native client for your Mu account: text conversations, offline
 English speech input, local spoken replies, and an optional “Hey Micro” listener
-while the app is visible. No dashboard, service catalogue, or embedded web app.
+while the app is visible. Tap **Apps** to browse free public apps from the selected server without signing in.
+**All apps** and **Studio** open the full directory and builder. Apps run in a
+browser tab using the browser’s account and permissions. Check which account is
+signed in there before opening private data. Android sign-out does not sign out
+your browser. Press Back to return to the conversation. Branded clients keep
+their single-agent experience.
 
 ## Account and conversation
 
