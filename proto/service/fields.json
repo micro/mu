@@ -4979,6 +4979,46 @@
       "type": "string"
     }
   },
+  "wallet.CallRequest": {
+    "arguments": {
+      "number": 2,
+      "type": "string"
+    },
+    "max_cents": {
+      "number": 3,
+      "type": "int64"
+    },
+    "tool": {
+      "number": 1,
+      "type": "string"
+    }
+  },
+  "wallet.CallResponse": {
+    "amount_atomic": {
+      "number": 2,
+      "type": "string"
+    },
+    "extensions": {
+      "number": 6,
+      "type": "string"
+    },
+    "network": {
+      "number": 4,
+      "type": "string"
+    },
+    "payer": {
+      "number": 5,
+      "type": "string"
+    },
+    "result": {
+      "number": 1,
+      "type": "string"
+    },
+    "transaction": {
+      "number": 3,
+      "type": "string"
+    }
+  },
   "weather.AirRequest": {
     "lat": {
       "number": 1,

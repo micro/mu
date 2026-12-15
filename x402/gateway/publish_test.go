@@ -10,6 +10,7 @@ import (
 	"mu/internal/service"
 	"mu/internal/tool"
 	"mu/service/apps"
+	"mu/service/wallet"
 	"mu/x402/payment"
 	"net/http"
 	"net/http/httptest"
@@ -25,7 +26,7 @@ func TestWalletPublish(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
 	t.Setenv("MU_DOMAIN", "micro.test")
 	t.Setenv("X402_HOST", "m3o.test")
-	const payer = "0x1234567890123456789012345678901234567890"
+	payer := "0x1234567890123456789012345678901234567890"
 	t.Setenv("X402_PAY_TO", "")
 	if e := quota.LoadFromTree(); e != nil {
 		t.Fatal(e)
@@ -39,7 +40,13 @@ func TestWalletPublish(t *testing.T) {
 	if err := service.Register(apps.Spec); err != nil {
 		t.Fatal(err)
 	}
+	if err := service.Register(wallet.Spec); err != nil {
+		t.Fatal(err)
+	}
 	tool.DeriveTools()
+	if !service.ChangingTool("wallet_call") || !api.HasTool("wallet_call") {
+		t.Fatal("missing wallet_call write metadata")
+	}
 	if !service.ChangingTool("apps_publish") || !api.HasTool("apps_publish") {
 		t.Fatal("missing Publish write metadata")
 	}
@@ -47,6 +54,7 @@ func TestWalletPublish(t *testing.T) {
 	old := http.DefaultTransport
 	defer func() { http.DefaultTransport = old }()
 	var settles int
+	tx := "tx-demo"
 	success := true
 	http.DefaultTransport = transport(func(r *http.Request) (*http.Response, error) {
 		var req struct {
@@ -62,7 +70,7 @@ func TestWalletPublish(t *testing.T) {
 		response := map[string]any{"isValid": true, "payer": payer}
 		if strings.HasSuffix(r.URL.Path, "/settle") {
 			settles++
-			response = map[string]any{"success": success, "transaction": "tx-demo", "payer": payer}
+			response = map[string]any{"success": success, "network": "eip155:8453", "transaction": tx, "payer": payer}
 		}
 		b, _ := json.Marshal(response)
 		return &http.Response{StatusCode: 200, Header: http.Header{"Extension-Responses": {"accepted"}}, Body: io.NopCloser(strings.NewReader(string(b)))}, nil
@@ -134,5 +142,44 @@ func TestWalletPublish(t *testing.T) {
 	list := apps.Public()
 	if len(list) != 1 || list[0].AuthorID != "x402:"+payer {
 		t.Fatal(list)
+	}
+	bw, err := wallet.EnsureFor("test-buyer")
+	if err != nil {
+		t.Fatal(err)
+	}
+	payer = bw.Address
+	tx = "tx-wallet"
+	facilitator := http.DefaultTransport
+	http.DefaultTransport = transport(func(r *http.Request) (*http.Response, error) {
+		if r.URL.Host != "m3o.test" {
+			return facilitator.RoundTrip(r)
+		}
+		if r.URL.Path != "/mcp" || r.Header.Get("Authorization") != "" {
+			t.Fatal("unexpected outbound request")
+		}
+		w := httptest.NewRecorder()
+		handler.ServeHTTP(w, r)
+
+		return w.Result(), nil
+	})
+	ctx := service.WithAccount(t.Context(), "test-buyer")
+	var out wallet.CallResponse
+	in := &wallet.CallRequest{Tool: "apps_publish", Arguments: `{"name":"Widget","html":"<html><body>Widget</body></html>"}`}
+	if (wallet.Server{}).Call(ctx, in, &out) == nil {
+		t.Fatal("no confirmation")
+	}
+	in.MaxCents = 4
+	if (wallet.Server{}).Call(ctx, in, &out) == nil || settles != 3 {
+		t.Fatal("price cap")
+	}
+	in.MaxCents = 5
+	if (wallet.Server{}).Call(t.Context(), in, &out) == nil {
+		t.Fatal("anonymous call")
+	}
+	if err := (wallet.Server{}).Call(ctx, in, &out); err != nil {
+		t.Fatal(err)
+	}
+	if settles != 4 || out.Transaction != "tx-wallet" || out.Payer != payer || !strings.Contains(out.Result, "https://micro.test/apps/") {
+		t.Fatal(out, settles)
 	}
 }

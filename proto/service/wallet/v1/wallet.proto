@@ -14,6 +14,8 @@ service Wallet {
   rpc Address(AddressRequest) returns (AddressResponse);
   // What your wallet holds in USDC on Base. Says so plainly when the chain could not be reached, because that is not the same as holding nothing
   rpc Balance(BalanceRequest) returns (BalanceResponse);
+  // Call a tool on the configured x402 MCP server using your Micro wallet. Spends real USDC on Base. Require explicit approval for this tool, arguments and price. Never retry automatically
+  rpc Call(CallRequest) returns (CallResponse);
 }
 
 message AddressRequest {
@@ -40,5 +42,24 @@ message BalanceResponse {
   string network = 3 [json_name = "network"];
   // What the wallet holds, said in a sentence
   string text = 4 [json_name = "text"];
+}
+
+message CallRequest {
+  // MCP tool on the configured x402 host
+  string tool = 1 [json_name = "tool"];
+  // Tool arguments as a JSON object string
+  string arguments = 2 [json_name = "arguments"];
+  // User-approved maximum USDC cents for this one call
+  int64 max_cents = 3 [json_name = "max_cents"];
+}
+
+message CallResponse {
+  string result = 1 [json_name = "result"];
+  // USDC paid in millionths
+  string amount_atomic = 2 [json_name = "amount_atomic"];
+  string transaction = 3 [json_name = "transaction"];
+  string network = 4 [json_name = "network"];
+  string payer = 5 [json_name = "payer"];
+  string extensions = 6 [json_name = "extensions"];
 }
 

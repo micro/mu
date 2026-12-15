@@ -233,6 +233,154 @@ func (x *BalanceResponse) GetText() string {
 	return ""
 }
 
+type CallRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// MCP tool on the configured x402 host
+	Tool string `protobuf:"bytes,1,opt,name=tool,proto3" json:"tool,omitempty"`
+	// Tool arguments as a JSON object string
+	Arguments string `protobuf:"bytes,2,opt,name=arguments,proto3" json:"arguments,omitempty"`
+	// User-approved maximum USDC cents for this one call
+	MaxCents      int64 `protobuf:"varint,3,opt,name=max_cents,proto3" json:"max_cents,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CallRequest) Reset() {
+	*x = CallRequest{}
+	mi := &file_service_wallet_v1_wallet_proto_msgTypes[4]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CallRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CallRequest) ProtoMessage() {}
+
+func (x *CallRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_service_wallet_v1_wallet_proto_msgTypes[4]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CallRequest.ProtoReflect.Descriptor instead.
+func (*CallRequest) Descriptor() ([]byte, []int) {
+	return file_service_wallet_v1_wallet_proto_rawDescGZIP(), []int{4}
+}
+
+func (x *CallRequest) GetTool() string {
+	if x != nil {
+		return x.Tool
+	}
+	return ""
+}
+
+func (x *CallRequest) GetArguments() string {
+	if x != nil {
+		return x.Arguments
+	}
+	return ""
+}
+
+func (x *CallRequest) GetMaxCents() int64 {
+	if x != nil {
+		return x.MaxCents
+	}
+	return 0
+}
+
+type CallResponse struct {
+	state  protoimpl.MessageState `protogen:"open.v1"`
+	Result string                 `protobuf:"bytes,1,opt,name=result,proto3" json:"result,omitempty"`
+	// USDC paid in millionths
+	AmountAtomic  string `protobuf:"bytes,2,opt,name=amount_atomic,proto3" json:"amount_atomic,omitempty"`
+	Transaction   string `protobuf:"bytes,3,opt,name=transaction,proto3" json:"transaction,omitempty"`
+	Network       string `protobuf:"bytes,4,opt,name=network,proto3" json:"network,omitempty"`
+	Payer         string `protobuf:"bytes,5,opt,name=payer,proto3" json:"payer,omitempty"`
+	Extensions    string `protobuf:"bytes,6,opt,name=extensions,proto3" json:"extensions,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CallResponse) Reset() {
+	*x = CallResponse{}
+	mi := &file_service_wallet_v1_wallet_proto_msgTypes[5]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CallResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CallResponse) ProtoMessage() {}
+
+func (x *CallResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_service_wallet_v1_wallet_proto_msgTypes[5]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CallResponse.ProtoReflect.Descriptor instead.
+func (*CallResponse) Descriptor() ([]byte, []int) {
+	return file_service_wallet_v1_wallet_proto_rawDescGZIP(), []int{5}
+}
+
+func (x *CallResponse) GetResult() string {
+	if x != nil {
+		return x.Result
+	}
+	return ""
+}
+
+func (x *CallResponse) GetAmountAtomic() string {
+	if x != nil {
+		return x.AmountAtomic
+	}
+	return ""
+}
+
+func (x *CallResponse) GetTransaction() string {
+	if x != nil {
+		return x.Transaction
+	}
+	return ""
+}
+
+func (x *CallResponse) GetNetwork() string {
+	if x != nil {
+		return x.Network
+	}
+	return ""
+}
+
+func (x *CallResponse) GetPayer() string {
+	if x != nil {
+		return x.Payer
+	}
+	return ""
+}
+
+func (x *CallResponse) GetExtensions() string {
+	if x != nil {
+		return x.Extensions
+	}
+	return ""
+}
+
 var File_service_wallet_v1_wallet_proto protoreflect.FileDescriptor
 
 const file_service_wallet_v1_wallet_proto_rawDesc = "" +
@@ -248,10 +396,24 @@ const file_service_wallet_v1_wallet_proto_rawDesc = "" +
 	"\aaddress\x18\x01 \x01(\tR\aaddress\x12\x12\n" +
 	"\x04usdc\x18\x02 \x01(\tR\x04usdc\x12\x18\n" +
 	"\anetwork\x18\x03 \x01(\tR\anetwork\x12\x12\n" +
-	"\x04text\x18\x04 \x01(\tR\x04text2\xb8\x01\n" +
+	"\x04text\x18\x04 \x01(\tR\x04text\"]\n" +
+	"\vCallRequest\x12\x12\n" +
+	"\x04tool\x18\x01 \x01(\tR\x04tool\x12\x1c\n" +
+	"\targuments\x18\x02 \x01(\tR\targuments\x12\x1c\n" +
+	"\tmax_cents\x18\x03 \x01(\x03R\tmax_cents\"\xbe\x01\n" +
+	"\fCallResponse\x12\x16\n" +
+	"\x06result\x18\x01 \x01(\tR\x06result\x12$\n" +
+	"\ramount_atomic\x18\x02 \x01(\tR\ramount_atomic\x12 \n" +
+	"\vtransaction\x18\x03 \x01(\tR\vtransaction\x12\x18\n" +
+	"\anetwork\x18\x04 \x01(\tR\anetwork\x12\x14\n" +
+	"\x05payer\x18\x05 \x01(\tR\x05payer\x12\x1e\n" +
+	"\n" +
+	"extensions\x18\x06 \x01(\tR\n" +
+	"extensions2\x87\x02\n" +
 	"\x06Wallet\x12V\n" +
 	"\aAddress\x12$.mu.service.wallet.v1.AddressRequest\x1a%.mu.service.wallet.v1.AddressResponse\x12V\n" +
-	"\aBalance\x12$.mu.service.wallet.v1.BalanceRequest\x1a%.mu.service.wallet.v1.BalanceResponseBP\n" +
+	"\aBalance\x12$.mu.service.wallet.v1.BalanceRequest\x1a%.mu.service.wallet.v1.BalanceResponse\x12M\n" +
+	"\x04Call\x12!.mu.service.wallet.v1.CallRequest\x1a\".mu.service.wallet.v1.CallResponseBP\n" +
 	"'mu.micro.client.proto.service.wallet.v1P\x01Z#mu/proto/service/wallet/v1;walletv1b\x06proto3"
 
 var (
@@ -266,20 +428,24 @@ func file_service_wallet_v1_wallet_proto_rawDescGZIP() []byte {
 	return file_service_wallet_v1_wallet_proto_rawDescData
 }
 
-var file_service_wallet_v1_wallet_proto_msgTypes = make([]protoimpl.MessageInfo, 4)
+var file_service_wallet_v1_wallet_proto_msgTypes = make([]protoimpl.MessageInfo, 6)
 var file_service_wallet_v1_wallet_proto_goTypes = []any{
 	(*AddressRequest)(nil),  // 0: mu.service.wallet.v1.AddressRequest
 	(*AddressResponse)(nil), // 1: mu.service.wallet.v1.AddressResponse
 	(*BalanceRequest)(nil),  // 2: mu.service.wallet.v1.BalanceRequest
 	(*BalanceResponse)(nil), // 3: mu.service.wallet.v1.BalanceResponse
+	(*CallRequest)(nil),     // 4: mu.service.wallet.v1.CallRequest
+	(*CallResponse)(nil),    // 5: mu.service.wallet.v1.CallResponse
 }
 var file_service_wallet_v1_wallet_proto_depIdxs = []int32{
 	0, // 0: mu.service.wallet.v1.Wallet.Address:input_type -> mu.service.wallet.v1.AddressRequest
 	2, // 1: mu.service.wallet.v1.Wallet.Balance:input_type -> mu.service.wallet.v1.BalanceRequest
-	1, // 2: mu.service.wallet.v1.Wallet.Address:output_type -> mu.service.wallet.v1.AddressResponse
-	3, // 3: mu.service.wallet.v1.Wallet.Balance:output_type -> mu.service.wallet.v1.BalanceResponse
-	2, // [2:4] is the sub-list for method output_type
-	0, // [0:2] is the sub-list for method input_type
+	4, // 2: mu.service.wallet.v1.Wallet.Call:input_type -> mu.service.wallet.v1.CallRequest
+	1, // 3: mu.service.wallet.v1.Wallet.Address:output_type -> mu.service.wallet.v1.AddressResponse
+	3, // 4: mu.service.wallet.v1.Wallet.Balance:output_type -> mu.service.wallet.v1.BalanceResponse
+	5, // 5: mu.service.wallet.v1.Wallet.Call:output_type -> mu.service.wallet.v1.CallResponse
+	3, // [3:6] is the sub-list for method output_type
+	0, // [0:3] is the sub-list for method input_type
 	0, // [0:0] is the sub-list for extension type_name
 	0, // [0:0] is the sub-list for extension extendee
 	0, // [0:0] is the sub-list for field type_name
@@ -296,7 +462,7 @@ func file_service_wallet_v1_wallet_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_service_wallet_v1_wallet_proto_rawDesc), len(file_service_wallet_v1_wallet_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   4,
+			NumMessages:   6,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
