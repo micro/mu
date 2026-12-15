@@ -26,16 +26,15 @@ func PricingHandler(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	var b strings.Builder
-	b.WriteString(app.Column())
 	const free = `<section class="plan-section section-stack"><h2>What’s free?</h2>
 <p>Try free <a href="/apps?pricing=free">apps</a> and <a href="/?view=kids">Kids activities</a> without an account. Sign up to pin apps to Home, personalise your Feed, keep notes and manage your calendar.</p></section>`
 	if !billing.PaymentsEnabled() {
-		b.WriteString(free + `<p>No usage charges on this self-hosted instance. <a href="/studio">Create an app in Studio</a>.</p></div>`)
+		b.WriteString(app.Column() + `<h1>Pricing</h1>` + free + `<p>No usage charges on this self-hosted instance. <a href="/studio">Create an app in Studio</a>.</p></div>`)
 		app.Respond(w, r, app.Response{Title: "Pricing", HTML: b.String()})
 		return
 	}
 	description := "Start with a free personal workspace. Add credits for AI assistance, paid tools and app creation, or choose a monthly plan for regular use and personalised updates."
-	b.WriteString(`<section class="plan-section section-stack"><h2>Simple, flexible pricing.</h2><p>` + description + `</p></section>`)
+	b.WriteString(`<div class="public-app-hub">` + app.Column() + `<section class="guest-welcome"><h1>Pay for the AI you use</h1><p>` + description + `</p></section>`)
 	messageCost := quota.OperationCost(quota.OpAgentRun)
 	_, _, sessionErr := auth.RequireSession(r)
 	buildCost := quota.OperationCost(quota.OpAppBuild)
@@ -68,7 +67,7 @@ func PricingHandler(w http.ResponseWriter, r *http.Request) {
 	if market.Enabled() {
 		b.WriteString(`<section class="plan-section section-stack"><h2>Sell an app</h2><p>Set a one-time price in <a href="/studio?view=apps">Studio</a>. Buyers pay in US dollars. On a $4.99 sale, Micro keeps $0.50. Stripe deducts processing fees from your remaining $4.49. <a href="/studio?view=sales">Set up Stripe payouts</a> to start selling.</p><p>App purchases are separate from credits and monthly plans. AI features can cost extra.</p></section>`)
 	}
-	b.WriteString(`<section class="plan-section section-stack"><h2>Tools for agents</h2><p>Use Micro’s services from your own agent through MCP or the API, with the same service rates and account balance.</p><p><a href="/tools">Browse tools</a></p></section></div>`)
+	b.WriteString(`<section class="plan-section section-stack"><h2>Tools for agents</h2><p>Use Micro’s services from your own agent through MCP or the API, with the same service rates and account balance.</p><p><a href="/tools">Browse tools</a></p></section></div></div>`)
 	app.Respond(w, r, app.Response{Title: "Pricing", Description: description, HTML: b.String()})
 }
 

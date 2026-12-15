@@ -420,7 +420,7 @@ func renderForRequest(title, desc, html, bodyClass string, r *http.Request) stri
 		here += "?" + r.URL.RawQuery
 	}
 	switch r.URL.Path {
-	case "/about", "/contact", "/pricing", "/privacy", "/status", "/verify", "/invite", "/request-invite":
+	case "/about", "/contact", "/privacy", "/status", "/verify", "/invite", "/request-invite":
 		return ConsoleHTML(title, `<h1>`+htmlpkg.EscapeString(title)+`</h1>`+html, acc, here)
 	}
 
