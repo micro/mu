@@ -13,7 +13,7 @@ import (
 func TestBriefRendererOwnsStructure(t *testing.T) {
 	off := false
 	e := &events.Event{Zone: "Europe/London", WorldNews: &off}
-	c := BriefContent{Day: []BriefItem{{Text: "Meeting\n## Surprise", URL: "javascript:alert(1)"}}, Headlines: []BriefItem{{Text: "Hidden news"}}, Priorities: []BriefItem{{Text: "Hidden plan"}}}
+	c := BriefContent{Weather: []BriefItem{{Text: "Mild today at 14°C."}}, Day: []BriefItem{{Text: "Meeting\n## Surprise", URL: "javascript:alert(1)"}}, Headlines: []BriefItem{{Text: "Hidden news"}}, Priorities: []BriefItem{{Text: "Hidden plan"}}}
 	result := renderMorningBrief(c, "Asim", e, time.Date(2026, 9, 27, 23, 30, 0, 0, time.UTC), "A verse.", false)
 	if strings.Contains(result, "\n## Surprise") || strings.Contains(result, "javascript:") || strings.Contains(result, "Hidden") {
 		t.Fatal(result)
@@ -22,7 +22,7 @@ func TestBriefRendererOwnsStructure(t *testing.T) {
 		t.Fatal("timezone lost", result)
 	}
 	previous := -1
-	for _, heading := range []string{"## Brief", "A verse.", "## Upcoming"} {
+	for _, heading := range []string{"Good morning, Asim.", "It’s Monday, 28 September 2026.", "Mild today at 14°C.", "## Brief", "## Upcoming", "A verse."} {
 		position := strings.Index(result, heading)
 		if position <= previous {
 			t.Fatal(result)
@@ -89,7 +89,7 @@ func TestMorningFeedOrder(t *testing.T) {
 		image: morningCard{Title: "Landscape", URL: "https://micro.mu/images", Preview: "/images/file/123"},
 		video: morningCard{Title: "Watch", URL: "https://micro.mu/video?id=abc", Preview: "https://micro.mu/video/thumb?id=abc"},
 	}
-	got := renderMorningBrief(c, "", &events.Event{Zone: "UTC"}, time.Now(), "", false)
+	got := renderMorningBrief(c, "", &events.Event{Zone: "UTC"}, time.Now(), "Closing verse.", false)
 	last := -1
 	for _, h := range []string{"Brief", "Upcoming", "Headlines", "Markets", "Blog", "Image", "Video"} {
 		pos := strings.Index(got, "## "+h+"\n")
@@ -101,7 +101,16 @@ func TestMorningFeedOrder(t *testing.T) {
 	if strings.Contains(got, "TfL") || strings.Contains(got, "Fajr") || strings.Count(got, "## ") != 7 {
 		t.Fatal(got)
 	}
+	if !strings.HasSuffix(got, "Closing verse.") {
+		t.Fatal(got)
+	}
 	html := app.RenderString(got)
+	if !strings.Contains(html, `class="morning-brief"`) || strings.Count(html, `<img width="168"`) != 2 {
+		t.Fatal(html)
+	}
+	if strings.Contains(app.RenderString("Good morning."), "morning-brief") {
+		t.Fatal("unrelated greeting styled as a brief")
+	}
 	if strings.Count(html, "<img ") != 2 || !strings.Contains(html, `href="https://micro.mu/blog/post?id=1"`) || !strings.Contains(html, `href="https://micro.mu/video?id=abc"`) {
 		t.Fatal(html)
 	}
@@ -124,22 +133,21 @@ func TestMorningReminderQuotesDatedVerse(t *testing.T) {
 	}
 }
 
-func TestMorningBriefSeparatesContentFromSources(t *testing.T) {
+func TestMorningBriefLinksSourcesInline(t *testing.T) {
 	c := BriefContent{
 		Day:       []BriefItem{{Text: "09:00 meeting", URL: "https://micro.mu/events"}, {Text: "14:00 appointment", URL: "https://micro.mu/events"}},
 		Headlines: []BriefItem{{Title: "Rail service resumes", Text: "Repairs finished overnight.", URL: "https://example.com/rail"}},
 	}
 	result := renderMorningBrief(c, "", &events.Event{Zone: "UTC"}, time.Now(), "", false)
-	if strings.Contains(result, "[Source]") || !strings.Contains(result, "- **Rail service resumes** — Repairs finished overnight.") {
+	if strings.Contains(result, "[Source]") || !strings.Contains(result, "[**Rail service resumes**](<https://example.com/rail>) — Repairs finished overnight.") {
 		t.Fatal(result)
 	}
 	rendered := app.RenderString(result)
 	if !strings.Contains(rendered, "<strong>Rail service resumes</strong>") || !strings.Contains(rendered, `href="https://example.com/rail"`) {
 		t.Fatal("rendered hierarchy lost", rendered)
 	}
-	sources := strings.Index(result, "Sources:")
-	if sources < strings.Index(result, "## Headlines") || strings.Contains(result[:sources], "https://") || strings.Count(result, "https://micro.mu/events") != 1 {
-		t.Fatal("sources must be deduplicated and follow the content", result)
+	if strings.Contains(result, "Sources:") || strings.Count(result, "https://micro.mu/events") != 1 {
+		t.Fatal(result)
 	}
 }
 

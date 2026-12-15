@@ -716,6 +716,66 @@ func (x *MessageView) GetAttachmentType() string {
 	return ""
 }
 
+type Preview struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Count         int64                  `protobuf:"varint,1,opt,name=count,proto3" json:"count,omitempty"`
+	Next          string                 `protobuf:"bytes,2,opt,name=next,proto3" json:"next,omitempty"`
+	Message       *MessageView           `protobuf:"bytes,3,opt,name=message,proto3" json:"message,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Preview) Reset() {
+	*x = Preview{}
+	mi := &file_service_mail_v1_mail_proto_msgTypes[10]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Preview) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Preview) ProtoMessage() {}
+
+func (x *Preview) ProtoReflect() protoreflect.Message {
+	mi := &file_service_mail_v1_mail_proto_msgTypes[10]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Preview.ProtoReflect.Descriptor instead.
+func (*Preview) Descriptor() ([]byte, []int) {
+	return file_service_mail_v1_mail_proto_rawDescGZIP(), []int{10}
+}
+
+func (x *Preview) GetCount() int64 {
+	if x != nil {
+		return x.Count
+	}
+	return 0
+}
+
+func (x *Preview) GetNext() string {
+	if x != nil {
+		return x.Next
+	}
+	return ""
+}
+
+func (x *Preview) GetMessage() *MessageView {
+	if x != nil {
+		return x.Message
+	}
+	return nil
+}
+
 type ReadRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Body character offset
@@ -730,7 +790,7 @@ type ReadRequest struct {
 
 func (x *ReadRequest) Reset() {
 	*x = ReadRequest{}
-	mi := &file_service_mail_v1_mail_proto_msgTypes[10]
+	mi := &file_service_mail_v1_mail_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -742,7 +802,7 @@ func (x *ReadRequest) String() string {
 func (*ReadRequest) ProtoMessage() {}
 
 func (x *ReadRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_service_mail_v1_mail_proto_msgTypes[10]
+	mi := &file_service_mail_v1_mail_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -755,7 +815,7 @@ func (x *ReadRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReadRequest.ProtoReflect.Descriptor instead.
 func (*ReadRequest) Descriptor() ([]byte, []int) {
-	return file_service_mail_v1_mail_proto_rawDescGZIP(), []int{10}
+	return file_service_mail_v1_mail_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *ReadRequest) GetOffset() int64 {
@@ -791,7 +851,7 @@ type ReadResponse struct {
 
 func (x *ReadResponse) Reset() {
 	*x = ReadResponse{}
-	mi := &file_service_mail_v1_mail_proto_msgTypes[11]
+	mi := &file_service_mail_v1_mail_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -803,7 +863,7 @@ func (x *ReadResponse) String() string {
 func (*ReadResponse) ProtoMessage() {}
 
 func (x *ReadResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_service_mail_v1_mail_proto_msgTypes[11]
+	mi := &file_service_mail_v1_mail_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -816,7 +876,7 @@ func (x *ReadResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReadResponse.ProtoReflect.Descriptor instead.
 func (*ReadResponse) Descriptor() ([]byte, []int) {
-	return file_service_mail_v1_mail_proto_rawDescGZIP(), []int{11}
+	return file_service_mail_v1_mail_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *ReadResponse) GetTotal() int64 {
@@ -863,7 +923,7 @@ type SearchRequest struct {
 
 func (x *SearchRequest) Reset() {
 	*x = SearchRequest{}
-	mi := &file_service_mail_v1_mail_proto_msgTypes[12]
+	mi := &file_service_mail_v1_mail_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -875,7 +935,7 @@ func (x *SearchRequest) String() string {
 func (*SearchRequest) ProtoMessage() {}
 
 func (x *SearchRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_service_mail_v1_mail_proto_msgTypes[12]
+	mi := &file_service_mail_v1_mail_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -888,7 +948,7 @@ func (x *SearchRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SearchRequest.ProtoReflect.Descriptor instead.
 func (*SearchRequest) Descriptor() ([]byte, []int) {
-	return file_service_mail_v1_mail_proto_rawDescGZIP(), []int{12}
+	return file_service_mail_v1_mail_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *SearchRequest) GetTag() string {
@@ -933,7 +993,7 @@ type SearchResponse struct {
 
 func (x *SearchResponse) Reset() {
 	*x = SearchResponse{}
-	mi := &file_service_mail_v1_mail_proto_msgTypes[13]
+	mi := &file_service_mail_v1_mail_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -945,7 +1005,7 @@ func (x *SearchResponse) String() string {
 func (*SearchResponse) ProtoMessage() {}
 
 func (x *SearchResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_service_mail_v1_mail_proto_msgTypes[13]
+	mi := &file_service_mail_v1_mail_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -958,7 +1018,7 @@ func (x *SearchResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SearchResponse.ProtoReflect.Descriptor instead.
 func (*SearchResponse) Descriptor() ([]byte, []int) {
-	return file_service_mail_v1_mail_proto_rawDescGZIP(), []int{13}
+	return file_service_mail_v1_mail_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *SearchResponse) GetItems() []*MessageView {
@@ -1010,7 +1070,7 @@ type SendRequest struct {
 
 func (x *SendRequest) Reset() {
 	*x = SendRequest{}
-	mi := &file_service_mail_v1_mail_proto_msgTypes[14]
+	mi := &file_service_mail_v1_mail_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1022,7 +1082,7 @@ func (x *SendRequest) String() string {
 func (*SendRequest) ProtoMessage() {}
 
 func (x *SendRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_service_mail_v1_mail_proto_msgTypes[14]
+	mi := &file_service_mail_v1_mail_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1035,7 +1095,7 @@ func (x *SendRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SendRequest.ProtoReflect.Descriptor instead.
 func (*SendRequest) Descriptor() ([]byte, []int) {
-	return file_service_mail_v1_mail_proto_rawDescGZIP(), []int{14}
+	return file_service_mail_v1_mail_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *SendRequest) GetTo() string {
@@ -1073,7 +1133,7 @@ type SendResponse struct {
 
 func (x *SendResponse) Reset() {
 	*x = SendResponse{}
-	mi := &file_service_mail_v1_mail_proto_msgTypes[15]
+	mi := &file_service_mail_v1_mail_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1085,7 +1145,7 @@ func (x *SendResponse) String() string {
 func (*SendResponse) ProtoMessage() {}
 
 func (x *SendResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_service_mail_v1_mail_proto_msgTypes[15]
+	mi := &file_service_mail_v1_mail_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1098,7 +1158,7 @@ func (x *SendResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SendResponse.ProtoReflect.Descriptor instead.
 func (*SendResponse) Descriptor() ([]byte, []int) {
-	return file_service_mail_v1_mail_proto_rawDescGZIP(), []int{15}
+	return file_service_mail_v1_mail_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *SendResponse) GetMessageId() string {
@@ -1144,7 +1204,7 @@ type ServiceSourceMessage struct {
 
 func (x *ServiceSourceMessage) Reset() {
 	*x = ServiceSourceMessage{}
-	mi := &file_service_mail_v1_mail_proto_msgTypes[16]
+	mi := &file_service_mail_v1_mail_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1156,7 +1216,7 @@ func (x *ServiceSourceMessage) String() string {
 func (*ServiceSourceMessage) ProtoMessage() {}
 
 func (x *ServiceSourceMessage) ProtoReflect() protoreflect.Message {
-	mi := &file_service_mail_v1_mail_proto_msgTypes[16]
+	mi := &file_service_mail_v1_mail_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1169,7 +1229,7 @@ func (x *ServiceSourceMessage) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ServiceSourceMessage.ProtoReflect.Descriptor instead.
 func (*ServiceSourceMessage) Descriptor() ([]byte, []int) {
-	return file_service_mail_v1_mail_proto_rawDescGZIP(), []int{16}
+	return file_service_mail_v1_mail_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *ServiceSourceMessage) GetFacts() map[string]*structpb.Value {
@@ -1280,7 +1340,7 @@ type ServiceSourceRequest struct {
 
 func (x *ServiceSourceRequest) Reset() {
 	*x = ServiceSourceRequest{}
-	mi := &file_service_mail_v1_mail_proto_msgTypes[17]
+	mi := &file_service_mail_v1_mail_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1292,7 +1352,7 @@ func (x *ServiceSourceRequest) String() string {
 func (*ServiceSourceRequest) ProtoMessage() {}
 
 func (x *ServiceSourceRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_service_mail_v1_mail_proto_msgTypes[17]
+	mi := &file_service_mail_v1_mail_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1305,7 +1365,7 @@ func (x *ServiceSourceRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ServiceSourceRequest.ProtoReflect.Descriptor instead.
 func (*ServiceSourceRequest) Descriptor() ([]byte, []int) {
-	return file_service_mail_v1_mail_proto_rawDescGZIP(), []int{17}
+	return file_service_mail_v1_mail_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *ServiceSourceRequest) GetId() string {
@@ -1324,7 +1384,7 @@ type ServiceSourceResponse struct {
 
 func (x *ServiceSourceResponse) Reset() {
 	*x = ServiceSourceResponse{}
-	mi := &file_service_mail_v1_mail_proto_msgTypes[18]
+	mi := &file_service_mail_v1_mail_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1336,7 +1396,7 @@ func (x *ServiceSourceResponse) String() string {
 func (*ServiceSourceResponse) ProtoMessage() {}
 
 func (x *ServiceSourceResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_service_mail_v1_mail_proto_msgTypes[18]
+	mi := &file_service_mail_v1_mail_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1349,7 +1409,7 @@ func (x *ServiceSourceResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ServiceSourceResponse.ProtoReflect.Descriptor instead.
 func (*ServiceSourceResponse) Descriptor() ([]byte, []int) {
-	return file_service_mail_v1_mail_proto_rawDescGZIP(), []int{18}
+	return file_service_mail_v1_mail_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *ServiceSourceResponse) GetItem() *ServiceSourceMessage {
@@ -1369,7 +1429,7 @@ type ServiceSourcesRequest struct {
 
 func (x *ServiceSourcesRequest) Reset() {
 	*x = ServiceSourcesRequest{}
-	mi := &file_service_mail_v1_mail_proto_msgTypes[19]
+	mi := &file_service_mail_v1_mail_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1381,7 +1441,7 @@ func (x *ServiceSourcesRequest) String() string {
 func (*ServiceSourcesRequest) ProtoMessage() {}
 
 func (x *ServiceSourcesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_service_mail_v1_mail_proto_msgTypes[19]
+	mi := &file_service_mail_v1_mail_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1394,7 +1454,7 @@ func (x *ServiceSourcesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ServiceSourcesRequest.ProtoReflect.Descriptor instead.
 func (*ServiceSourcesRequest) Descriptor() ([]byte, []int) {
-	return file_service_mail_v1_mail_proto_rawDescGZIP(), []int{19}
+	return file_service_mail_v1_mail_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *ServiceSourcesRequest) GetOffset() int64 {
@@ -1421,7 +1481,7 @@ type ServiceSourcesResponse struct {
 
 func (x *ServiceSourcesResponse) Reset() {
 	*x = ServiceSourcesResponse{}
-	mi := &file_service_mail_v1_mail_proto_msgTypes[20]
+	mi := &file_service_mail_v1_mail_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1433,7 +1493,7 @@ func (x *ServiceSourcesResponse) String() string {
 func (*ServiceSourcesResponse) ProtoMessage() {}
 
 func (x *ServiceSourcesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_service_mail_v1_mail_proto_msgTypes[20]
+	mi := &file_service_mail_v1_mail_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1446,7 +1506,7 @@ func (x *ServiceSourcesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ServiceSourcesResponse.ProtoReflect.Descriptor instead.
 func (*ServiceSourcesResponse) Descriptor() ([]byte, []int) {
-	return file_service_mail_v1_mail_proto_rawDescGZIP(), []int{20}
+	return file_service_mail_v1_mail_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *ServiceSourcesResponse) GetIds() []string {
@@ -1461,6 +1521,50 @@ func (x *ServiceSourcesResponse) GetNext() int64 {
 		return x.Next
 	}
 	return 0
+}
+
+type UnreadRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UnreadRequest) Reset() {
+	*x = UnreadRequest{}
+	mi := &file_service_mail_v1_mail_proto_msgTypes[22]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UnreadRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UnreadRequest) ProtoMessage() {}
+
+func (x *UnreadRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_service_mail_v1_mail_proto_msgTypes[22]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UnreadRequest.ProtoReflect.Descriptor instead.
+func (*UnreadRequest) Descriptor() ([]byte, []int) {
+	return file_service_mail_v1_mail_proto_rawDescGZIP(), []int{22}
+}
+
+func (x *UnreadRequest) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
 }
 
 var File_service_mail_v1_mail_proto protoreflect.FileDescriptor
@@ -1517,7 +1621,11 @@ const file_service_mail_v1_mail_proto_rawDesc = "" +
 	"\acreated\x18\b \x01(\v2\x1a.google.protobuf.TimestampR\acreated\x12(\n" +
 	"\x0fattachment_name\x18\t \x01(\tR\x0fattachment_name\x12(\n" +
 	"\x0fattachment_type\x18\n" +
-	" \x01(\tR\x0fattachment_type\"K\n" +
+	" \x01(\tR\x0fattachment_type\"n\n" +
+	"\aPreview\x12\x14\n" +
+	"\x05count\x18\x01 \x01(\x03R\x05count\x12\x12\n" +
+	"\x04next\x18\x02 \x01(\tR\x04next\x129\n" +
+	"\amessage\x18\x03 \x01(\v2\x1f.mu.service.mail.v1.MessageViewR\amessage\"K\n" +
 	"\vReadRequest\x12\x16\n" +
 	"\x06offset\x18\x01 \x01(\x03R\x06offset\x12\x14\n" +
 	"\x05limit\x18\x02 \x01(\x03R\x05limit\x12\x0e\n" +
@@ -1580,7 +1688,9 @@ const file_service_mail_v1_mail_proto_rawDesc = "" +
 	"\x05limit\x18\x02 \x01(\x03R\x05limit\">\n" +
 	"\x16ServiceSourcesResponse\x12\x10\n" +
 	"\x03ids\x18\x01 \x03(\tR\x03ids\x12\x12\n" +
-	"\x04next\x18\x02 \x01(\x03R\x04next2\xd6\x06\n" +
+	"\x04next\x18\x02 \x01(\x03R\x04next\"\x1f\n" +
+	"\rUnreadRequest\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id2\xa0\a\n" +
 	"\x04Mail\x12Y\n" +
 	"\tGmailRead\x12$.mu.service.mail.v1.GmailReadRequest\x1a&.mu.service.mail.v1.GoogleGmailMessage\x12Z\n" +
 	"\vGmailSearch\x12&.mu.service.mail.v1.GmailSearchRequest\x1a#.mu.service.mail.v1.GoogleGmailPage\x12M\n" +
@@ -1591,7 +1701,8 @@ const file_service_mail_v1_mail_proto_rawDesc = "" +
 	"\x06Search\x12!.mu.service.mail.v1.SearchRequest\x1a\".mu.service.mail.v1.SearchResponse\x12I\n" +
 	"\x04Send\x12\x1f.mu.service.mail.v1.SendRequest\x1a .mu.service.mail.v1.SendResponse\x12]\n" +
 	"\x06Source\x12(.mu.service.mail.v1.ServiceSourceRequest\x1a).mu.service.mail.v1.ServiceSourceResponse\x12`\n" +
-	"\aSources\x12).mu.service.mail.v1.ServiceSourcesRequest\x1a*.mu.service.mail.v1.ServiceSourcesResponseBJ\n" +
+	"\aSources\x12).mu.service.mail.v1.ServiceSourcesRequest\x1a*.mu.service.mail.v1.ServiceSourcesResponse\x12H\n" +
+	"\x06Unread\x12!.mu.service.mail.v1.UnreadRequest\x1a\x1b.mu.service.mail.v1.PreviewBJ\n" +
 	"%mu.micro.client.proto.service.mail.v1P\x01Z\x1fmu/proto/service/mail/v1;mailv1b\x06proto3"
 
 var (
@@ -1606,7 +1717,7 @@ func file_service_mail_v1_mail_proto_rawDescGZIP() []byte {
 	return file_service_mail_v1_mail_proto_rawDescData
 }
 
-var file_service_mail_v1_mail_proto_msgTypes = make([]protoimpl.MessageInfo, 22)
+var file_service_mail_v1_mail_proto_msgTypes = make([]protoimpl.MessageInfo, 24)
 var file_service_mail_v1_mail_proto_goTypes = []any{
 	(*GmailReadRequest)(nil),       // 0: mu.service.mail.v1.GmailReadRequest
 	(*GmailSearchRequest)(nil),     // 1: mu.service.mail.v1.GmailSearchRequest
@@ -1618,55 +1729,60 @@ var file_service_mail_v1_mail_proto_goTypes = []any{
 	(*MarkReadRequest)(nil),        // 7: mu.service.mail.v1.MarkReadRequest
 	(*MarkReadResponse)(nil),       // 8: mu.service.mail.v1.MarkReadResponse
 	(*MessageView)(nil),            // 9: mu.service.mail.v1.MessageView
-	(*ReadRequest)(nil),            // 10: mu.service.mail.v1.ReadRequest
-	(*ReadResponse)(nil),           // 11: mu.service.mail.v1.ReadResponse
-	(*SearchRequest)(nil),          // 12: mu.service.mail.v1.SearchRequest
-	(*SearchResponse)(nil),         // 13: mu.service.mail.v1.SearchResponse
-	(*SendRequest)(nil),            // 14: mu.service.mail.v1.SendRequest
-	(*SendResponse)(nil),           // 15: mu.service.mail.v1.SendResponse
-	(*ServiceSourceMessage)(nil),   // 16: mu.service.mail.v1.ServiceSourceMessage
-	(*ServiceSourceRequest)(nil),   // 17: mu.service.mail.v1.ServiceSourceRequest
-	(*ServiceSourceResponse)(nil),  // 18: mu.service.mail.v1.ServiceSourceResponse
-	(*ServiceSourcesRequest)(nil),  // 19: mu.service.mail.v1.ServiceSourcesRequest
-	(*ServiceSourcesResponse)(nil), // 20: mu.service.mail.v1.ServiceSourcesResponse
-	nil,                            // 21: mu.service.mail.v1.ServiceSourceMessage.FactsEntry
-	(*timestamppb.Timestamp)(nil),  // 22: google.protobuf.Timestamp
-	(*structpb.Value)(nil),         // 23: google.protobuf.Value
+	(*Preview)(nil),                // 10: mu.service.mail.v1.Preview
+	(*ReadRequest)(nil),            // 11: mu.service.mail.v1.ReadRequest
+	(*ReadResponse)(nil),           // 12: mu.service.mail.v1.ReadResponse
+	(*SearchRequest)(nil),          // 13: mu.service.mail.v1.SearchRequest
+	(*SearchResponse)(nil),         // 14: mu.service.mail.v1.SearchResponse
+	(*SendRequest)(nil),            // 15: mu.service.mail.v1.SendRequest
+	(*SendResponse)(nil),           // 16: mu.service.mail.v1.SendResponse
+	(*ServiceSourceMessage)(nil),   // 17: mu.service.mail.v1.ServiceSourceMessage
+	(*ServiceSourceRequest)(nil),   // 18: mu.service.mail.v1.ServiceSourceRequest
+	(*ServiceSourceResponse)(nil),  // 19: mu.service.mail.v1.ServiceSourceResponse
+	(*ServiceSourcesRequest)(nil),  // 20: mu.service.mail.v1.ServiceSourcesRequest
+	(*ServiceSourcesResponse)(nil), // 21: mu.service.mail.v1.ServiceSourcesResponse
+	(*UnreadRequest)(nil),          // 22: mu.service.mail.v1.UnreadRequest
+	nil,                            // 23: mu.service.mail.v1.ServiceSourceMessage.FactsEntry
+	(*timestamppb.Timestamp)(nil),  // 24: google.protobuf.Timestamp
+	(*structpb.Value)(nil),         // 25: google.protobuf.Value
 }
 var file_service_mail_v1_mail_proto_depIdxs = []int32{
 	2,  // 0: mu.service.mail.v1.GoogleGmailPage.messages:type_name -> mu.service.mail.v1.GoogleGmailMessage
-	22, // 1: mu.service.mail.v1.MessageView.created:type_name -> google.protobuf.Timestamp
-	9,  // 2: mu.service.mail.v1.ReadResponse.item:type_name -> mu.service.mail.v1.MessageView
-	9,  // 3: mu.service.mail.v1.SearchResponse.items:type_name -> mu.service.mail.v1.MessageView
-	21, // 4: mu.service.mail.v1.ServiceSourceMessage.facts:type_name -> mu.service.mail.v1.ServiceSourceMessage.FactsEntry
-	22, // 5: mu.service.mail.v1.ServiceSourceMessage.at:type_name -> google.protobuf.Timestamp
-	16, // 6: mu.service.mail.v1.ServiceSourceResponse.item:type_name -> mu.service.mail.v1.ServiceSourceMessage
-	23, // 7: mu.service.mail.v1.ServiceSourceMessage.FactsEntry.value:type_name -> google.protobuf.Value
-	0,  // 8: mu.service.mail.v1.Mail.GmailRead:input_type -> mu.service.mail.v1.GmailReadRequest
-	1,  // 9: mu.service.mail.v1.Mail.GmailSearch:input_type -> mu.service.mail.v1.GmailSearchRequest
-	4,  // 10: mu.service.mail.v1.Mail.Inbox:input_type -> mu.service.mail.v1.InboxRequest
-	5,  // 11: mu.service.mail.v1.Mail.Info:input_type -> mu.service.mail.v1.InfoRequest
-	7,  // 12: mu.service.mail.v1.Mail.MarkRead:input_type -> mu.service.mail.v1.MarkReadRequest
-	10, // 13: mu.service.mail.v1.Mail.Read:input_type -> mu.service.mail.v1.ReadRequest
-	12, // 14: mu.service.mail.v1.Mail.Search:input_type -> mu.service.mail.v1.SearchRequest
-	14, // 15: mu.service.mail.v1.Mail.Send:input_type -> mu.service.mail.v1.SendRequest
-	17, // 16: mu.service.mail.v1.Mail.Source:input_type -> mu.service.mail.v1.ServiceSourceRequest
-	19, // 17: mu.service.mail.v1.Mail.Sources:input_type -> mu.service.mail.v1.ServiceSourcesRequest
-	2,  // 18: mu.service.mail.v1.Mail.GmailRead:output_type -> mu.service.mail.v1.GoogleGmailMessage
-	3,  // 19: mu.service.mail.v1.Mail.GmailSearch:output_type -> mu.service.mail.v1.GoogleGmailPage
-	13, // 20: mu.service.mail.v1.Mail.Inbox:output_type -> mu.service.mail.v1.SearchResponse
-	6,  // 21: mu.service.mail.v1.Mail.Info:output_type -> mu.service.mail.v1.InfoResponse
-	8,  // 22: mu.service.mail.v1.Mail.MarkRead:output_type -> mu.service.mail.v1.MarkReadResponse
-	11, // 23: mu.service.mail.v1.Mail.Read:output_type -> mu.service.mail.v1.ReadResponse
-	13, // 24: mu.service.mail.v1.Mail.Search:output_type -> mu.service.mail.v1.SearchResponse
-	15, // 25: mu.service.mail.v1.Mail.Send:output_type -> mu.service.mail.v1.SendResponse
-	18, // 26: mu.service.mail.v1.Mail.Source:output_type -> mu.service.mail.v1.ServiceSourceResponse
-	20, // 27: mu.service.mail.v1.Mail.Sources:output_type -> mu.service.mail.v1.ServiceSourcesResponse
-	18, // [18:28] is the sub-list for method output_type
-	8,  // [8:18] is the sub-list for method input_type
-	8,  // [8:8] is the sub-list for extension type_name
-	8,  // [8:8] is the sub-list for extension extendee
-	0,  // [0:8] is the sub-list for field type_name
+	24, // 1: mu.service.mail.v1.MessageView.created:type_name -> google.protobuf.Timestamp
+	9,  // 2: mu.service.mail.v1.Preview.message:type_name -> mu.service.mail.v1.MessageView
+	9,  // 3: mu.service.mail.v1.ReadResponse.item:type_name -> mu.service.mail.v1.MessageView
+	9,  // 4: mu.service.mail.v1.SearchResponse.items:type_name -> mu.service.mail.v1.MessageView
+	23, // 5: mu.service.mail.v1.ServiceSourceMessage.facts:type_name -> mu.service.mail.v1.ServiceSourceMessage.FactsEntry
+	24, // 6: mu.service.mail.v1.ServiceSourceMessage.at:type_name -> google.protobuf.Timestamp
+	17, // 7: mu.service.mail.v1.ServiceSourceResponse.item:type_name -> mu.service.mail.v1.ServiceSourceMessage
+	25, // 8: mu.service.mail.v1.ServiceSourceMessage.FactsEntry.value:type_name -> google.protobuf.Value
+	0,  // 9: mu.service.mail.v1.Mail.GmailRead:input_type -> mu.service.mail.v1.GmailReadRequest
+	1,  // 10: mu.service.mail.v1.Mail.GmailSearch:input_type -> mu.service.mail.v1.GmailSearchRequest
+	4,  // 11: mu.service.mail.v1.Mail.Inbox:input_type -> mu.service.mail.v1.InboxRequest
+	5,  // 12: mu.service.mail.v1.Mail.Info:input_type -> mu.service.mail.v1.InfoRequest
+	7,  // 13: mu.service.mail.v1.Mail.MarkRead:input_type -> mu.service.mail.v1.MarkReadRequest
+	11, // 14: mu.service.mail.v1.Mail.Read:input_type -> mu.service.mail.v1.ReadRequest
+	13, // 15: mu.service.mail.v1.Mail.Search:input_type -> mu.service.mail.v1.SearchRequest
+	15, // 16: mu.service.mail.v1.Mail.Send:input_type -> mu.service.mail.v1.SendRequest
+	18, // 17: mu.service.mail.v1.Mail.Source:input_type -> mu.service.mail.v1.ServiceSourceRequest
+	20, // 18: mu.service.mail.v1.Mail.Sources:input_type -> mu.service.mail.v1.ServiceSourcesRequest
+	22, // 19: mu.service.mail.v1.Mail.Unread:input_type -> mu.service.mail.v1.UnreadRequest
+	2,  // 20: mu.service.mail.v1.Mail.GmailRead:output_type -> mu.service.mail.v1.GoogleGmailMessage
+	3,  // 21: mu.service.mail.v1.Mail.GmailSearch:output_type -> mu.service.mail.v1.GoogleGmailPage
+	14, // 22: mu.service.mail.v1.Mail.Inbox:output_type -> mu.service.mail.v1.SearchResponse
+	6,  // 23: mu.service.mail.v1.Mail.Info:output_type -> mu.service.mail.v1.InfoResponse
+	8,  // 24: mu.service.mail.v1.Mail.MarkRead:output_type -> mu.service.mail.v1.MarkReadResponse
+	12, // 25: mu.service.mail.v1.Mail.Read:output_type -> mu.service.mail.v1.ReadResponse
+	14, // 26: mu.service.mail.v1.Mail.Search:output_type -> mu.service.mail.v1.SearchResponse
+	16, // 27: mu.service.mail.v1.Mail.Send:output_type -> mu.service.mail.v1.SendResponse
+	19, // 28: mu.service.mail.v1.Mail.Source:output_type -> mu.service.mail.v1.ServiceSourceResponse
+	21, // 29: mu.service.mail.v1.Mail.Sources:output_type -> mu.service.mail.v1.ServiceSourcesResponse
+	10, // 30: mu.service.mail.v1.Mail.Unread:output_type -> mu.service.mail.v1.Preview
+	20, // [20:31] is the sub-list for method output_type
+	9,  // [9:20] is the sub-list for method input_type
+	9,  // [9:9] is the sub-list for extension type_name
+	9,  // [9:9] is the sub-list for extension extendee
+	0,  // [0:9] is the sub-list for field type_name
 }
 
 func init() { file_service_mail_v1_mail_proto_init() }
@@ -1674,14 +1790,14 @@ func file_service_mail_v1_mail_proto_init() {
 	if File_service_mail_v1_mail_proto != nil {
 		return
 	}
-	file_service_mail_v1_mail_proto_msgTypes[13].OneofWrappers = []any{}
+	file_service_mail_v1_mail_proto_msgTypes[14].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_service_mail_v1_mail_proto_rawDesc), len(file_service_mail_v1_mail_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   22,
+			NumMessages:   24,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

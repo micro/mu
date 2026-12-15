@@ -19,7 +19,7 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 	_, acc, err := auth.RequireSession(r)
 	if err != nil {
 		if r.Method == http.MethodGet && !r.URL.Query().Has("view") && !r.URL.Query().Has("retry") {
-			app.Respond(w, r, app.Response{Title: "Micro Studio", BodyClass: "studio-page", HTML: introduction()})
+			app.Respond(w, r, app.Response{Title: "Micro Studio", BodyClass: "studio-page", HTML: app.PublicHub("Studio", introduction())})
 			return
 		}
 		app.RedirectToLogin(w, r)
@@ -69,11 +69,11 @@ func introduction() string {
 		price = "Each AI build costs " + strconv.Itoa(quota.OperationCost(quota.OpAppBuild)) + " credits. Connected services may cost extra."
 	}
 	return `<div class="page-stack studio-create">
-<section class="record-card"><h2>Build intelligent apps.</h2>
+<section class="record-card"><h1>Build intelligent apps.</h1>
 <p>Describe an idea in everyday language. Studio builds a private app you can run in your browser. Connect it to services and let Micro help with a specific task.</p>
 <blockquote>Make a meal planner that suggests five dinners for two under £50, then lets me review the ingredients before adding them to my checklist.</blockquote>
-<div class="form-actions"><a class="btn" href="/signup?redirect=%2Fstudio">Create an account</a><a href="/login?redirect=%2Fstudio">Sign in to Studio</a></div>
-<p class="text-muted">` + price + ` <a href="/pricing">See pricing</a></p></section>
+<div class="form-actions"><a class="btn" href="/signup?redirect=%2Fstudio">Create an account</a></div>
+<p class="text-muted">` + price + `</p></section>
 ` + showcase() + `
 <section class="record-card"><h2>Decide who can use it</h2>
 <p>Keep your app private, send an unlisted link to friends or publish it in <a href="/apps">Apps</a>. Anyone can open a free shared app without an account. Online features may require sign-in.</p>
