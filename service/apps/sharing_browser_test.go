@@ -116,3 +116,19 @@ return !!field.offsetWidth && !form.elements.credits.offsetWidth && document.que
 		}
 	}
 }
+
+func TestInAppPricingBrowser(t *testing.T) {
+	ctx, base := appBrowser(t, nil)
+	for _, mode := range []string{"request", "once"} {
+		var selected string
+		if err := chromedp.Run(ctx,
+			emulation.SetDeviceMetricsOverride(360, 800, 1, true),
+			chromedp.Navigate(base+"/share"),
+			chromedp.Click(`a[href$="/items?mode=`+mode+`"]`, chromedp.ByQuery),
+			chromedp.WaitVisible(`select[name="mode"]`, chromedp.ByQuery),
+			chromedp.Evaluate(`document.querySelector('select[name="mode"]').value`, &selected),
+		); err != nil || selected != mode {
+			t.Fatalf("wanted %s, got %s: %v", mode, selected, err)
+		}
+	}
+}

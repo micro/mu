@@ -47,7 +47,7 @@ Inspect the instance's tool schema before using a service. Use the injected `mu.
 
 ## Paid articles and actions
 
-Keep the host app free to open. Ask the creator for the stable item key and whether each reader pays once or for each new request. The creator sets prices and private text in Studio → My apps → Publish → Paid items. The Apps MCP create and share tools do not configure items or spend buyer credits.
+Keep the host app free to open. Ask the creator for the stable item key and whether each reader pays once or for each new request. The creator sets prices and private text in Studio → My apps → Publish → In-app pricing. The Apps MCP create and share tools do not configure items or spend buyer credits.
 
 - For an article, call `const page = await mu.pay.open("river")` from a reader's click. Assign `page.text` to `textContent`. Never put paid content in public HTML, prompts, JS or bundled data.
 - For a repeatable action, call `await mu.pay.open("report", requestId)`. Save one unique lowercase ID per action before checkout. Reuse it on retries and deduplicate fulfillment by receipt. Never use a page load, refresh or timer as a purchase trigger.

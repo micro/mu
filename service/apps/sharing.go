@@ -105,12 +105,20 @@ func handleShare(w http.ResponseWriter, r *http.Request, slug string) {
 		}
 		body += fmt.Sprintf(`<label><input type="radio" name="visibility" value="%s"%s><span><strong>%s</strong><span class="text-muted">%s</span></span></label>`, o[0], checked, o[1], o[2])
 	}
-	body += `</fieldset>` + pricingFields(a) + `<div class="form-actions"><button>Save settings</button><a href="/apps">Back to apps</a></div></form>
-<p class="text-muted">Sharing keeps your account, conversations and credits private. Some features require sign-in. Making an app private stops new visits. Buyers keep the original version in Studio.</p>
-<a href="/apps?author=` + url.QueryEscape(acc.ID) + `">Your public app collection</a></div>`
+	body += `</fieldset>` + pricingFields(a) + `<div class="form-actions"><button>Save settings</button><a href="/apps">Back to apps</a></div></form>`
 	if originalApp(a) {
-		body += `<details class="record-card"><summary>Paid items (optional)</summary><p>Let people open the app for free and pay for individual articles, pages or actions. Preview privately, then choose Public and Free to start selling.</p><a href="/apps/` + slug + `/items">Manage paid items</a></details>`
+		items := "/apps/" + url.PathEscape(slug) + "/items"
+		body += `<section class="record-card"><h2>In-app pricing</h2>`
+		if a.paid() || !a.Public {
+			body += `<p>To sell individual items, save <strong>Public</strong> and <strong>Free to open</strong> above. You can preview items privately.</p>`
+		}
+		body += `<p><a href="` + items + `?mode=request">Per request</a> · Charge credits for each new action, such as generating a report. Retrying the same request is free.</p>
+<p><a href="` + items + `?mode=once">Per article or page</a> · Readers pay once in credits and can reopen the same item for free.</p>
+<p class="text-muted">You keep all credits to spend on Micro. Credits cannot be withdrawn. Connect each item to a button in your app using the <a href="/developers#paid-items">SDK</a>.</p>
+<a href="` + items + `">Manage paid items</a></section>`
 	}
+	body += `<p class="text-muted">Sharing keeps your account, conversations and credits private. Some features require sign-in. Making an app private stops new visits. Buyers keep the original version in Studio.</p>
+<a href="/apps?author=` + url.QueryEscape(acc.ID) + `">Your public app collection</a></div>`
 	app.Respond(w, r, app.Response{Title: "Publish " + a.Name, HTML: app.EditorPage("/apps/"+slug, "Back to app", body)})
 }
 
