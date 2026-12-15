@@ -2044,3 +2044,23 @@ details:not(.account-menu):not(.action-menu):not(.collection-disclosure){margin-
 .morning-brief p:has(img) a:has(img){flex:0 1 40%;max-width:168px}
 .morning-brief p:has(img) a:last-child:not(:first-child){flex:1 1 100px}
 .morning-brief img{display:block;border-radius:8px;object-fit:contain;margin:0}
+
+.studio-story{align-items:stretch}
+.studio-story>.record-card{min-width:0;margin:0;overflow-wrap:anywhere}
+.studio-story .studio-scene{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:12px;min-height:192px;padding:16px;border-radius:14px;margin:14px 0;box-sizing:border-box;line-height:1.4;text-align:center}
+.studio-story .studio-prompt{background:#f3ecdf;font-size:.9rem;text-align:left;align-items:flex-start}
+.studio-prompt span{background:white;border-radius:14px 14px 14px 3px;padding:9px 12px;max-width:93%;color:#342d27}
+.studio-prompt span+span{align-self:flex-end;background:#274e44;color:white;border-radius:14px 14px 3px}
+.studio-rhyme{background:#e2f5ec;color:#154739}
+.studio-rhyme strong{font-size:1.25rem}
+.studio-rhyme label{display:inline-block;position:relative;margin:0 3px;cursor:pointer}
+.studio-rhyme input{position:absolute;inset:0;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}
+.studio-rhyme label span{display:grid;place-items:center;background:white;border-radius:50%;width:42px;height:42px;font-weight:700;font-size:1.15rem;box-shadow:0 3px #bedbcc}
+.studio-rhyme input:focus-visible+span{outline:3px solid #234}
+.studio-rhyme input:checked+span{color:white;background:#215849}
+.studio-rhyme [aria-live]{font-size:.9rem}
+.studio-rhyme [aria-live] span:not(:first-child),.studio-rhyme:has(:checked) [aria-live] span:first-child{display:none}
+.studio-rhyme:has(input:checked:not([value="3"])) [aria-live] span:nth-child(2),.studio-rhyme:has(input[value="3"]:checked) [aria-live] span:last-child{display:inline}
+.studio-poster{background:radial-gradient(circle at 100% 0,#efb578 0 16%,transparent 16.5%),radial-gradient(circle at 0 100%,#afa6fa 0 21%,transparent 21.5%),#30275c;color:white}
+.studio-poster span{font-weight:800;transform:rotate(-7deg);background:#ffda76;color:#30275c;padding:12px;border-radius:14px}
+.studio-poster strong{font-size:1.4rem}
