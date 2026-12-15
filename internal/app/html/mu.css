@@ -2077,3 +2077,12 @@ details:not(.account-menu):not(.action-menu):not(.collection-disclosure){margin-
 .app-listing-head .app-labels{justify-content:flex-end;min-width:0}
 .app-listing-head .app-label{text-align:right;overflow-wrap:anywhere}
 .app-listing-head+h2{overflow-wrap:anywhere}
+
+header .head-wallet{display:inline-flex;align-items:center;gap:5px;min-height:44px;box-sizing:border-box;white-space:nowrap;font-size:.875rem;font-weight:600;font-variant-numeric:tabular-nums;color:inherit}
+header .head-wallet.low{color:var(--link)}
+header .head-wallet:hover span{text-decoration:underline}
+@media(max-width:560px){
+ header:has(.head-wallet){display:flex;justify-content:space-between;gap:6px;flex-wrap:nowrap}
+ header .desktop-navigation:has(.head-wallet){gap:8px}
+ header .head-wallet{font-size:.8125rem}
+}

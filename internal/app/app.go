@@ -491,13 +491,6 @@ func navPinned(acc *auth.Account) string {
 	return b.String()
 }
 
-func headCorner(acc *auth.Account, here string) string {
-	if acc == nil {
-		return ""
-	}
-	return headBalance(acc)
-}
-
 func loginBack(here string) string {
 	if here == "" || here == "/" {
 		return ""
