@@ -120,32 +120,9 @@ func PersonHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	handle := "@" + them.ID
 
-	// A profile: who, and whether they are about.
-	//
-	// It said "since when" too, and that came off — when an account was made
-	// says nothing about the person and changes nothing you would do next. What
-	// is left is presence, which is about right now.
-	//
-	// This said "Your conversation with @x" under the name, which described the
-	// page rather than the person — right when the page was one exchange, and
-	// wrong now: on your own page it would have had to say you were in
-	// correspondence with yourself, and on somebody else's it labelled the
-	// whole page with the relationship before saying anything about them. The
-	// handle is what belongs under a display name, because the display name is
-	// the changeable one and the handle is the address.
 	var b strings.Builder
 	b.WriteString(`<div class="ib-person page-stack">`)
-	b.WriteString(`<section class="section-card section-stack"><h2>Profile</h2><p class="ib-person-sub">` + html.EscapeString(handle) + `</p>`)
-	b.WriteString(personFacts(them))
-	if you {
-		b.WriteString(`<div class="section-actions">` + app.Link("Settings", "/account#profile") + `</div>`)
-	}
-	b.WriteString(`</section>`)
-	if you {
-		b.WriteString(`<section class="section-card section-stack"><h2>Status</h2>` + statusForm(r, acc.ID) + `</section>`)
-	} else if status := user.Status(them.ID); status != "" {
-		b.WriteString(`<section class="section-card section-stack"><h2>Status</h2><p>` + html.EscapeString(status) + `</p></section>`)
-	}
+	b.WriteString(profileHeader(r, them, you))
 	b.WriteString(personApps(them.ID, acc.ID))
 	// New message belongs on a page that already has one.
 	//
@@ -170,11 +147,6 @@ func PersonHandler(w http.ResponseWriter, r *http.Request) {
 	//
 	// So the page stands, says whose it is, and offers the one action.
 	if you {
-		// Your own page carries no way to write to yourself and no
-		// correspondence, because your correspondence is the inbox and this is
-		// not a second one. What is left is what a profile is: who you are on
-		// this instance, where people reach you, and the way to change it.
-		b.WriteString(profileHandle(acc.ID))
 		b.WriteString(`</div>`)
 		app.Respond(w, r, app.Response{
 			Title:       title,
@@ -338,11 +310,38 @@ func conversationsWith(who string, convs []thread.Thread) string {
 	return b.String()
 }
 
-// Keep the mailbox address in account settings.
-func profileHandle(accountID string) string {
-	return `<section class="section-card section-stack"><h2>Where people reach you</h2><ul class="addr-list">` +
-		`<li><code>@` + html.EscapeString(accountID) + `</code>` +
-		`<span class="inline-row text-muted"><span class="ib-person-when">here</span></span></li></ul></section>`
+func profileHeader(r *http.Request, person *auth.Account, own bool) string {
+	var b strings.Builder
+	// Account photos are private. Use the display initial for visitors.
+	identity := &auth.Account{ID: person.ID, Name: person.Name}
+	if own {
+		identity.Avatar = person.Avatar
+	}
+	b.WriteString(`<section class="section-card section-stack"><div class="section-card-head items-center"><div class="inline-row items-center">` + app.Avatar(identity) + `<div>`)
+	if name := strings.TrimSpace(person.Name); name != "" {
+		b.WriteString(`<h2>` + html.EscapeString(name) + `</h2><span class="text-muted">@` + html.EscapeString(person.ID) + `</span>`)
+	} else {
+		b.WriteString(`<h2>@` + html.EscapeString(person.ID) + `</h2>`)
+	}
+	b.WriteString(`</div></div>`)
+	if own {
+		b.WriteString(`<a class="section-more" href="/account#profile">Edit profile</a>`)
+	}
+	b.WriteString(`</div>`)
+	b.WriteString(personFacts(person))
+	status := user.Status(person.ID)
+	if status != "" {
+		b.WriteString(`<p>` + html.EscapeString(status) + `</p>`)
+	}
+	if own {
+		label := "Edit status"
+		if status == "" {
+			label = "Add status"
+		}
+		b.WriteString(`<details><summary>` + label + `</summary>` + statusForm(r, person.ID) + `</details>`)
+	}
+	b.WriteString(`</section>`)
+	return b.String()
 }
 
 // namesFor is every way this instance's record might name one of its accounts.
