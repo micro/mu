@@ -13,7 +13,7 @@ import (
 func PublicHub(active, content string) string {
 	var b strings.Builder
 	b.WriteString(`<div class="public-app-hub"><nav class="page-menu" aria-label="Public Home">`)
-	for _, tab := range []struct{ label, path string }{{"Home", "/"}, {"Kids", "/?view=kids"}, {"Studio", "/studio"}, {"Apps", "/apps"}} {
+	for _, tab := range []struct{ label, path string }{{"Home", "/"}, {"Kids", "/?view=kids"}, {"Apps", "/apps"}, {"Agents", "/agents"}, {"Studio", "/studio"}} {
 		current := ""
 		if tab.label == active {
 			current = ` aria-current="page"`
