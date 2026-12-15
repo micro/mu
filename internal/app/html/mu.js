@@ -1495,8 +1495,6 @@ document.getElementById('appDesc').value = initial.description;
 document.getElementById('appTags').value = initial.tags;
 document.getElementById('appPublic').checked = initial.public;
 document.getElementById('appPrice').value = initial.price;
-showPreview();
-
 const aiEdit = document.querySelector('form.ai-edit');
 const instruction = aiEdit.elements.instruction;
 const editStatus = aiEdit.querySelector('[data-edit-status]');
@@ -1504,6 +1502,12 @@ const applyEdit = aiEdit.querySelector('button');
 const nameField = document.getElementById('appName');
 const saveButton = document.querySelector('[data-app-action="saveApp"]');
 let savedCode = codeEl.value, savedName = nameField.value;
+let previewTimer;
+codeEl.addEventListener('input', () => {
+  clearTimeout(previewTimer);
+  previewTimer = setTimeout(showPreview, 350);
+});
+showPreview();
 aiEdit.addEventListener('submit', async event => {
   event.preventDefault();
   if (applyEdit.disabled) return;
@@ -1576,10 +1580,16 @@ codeEl.addEventListener('keydown', function(e) {
 });
 
 function showPreview() {
-  var html = codeEl.value;
-  if (!html.trim()) return;
-  preview.hidden = false;
-  preview.srcdoc = html;
+  clearTimeout(previewTimer);
+  const draft = codeEl.value !== savedCode;
+  document.getElementById('preview-title').textContent = draft ? 'Unsaved preview' : 'Preview';
+  if (draft) {
+    preview.srcdoc = codeEl.value;
+    return;
+  }
+  // Use the same document as Open App, without granting the editor a service bridge.
+  preview.src = '/apps/' + encodeURIComponent(editSlug) + '?raw=1';
+  preview.removeAttribute('srcdoc');
 }
 
 function updatePreview() { showPreview(); }
@@ -1604,6 +1614,7 @@ function saveApp() {
     }).then(function(r){ return r.json(); }).then(function(data){
       if (data.error) { saveButton.disabled = false; document.getElementById('statusMsg').textContent = data.error; return; }
       editSlug = data.slug || newSlug;
+      document.getElementById('open-saved-app').href = '/apps/' + encodeURIComponent(editSlug);
       document.getElementById('appSlugInput').value = editSlug;
       doSave();
     }).catch(function(e){ saveButton.disabled = false; document.getElementById('statusMsg').textContent = e.message; });
@@ -1630,6 +1641,8 @@ function saveApp() {
     if (data.error) { document.getElementById('statusMsg').textContent = data.error; return; }
     savedCode = html;
     savedName = name;
+    if (codeEl.value.trim() === html) codeEl.value = html;
+    showPreview();
     var now = new Date();
     var months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
     var ts = now.getDate() + ' ' + months[now.getMonth()] + ' ' + now.getFullYear() + ' ' + String(now.getHours()).padStart(2,'0') + ':' + String(now.getMinutes()).padStart(2,'0');
