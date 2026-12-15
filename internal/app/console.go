@@ -35,7 +35,7 @@ func shellHTML(title, body string, acc *auth.Account, returnTo ...string) string
 	}
 	links := `<a href="` + html.EscapeString(login) + `">Sign in</a>`
 	if acc != nil {
-		links = headBalance(acc) + `<details class="account-menu"><summary aria-label="Main menu" title="` + html.EscapeString(acc.ID) + `">` + Avatar(acc) + `</summary><div class="account-menu-links">` +
+		links = `<details class="account-menu"><summary aria-label="Main menu" title="` + html.EscapeString(acc.ID) + `">` + Avatar(acc) + `</summary><div class="account-menu-links">` +
 			menuLink("/account", "Account", "M4 6h16M4 12h16M4 18h16M8 4v4M16 10v4M10 16v4") +
 			menuLink("/@"+acc.ID, "Profile", "M16 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM4 21v-2a8 5 0 0 1 16 0v2")
 		if acc.Admin {
@@ -54,11 +54,6 @@ func shellHTML(title, body string, acc *auth.Account, returnTo ...string) string
 			}
 		}
 		navigation = runtimeNavigation(here)
-		current := ""
-		if studioPath(here) {
-			current = ` aria-current="page"`
-		}
-		links = `<a class="head-studio" href="/studio"` + current + ` aria-label="Studio" title="Studio">` + lineIcon("M4 20h4L21 7l-4-4L4 16v4ZM14 6l4 4M12 20h9") + `<span>Studio</span></a>` + links
 	}
 
 	if title != "Micro" {
@@ -112,10 +107,6 @@ func menuLink(path, label, shape string) string {
 	return `<a href="` + html.EscapeString(path) + `">` + lineIcon(shape) + html.EscapeString(label) + `</a>`
 }
 
-func studioPath(path string) bool {
-	return path == "/studio" || strings.HasPrefix(path, "/apps/builds/") || path == "/apps/generate"
-}
-
 func runtimeNavigation(path string) string {
 	active := ""
 	switch {
@@ -127,8 +118,8 @@ func runtimeNavigation(path string) string {
 		active = "Agents"
 	case path == "/work" || strings.HasPrefix(path, "/work/"):
 		active = "Agents"
-	case studioPath(path):
-		// Studio has its own active link in the header.
+	case path == "/studio" || strings.HasPrefix(path, "/apps/builds/") || path == "/apps/generate":
+		active = "Studio"
 	case path == "/apps" || strings.HasPrefix(path, "/apps/"):
 		active = "Apps"
 	case path == "/services" || strings.HasPrefix(path, "/services/") || path == "/tools":
@@ -149,6 +140,7 @@ func runtimeNavigation(path string) string {
 		{"/agents", "Agents", `M4 4h16v12H9l-5 4V4ZM8 8h8M8 12h5`},
 		{"/inbox", "Inbox", `M4 4h16l2 11v5H2v-5L4 4ZM2 15h6l2 3h4l2-3h6`},
 		{"/services", "Services", `M4 5h16v5H4zM4 14h16v5H4zM7 7h1M7 16h1`},
+		{"/studio", "Studio", `M4 20h4L21 7l-4-4L4 16v4ZM14 6l4 4M12 20h9`},
 	} {
 		current := ""
 		if active == item.label {
