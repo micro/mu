@@ -42,15 +42,36 @@ func writeTile(tiles *strings.Builder, record *apps.App) {
 		slug, slug, strconv.FormatInt(record.UpdatedAt.Unix(), 10), html.EscapeString(record.Name))
 }
 
+// Older installs and XYZ copies can have the same display name under
+// different slugs. Prefer the matching URL without changing stored apps.
+func kidsCatalogue(public []*apps.App, signedIn bool) []*apps.App {
+	var tiles []*apps.App
+	positions := make(map[string]int)
+	for _, a := range public {
+		if !catalogueApp(a) || !a.IsKids() {
+			continue
+		}
+		name := strings.ToLower(strings.Join(strings.Fields(a.Name), " "))
+		if !signedIn && name != "" {
+			if i, found := positions[name]; found {
+				if a.Slug == strings.ReplaceAll(name, " ", "-") {
+					tiles[i] = a
+				}
+				continue
+			}
+			positions[name] = len(tiles)
+		}
+		tiles = append(tiles, a)
+	}
+	return tiles
+}
+
 // KidsHTML shares the public activities with signed-in Home. Only the
 // signed-in page has a slot for account-scoped device history.
 func KidsHTML(public []*apps.App, signedIn bool) string {
 	var learning, explore strings.Builder
 	var featured *apps.App
-	for _, record := range public {
-		if !catalogueApp(record) || !record.IsKids() {
-			continue
-		}
+	for _, record := range kidsCatalogue(public, signedIn) {
 		if featured == nil || record.Slug == "pattern-play" {
 			featured = record
 		}

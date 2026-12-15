@@ -157,3 +157,26 @@ func TestKidsCatalogue(t *testing.T) {
 		}
 	}
 }
+
+func TestGuestKidsDuplicateTitles(t *testing.T) {
+	kids := func(slug, name string) *apps.App {
+		return &apps.App{Slug: slug, Name: name, AuthorID: auth.OperatorID, Public: true, Tags: "kids"}
+	}
+	public := []*apps.App{
+		kids("assistant", "Learning Companion"),
+		kids("learning-companion", "Learning Companion"),
+		kids("arabic-basics", "Arabic Basics"),
+		kids("xyz-arabic-basics", "Arabic Basics"),
+	}
+	for range 2 {
+		body := KidsHTML(public, false)
+		if strings.Count(body, `class="launcher-tile"`) != 2 || !strings.Contains(body, `href="/apps/learning-companion" class="launcher-tile"`) || !strings.Contains(body, `href="/apps/arabic-basics" class="launcher-tile"`) || strings.Contains(body, "/apps/assistant") || strings.Contains(body, "/apps/xyz-arabic-basics") {
+			t.Fatal(body)
+		}
+		public[0], public[1] = public[1], public[0]
+		public[2], public[3] = public[3], public[2]
+	}
+	if strings.Count(KidsHTML(public, true), `class="launcher-tile"`) != 4 {
+		t.Fatal("signed-in installs should remain available")
+	}
+}
