@@ -80,7 +80,7 @@ func introduction(r *http.Request) string {
 	offer := "Publish for free and share a link, or keep the app private."
 	if market.Enabled() {
 		title = "Build an app. Sell it on Micro."
-		offer = "Share it for free or set a one-time price. Keep 90% of each sale before Stripe fees."
+		offer = "Share it for free, sell it for a one-time price or charge credits for individual actions."
 	}
 	slug, tiles := apps.StudioPreview(r.Context())
 	return `<section class="guest-welcome" aria-labelledby="guest-studio-title">

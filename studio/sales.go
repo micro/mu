@@ -67,7 +67,7 @@ func sales(w http.ResponseWriter, r *http.Request, owner string) {
 				label = "Check payout setup"
 				b.WriteString(`<p><a href="https://dashboard.stripe.com/balance">Manage payouts and refunds in Stripe</a> · <a href="/studio?view=apps">Go to My apps</a></p>`)
 			}
-			b.WriteString(`<p>Stripe handles processing and bank payouts. Micro takes 10% of each sale.</p><form method="post" class="form record-editor">` + app.CSRFField(auth.CSRFToken(r)) + `<button>` + label + `</button></form>`)
+			b.WriteString(`<p>For card sales, Micro takes 10% and Stripe deducts processing fees from your share. In-app credit payments stay in your Micro balance.</p><form method="post" class="form record-editor">` + app.CSRFField(auth.CSRFToken(r)) + `<button>` + label + `</button></form>`)
 		}
 	} else {
 		b.WriteString("<p>You can earn Micro credits from individual items or an hour of access. Cash payouts are currently unavailable.</p>")

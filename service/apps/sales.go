@@ -118,6 +118,9 @@ func paywall(w http.ResponseWriter, r *http.Request, a *App) bool {
 		return true
 	}
 	body := `<section class="record-card"><h2>` + html.EscapeString(a.Name) + `</h2><p>By ` + html.EscapeString(a.Author) + `</p><p>` + html.EscapeString(a.Description) + `</p><p>AI and paid services may use additional credits.</p>`
+	if a.Price > 0 && a.Cents == 0 {
+		body += `<p>One payment gives you 60 minutes of access. Reopening the app during that hour is free. The pass does not renew automatically.</p>`
+	}
 	if a.Cents > 0 {
 		body += `<p>One payment unlocks this app for your account. Already paid? <a href="/apps/` + shareSlug(a.Slug) + `">Check access</a>.</p>`
 	}
@@ -159,13 +162,13 @@ func pricingFields(a *App) string {
 	if credits == 0 {
 		credits = 10
 	}
-	out := `<fieldset><legend>Pricing</legend><label><input type="radio" name="pricing" value="free"` + checked(!a.paid()) + `><span>Free</span></label>`
+	out := `<fieldset><legend>App access</legend><label><input type="radio" name="pricing" value="free"` + checked(!a.paid()) + `><span>Free to open</span></label>`
 	if market.PlatformOwner(a.AuthorID) && (market.PlatformEnabled() || a.Cents > 0) {
-		out += `<label><input type="radio" name="pricing" value="once"` + checked(a.Cents > 0) + `><span>One-time purchase</span></label><div data-price-option="once"><label>Price in USD<input name="usd" inputmode="decimal" value="` + market.USD(price)[1:] + `"></label><p>Micro receives the full price before Stripe fees. Set a price from $1 to $99.99.</p></div>`
+		out += `<label><input type="radio" name="pricing" value="once"` + checked(a.Cents > 0) + `><span>Buy once · USD</span></label><div data-price-option="once"><label>Price in USD<input name="usd" inputmode="decimal" value="` + market.USD(price)[1:] + `"></label><p>Set a price from $1 to $99.99. The buyer pays once. Stripe deducts processing fees from Micro’s proceeds. No marketplace commission applies.</p></div>`
 	} else if market.Available(a.AuthorID) || a.Cents > 0 {
-		out += `<label><input type="radio" name="pricing" value="once"` + checked(a.Cents > 0) + `><span>One-time purchase</span></label><div data-price-option="once"><label>Price in USD<input name="usd" inputmode="decimal" value="` + market.USD(price)[1:] + `"></label><p><span data-estimate>At ` + market.USD(price) + ` you receive ` + market.USD(price-market.Fee(price)) + ` before Stripe fees.</span> Micro keeps 10%. <a href="/studio?view=sales">Set up payouts</a></p></div>`
+		out += `<label><input type="radio" name="pricing" value="once"` + checked(a.Cents > 0) + `><span>Buy once · USD</span></label><div data-price-option="once"><label>Price in USD<input name="usd" inputmode="decimal" value="` + market.USD(price)[1:] + `"></label><p><span data-estimate>At ` + market.USD(price) + ` you receive ` + market.USD(price-market.Fee(price)) + ` before Stripe fees.</span> Micro keeps 10%. Stripe deducts processing fees from your share. <a href="/studio?view=sales">Set up payouts</a></p></div>`
 	}
-	return out + `<label><input type="radio" name="pricing" value="hour"` + checked(a.Price > 0) + `><span>One hour of access</span></label><div data-price-option="hour"><label>Price in Micro credits<input name="credits" inputmode="numeric" value="` + strconv.Itoa(credits) + `"></label><p>You keep all credits. Credits can be spent on Micro and cannot be withdrawn.</p></div></fieldset>`
+	return out + `<label><input type="radio" name="pricing" value="hour"` + checked(a.Price > 0) + `><span>One-hour pass · credits</span></label><div data-price-option="hour"><label>Price in Micro credits<input name="credits" inputmode="numeric" value="` + strconv.Itoa(credits) + `"></label><p>One payment covers the whole app for 60 minutes. No automatic renewal. You keep all credits to spend on Micro.</p></div></fieldset>`
 }
 
 // PurchasedHTML keeps the original available even if a creator retires a listing.

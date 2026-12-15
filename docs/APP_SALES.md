@@ -15,14 +15,14 @@ Choose the smallest thing a reader is buying. A magazine can show its index for 
 | --- | --- | --- |
 | A whole app | One-time purchase in USD | The buyer keeps access under their account |
 | An hour in an app | One hour of access | A new hour after expiry, with confirmation |
-| One article, page or chapter | Free app → Paid items → Once per reader | A different item key |
-| One run of an action | Free app → Paid items → Each new request | A different request ID for that item |
+| One article, page or chapter | Free to open → In-app pricing → Per article or page | A different item key |
+| One run of an action | Free to open → In-app pricing → Per request | A different request ID for that item |
 
 ### Publish an article
 
-1. In Studio → My apps → Publish, keep the original app free. You can preview it privately. Choose **Paid items → Manage paid items**.
+1. In Studio → My apps → Publish, keep the original app free. You can preview it privately. Choose **In-app pricing → Per article or page**.
 2. Set the title to **A walk by the river**, key to **river**, and price to **5**. Choose **Once per reader**. Paste the private text in the item editor and save. Only public teasers belong in the app HTML.
-3. Put this button in the hosted app. Open it as the owner to preview without paying. When ready, save **Public** and **Free** in Publish. The listing will say **Free with paid items**.
+3. Put this button in the hosted app. Open it as the owner to preview without paying. When ready, save **Public** and **Free to open** in Publish. The listing will say **Free with paid items**.
 
 ```html
 <button id="read">Read A walk by the river</button>
@@ -48,7 +48,7 @@ Micro shows the saved title and current price before the first purchase. Cancel 
 
 ### Charge for a new request
 
-Register **report** as **Each new request**. Attach this handler to a button. Only start a new ID when the person wants another run. An interrupted payment or failed delivery should retry the same ID.
+Register **report** as **Per request**. Attach this handler to a button. Only start a new ID when the person wants another run. An interrupted payment or failed delivery should retry the same ID.
 
 ```js
 async function runReport() {

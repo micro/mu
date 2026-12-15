@@ -122,7 +122,7 @@ func itemEditor(w http.ResponseWriter, r *http.Request, slug string) {
 	var b strings.Builder
 	b.WriteString(`<section class="record-card"><h2>Paid items</h2><p>Keep the app free to open. Charge once for each article or page, or per request for a repeatable action. You receive the full amount in Micro credits. Credits cannot be withdrawn.</p>`)
 	if !a.Public || a.paid() {
-		b.WriteString(`<p>Only you can preview items until you set the app to Public and Free in Publish.</p>`)
+		b.WriteString(`<p>Only you can preview items until you choose Public and Free to open in Publish.</p>`)
 	}
 	keys := make([]string, 0, len(items))
 	for k := range items {
@@ -145,9 +145,14 @@ func itemEditor(w http.ResponseWriter, r *http.Request, slug string) {
 	} else {
 		key = ""
 		it.Price = 5
+		it.Repeat = r.URL.Query().Get("mode") == "request"
 	}
 	b.WriteString(`<form method="post" class="form record-editor">` + app.CSRFField(auth.CSRFToken(r)))
-	fmt.Fprintf(&b, `<input type="hidden" name="id" value="%s"><input type="hidden" name="revision" value="%s"><label>Title<input required name="title" value="%s" placeholder="A walk by the river"></label><label>Item key<input required pattern="[a-z0-9][a-z0-9_\-]{0,63}" name="key" placeholder="river" value="%s" %s></label>`, html.EscapeString(a.ID), it.Revision, html.EscapeString(it.Title), key, attrIf(editing, "readonly"))
+	example, exampleKey := "A walk by the river", "river"
+	if it.Repeat {
+		example, exampleKey = "Generate a report", "report"
+	}
+	fmt.Fprintf(&b, `<input type="hidden" name="id" value="%s"><input type="hidden" name="revision" value="%s"><label>Title<input required name="title" value="%s" placeholder="%s"></label><label>Item key<input required pattern="[a-z0-9][a-z0-9_\-]{0,63}" name="key" placeholder="%s" value="%s" %s></label>`, html.EscapeString(a.ID), it.Revision, html.EscapeString(it.Title), example, exampleKey, key, attrIf(editing, "readonly"))
 	if editing {
 		mode := "once"
 		if it.Repeat {
@@ -155,7 +160,7 @@ func itemEditor(w http.ResponseWriter, r *http.Request, slug string) {
 		}
 		b.WriteString(`<input type="hidden" name="mode" value="` + mode + `">`)
 	} else {
-		b.WriteString(`<label>When to charge<select name="mode"><option value="once">Once per reader (article or page)</option><option value="request">Each new request (action)</option></select></label>`)
+		b.WriteString(`<label>When to charge<select name="mode"><option value="once">Once per reader (article or page)</option><option value="request"` + attrIf(it.Repeat, " selected") + `>Per request (action)</option></select></label>`)
 	}
 	fmt.Fprintf(&b, `<label>Micro credits<input type="number" required name="price" min="1" max="1000" value="%d"></label><label>Private text<textarea rows="8" name="content" placeholder="Paste the article here. Optional for actions.">%s</textarea></label><label><input type="checkbox" name="paused" %s> Pause access</label><button>Save item</button></form>`, it.Price, html.EscapeString(it.Content), attrIf(it.Paused, "checked"))
 	if editing {
@@ -163,9 +168,11 @@ func itemEditor(w http.ResponseWriter, r *http.Request, slug string) {
 		if it.Repeat {
 			arg = ", requestId"
 		}
-		fmt.Fprintf(&b, `<h3>Use in your app</h3><p>Call this from a button. Micro shows the price and asks before charging.</p><pre>const result = await mu.pay.open('%s'%s)</pre><p>Display result.text with textContent. Keep paid text out of your app HTML.</p>`, key, arg)
+		fmt.Fprintf(&b, `<h3>Use in your app</h3><p>Call this from a button. Micro shows the price and asks before charging.</p><pre>const result = await mu.pay.open('%s'%s)</pre>`, key, arg)
 		if it.Repeat {
-			b.WriteString(`<p>Create a unique lowercase requestId per action. Save it before calling and reuse it for retries. Use result.receipt to avoid doing the same work twice.</p>`)
+			b.WriteString(`<p>Create a unique lowercase requestId per action. Save it before calling and reuse it for retries. Use result.receipt to avoid doing the same work twice. Payment does not run the action for you.</p>`)
+		} else {
+			b.WriteString(`<p>Display result.text with textContent. Keep paid text out of your app HTML.</p>`)
 		}
 	}
 	app.Respond(w, r, app.Response{Title: "Paid items", HTML: app.EditorPage(base+"/share", "Back to Publish", b.String()+"</section>")})
