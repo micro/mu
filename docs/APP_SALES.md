@@ -43,3 +43,17 @@ For a wallet without an account, call apps_publish on the configured x402 host v
 Read the 402 challenge, approve the exact amount and retry with a signed x402 payment. Save the returned URL, slug and payment receipt. A new payment is a new publication. If a payment settles but saving fails, retain the transaction reference for reconciliation. The owner identity is the verified payer wallet.
 
 For discovery, configure X402_HOST, MU_DOMAIN, X402_PAY_TO and the CDP facilitator with x402 v2. Use a separate funded wallet to perform one publication. Inspect EXTENSION-RESPONSES for the Bazaar result and confirm the listing independently in Agentic Market. A successful local payment simulation does not establish listing status.
+
+### Paying from a Micro wallet
+
+For a paid publication through the configured x402 host, call `wallet_call` with a signed-in account and wallet write access. This spends real Base USDC. Use `apps_create` with `public: true` for free account publishing. Obtain the user's approval for the exact content and spending limit first.
+
+```json
+{
+  "tool": "apps_publish",
+  "arguments": "{\"name\":\"Hello\",\"html\":\"<html><body>Hello</body></html>\"}",
+  "max_cents": 5
+}
+```
+
+The wallet signs on the server for the configured recipient only. The response includes the tool result, transaction ID and amount in millionths of a USDC. Check settlement before retrying a timeout. The per-call and daily caps also apply. The daily counter is local to the running process.
