@@ -45,7 +45,7 @@ func scheduleBrief(owner, clock, zone, repeat, period string, paused, builtin bo
 		return fmt.Errorf("sign in to schedule a brief")
 	}
 	if !paused && !briefEntitled(owner) {
-		return fmt.Errorf("choose a paid plan at /pricing to enable your morning brief")
+		return fmt.Errorf("choose a paid plan at /pricing to enable your Morning Update")
 	}
 	loc, err := time.LoadLocation(zone)
 	if err != nil || zone == "" || zone == "Local" {
@@ -60,7 +60,7 @@ func scheduleBrief(owner, clock, zone, repeat, period string, paused, builtin bo
 	}
 	repeat = BriefFrequency(owner, repeat)
 	if period != "morning" {
-		return fmt.Errorf("only the morning brief is available")
+		return fmt.Errorf("only the Morning Update is available")
 	}
 	prompt := "Give me a morning brief: what happened overnight and what is relevant for today."
 	now := time.Now().In(loc)
@@ -83,7 +83,7 @@ func scheduleBrief(owner, clock, zone, repeat, period string, paused, builtin bo
 		if old != nil {
 			*e = *old
 		}
-		e.Kind, e.Title, e.When, e.Zone, e.Repeat, e.Prompt, e.Paused = "brief", "Morning brief", next, zone, repeat, prompt, paused
+		e.Kind, e.Title, e.When, e.Zone, e.Repeat, e.Prompt, e.Paused = "brief", "Morning Update", next, zone, repeat, prompt, paused
 		// An explicit change of delivery time requests a new occurrence, even
 		// when the previous brief was delivered earlier today. Preference-only
 		// saves and automatic enrollment must retain the cadence guard.
@@ -135,14 +135,14 @@ func BriefWorldNews(e *events.Event) bool { return e == nil || e.WorldNews == ni
 // ConfigureBrief changes one owned schedule atomically. Toggles preserve its identity and cadence.
 func ConfigureBrief(owner string, enabled, news bool, zone string, periods ...string) error {
 	if enabled && !briefEntitled(owner) {
-		return fmt.Errorf("choose a paid plan at /pricing to enable your morning brief")
+		return fmt.Errorf("choose a paid plan at /pricing to enable your Morning Update")
 	}
 	period := "morning"
 	if len(periods) > 0 {
 		period = periods[0]
 	}
 	if period != "morning" {
-		return fmt.Errorf("only the morning brief is available")
+		return fmt.Errorf("only the Morning Update is available")
 	}
 	if owner == "" {
 		return fmt.Errorf("sign in to change your brief")
@@ -161,10 +161,10 @@ func ConfigureBrief(owner string, enabled, news bool, zone string, periods ...st
 		} else {
 			loc, err := time.LoadLocation(zone)
 			if err != nil || zone == "" || zone == "Local" {
-				return fmt.Errorf("a valid timezone is needed for your morning brief")
+				return fmt.Errorf("a valid timezone is needed for your Morning Update")
 			}
 			now := time.Now().In(loc)
-			e = events.Event{ID: uuid.NewString(), Owner: owner, Kind: "brief", Builtin: true, Title: "Morning brief", Zone: zone, Repeat: "daily", Prompt: "Give me a brief for today", Created: time.Now().UTC(), When: time.Date(now.Year(), now.Month(), now.Day(), 6, 0, 0, 0, loc)}
+			e = events.Event{ID: uuid.NewString(), Owner: owner, Kind: "brief", Builtin: true, Title: "Morning Update", Zone: zone, Repeat: "daily", Prompt: "Give me a brief for today", Created: time.Now().UTC(), When: time.Date(now.Year(), now.Month(), now.Day(), 6, 0, 0, 0, loc)}
 		}
 		e.Builtin = false // An explicit preference, not automatic enrollment.
 		e.Paused = !enabled

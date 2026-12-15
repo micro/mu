@@ -228,11 +228,11 @@ func MonthlyPricingHTML(r *http.Request) string {
 		} else if Monthly(acc.ID).Credits > 0 {
 			destination, label = "/account#subscription", "Your plan"
 		}
-		benefits := `<li>Daily morning brief included.</li>`
+		benefits := `<li>Morning Update included.</li>`
 		if tier == "pro" {
-			benefits += `<li>Optional daily plan included.</li><li>Optional Evening Digest with topic selection.</li>`
+			benefits += `<li>Optional daily plan included.</li><li>Optional Evening Update with topic selection.</li>`
 		}
-		intro := "For regular Studio projects and a daily morning brief."
+		intro := "For regular Studio projects and a daily Morning Update."
 		if tier == "pro" {
 			intro = "For frequent builds, AI edits and daily planning."
 		}

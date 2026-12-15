@@ -28,11 +28,22 @@ func scheduledAdvance(kind string) events.Advance {
 	return events.Advance{Minutes: minutes, Recipient: "agent"}
 }
 
+// Match only the old built-in labels. A custom reminder can have the same title.
+func renamedUpdate(e *events.Event) string {
+	switch {
+	case e.Kind == "brief" && strings.EqualFold(e.Title, "Morning brief"):
+		return "Morning Update"
+	case e.Kind == "research" && e.Title == "Evening Digest":
+		return "Evening Update"
+	}
+	return ""
+}
+
 func configureScheduledAdvances() {
 	for _, acc := range auth.AllAccounts() {
 		needed := false
 		for _, e := range events.List(acc.ID) {
-			if (e.Kind == "moment" && e.Title == "Take a moment") || (e.Kind == "research" && e.Title != "Evening Digest") || (e.Advance.Minutes == 0 && scheduledAdvance(e.Kind).Minutes > 0) {
+			if renamedUpdate(e) != "" || (e.Kind == "moment" && e.Title == "Take a moment") || (e.Kind == "research" && e.Title != "Evening Update") || (e.Advance.Minutes == 0 && scheduledAdvance(e.Kind).Minutes > 0) {
 				needed = true
 				break
 			}
@@ -42,12 +53,16 @@ func configureScheduledAdvances() {
 		}
 		if err := events.EditOwned(acc.ID, func(records map[string]*events.Event) error {
 			for _, e := range records {
+				if title := renamedUpdate(e); title != "" {
+					e.Title = title
+					e.Sequence++ // Retire prepared messages with the previous subject.
+				}
 				if e.Kind == "moment" && e.Title == "Take a moment" {
 					e.Title = "Take a break"
 					e.Sequence++ // Retire prepared messages carrying the old title.
 				}
-				if e.Kind == "research" && e.Title != "Evening Digest" {
-					e.Title = "Evening Digest"
+				if e.Kind == "research" && e.Title != "Evening Update" {
+					e.Title = "Evening Update"
 					topic := ""
 					for _, t := range blog.Topics() {
 						if strings.EqualFold(strings.TrimSpace(e.Prompt), t) {

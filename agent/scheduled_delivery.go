@@ -14,7 +14,7 @@ func ScheduledDelivery(owner, id, body string) (text, tag, topic string) {
 		return body, "moment", "moment"
 	}
 	if e := Brief(owner); e != nil && e.ID == id {
-		return body + "\n\n---\n[Manage your brief and plan](" + origin.Self() + "/agents?view=scheduled).", "brief", "brief"
+		return body + "\n\n---\n[Manage Morning Update and plan](" + origin.Self() + "/agents?view=scheduled).", "brief", "brief"
 	}
 	return body, "scheduled", ""
 }

@@ -18,7 +18,7 @@ func briefScheduleHTML(owner string, csrf ...string) string {
 	if len(csrf) > 0 {
 		token = csrf[0]
 	}
-	return `<div class="page-stack">` + briefPeriodHTML(owner, token, "morning") + checkinHTML(owner, token) + momentHTML(owner, token) + `<p class="text-muted">Delivered to your Micro inbox at the times you choose. Your scheduled brief and optional Pro plan are included without using credits.</p></div>`
+	return `<div class="page-stack">` + briefPeriodHTML(owner, token, "morning") + checkinHTML(owner, token) + momentHTML(owner, token) + `<p class="text-muted">Delivered to your Micro inbox at the times you choose. Your Morning Update and optional Pro plan are included without using credits.</p></div>`
 }
 
 func briefPeriodHTML(owner, token, period string) string {
@@ -40,13 +40,13 @@ func briefPeriodHTML(owner, token, period string) string {
 			status = "Disabled"
 		}
 	}
-	title := "Morning Brief"
+	title := "Morning Update"
 	description := "A clear view of your day, useful headlines and a daily reminder."
 	if repeat == "weekly" {
 		description = "A little perspective on the week, with your commitments, useful headlines and a reminder."
 	}
 	if !briefEntitled(owner) {
-		return `<section class="card page-stack"><h2>Morning Brief</h2><p>Your schedule, headlines and daily reminder, delivered when you choose.</p><p>A paid monthly plan is required. Existing schedule settings are kept.</p><a href="/pricing">Activate your assistant</a></section>`
+		return `<section class="card page-stack"><h2>Morning Update</h2><p>Your schedule, headlines and daily reminder, delivered when you choose.</p><p>A paid monthly plan is required. Existing schedule settings are kept.</p><a href="/pricing">Activate your assistant</a></section>`
 	}
 	var b strings.Builder
 	b.WriteString(`<section id="` + period + `-brief" class="card page-stack"><h2>` + title + `</h2><p>` + description + `</p><div class="page-stack"><p class="text-muted">` + html.EscapeString(status) + `</p><form method="POST" action="/agents?view=scheduled" class="form">` + app.CSRFField(token) + `<input type="hidden" name="action" value="brief-schedule">`)

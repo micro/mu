@@ -78,10 +78,10 @@ these same settings. Stripe creates the recurring product/price during Checkout;
 no manual catalogue setup is needed. Changed settings apply to new subscribers,
 not existing contracts.
 
-Starter includes a daily brief, and Pro adds an optional
-daily plan in the same delivery and an optional evening digest. All schedules
+Starter includes a daily Morning Update, and Pro adds an optional
+daily plan in the same delivery and an optional Evening Update. All schedules
 are opt-in in Agents. Brief and plan use bounded context with no tool calls and
-do not spend credits. Evening Digest delivers the latest shared world roundup and a paragraph linking to each fresh blog topic piece. Choose a specific topic to receive only that topic. Delivery uses no additional model calls or credits. Benefits follow the paid period even if monthly credits are exhausted or renewal is canceled. Without a paid plan, personal brief generation stops; stored schedules are preserved. Pro Evening Digest requires an active Pro period. No service surcharge is added. Operator margins must cover processing and included generation costs.
+do not spend credits. Evening Update delivers the latest shared world roundup and a paragraph linking to each fresh blog topic piece. Choose a specific topic to receive only that topic. Delivery uses no additional model calls or credits. Benefits follow the paid period even if monthly credits are exhausted or renewal is canceled. Without a paid plan, personal brief generation stops; stored schedules are preserved. Pro Evening Update requires an active Pro period. No service surcharge is added. Operator margins must cover processing and included generation costs.
 
 Before the first subscription, Checkout finds this site's enabled
 `https://<your domain>/stripe/webhook` endpoint and adds the events below,
@@ -541,7 +541,7 @@ Looked-up content used to answer a prompt is sent to the configured AI provider,
 and answers may be retained in the conversation. Disconnect removes the local
 grant and requests revocation from Google.
 
-Shared blog digests and daily images are enabled. Set `BLOG_DIGESTS=off` or `DAILY_IMAGES=off` to disable them independently. Blog topic pieces run throughout the day (up to eight daily); a shared world roundup is published once per day, with existing posts checked across restarts. Evening Digest delivers the past 24 hours of public blog content with an optional topic filter. The daily image is generated after 06:00 in the site timezone and archived. News summaries, tagging and arrival triage remain disabled. Personal daily brief schedules and explicit requests remain available. Model failures do not retry on another provider.
+Shared blog digests and daily images are enabled. Set `BLOG_DIGESTS=off` or `DAILY_IMAGES=off` to disable them independently. Blog topic pieces run throughout the day (up to eight daily); a shared world roundup is published once per day, with existing posts checked across restarts. Evening Update delivers the past 24 hours of public blog content with an optional topic filter. The daily image is generated after 06:00 in the site timezone and archived. News summaries, tagging and arrival triage remain disabled. Personal daily brief schedules and explicit requests remain available. Model failures do not retry on another provider.
 
 ### Checking Codex availability
 

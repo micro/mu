@@ -53,7 +53,7 @@ func researchHTML(owner, csrf string) string {
 	e := Research(owner)
 	if e != nil {
 		zone, frequency = e.Zone, e.Repeat
-		if e.Title == "Evening Digest" {
+		if e.Title == "Evening Update" {
 			topic = e.Prompt
 		}
 		loc, err := time.LoadLocation(zone)
@@ -94,7 +94,7 @@ func researchHTML(owner, csrf string) string {
 func researchScheduleHandler(w http.ResponseWriter, r *http.Request) {
 	_, acc, err := auth.RequireSession(r)
 	if err != nil {
-		app.Forbidden(w, r, "Sign in to schedule an evening digest")
+		app.Forbidden(w, r, "Sign in to schedule an Evening Update")
 		return
 	}
 	if !auth.StrictCSRF(r) {
@@ -103,7 +103,7 @@ func researchScheduleHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	paused := r.FormValue("state") == "paused"
 	if !paused && auth.Plan(acc.ID) != "pro" {
-		app.Forbidden(w, r, "Evening Digest is included with Pro")
+		app.Forbidden(w, r, "Evening Update is included with Pro")
 		return
 	}
 	if r.FormValue("state") != "active" && !paused {
@@ -148,7 +148,7 @@ func researchScheduleHandler(w http.ResponseWriter, r *http.Request) {
 			e = *old
 		}
 		e.ResearchDigest, e.ResearchReport = "", ""
-		e.Title, e.Prompt, e.Repeat, e.Zone, e.When, e.Paused = "Evening Digest", topic, repeat, zone, next, paused
+		e.Title, e.Prompt, e.Repeat, e.Zone, e.When, e.Paused = "Evening Update", topic, repeat, zone, next, paused
 		e.Advance = scheduledAdvance(e.Kind)
 		e.Sequence++
 		e.Fired = false

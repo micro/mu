@@ -239,10 +239,10 @@ func ScheduledCard(owner string) string {
 		title, anchor string
 		schedule      *events.Event
 	}{
-		{"Morning Brief", "brief", agent.Brief(owner)},
+		{"Morning Update", "brief", agent.Brief(owner)},
 		{"Daily Checkin", "checkin", agent.Checkin(owner)},
 		{"Take a break", "moment", agent.Moment(owner)},
-		{"Evening Digest", "research", agent.Research(owner)},
+		{"Evening Update", "research", agent.Research(owner)},
 	} {
 		if item.anchor == "moment" && (item.schedule == nil || item.schedule.Paused) {
 			continue

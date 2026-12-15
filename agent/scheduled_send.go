@@ -53,7 +53,7 @@ func DeliverScheduled(r ScheduledResult, answer string, err error) error {
 		sender = "Micro"
 	}
 	if e := Research(r.Account); e != nil && e.ID == r.ID {
-		r.Title = "Evening Digest"
+		r.Title = "Evening Update"
 	}
 	delivery := mail.Delivery{
 		Markdown: true,

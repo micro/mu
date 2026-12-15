@@ -72,7 +72,7 @@ func ScheduledPreferencesHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if period != "morning" {
-		app.BadRequest(w, r, "only the morning brief is available")
+		app.BadRequest(w, r, "only the Morning Update is available")
 		return
 	}
 	e := Brief(acc.ID, period)

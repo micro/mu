@@ -22,7 +22,7 @@ func TestEveningDigestMigrationPreservesConsentAndTime(t *testing.T) {
 		}
 		configureScheduledAdvances()
 		got := Research(owner)
-		if got.Title != "Evening Digest" || got.Prompt != "Islam" || got.Paused != paused || !got.When.Equal(when) || got.Zone != old.Zone || got.Repeat != old.Repeat || got.Sequence != 8 || got.MaxCredits != 6 {
+		if got.Title != "Evening Update" || got.Prompt != "Islam" || got.Paused != paused || !got.When.Equal(when) || got.Zone != old.Zone || got.Repeat != old.Repeat || got.Sequence != 8 || got.MaxCredits != 6 {
 			t.Fatalf("migration changed schedule: %+v", got)
 		}
 		configureScheduledAdvances()
@@ -123,7 +123,7 @@ func TestEveningDigestIsCompactWithoutDocumentTitle(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if strings.HasPrefix(result, "#") || strings.Contains(result, "# Evening Digest") || strings.Count(result, "- **[") != 4 || len(strings.Fields(result)) > 180 {
+	if strings.HasPrefix(result, "#") || strings.Contains(result, "# Evening Update") || strings.Count(result, "- **[") != 4 || len(strings.Fields(result)) > 180 {
 		t.Fatal("digest should contain four short linked previews, without a large title", result)
 	}
 	if !strings.HasPrefix(result, "Sunday, 1 November 2026") {
@@ -143,5 +143,41 @@ func TestDigestPreviewStopsAtCompleteSentence(t *testing.T) {
 	got, err := renderEveningDigest([]*blog.Post{{ID: "long", Title: "Read this story", AuthorID: auth.MicroID, Tags: "opinion,tech", CreatedAt: at, Content: strings.Repeat("long ", 60) + "sentence."}}, "", at)
 	if err != nil || !strings.Contains(got, "Read this story") || strings.Contains(got, "** —") || strings.Contains(got, "…") {
 		t.Fatal(got, err)
+	}
+}
+
+func TestUpdateTitlesPreserveExistingSchedules(t *testing.T) {
+	const owner = "update-title-test"
+	auth.SetAccountForTest(&auth.Account{ID: owner, Approved: true})
+	defer auth.RemoveAccountForTest(owner)
+	defer events.DeleteAll(owner)
+	when := time.Now().Add(2 * time.Hour)
+	if err := events.EditOwned(owner, func(records map[string]*events.Event) error {
+		for id, title := range map[string]string{"brief": "Morning brief", "research": "Evening Digest", "custom": "Morning Brief"} {
+			kind := id
+			if id == "custom" {
+				kind = ""
+			}
+			records[id] = &events.Event{ID: id, Owner: owner, Kind: kind, Title: title, Prompt: "Keep my topic", When: when, Zone: "Europe/London", Repeat: "weekly", Paused: true, Advance: scheduledAdvance(kind), Sequence: 4}
+		}
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+	configureScheduledAdvances()
+	configureScheduledAdvances()
+	want := map[string]string{"brief": "Morning Update", "research": "Evening Update", "custom": "Morning Brief"}
+	for _, e := range events.List(owner) {
+		seq := 5
+		if e.ID == "custom" {
+			seq = 4
+		}
+		if e.Title != want[e.ID] || int(e.Sequence) != seq || e.Prompt != "Keep my topic" || !e.When.Equal(when) || !e.Paused || e.Repeat != "weekly" || e.Zone != "Europe/London" {
+			t.Fatalf("unexpected schedule: %+v", e)
+		}
+		delete(want, e.ID)
+	}
+	if len(want) != 0 {
+		t.Fatal(want)
 	}
 }
