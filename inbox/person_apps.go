@@ -3,6 +3,7 @@ package inbox
 import (
 	"fmt"
 	"html"
+	"sort"
 	"strings"
 
 	"mu/internal/auth"
@@ -22,6 +23,11 @@ func personApps(owner, viewer string) string {
 		}
 		visible = append(visible, a)
 	}
+	if owner == viewer {
+		sort.SliceStable(visible, func(i, j int) bool {
+			return visible[i].Public && !visible[i].Unlisted && (!visible[j].Public || visible[j].Unlisted)
+		})
+	}
 	return profileApps(visible, owner == viewer)
 }
 
@@ -30,13 +36,13 @@ func profileApps(list []*apps.App, own bool) string {
 		return ""
 	}
 	var b strings.Builder
-	b.WriteString(`<section class="section-card section-stack"><div class="section-actions"><h2>Apps</h2>`)
+	b.WriteString(`<section class="section-card section-stack"><div class="section-card-head"><h2>Apps</h2>`)
 	if own {
-		b.WriteString(`<a href="/apps">Manage apps</a>`)
+		b.WriteString(`<a class="section-more" href="/apps">Manage apps</a>`)
 	}
 	b.WriteString(`</div>`)
 	if len(list) == 0 {
-		b.WriteString(`<p class="text-muted">You haven't created any apps yet.</p>`)
+		b.WriteString(`<p class="text-muted">You haven't created any apps yet. <a href="/studio">Build your first app in Studio</a>.</p>`)
 	}
 	b.WriteString(`<div class="launcher-grid">`)
 	for _, a := range list {

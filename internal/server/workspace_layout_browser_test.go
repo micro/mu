@@ -86,6 +86,8 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 			host402.SessionHandler(w, api.CredentialRequest(r))
 		case "/studio":
 			studio.Handler(w, r)
+		case "/@" + owner:
+			inbox.PersonHandler(w, r)
 		case "/home":
 			home.Handler(w, r)
 		case "/apps":
@@ -138,7 +140,7 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 		}
 	}
 	for _, width := range []int64{320, 390, 768, 1440} {
-		for _, route := range []string{"/apps", "/home", "/home?view=kids", "/studio", "/studio?view=builds", build.URL, "/home?view=feed&edit=1", "/account", "/services", "/agents", "/inbox", "/mail", "/mail?view=settings", "/events?view=settings", "/docs", "/files", "/agent/micro?new=1"} {
+		for _, route := range []string{"/@" + owner, "/apps", "/home", "/home?view=kids", "/studio", "/studio?view=builds", build.URL, "/home?view=feed&edit=1", "/account", "/services", "/agents", "/inbox", "/mail", "/mail?view=settings", "/events?view=settings", "/docs", "/files", "/agent/micro?new=1"} {
 			if err := chromedp.Run(ctx, emulation.SetDeviceMetricsOverride(width, 900, 1, width < 600), chromedp.Navigate(srv.URL+route), chromedp.WaitVisible("main", chromedp.ByQuery)); err != nil {
 				t.Fatal(err)
 			}
@@ -153,6 +155,17 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 				}
 			}
 			check()
+			if route == "/@"+owner {
+				var aligned bool
+				if err := chromedp.Run(ctx, chromedp.Evaluate(`(()=>{
+ const link=document.querySelector('.ib-person .section-card-head a[href="/apps"]');
+ if(!link)return false;
+ const header=link.parentElement.getBoundingClientRect(),action=link.getBoundingClientRect();
+ return Math.abs(header.right-action.right)<2 && action.left>link.previousElementSibling.getBoundingClientRect().right;
+ })()`, &aligned)); err != nil || !aligned {
+					t.Fatalf("Manage apps alignment at %dpx: %v", width, err)
+				}
+			}
 			if route == build.URL || strings.HasPrefix(route, "/studio") {
 				var valid bool
 				if err := chromedp.Run(ctx, chromedp.Evaluate(`getComputedStyle(document.body).backgroundColor === 'rgb(250, 247, 239)' && getComputedStyle(document.querySelector('.record-card')).backgroundColor === 'rgb(255, 255, 255)' &&

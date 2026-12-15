@@ -3,6 +3,7 @@ package inbox
 import (
 	"mu/internal/auth"
 	"mu/service/apps"
+	"net/http/httptest"
 	"strings"
 	"testing"
 )
@@ -39,8 +40,28 @@ func TestProfileHandleOmitsMailbox(t *testing.T) {
 	const id = "profile-test"
 	auth.SetAccountForTest(&auth.Account{ID: id, Approved: true})
 	defer auth.RemoveAccountForTest(id)
-	got := profileHandle(id)
-	if !strings.Contains(got, "@"+id+"</code>") || strings.Contains(got, id+"@") || strings.Contains(got, ">mail<") {
+	got := profileHeader(httptest.NewRequest("GET", "/@"+id, nil), &auth.Account{ID: id}, true)
+	if !strings.Contains(got, "@"+id+"</h2>") || strings.Contains(got, id+"@") || strings.Contains(got, ">mail<") {
 		t.Fatal(got)
+	}
+}
+
+func TestProfileHeaderControls(t *testing.T) {
+	person := &auth.Account{ID: "test-maker", Name: "<Creator>", Avatar: "data:image/jpeg;base64,abcd"}
+	r := httptest.NewRequest("GET", "/@test-maker", nil)
+	for _, own := range []bool{true, false} {
+		header := profileHeader(r, person, own)
+		if !strings.Contains(header, "&lt;Creator&gt;") || strings.Count(header, "@test-maker</span>") != 1 {
+			t.Fatal(header)
+		}
+		for _, control := range []string{"Edit profile", "profile-status", person.Avatar} {
+			if strings.Contains(header, control) != own {
+				t.Fatalf("unexpected %s for own=%t", control, own)
+			}
+		}
+		card := profileApps([]*apps.App{{Slug: "example", Public: true}}, own)
+		if !strings.Contains(card, `class="section-card-head"><h2>Apps</h2>`) || strings.Contains(card, "Manage apps") != own {
+			t.Fatal(card)
+		}
 	}
 }
