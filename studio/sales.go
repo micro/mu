@@ -70,7 +70,7 @@ func sales(w http.ResponseWriter, r *http.Request, owner string) {
 			b.WriteString(`<p>Stripe handles processing and bank payouts. Micro takes 10% of each sale.</p><form method="post" class="form record-editor">` + app.CSRFField(auth.CSRFToken(r)) + `<button>` + label + `</button></form>`)
 		}
 	} else {
-		b.WriteString("<p>You can earn Micro credits by offering an hour of access. Cash payouts are currently unavailable.</p>")
+		b.WriteString("<p>You can earn Micro credits from individual items or an hour of access. Cash payouts are currently unavailable.</p>")
 	}
 	b.WriteString(`</section><section class="record-card"><h2>Recent sales</h2>`)
 	if len(report.Recent) == 0 {
@@ -79,11 +79,11 @@ func sales(w http.ResponseWriter, r *http.Request, owner string) {
 	for _, s := range report.Recent {
 		fmt.Fprintf(&b, `<div class="list-row"><div class="grow"><strong>%s</strong><div class="text-muted">%s · %s</div></div><span>%s</span></div>`, html.EscapeString(s.Title), s.Date.Format("2 Jan 2006"), html.EscapeString(s.Status), market.USD(s.Amount))
 	}
-	b.WriteString(`</section><section class="record-card"><h2>App activity</h2><p>Credits earned from timed access stay in your Micro balance.</p>`)
+	b.WriteString(`</section><section class="record-card"><h2>App activity</h2><p>Credits earned from paid items and timed access stay in your Micro balance.</p>`)
 	var saved apps.CollectionResponse
 	if err := (apps.Server{}).Collection(service.WithAccount(r.Context(), owner), &apps.CollectionRequest{}, &saved); err == nil {
 		for _, a := range saved.Items {
-			fmt.Fprintf(&b, `<div class="list-row"><div class="grow"><a href="/apps/%s/share">%s</a><div class="text-muted">%d launches · %d credits earned</div></div><span>%s</span></div>`, a.Slug, html.EscapeString(a.Name), a.Launches, a.Earnings, html.EscapeString(a.Pricing))
+			fmt.Fprintf(&b, `<div class="list-row"><div class="grow"><a href="/apps/%s/share">%s</a><div class="text-muted">%d launches · %d credits earned</div></div>%s</div>`, a.Slug, html.EscapeString(a.Name), a.Launches, a.Earnings, apps.ListingLabels(a.Visibility, a.Pricing))
 		}
 	}
 	b.WriteString("</section></div>")

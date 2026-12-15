@@ -728,6 +728,19 @@ func recordUsage(l *ledger, userID string, operation string) {
 
 // ChargeAppUse checks or creates a pass under the same ledger lock.
 func ChargeAppUse(userID, authorID, appSlug, id string, price int, confirm bool) (bool, error) {
+	return chargeAccess(userID, authorID, appSlug, id, "", "", price, confirm)
+}
+
+// ChargeAppItem records one unlock per item or one payment per logical request.
+// The transaction itself is the entitlement, so a retry after a lost response is safe.
+func ChargeAppItem(userID, authorID, appSlug, id, item, request string, price int, confirm bool) (bool, error) {
+	if item == "" || price > 1000 {
+		return false, errors.New("invalid item")
+	}
+	return chargeAccess(userID, authorID, appSlug, id, item, request, price, confirm)
+}
+
+func chargeAccess(userID, authorID, appSlug, id, item, request string, price int, confirm bool) (bool, error) {
 	fresh := false
 	err := withLedger(func(l *ledger) error {
 		if userID == "" || authorID == "" || id == "" || userID == authorID || price <= 0 {
@@ -736,19 +749,23 @@ func ChargeAppUse(userID, authorID, appSlug, id string, price int, confirm bool)
 		txs := transactions[userID]
 		for i := len(txs) - 1; i >= 0; i-- {
 			t := txs[i]
-			if t.Operation == quota.OpAppUse && t.Metadata["app_id"] == id && t.Metadata["author"] == authorID && t.CreatedAt.Add(time.Hour).After(time.Now()) {
-				return nil
+			if t.Operation == quota.OpAppUse && t.Metadata["app_id"] == id && t.Metadata["author"] == authorID {
+				key, _ := t.Metadata["item"].(string)
+				req, _ := t.Metadata["request"].(string)
+				if key == item && req == request && (item != "" || t.CreatedAt.Add(time.Hour).After(time.Now())) {
+					return nil
+				}
 			}
 		}
 		if !confirm {
 			return errors.New("purchase required")
 		}
 		fresh = true
-		return chargeAppUse(l, userID, authorID, appSlug, id, price)
+		return chargeAppUse(l, userID, authorID, appSlug, id, item, request, price)
 	})
 	return fresh && err == nil, err
 }
-func chargeAppUse(l *ledger, userID, authorID, appSlug, id string, price int) error {
+func chargeAppUse(l *ledger, userID, authorID, appSlug, id, item, request string, price int) error {
 	// Check sender has sufficient balance
 	user, exists := balances[userID]
 	if !exists || user.Balance < price {
@@ -803,6 +820,15 @@ func chargeAppUse(l *ledger, userID, authorID, appSlug, id string, price int) er
 		Operation: quota.OpAppRevenue,
 		Metadata:  map[string]interface{}{"app": appSlug, "from": userID, "price": price},
 		CreatedAt: now,
+	}
+	if item != "" {
+		for _, tx := range []*Transaction{userTx, authorTx} {
+			tx.Metadata["app_id"] = id
+			tx.Metadata["item"] = item
+			if request != "" {
+				tx.Metadata["request"] = request
+			}
+		}
 	}
 	transactions[authorID] = append(transactions[authorID], authorTx)
 

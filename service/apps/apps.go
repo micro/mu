@@ -101,7 +101,7 @@ type App struct {
 	// everything else, which is sorted by its own rules underneath.
 	Cents      int       `json:"price_usd_cents,omitempty"`
 	Order      int       `json:"order,omitempty"`
-	Price      int       `json:"price"`    // Credits per request (0 = free)
+	Price      int       `json:"price"`    // Credits per hour (0 = free)
 	Earnings   int       `json:"earnings"` // Total credits earned by author
 	Public     bool      `json:"public"`
 	Unlisted   bool      `json:"unlisted,omitempty"`
@@ -225,6 +225,11 @@ func Load() {
 		} else {
 			mutex.Lock()
 			for _, a := range loaded {
+				if originalApp(a) {
+					if items, err := loadItems(a); err == nil {
+						indexItems(a, items)
+					}
+				}
 				// A record with no slug has no address: every link built from
 				// it comes out as /apps/ or /code?app=, which look live and go
 				// nowhere, and each one loaded overwrites the last under the
@@ -309,7 +314,7 @@ func Preview() string {
 		limit = len(public)
 	}
 	for _, a := range public[:limit] {
-		priceTag := `<span class="text-success text-xs">Free</span>`
+		priceTag := `<span class="text-success text-xs">` + a.priceLabel() + `</span>`
 		if a.paid() {
 			priceTag = `<span class="text-warn text-xs">` + a.priceLabel() + `</span>`
 		}
@@ -393,6 +398,10 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 		handleStaticFile(w, "static/sdk.css", "text/css")
 	case path == "/"+slug+"/diagnostics":
 		handleDiagnostic(w, r, slug)
+	case path == "/"+slug+"/items":
+		itemEditor(w, r, slug)
+	case path == "/"+slug+"/sdk/item":
+		itemPayment(w, r, slug)
 	case path == "/"+slug+"/buy":
 		buy(w, r, slug)
 	case strings.HasSuffix(path, "/share"):
@@ -543,6 +552,8 @@ func handleList(w http.ResponseWriter, r *http.Request) {
 	if app.WantsJSON(r) {
 		// Strip HTML from JSON response
 		type appSummary struct {
+			Visibility  string `json:"visibility"`
+			Pricing     string `json:"pricing"`
 			Cents       int    `json:"price_usd_cents,omitempty"`
 			Slug        string `json:"slug"`
 			Name        string `json:"name"`
@@ -556,7 +567,7 @@ func handleList(w http.ResponseWriter, r *http.Request) {
 		}
 		summaries := make([]appSummary, len(list))
 		for i, a := range list {
-			summaries[i] = appSummary{
+			summaries[i] = appSummary{Visibility: a.visibilityLabel(), Pricing: a.priceLabel(),
 				Slug:        a.Slug,
 				Name:        a.Name,
 				Description: a.Description,
@@ -1221,8 +1232,10 @@ func handleApp(w http.ResponseWriter, r *http.Request, slug string) {
 		}
 		control = appNavigation(r, slug, owner, a.Name, actions)
 	}
-	if owner != "" && owner == a.AuthorID {
+	if owner != "" {
 		auth.SetCSRFCookie(w, r)
+	}
+	if owner != "" && owner == a.AuthorID {
 		mutex.RLock()
 		version := latestVersion(a)
 		mutex.RUnlock()

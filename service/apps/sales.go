@@ -19,6 +19,9 @@ func (a *App) priceLabel() string {
 	if a.Price > 0 {
 		return fmt.Sprintf("%d credits/hour", a.Price)
 	}
+	if a.offersItems() {
+		return "Free with paid items"
+	}
 	return "Free"
 }
 

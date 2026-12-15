@@ -7,6 +7,75 @@ Start in Studio → My apps → Publish. Choose visibility and pricing together.
 * One-time purchases cost $1.00–$99.99 USD. Stripe Checkout takes the card payment on the connected creator account. Micro collects 10%, rounded to the nearest cent. Stripe processing fees are separate. The creator manages real payouts and refunds in Stripe. Studio shows gross sales, platform fees, recent transactions and app activity.
 * A buyer can reopen a paid app under the purchasing account. Studio → My apps also keeps the original HTML as a sandboxed copy without connected services, even if the listing is retired. HTML delivered to a customer can be copied. Never put credentials in it. AI and service usage remain separately metered.
 
+## Paid items
+
+Choose the smallest thing a reader is buying. A magazine can show its index for free and charge five credits for one story. A new visit, tab, refresh or change of device should never create another charge for that story.
+
+| What the customer buys | Studio setting | What counts as another purchase |
+| --- | --- | --- |
+| A whole app | One-time purchase in USD | The buyer keeps access under their account |
+| An hour in an app | One hour of access | A new hour after expiry, with confirmation |
+| One article, page or chapter | Free app → Paid items → Once per reader | A different item key |
+| One run of an action | Free app → Paid items → Each new request | A different request ID for that item |
+
+### Publish an article
+
+1. In Studio → My apps → Publish, keep the original app free. You can preview it privately. Choose **Paid items → Manage paid items**.
+2. Set the title to **A walk by the river**, key to **river**, and price to **5**. Choose **Once per reader**. Paste the private text in the item editor and save. Only public teasers belong in the app HTML.
+3. Put this button in the hosted app. Open it as the owner to preview without paying. When ready, save **Public** and **Free** in Publish. The listing will say **Free with paid items**.
+
+```html
+<button id="read">Read A walk by the river</button>
+<article id="story" style="white-space:pre-wrap" aria-live="polite"></article>
+<script>
+const read = document.getElementById('read')
+const story = document.getElementById('story')
+read.onclick = async () => {
+  read.disabled = true
+  try {
+    const page = await mu.pay.open('river')
+    story.textContent = page.text
+  } catch (error) {
+    story.textContent = error.message
+  } finally {
+    read.disabled = false
+  }
+}
+</script>
+```
+
+Micro shows the saved title and current price before the first purchase. Cancel leaves the balance untouched. Each signed-in account pays once per app and item key. An edit under the same key updates the article for existing readers. Use a different key for a new article. Never derive keys from list position. Pausing an item or withdrawing the public free app stops access, including for previous readers. Reactivating the same item restores their unlocks.
+
+### Charge for a new request
+
+Register **report** as **Each new request**. Attach this handler to a button. Only start a new ID when the person wants another run. An interrupted payment or failed delivery should retry the same ID.
+
+```js
+async function runReport() {
+  const pending = 'pending-report'
+  let requestId = localStorage.getItem(pending)
+  if (!requestId) {
+    requestId = crypto.randomUUID()
+    localStorage.setItem(pending, requestId)
+  }
+  const result = await mu.pay.open('report', requestId)
+  // Implement deliverReport so the same receipt returns the same result.
+  await deliverReport(result.receipt)
+  localStorage.removeItem(pending)
+}
+```
+
+Disable the button while processing. Catch errors and let the person retry. For recovery across devices, persist the request ID with the user's job. Each new ID requires a separate confirmation. The SDK collects payment before app-defined work. It cannot guarantee fulfillment or reverse a charge when the work fails. A receipt identifies a purchase for deduplication. It is not a signed authorization for an external service. Client-only code can be copied. Use the hosted private text field for content that must stay off the device until payment.
+
+### SDK contract
+
+- The hosted sandbox injects `mu.pay.open(key, requestId?)`. No script import, API key, price, recipient or wallet is needed. Call it on an explicit click. The owner configures the item in Studio. An agent can build the interface but cannot approve a reader's purchase.
+- Use 1–64 lowercase letters, digits, hyphens or underscores, starting with a letter or digit. The second argument is required only for repeatable actions. Never include personal data in IDs. Use at most 100 items per app and 64,000 bytes of plain text per item.
+- Success returns `{text, receipt, preview}`. Preview is true for the owner. Render text with `textContent`. Rejections include cancellation, unavailable items, changed terms, missing sign-in and payment failures. Do not retry a declined purchase automatically.
+- The creator receives the full 1–1,000 credits in their Micro balance. These credits cannot be withdrawn. AI and connected service fees are separate. Items are unavailable for Kids-tagged apps, forks, installed apps, and official apps.
+- The runtime stores item catalogs separately in `app-items-*.json`. Back them up with apps and the credit ledger. An unlock is recorded on the buyer's spend transaction. Keep that history when migrating.
+
+
 ## Micro-owned apps
 
 Original apps owned by the instance operator or an administrator use STRIPE_SECRET_KEY and STRIPE_WEBHOOK_SECRET with the existing /stripe/webhook. No Connect account or marketplace fee applies. Ensure the existing endpoint receives checkout.session.completed, checkout.session.async_payment_succeeded, charge.refunded and charge.dispute.created. Verify purchase and refund in test mode before going live. Back up market.db with the app store. Without Connect, other creators can publish free apps and hourly credit passes.

@@ -165,6 +165,7 @@ const appShimJS = `<script>
   function proxy(op,body){ return ask('sdk:'+op, body); }
 
   window.mu={
+    pay:{open:function(key,request){return ask('pay.open',{key:key,request:request||''})}},
     service:function(n,m,a){return proxy('service',{service:n,method:m,args:a||{}})},
     services:function(){return proxy('services',{})},
 
@@ -459,6 +460,9 @@ func appBridgeJS(slug string, owner ...string) string {
     port.start();
   });
 
+  // Connect the host before an inline app script can send its one-shot MessagePort.
+  if(frame&&frame.dataset&&frame.dataset.src)frame.src=frame.dataset.src;
+
   async function handle(m,target){
     if(!m||(m.mu!=='call'&&m.mu!=='cancel')) return;
     if(m.mu==='cancel'){cancelPermissions(m.id);cancelStream(m.id);return;}
@@ -484,6 +488,32 @@ func appBridgeJS(slug string, owner ...string) string {
     }
     var publicRead=op==='sdk:service'&&PUBLIC_READS[String(args.service||'').toLowerCase()+'/'+String(args.method||'').toLowerCase()]===true;
     if(op==='sdk:learn'&&!await requestPermission(m.id,'Ask Micro together?','Ask a grown-up first. This question uses account credits and goes to the learning model, without private account data or tools.',String(args.question||'').slice(0,1000),'Send question')){reply(target,m.id,null,'Ask a grown-up before using online questions.');return;}
+    if(op==='pay.open'){
+      // Never accept price, payee or approval from the app, even with a page grant.
+      function currentPayment(){return connection===requestConnection&&csrf()===requestCSRF&&accessGeneration===requestGeneration}
+      async function openItem(quote){
+        if(!currentPayment())throw new Error('Session changed. Reload this app.');
+        var response=await fetch('/apps/'+encodeURIComponent(SLUG)+'/sdk/item',{
+          method:'POST',headers:{'Content-Type':j,'Accept':j,'X-CSRF-Token':requestCSRF},
+          body:JSON.stringify({key:args.key,request:args.request,quote:quote})});
+        var value=await response.json();
+        if(!response.ok)throw new Error(value.error||'Could not open item');
+        if(!currentPayment())throw new Error('Session changed. Reload this app.');
+        return value;
+      }
+      try{
+        var item=await openItem('');
+        if(item.quote){
+          var terms=item.repeat?'This pays for one request. New requests cost extra.':'Pay once for this item. Reopening it is free.';
+          if(!await requestPermission(m.id,'Pay '+item.price+' credits to '+SLUG+'?',item.title+' — '+terms,'Item key: '+args.key,'Pay '+item.price+' credits')){
+            throw new Error('Payment cancelled');
+          }
+          item=await openItem(item.quote);
+        }
+        reply(target,m.id,item,null);
+      }catch(err){reply(target,m.id,null,err.message)}
+      return;
+    }
     var serviceKey=String(args.service||'').toLowerCase()+'/'+String(args.method||'').toLowerCase();
     var readScope=op==='sdk:service'&&REPEATABLE_READS[serviceKey]===true?'service:'+serviceKey:'';
     var personal=op==='user'||(OPS[op]&&OPS[op].m==='POST')||(op==='sdk:service'&&!publicRead)||op==='sdk:ai'||op==='sdk:fetch';
@@ -587,7 +617,7 @@ func sandboxPage(slug, title, owner, homeControl, head string) string {
 	b.WriteString(`<section id="app-permission" class="app-permission" role="region" aria-labelledby="app-permission-title" hidden><h2 id="app-permission-title"></h2><p id="app-permission-body"></p><details id="app-permission-details"><summary>Request details</summary><pre id="app-permission-detail"></pre></details><div class="form-actions"><button id="app-permission-allow" type="button">Allow request</button><button id="app-permission-cancel" type="button">Cancel</button></div></section>`)
 	// The app itself, not /run. That word is retired — see embed.go — and the
 	// document is at the app's own address with raw=1.
-	b.WriteString(`<iframe id="app-frame" src="/apps/` + html.EscapeString(slug) +
+	b.WriteString(`<iframe id="app-frame" data-src="/apps/` + html.EscapeString(slug) +
 		`?raw=1" title="` + html.EscapeString(title) + `" sandbox="allow-scripts allow-forms allow-popups allow-modals" ` +
 		`allow="geolocation"></iframe>`)
 	b.WriteString(app.RecentContext(owner) + app.RecentItem("app", title, "/apps/"+slug, "/apps/"+slug+"/icon.svg"))
