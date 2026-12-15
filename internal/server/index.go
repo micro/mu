@@ -71,16 +71,15 @@ func IndexHandler(w http.ResponseWriter, r *http.Request) {
 func publicHubHTML(kids bool) string {
 	public := apps.Public()
 	if kids {
-		return `<div class="public-app-hub"><nav class="page-menu" aria-label="Public Home"><a href="/">Home</a><a href="/?view=kids" aria-current="page">Kids</a></nav>` + home.KidsHTML(public, false) + `</div>`
+		return app.PublicHub("Kids", home.KidsHTML(public, false))
 	}
 	body := home.PublicTiles(public)
-	tabs := `<nav class="page-menu" aria-label="Public Home"><a href="/" aria-current="page">Home</a><a href="/?view=kids">Kids</a></nav>`
-	return `<div class="public-app-hub">` + tabs + `
+	return app.PublicHub("Home", `
 <div class="guest-intro-grid">
 <section class="guest-welcome" aria-labelledby="guest-home-title">
 <h1 id="guest-home-title">Your personal space.</h1>
 <p>Micro brings your calendar, messages, apps and an assistant together. Try a public app or ask a question here.</p>
-<div class="form-actions"><a class="btn" href="/login">Sign in</a><a href="/signup">Create an account</a><a href="/studio">Studio</a><a href="/pricing">Pricing</a></div>
+<div class="form-actions"><a class="btn" href="/signup">Get started</a></div>
 </section>
 <section class="launcher-section guest-assistant" aria-labelledby="guest-assistant-title">
 <h2 id="guest-assistant-title">Ask Micro</h2>
@@ -98,11 +97,10 @@ func publicHubHTML(kids bool) string {
 <div class="guest-home-grid">
 <section class="launcher-section guest-apps" aria-labelledby="guest-apps-title">
 <div class="guest-apps-heading"><h2 id="guest-apps-title">Try an app</h2><a href="/apps?pricing=free">All free apps</a></div>
-` + body + `</section>
-` + guestNewsHTML() + `
+`+body+`</section>
+`+guestNewsHTML()+`
 </div>
-` + guestDiscoverCards() + `
-</div>`
+`+guestDiscoverCards())
 }
 
 func guestDiscoverCards() string {

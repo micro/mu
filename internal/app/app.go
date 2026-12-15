@@ -767,7 +767,10 @@ func ValidEmail(s string) bool {
 }
 
 func renderShell(lang, title, desc, bodyAttr, body string, acc *auth.Account, path, here string) string {
-	page := ConsoleHTML(title, `<h1 id="page-title">`+htmlpkg.EscapeString(title)+`</h1>`+body, acc, here)
+	if !strings.HasPrefix(body, `<div class="public-app-hub">`) {
+		body = `<h1 id="page-title">` + htmlpkg.EscapeString(title) + `</h1>` + body
+	}
+	page := ConsoleHTML(title, body, acc, here)
 	if bodyAttr != "" {
 		page = strings.Replace(page, `class="document-page`, `class="document-page `+htmlpkg.EscapeString(bodyAttr), 1)
 	}

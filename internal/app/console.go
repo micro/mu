@@ -9,6 +9,20 @@ import (
 	"strings"
 )
 
+// PublicHub keeps landing tabs in the same position across public pages.
+func PublicHub(active, content string) string {
+	var b strings.Builder
+	b.WriteString(`<div class="public-app-hub"><nav class="page-menu" aria-label="Public Home">`)
+	for _, tab := range []struct{ label, path string }{{"Home", "/"}, {"Kids", "/?view=kids"}, {"Studio", "/studio"}} {
+		current := ""
+		if tab.label == active {
+			current = ` aria-current="page"`
+		}
+		b.WriteString(`<a href="` + tab.path + `"` + current + `>` + tab.label + `</a>`)
+	}
+	return b.String() + "</nav>" + content + "</div>"
+}
+
 // ConsoleHTML is the single sparse shell, also used by authentication and legal pages.
 func ConsoleHTML(title, body string, acc *auth.Account, returnTo ...string) string {
 	return shellHTML(title, body, acc, returnTo...)
@@ -72,6 +86,7 @@ func shellHTML(title, body string, acc *auth.Account, returnTo ...string) string
 		pageClass += " public-page"
 	}
 	if publicAppHub && acc == nil {
+		links = `<a href="/pricing">Pricing</a>` + links
 		footer = `<footer aria-label="Site information"><a href="/about">About</a><a href="/privacy">Privacy</a><a href="/status">Status</a></footer>`
 	} else if acc == nil || publicPage {
 		footer = `<footer aria-label="Site information">` + strings.ReplaceAll(FooterLinks(), " · ", "") + `</footer>`

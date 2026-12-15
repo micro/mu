@@ -120,9 +120,12 @@ func TestLandingCanvasBrowser(t *testing.T) {
 					return appIcon?.naturalWidth > 0 &&
 						!!document.querySelector('.public-app-hub a[href="/apps?pricing=free"]') &&
 						!!document.querySelector('header a[href="/login"]') &&
+      document.querySelectorAll('.guest-welcome a').length===1 &&
+      !!document.querySelector('.guest-welcome a.btn[href="/signup"]') &&
+      [...document.querySelectorAll('.public-app-hub>.page-menu a')].map(a=>a.textContent).join(' ')==='Home Kids Studio' &&
 						document.documentElement.scrollWidth <= innerWidth &&
-						!!document.querySelector('.guest-welcome a[href="/pricing"]') &&
-						!!document.querySelector('.guest-welcome a[href="/studio"]') &&
+						!!document.querySelector('header a[href="/pricing"]') &&
+						!!document.querySelector('.page-menu a[href="/studio"]') &&
 						!document.querySelector('a[href*="heymicro.org"]');
 				})()`, nil),
 			); err != nil {
@@ -165,10 +168,11 @@ func TestLandingCanvasBrowser(t *testing.T) {
 				t.Fatalf("guest field focus at %dpx: %v", width, err)
 			}
 			if err := chromedp.Run(ctx,
-				chromedp.Click(`.guest-welcome a[href="/studio"]`, chromedp.ByQuery),
+				chromedp.Click(`.page-menu a[href="/studio"]`, chromedp.ByQuery),
 				chromedp.WaitVisible(".studio-create", chromedp.ByQuery),
+				chromedp.WaitVisible(`.page-menu a[href="/studio"][aria-current="page"]`, chromedp.ByQuery),
 				chromedp.Poll(`getComputedStyle(document.body).backgroundColor === 'rgb(250, 247, 239)' && getComputedStyle(document.querySelector('.record-card')).backgroundColor === 'rgb(255, 255, 255)' && document.documentElement.scrollWidth <= innerWidth`, nil),
-				chromedp.Click(`.studio-create a[href="/pricing"]`, chromedp.ByQuery),
+				chromedp.Click(`header a[href="/pricing"]`, chromedp.ByQuery),
 				chromedp.WaitVisible(`.plan-section a[href="/studio"]`, chromedp.ByQuery),
 				chromedp.Poll(`!!document.querySelector(".comparison-grid") && document.documentElement.scrollWidth <= innerWidth`, nil),
 			); err != nil {
