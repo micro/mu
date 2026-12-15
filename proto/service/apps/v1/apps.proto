@@ -251,6 +251,7 @@ message ResultPoint {
 }
 
 message SavedApp {
+  string visibility = 9 [json_name = "visibility"];
   int64 launches = 6 [json_name = "launches"];
   int64 credits_earned = 7 [json_name = "credits_earned"];
   string pricing = 8 [json_name = "pricing"];

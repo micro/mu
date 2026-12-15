@@ -537,6 +537,10 @@
     "updated": {
       "number": 5,
       "type": "google.protobuf.Timestamp"
+    },
+    "visibility": {
+      "number": 9,
+      "type": "string"
     }
   },
   "apps.ShareRequest": {

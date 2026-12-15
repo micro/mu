@@ -1700,6 +1700,7 @@ func (x *ResultPoint) GetLon() float64 {
 
 type SavedApp struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
+	Visibility    string                 `protobuf:"bytes,9,opt,name=visibility,proto3" json:"visibility,omitempty"`
 	Launches      int64                  `protobuf:"varint,6,opt,name=launches,proto3" json:"launches,omitempty"`
 	CreditsEarned int64                  `protobuf:"varint,7,opt,name=credits_earned,proto3" json:"credits_earned,omitempty"`
 	Pricing       string                 `protobuf:"bytes,8,opt,name=pricing,proto3" json:"pricing,omitempty"`
@@ -1740,6 +1741,13 @@ func (x *SavedApp) ProtoReflect() protoreflect.Message {
 // Deprecated: Use SavedApp.ProtoReflect.Descriptor instead.
 func (*SavedApp) Descriptor() ([]byte, []int) {
 	return file_service_apps_v1_apps_proto_rawDescGZIP(), []int{27}
+}
+
+func (x *SavedApp) GetVisibility() string {
+	if x != nil {
+		return x.Visibility
+	}
+	return ""
 }
 
 func (x *SavedApp) GetLaunches() int64 {
@@ -2509,8 +2517,11 @@ const file_service_apps_v1_apps_proto_rawDesc = "" +
 	"\x05steps\x18\b \x03(\tR\x05steps\"1\n" +
 	"\vResultPoint\x12\x10\n" +
 	"\x03lat\x18\x01 \x01(\x01R\x03Lat\x12\x10\n" +
-	"\x03lon\x18\x02 \x01(\x01R\x03Lon\"\x80\x02\n" +
-	"\bSavedApp\x12\x1a\n" +
+	"\x03lon\x18\x02 \x01(\x01R\x03Lon\"\xa0\x02\n" +
+	"\bSavedApp\x12\x1e\n" +
+	"\n" +
+	"visibility\x18\t \x01(\tR\n" +
+	"visibility\x12\x1a\n" +
 	"\blaunches\x18\x06 \x01(\x03R\blaunches\x12&\n" +
 	"\x0ecredits_earned\x18\a \x01(\x03R\x0ecredits_earned\x12\x18\n" +
 	"\apricing\x18\b \x01(\tR\apricing\x12\x12\n" +
