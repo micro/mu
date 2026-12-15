@@ -1,6 +1,7 @@
 package inbox
 
 import (
+	"mu/internal/auth"
 	"mu/service/apps"
 	"strings"
 	"testing"
@@ -30,6 +31,16 @@ func TestProfileAppsEscapeAndLabel(t *testing.T) {
 func TestUnlistedProfileAppLabel(t *testing.T) {
 	got := profileApps([]*apps.App{{Slug: "shared-app", Name: "Shared", Public: false, Unlisted: true}}, true)
 	if !strings.Contains(got, ">Unlisted</small>") || strings.Contains(got, ">Private</small>") {
+		t.Fatal(got)
+	}
+}
+
+func TestProfileHandleOmitsMailbox(t *testing.T) {
+	const id = "profile-test"
+	auth.SetAccountForTest(&auth.Account{ID: id, Approved: true})
+	defer auth.RemoveAccountForTest(id)
+	got := profileHandle(id)
+	if !strings.Contains(got, "@"+id+"</code>") || strings.Contains(got, id+"@") || strings.Contains(got, ">mail<") {
 		t.Fatal(got)
 	}
 }
