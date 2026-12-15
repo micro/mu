@@ -60,6 +60,8 @@ var settingGroups = []settingGroup{
 			"GEMINI_MODEL",
 			"OPENROUTER_API_KEY",
 			"OPENROUTER_MODEL",
+			"AIMLAPI_API_KEY",
+			"AIMLAPI_MODEL",
 			"OPENAI_BASE_URL",
 			"OPENAI_API_KEY",
 			"OPENAI_MODEL",

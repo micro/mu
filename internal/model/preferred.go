@@ -68,6 +68,10 @@ func PreferredProvider() (provider, key, baseURL string, ok bool) {
 		if k := getOpenRouterAPIKey(); k != "" {
 			return ProviderOpenRouter, k, openRouterBaseURL, true
 		}
+	case ProviderAIMLAPI:
+		if k := getAIMLAPIKey(); k != "" {
+			return ProviderAIMLAPI, k, aimlapiBaseURL, true
+		}
 	case ProviderLocal:
 		if u := settings.Get("OPENAI_BASE_URL"); u != "" {
 			return ProviderLocal, settings.Get("OPENAI_API_KEY"), u, true
@@ -102,6 +106,8 @@ func normaliseProvider(s string) string {
 		return ProviderGemini
 	case "openrouter", "open_router", "open-router":
 		return ProviderOpenRouter
+	case "aimlapi", "aiml", "aiml_api", "aiml-api":
+		return ProviderAIMLAPI
 	case "openai", "local", "ollama":
 		return ProviderLocal
 	}
@@ -133,6 +139,8 @@ func PreferredModel(provider string, background bool) string {
 		return GeminiModel()
 	case ProviderOpenRouter:
 		return OpenRouterModel()
+	case ProviderAIMLAPI:
+		return AIMLAPIModel()
 	case ProviderLocal:
 		// Whatever the operator named. There is no default worth inventing for
 		// an endpoint whose model ids are whatever that machine has pulled — see

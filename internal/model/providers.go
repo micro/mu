@@ -102,6 +102,9 @@ func Configured() bool {
 	if getOpenRouterAPIKey() != "" {
 		return true
 	}
+	if getAIMLAPIKey() != "" {
+		return true
+	}
 	if settings.Get("OPENAI_BASE_URL") != "" {
 		return true
 	}
@@ -169,6 +172,9 @@ func DefaultModel() string {
 		if getGeminiAPIKey() != "" {
 			return GeminiModel()
 		}
+		if getAIMLAPIKey() != "" {
+			return AIMLAPIModel()
+		}
 	}
 	// Current generation. This said claude-sonnet-4-6 — a generation behind,
 	// pinned in a constant nobody revisits, on an instance whose operator
@@ -207,6 +213,9 @@ func BackgroundModel() string {
 	}
 	if getOpenRouterAPIKey() != "" {
 		return OpenRouterModel()
+	}
+	if getAIMLAPIKey() != "" && settings.Get("ANTHROPIC_API_KEY") == "" {
+		return AIMLAPIModel()
 	}
 	return ModelClaudeHaiku
 }

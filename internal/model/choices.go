@@ -97,6 +97,10 @@ func Choices() []Choice {
 		add(OpenRouterModel(), "OpenRouter", ProviderOpenRouter)
 	}
 
+	if getAIMLAPIKey() != "" {
+		add(AIMLAPIModel(), "AI/ML API", ProviderAIMLAPI)
+	}
+
 	// A local model has no menu: whatever is running is the only thing it can
 	// serve, and naming it in a list beside three cloud models suggests a
 	// choice that is not there.
