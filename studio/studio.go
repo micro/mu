@@ -74,7 +74,7 @@ func introduction(r *http.Request) string {
 <p>Describe what you want to make and Micro will build a web app you can try, change and share.</p>
 <div class="form-actions"><a class="btn" href="/signup?redirect=%2Fstudio">Get started</a></div>
 </section>
-<div class="guest-discover">
+<div class="guest-discover mb-4">
 <section class="record-card"><h2>Start with an idea</h2>
 <p>Ask Studio to make a meal planner, a game or a tool for your work. Try it in your browser and ask for changes.</p>
 <p class="text-muted">` + price + `</p></section>
