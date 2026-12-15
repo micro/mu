@@ -24,6 +24,7 @@ func TestLandingCanvasBrowser(t *testing.T) {
 	}
 	t.Setenv("HOME", t.TempDir())
 	t.Setenv("STRIPE_SECRET_KEY", "test-only")
+	t.Setenv("STRIPE_WEBHOOK_SECRET", "test-only")
 	const owner = auth.OperatorID
 	auth.SetAccountForTest(&auth.Account{ID: owner, Approved: true})
 	defer auth.RemoveAccountForTest(owner)
@@ -184,7 +185,18 @@ func TestLandingCanvasBrowser(t *testing.T) {
 				chromedp.Poll(`getComputedStyle(document.body).backgroundColor === 'rgb(250, 247, 239)' && getComputedStyle(document.querySelector('.record-card')).backgroundColor === 'rgb(255, 255, 255)' && document.documentElement.scrollWidth <= innerWidth`, nil),
 				chromedp.Click(`header a[href="/pricing"]`, chromedp.ByQuery),
 				chromedp.WaitVisible(`.plan-section a[href="/studio"]`, chromedp.ByQuery),
-				chromedp.Poll(`!!document.querySelector(".comparison-grid") && !!document.querySelector('.plan-section a[href="/?view=kids"]') && document.body.textContent.includes('Each AI edit costs') && document.documentElement.scrollWidth <= innerWidth`, nil),
+				chromedp.Poll(`(() => {
+                    const grid = document.querySelector('.comparison-grid');
+                    const plans = [...document.querySelectorAll('.comparison-grid > .plan-card')];
+                    const free = document.querySelector('.plan-section a[href="/?view=kids"]');
+                    if (!grid || !free || plans.length !== 3 || document.querySelectorAll('main h1').length !== 1) return false;
+                    const [first, second, third] = plans.map(p => p.getBoundingClientRect());
+                    return grid.previousElementSibling?.querySelector('h1')?.textContent === 'Pay for the AI you use' &&
+                        grid.getBoundingClientRect().bottom <= free.closest('.plan-section').getBoundingClientRect().top &&
+                        (innerWidth <= 700 ? first.bottom <= second.top && second.bottom <= third.top :
+                            first.right <= second.left && second.right <= third.left) &&
+                        document.body.textContent.includes('Each AI edit costs') && document.documentElement.scrollWidth <= innerWidth;
+                })()`, nil),
 			); err != nil {
 				t.Fatalf("public Studio and pricing at %dpx: %v", width, err)
 			}
