@@ -139,13 +139,19 @@ func TestKidsCatalogue(t *testing.T) {
 	if !strings.Contains(signedIn, "/apps/pattern-play?widget=1") || strings.Contains(signedIn, "?raw=1") {
 		t.Fatal("signed-in Kids player must use the personal widget bridge")
 	}
+	if !strings.Contains(signedIn, "<h3>Learning</h3>") || !strings.Contains(signedIn, "<h3>Explore</h3>") {
+		t.Fatal("signed-in Kids should retain activity groups")
+	}
 	body := KidsHTML(public, false)
-	for _, want := range []string{"/apps/maths", "/apps/pattern-play?raw=1", "Learning", "Explore"} {
+	if strings.Count(body, `class="launcher-grid"`) != 1 || strings.Count(body, `class="launcher-tile"`) != 2 {
+		t.Fatal("guest Kids should show both activities in one grid")
+	}
+	for _, want := range []string{"/apps/maths", "/apps/pattern-play?raw=1"} {
 		if !strings.Contains(body, want) {
 			t.Errorf("missing %s", want)
 		}
 	}
-	for _, unwanted := range []string{"data-kids-recent", "/apps/untrusted", "/apps/adult", "/apps/paid", "/apps/private"} {
+	for _, unwanted := range []string{"<h3>Learning", "<h3>Explore", "data-kids-recent", "/apps/untrusted", "/apps/adult", "/apps/paid", "/apps/private"} {
 		if strings.Contains(body, unwanted) {
 			t.Errorf("unexpected %s", unwanted)
 		}
