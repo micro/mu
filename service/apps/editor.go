@@ -63,7 +63,7 @@ func editPageHTML(a *App) string {
   <div class="d-flex between items-center mb-1 flex-wrap gap-2">
     <p class="card-desc m-0">Edit your app</p>
     <div class="d-flex gap-2 items-center text-sm">
-      <a href="/apps/%s" class="mini-btn">Open App</a>
+      <a id="open-saved-app" href="/apps/%s" class="mini-btn">Open App</a>
       <button data-app-action="deleteApp" class="mini-btn btn-danger">Delete</button>
     </div>
   </div>
@@ -78,11 +78,11 @@ func editPageHTML(a *App) string {
           <button class="mini-btn" data-app-action="copyCode">Copy</button>
         </div>
       </div>
-      <textarea data-preview-target="preview" class="code-editor ed-tall" id="code" spellcheck="false"></textarea>
+      <textarea class="code-editor ed-tall" id="code" spellcheck="false"></textarea>
     </div>
     <div class="ed-grow">
       <div class="preview-header mb-2">
-        <h3>Preview</h3>
+        <h3 id="preview-title">Preview</h3>
         <button class="mini-btn" data-app-action="updatePreview">Refresh</button>
       </div>
       <iframe id="preview" title="App preview" class="preview-frame ed-tall" sandbox="allow-scripts"></iframe>
