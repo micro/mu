@@ -68,24 +68,6 @@ Maintained app packages live in [micro/xyz](https://github.com/micro/xyz).
 
 </details>
 
-## What works today
-
-The full web interface provides the broadest experience. It includes the core
-tools above, app creation and installation, agents, and service APIs. Android,
-desktop and standalone web clients cover selected features; see the
-[client map](client/README.md).
-
-Connected Gmail supports browsing and reading the last seven days in Inbox.
-Sending, attachments and older mail open in Gmail. Viewing messages does not
-send them to AI; the mail service also supports assistant access to recent Gmail.
-Hosting your own mailbox requires DNS, TLS and delivery configuration.
-
-Mu is not yet a complete Google Workspace replacement. Guided mailbox migration,
-comprehensive export and restore, child profiles and collaborative office editing
-remain gaps. See the [product direction](docs/PERSONAL_WORKSPACE.md).
-Self-hosting means managing updates, backups and recovery; external providers
-receive the data needed for the operations you enable.
-
 ## Build on Mu
 
 Services are available through HTTP APIs and MCP, with account permissions
