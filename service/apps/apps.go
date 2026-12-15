@@ -250,6 +250,9 @@ func Load() {
 				if len(a.Versions) == 0 && a.Slug == "build-"+a.ID {
 					snapshotVersion(a, "Initial version")
 				}
+				if a.AuthorID == auth.OperatorID && a.Author == "Micro XYZ" && isManagedXYZ(a) {
+					a.Author = "Micro"
+				}
 				apps[a.Slug] = a
 			}
 			// Allocate only after every existing slug has been reserved.

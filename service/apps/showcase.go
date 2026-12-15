@@ -5,7 +5,9 @@ import (
 	"crypto/sha256"
 	"errors"
 	"fmt"
+	"mu/internal/auth"
 	"mu/internal/data"
+	"mu/internal/flag"
 	"mu/internal/service"
 	"os"
 	"sort"
@@ -41,6 +43,7 @@ type showcaseRecord struct {
 	Voters    map[string]bool
 }
 type showcaseBoard struct {
+	Seeded  bool
 	Week    string
 	Entries map[string]*showcaseRecord
 }
@@ -66,6 +69,22 @@ func eligibleForShowcase(a *App) bool {
 	return a != nil && a.Public && !a.Unlisted && a.Price == 0 && a.ID != "" && !a.Official && !isManagedXYZ(a)
 }
 
+// Launch entries are tied to the installed app ID, never just a matching URL.
+var launchApps = map[string]bool{
+	"binary-stars": true, "colour-club": true, "kanban": true, "meal-planner": true,
+	"pattern-play": true, "pendulum-lab": true, "ping-pong": true, "saturn-rings": true,
+	"whiteboard": true, "world-explorer": true,
+}
+
+func launchApp(a *App) bool {
+	return a != nil && a.AuthorID == auth.OperatorID && isManagedXYZ(a) && launchApps[a.Installation.Slug] &&
+		a.Public && !a.Unlisted && !a.Official && a.Price == 0 && a.ID != ""
+}
+
+func visibleOnBoard(a *App) bool {
+	return (eligibleForShowcase(a) || launchApp(a)) && !auth.IsBanned(a.AuthorID) && !flag.IsHidden("app", a.Slug)
+}
+
 // Keep one current board. Only return live public metadata, never voter IDs.
 // A replacement at the same URL must not inherit an earlier entry's votes.
 func runShowcase(ctx context.Context, action, slug string, remove bool, rsp *ShowcaseResponse) error {
@@ -79,12 +98,33 @@ func runShowcase(ctx context.Context, action, slug string, remove bool, rsp *Sho
 		return err
 	}
 	if board.Week != week || board.Entries == nil {
-		board = showcaseBoard{week, map[string]*showcaseRecord{}}
+		board = showcaseBoard{Seeded: board.Seeded, Week: week, Entries: map[string]*showcaseRecord{}}
 	}
 	caller := service.AccountFrom(ctx)
 	identity := func(id string) string { return fmt.Sprintf("%x", sha256.Sum256([]byte(week+"/"+id))) }
 	mutex.RLock()
 	defer mutex.RUnlock()
+	keyFor := func(a *App) string {
+		if launchApp(a) {
+			return "launch/" + a.ID
+		}
+		return identity(a.AuthorID)
+	}
+	if action == "seed" {
+		if board.Seeded {
+			return nil
+		}
+		for _, a := range apps {
+			if launchApp(a) && visibleOnBoard(a) {
+				board.Entries[keyFor(a)] = &showcaseRecord{a.ID, now.Unix(), map[string]bool{}}
+				board.Seeded = true
+			}
+		}
+		if board.Seeded {
+			return data.SaveJSON(key, board)
+		}
+		return nil
+	}
 	if action != "" {
 		if caller == "" {
 			return errors.New("sign in to submit or vote")
@@ -94,10 +134,10 @@ func runShowcase(ctx context.Context, action, slug string, remove bool, rsp *Sho
 		if a == nil {
 			a = aliasTarget(slug)
 		}
-		if !eligibleForShowcase(a) {
+		if !visibleOnBoard(a) || (action == "submit" && launchApp(a)) {
 			return errors.New("choose a free public app you published on Micro")
 		}
-		owner := identity(a.AuthorID)
+		owner := keyFor(a)
 		entry := board.Entries[owner]
 		if action == "submit" {
 			if caller != a.AuthorID {
@@ -129,11 +169,8 @@ func runShowcase(ctx context.Context, action, slug string, remove bool, rsp *Sho
 	rsp.Week = week
 	rsp.Items = []ShowcaseItem{}
 	for _, a := range apps {
-		if !eligibleForShowcase(a) {
-			continue
-		}
-		e := board.Entries[identity(a.AuthorID)]
-		if e == nil || e.AppID != a.ID {
+		e := board.Entries[keyFor(a)]
+		if e == nil || e.AppID != a.ID || !visibleOnBoard(a) {
 			continue
 		}
 		rsp.Items = append(rsp.Items, ShowcaseItem{shareSlugLocked(a.Slug), a.Name, a.Description, a.Author, len(e.Voters), e.Submitted})
@@ -149,4 +186,41 @@ func runShowcase(ctx context.Context, action, slug string, remove bool, rsp *Sho
 		return a.Slug < b.Slug
 	})
 	return nil
+}
+
+// StudioPreview uses the weekly rankings, falling back to catalogue examples
+// between rounds. Public links can differ from the slug serving the icon.
+type StudioTile struct {
+	Name, Slug, IconSlug string
+}
+
+func StudioPreview(ctx context.Context) (string, []StudioTile) {
+	var board ShowcaseResponse
+	if err := (Server{}).Showcase(ctx, &ShowcaseRequest{}, &board); err != nil {
+		board.Items = nil
+	}
+	var showcase string
+	var tiles []StudioTile
+	icons := make(map[string]string)
+	for _, a := range Public() {
+		if a.Unlisted || a.Price != 0 {
+			continue
+		}
+		if isManagedXYZ(a) && a.Installation.Slug == "showcase" {
+			showcase = a.Slug
+		}
+		if len(board.Items) == 0 && launchApp(a) {
+			tiles = append(tiles, StudioTile{a.Name, a.Slug, a.Slug})
+		}
+		icons[a.Slug] = a.Slug
+		if a.PublicSlug != "" {
+			icons[a.PublicSlug] = a.Slug
+		}
+	}
+	for _, item := range board.Items {
+		if icon := icons[item.Slug]; icon != "" {
+			tiles = append(tiles, StudioTile{item.Name, item.Slug, icon})
+		}
+	}
+	return showcase, tiles[:min(len(tiles), 5)]
 }

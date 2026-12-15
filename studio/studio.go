@@ -19,7 +19,7 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 	_, acc, err := auth.RequireSession(r)
 	if err != nil {
 		if r.Method == http.MethodGet && !r.URL.Query().Has("view") && !r.URL.Query().Has("retry") {
-			app.Respond(w, r, app.Response{Title: "Micro Studio", BodyClass: "studio-page", HTML: app.PublicHub("Studio", introduction())})
+			app.Respond(w, r, app.Response{Title: "Micro Studio", BodyClass: "studio-page", HTML: app.PublicHub("Studio", introduction(r))})
 			return
 		}
 		app.RedirectToLogin(w, r)
@@ -63,11 +63,12 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 	app.Respond(w, r, app.Response{Title: "Studio", BodyClass: "studio-page", HTML: body})
 }
 
-func introduction() string {
+func introduction(r *http.Request) string {
 	price := "This instance does not charge for builds."
 	if quota.Charging() {
 		price = "Each AI build costs " + strconv.Itoa(quota.OperationCost(quota.OpAppBuild)) + " credits. Connected services may cost extra."
 	}
+	slug, tiles := apps.StudioPreview(r.Context())
 	return `<section class="guest-welcome" aria-labelledby="guest-studio-title">
 <h1 id="guest-studio-title">Create and publish apps.</h1>
 <p>Describe what you want to make and Micro will build a web app you can try, change and share.</p>
@@ -81,7 +82,20 @@ func introduction() string {
 <p>Already built something with ChatGPT or another assistant? <a href="/developers#build-apps">Connect your assistant</a> to save it in Studio. You can also connect apps to Micro services.</p></section>
 <section class="record-card"><h2>Choose who can use it</h2>
 <p>Your app starts private. Keep it for yourself, share a link with friends or publish it in <a href="/apps">Apps</a> for anyone to discover.</p></section>
-</div>`
+</div>` + showcaseCard(slug, tiles)
+}
+
+func showcaseCard(slug string, items []apps.StudioTile) string {
+	link, label := "/apps", "Explore apps"
+	if slug != "" {
+		link, label = "/apps/"+url.PathEscape(slug), "View Showcase"
+	}
+	var b strings.Builder
+	b.WriteString(`<section class="launcher-section guest-apps" aria-labelledby="studio-examples"><div class="guest-apps-heading"><h2 id="studio-examples">See what others have built</h2><a href="` + html.EscapeString(link) + `">` + label + `</a></div><div class="launcher-grid">`)
+	for _, item := range items {
+		b.WriteString(`<a class="launcher-tile" href="/apps/` + html.EscapeString(url.PathEscape(item.Slug)) + `"><img src="/apps/` + html.EscapeString(url.PathEscape(item.IconSlug)) + `/icon.svg" alt="" width="44" height="44" loading="lazy"><span>` + html.EscapeString(item.Name) + `</span></a>`)
+	}
+	return b.String() + `</div></section>`
 }
 
 func showcase() string {

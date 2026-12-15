@@ -2,6 +2,8 @@ package apps
 
 import (
 	"context"
+	"mu/internal/auth"
+	"mu/internal/data"
 	"mu/internal/service"
 	"net/http/httptest"
 	"strings"
@@ -80,5 +82,61 @@ func TestShowcaseSDK(t *testing.T) {
 	}
 	if !publicServiceRead("apps", "Showcase") || publicServiceRead("apps", "Upvote") {
 		t.Fatal("bad public methods")
+	}
+}
+
+func TestLaunchShowcase(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	ctx := context.Background()
+	old := apps
+	apps = map[string]*App{}
+	defer func() { apps = old }()
+	for slug := range launchApps {
+		addXYZApp(catalogEntry{Slug: slug}, CreateRequest{Name: slug})
+	}
+	apps["local"] = &App{ID: "local", Slug: "local", Public: true, AuthorID: "ann", PublicSlug: "planner"}
+	seed := func() {
+		t.Helper()
+		if err := runShowcase(ctx, "seed", "", false, nil); err != nil {
+			t.Fatal(err)
+		}
+	}
+	var page ShowcaseResponse
+	if err := runShowcase(service.WithAccount(ctx, "ann"), "submit", "planner", false, &page); err != nil {
+		t.Fatal(err)
+	}
+	seed()
+	if err := runShowcase(ctx, "", "", false, &page); err != nil || len(page.Items) != len(launchApps)+1 {
+		t.Fatal(err, page)
+	}
+	for _, entry := range page.Items {
+		if entry.Votes != 0 || (entry.Slug != "planner" && entry.Author != "Micro") {
+			t.Fatal(entry)
+		}
+	}
+	if err := runShowcase(service.WithAccount(ctx, auth.OperatorID), "submit", "kanban", false, &page); err == nil {
+		t.Fatal("manual catalogue submission allowed")
+	}
+	if err := runShowcase(service.WithAccount(ctx, "ann"), "vote", "kanban", false, &page); err != nil {
+		t.Fatal(err)
+	}
+	seed()
+	if err := runShowcase(ctx, "", "", false, &page); err != nil || page.Items[0].Slug != "kanban" || page.Items[0].Votes != 1 {
+		t.Fatal(err, page)
+	}
+	_, tiles := StudioPreview(ctx)
+	if len(tiles) != 5 || tiles[0].Slug != "kanban" {
+		t.Fatal(tiles)
+	}
+	if err := data.SaveJSON("apps-showcase.json", showcaseBoard{Week: "2000-W01", Seeded: true}); err != nil {
+		t.Fatal(err)
+	}
+	seed()
+	if err := runShowcase(ctx, "", "", false, &page); err != nil || len(page.Items) != 0 {
+		t.Fatal(err, page)
+	}
+	_, tiles = StudioPreview(ctx)
+	if len(tiles) != 5 {
+		t.Fatal(tiles)
 	}
 }

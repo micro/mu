@@ -75,6 +75,10 @@ func syncXYZApps(ctx context.Context, snapshot catalogSnapshot, fetch catalogFet
 		}
 		addXYZApp(entry, spec)
 	}
+	if err := runShowcase(ctx, "seed", "", false, nil); err != nil {
+		failures++
+		app.Log("apps", "Could not seed Showcase: %v", err)
+	}
 	return
 }
 
@@ -114,7 +118,7 @@ func addXYZApp(entry catalogEntry, spec CreateRequest) {
 	now := time.Now()
 	a := &App{
 		ID: uuid.NewString(), Slug: slug, Name: spec.Name, Description: spec.Description,
-		AuthorID: auth.OperatorID, Author: "Micro XYZ", Icon: spec.Icon, HTML: spec.HTML,
+		AuthorID: auth.OperatorID, Author: "Micro", Icon: spec.Icon, HTML: spec.HTML,
 		Tags: spec.Tags, Public: true, CreatedAt: now, UpdatedAt: now,
 	}
 	a.Installation = &Installation{Catalog: defaultCatalogURL, Slug: entry.Slug, Version: entry.Version,
