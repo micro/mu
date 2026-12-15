@@ -181,6 +181,14 @@ func discoveryHandler(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
 	base := origin.URL(r)
 	fmt.Fprintf(w, "# %s\n\nTools for agents\n\n- MCP: %s/mcp\n- Tools: %s/tools\n- API: %s/api/v1/\n\n%s\n", x402Name(), base, base, base, hostPaymentDescription())
+	if payment.Enabled() && origin.IsX402Host(r) && origin.Self() != "" && base != origin.Self() {
+		if paths := gateway.PaidRESTPaths(); len(paths) > 0 {
+			fmt.Fprintln(w, "\nPaid REST tools (JSON POST). Read PAYMENT-REQUIRED on HTTP 402 for pricing and Bazaar request and response examples.")
+			for _, path := range paths {
+				fmt.Fprintf(w, "- POST %s%s\n", base, path)
+			}
+		}
+	}
 	if payment.Enabled() && quota.Metered(quota.OpAppPublish) {
 		fmt.Fprintf(w, "\nPublish HTML without a Micro account using apps_publish on MCP or POST %s/api/v1/apps/publish. Send name, html and optional description. Pay $%.2f via x402 for the public URL. For a Micro account, use apps_create instead.\n", base, float64(quota.OperationCost(quota.OpAppPublish))/100)
 	}

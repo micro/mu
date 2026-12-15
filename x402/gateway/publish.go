@@ -29,7 +29,7 @@ func publishRequest(w http.ResponseWriter, r *http.Request, next http.Handler) {
 	}
 	resource := origin.URL(r) + r.URL.Path
 	if !payment.HasPayment(r) {
-		if !payment.WritePaymentRequired(w, quota.OpAppPublish, resource, nil, "Pay to publish a public HTML app and receive its Micro URL.") {
+		if !payment.WritePaymentRequired(w, quota.OpAppPublish, resource, r, "Pay to publish a public HTML app and receive its Micro URL.") {
 			app.RespondError(w, 503, "Publishing is unavailable")
 		}
 		return
