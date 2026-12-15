@@ -120,7 +120,7 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 
 func tabs(active string) string {
 	return app.ViewNavigation("Home views", active, []app.ViewLink{
-		{Key: "overview", Label: "Home", URL: "/home"},
+		{Key: "overview", Label: "Overview", URL: "/home"},
 		{Key: "kids", Label: "Kids", URL: "/home?view=kids"},
 		{Key: "feed", Label: "Feed", URL: "/home?view=feed"},
 	}, false)
