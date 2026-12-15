@@ -8,11 +8,36 @@ import (
 //go:embed static/theme.css
 var themeCSS string
 
-func themeShim() string { return "<script>" + themeScript() + "</script>" }
+// Only managed catalogue apps inherit Micro's presentation. Other apps
+// can opt into the theme without giving up the SDK or changing their URL.
+func themeShim(a *App) string {
+	script := themeScript()
+	if !isManagedXYZ(a) {
+		return "<script>" + script + "</script>"
+	}
+	script += `if (!document.documentElement.hasAttribute('data-mu-theme')) window.mu.ui.theme('calm');`
+	return "<script>" + script + "</script>" + framedTitleShim(a.Name)
+}
 
 func themeScript() string {
 	css, _ := json.Marshal(themeCSS)
-	return `(function(){if(typeof document==='undefined')return;var style=document.createElement('style');style.setAttribute('data-mu-theme-kit','');style.textContent=` + string(css) + `;document.head.append(style);window.mu.ui={theme:function(name){if(name!=='calm'&&name!=='plain')throw new Error('Unknown theme');document.documentElement.setAttribute('data-mu-theme',name)}};window.mu.ui.theme('calm');})();`
+	return `(function(){
+ if(typeof document==='undefined')return;
+ const root=document.documentElement;
+ const style=document.createElement('style');
+ style.setAttribute('data-mu-theme-kit','');
+ function theme(name){
+  if(name!=='calm'&&name!=='plain')throw new Error('Unknown theme');
+  root.setAttribute('data-mu-theme',name);
+  if(name==='plain'){style.remove();return;}
+  if(!style.isConnected){
+   style.textContent=` + string(css) + `;
+   document.head.append(style);
+  }
+ }
+ window.mu.ui={theme};
+ if(root.getAttribute('data-mu-theme')==='calm')theme('calm');
+})();`
 }
 
 // framedTitleShim leaves standalone documents and task headings intact.

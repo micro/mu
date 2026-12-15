@@ -1,8 +1,10 @@
 # App UI kit
 
-Hosted apps receive a shared `calm` theme through the SDK, based on the learning apps: warm background, green accents, rounded touch controls and visible keyboard focus. Activity-specific colours and layout remain app-owned. No network requests or account permissions are introduced by the theme.
+Studio and imported apps supply their own CSS. The SDK provides storage and services independently of visual styling. Managed XYZ installations use Micro’s Calm theme by default. The installation source determines this default, even when the app has a different local slug.
 
-Use `mu-page` for a page, `mu-panel` for a section, `mu-stack` for vertical spacing, `mu-row` for wrapping control rows, and `mu-primary` for a primary action. Use labels on inputs; keep adjacent forms and select rows in a stack. `mu.ui.theme('plain')` opts out; `mu.ui.theme('calm')` restores the theme.
+To choose Calm, use `<html data-mu-theme="calm">` or call `mu.ui.theme("calm")` after the SDK loads. To opt out, including in XYZ, use `<html data-mu-theme="plain">` or call `mu.ui.theme("plain")`. An explicit stylesheet link such as `/apps/sdk.css` remains under the app’s control.
+
+Calm provides a warm background, rounded controls and visible keyboard focus. Use `mu-page` for a page, `mu-panel` for a section, `mu-stack` for vertical spacing, `mu-row` for wrapping controls and `mu-primary` for a primary action.
 
 ## Media in hosted apps
 
