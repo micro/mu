@@ -105,6 +105,10 @@ With a Micro account, send existing HTML to apps_create. It defaults to private.
 
 For a wallet without an account, call apps_publish on the configured x402 host via MCP or POST /api/v1/apps/publish. The default fee is $0.05 per new public app. No AI generation, paid listing or automatic Showcase submission is included. Send finished HTML only, with no credentials or private data.
 
+In [Agentic Market’s validator](https://agentic.market/validate?url=https%3A%2F%2Fm3o.com%2Fapi%2Fv1%2Fapps%2Fpublish&method=POST), select **POST** for `https://m3o.com/api/v1/apps/publish`. GET returns 405 because publishing creates an app. An unpaid POST returns 402 with a base64-encoded `PAYMENT-REQUIRED` header. Its Bazaar declaration includes the JSON request and response examples. After payment, read the public link from `data.url`.
+
+Validation does not pay or publish. For indexing, the CDP facilitator must verify and settle a real publication. Mu defaults to `https://api.cdp.coinbase.com/platform/v2/x402` and appends `/verify` and `/settle`. Check any `X402_FACILITATOR_URL` override and configure CDP credentials and `X402_PAY_TO` on the server.
+
 ```json
 {"name":"Hello","description":"A greeting","html":"<!doctype html><html><body><h1>Hello</h1></body></html>"}
 ```
