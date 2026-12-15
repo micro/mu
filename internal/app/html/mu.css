@@ -2084,12 +2084,12 @@ header .head-studio:hover,header .head-studio[aria-current="page"]{color:#285f47
 header .head-wallet.low{color:var(--link)}
 header .head-wallet:hover span{text-decoration:underline}
 @media(max-width:760px){
- header:has(.head-studio){display:flex;justify-content:space-between;gap:6px;flex-wrap:nowrap}
- header .desktop-navigation:has(.head-studio){gap:8px}
- header .head-wallet{font-size:.8125rem;min-width:44px;justify-content:center}
+ header:has(.head-studio){grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);column-gap:6px}
+ header .desktop-navigation:has(.head-studio){display:contents}
+ header:has(.head-studio) .brand{grid-area:1/2}
+ header .head-wallet{grid-area:1/1;justify-self:start;font-size:.8125rem;min-width:44px;justify-content:center}
+ header .head-studio{grid-area:1/3;justify-self:end;margin-right:48px}
+ header .desktop-navigation:has(.head-studio) .account-menu{grid-area:1/3;justify-self:end}
  header .head-studio span,header .head-wallet .credit-unit{display:none}
-}
-@media(max-width:374px){
- header .desktop-navigation:has(.head-wallet){gap:4px}
 }
 header .desktop-navigation .account-menu>summary{min-width:44px}

@@ -166,12 +166,15 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
     const w=document.querySelector('header #head-wallet'),a=document.querySelector('header .account-menu'),b=document.querySelector('header .brand');
     const s=document.querySelector('header .head-studio');
     const mobile=innerWidth<=760;
-    const controls=[b,s,w,a].map(el=>el.getBoundingClientRect());
+    const bounds=b.closest('header').getBoundingClientRect(),brand=b.getBoundingClientRect();
+    const controls=(mobile?[w,b,s,a]:[b,s,w,a]).map(el=>el.getBoundingClientRect());
     return s.pathname==='/studio' && s.hasAttribute('aria-current')===(location.pathname==='/studio') &&
       s.getAttribute('aria-label')==='Studio' && (s.querySelector('span').offsetWidth===0)===mobile &&
       w.pathname==='/account/topup' && w.getAttribute('aria-label')==='1,234,567 credits. Top up' &&
       w.innerText.trim()===(mobile?'1,234,567':'1,234,567 credits') &&
-      controls.slice(1).every((rect,i)=>rect.left>=controls[i].right && rect.width>=44 && rect.height>=44);
+      Math.abs(brand.left+brand.right-bounds.left-bounds.right)<2 &&
+      controls.slice(1).every((rect,i)=>rect.left>=controls[i].right) &&
+      [s,w,a].every(el=>el.offsetWidth>=44 && el.offsetHeight>=44);
     })()`, &fits)); err != nil || !fits {
 					t.Fatalf("credit link at %dpx: %v", width, err)
 				}
