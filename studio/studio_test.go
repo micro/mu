@@ -89,3 +89,12 @@ func TestMyApps(t *testing.T) {
 		t.Fatal("empty list should offer creation")
 	}
 }
+
+func TestShowcaseCard(t *testing.T) {
+	body := showcaseCard("xyz-showcase", []apps.StudioTile{{Name: "<Game>", Slug: "game", IconSlug: "build-one"}})
+	for _, want := range []string{"See what others have built", `href="/apps/xyz-showcase"`, `href="/apps/game"`, `src="/apps/build-one/icon.svg"`, "&lt;Game&gt;"} {
+		if !strings.Contains(body, want) {
+			t.Fatalf("missing %s in %s", want, body)
+		}
+	}
+}
