@@ -94,6 +94,7 @@ dd{margin:0 0 12px;overflow-wrap:anywhere}
 .guest-intro-grid{margin-block:clamp(20px,4vw,44px) 24px;align-items:center}
 .guest-welcome h1{margin:0 0 12px;font-size:clamp(2rem,4vw,3.25rem);line-height:1.12;letter-spacing:-.025em}
 .guest-welcome p{max-width:42ch;margin:0;color:var(--text-secondary);font-size:1.05rem}
+.guest-intro-grid .guest-welcome p{max-width:none}
 .guest-welcome .form-actions{align-items:center;margin:20px 0 0}
 .public-app-hub .launcher-section{margin:0}
 .guest-discover{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:start;gap:16px;margin-top:16px}
