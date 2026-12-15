@@ -10,6 +10,7 @@ import (
 
 type CollectionRequest struct{}
 type SavedApp struct {
+	Visibility  string    `json:"visibility"`
 	Launches    int       `json:"launches"`
 	Earnings    int       `json:"credits_earned"`
 	Pricing     string    `json:"pricing"`
@@ -45,7 +46,7 @@ func (Server) Collection(ctx context.Context, _ *CollectionRequest, rsp *Collect
 		if source == "" {
 			source = origins[a.Slug]
 		}
-		rsp.Items = append(rsp.Items, SavedApp{Launches: a.Installs, Earnings: a.Earnings, Pricing: a.priceLabel(), Slug: a.Slug, Name: a.Name, Description: a.Description, Source: source, Updated: a.UpdatedAt})
+		rsp.Items = append(rsp.Items, SavedApp{Visibility: a.visibilityLabel(), Launches: a.Installs, Earnings: a.Earnings, Pricing: a.priceLabel(), Slug: a.Slug, Name: a.Name, Description: a.Description, Source: source, Updated: a.UpdatedAt})
 	}
 	mutex.RUnlock()
 	sort.Slice(rsp.Items, func(i, j int) bool { return rsp.Items[i].Updated.After(rsp.Items[j].Updated) })

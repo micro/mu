@@ -2064,3 +2064,16 @@ details:not(.account-menu):not(.action-menu):not(.collection-disclosure){margin-
 .studio-poster{background:radial-gradient(circle at 100% 0,#efb578 0 16%,transparent 16.5%),radial-gradient(circle at 0 100%,#afa6fa 0 21%,transparent 21.5%),#30275c;color:white}
 .studio-poster span{font-weight:800;transform:rotate(-7deg);background:#ffda76;color:#30275c;padding:12px;border-radius:14px}
 .studio-poster strong{font-size:1.4rem}
+
+.app-labels{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.list-row .app-labels{margin:5px 0}
+.app-label{display:inline-block;font-size:.78rem;font-weight:600;line-height:1.45;border-radius:6px;padding:3px 8px;background:#edf0f4;color:#374457}
+.app-label-public{background:#e3efff;color:#204878}
+.app-label-unlisted{background:#f0e9fe;color:#563184}
+.app-label-free{background:#dcf5e7;color:#125339}
+.app-label-paid,.app-label-items{background:#fff0d4;color:#774000}
+.app-directory-card .app-listing-head{justify-content:space-between;min-height:32px;align-items:flex-start}
+.app-listing-head .directory-icon{width:32px;height:32px}
+.app-listing-head .app-labels{justify-content:flex-end;min-width:0}
+.app-listing-head .app-label{text-align:right;overflow-wrap:anywhere}
+.app-listing-head+h2{overflow-wrap:anywhere}

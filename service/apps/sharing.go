@@ -108,6 +108,9 @@ func handleShare(w http.ResponseWriter, r *http.Request, slug string) {
 	body += `</fieldset>` + pricingFields(a) + `<div class="form-actions"><button>Save settings</button><a href="/apps">Back to apps</a></div></form>
 <p class="text-muted">Sharing keeps your account, conversations and credits private. Some features require sign-in. Making an app private stops new visits. Buyers keep the original version in Studio.</p>
 <a href="/apps?author=` + url.QueryEscape(acc.ID) + `">Your public app collection</a></div>`
+	if originalApp(a) {
+		body += `<details class="record-card"><summary>Paid items (optional)</summary><p>Let people open the app for free and pay for individual articles, pages or actions. Preview privately, then choose Public and Free to start selling.</p><a href="/apps/` + slug + `/items">Manage paid items</a></details>`
+	}
 	app.Respond(w, r, app.Response{Title: "Publish " + a.Name, HTML: app.EditorPage("/apps/"+slug, "Back to app", body)})
 }
 

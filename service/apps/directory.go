@@ -35,7 +35,7 @@ func directoryApps(list []*App, owner string, v directoryView) []*App {
 		if v.tag != "" && !hasTag(a.Tags, v.tag) {
 			continue
 		}
-		if v.pricing == "free" && a.paid() || v.pricing == "paid" && !a.paid() {
+		if v.pricing == "free" && (a.paid() || a.offersItems()) || v.pricing == "paid" && !a.paid() && !a.offersItems() {
 			continue
 		}
 		if v.query != "" && !strings.Contains(strings.ToLower(a.Name+" "+a.Description+" "+a.Tags+" "+a.Author), strings.ToLower(v.query)) {
@@ -169,23 +169,11 @@ func appDirectory(w http.ResponseWriter, r *http.Request, list []*App, viewer *a
 		for _, a := range shown {
 			slug := html.EscapeString(a.Slug)
 			openSlug := html.EscapeString(shareSlug(a.Slug))
-			fmt.Fprintf(&b, `<article class="record-card app-directory-card"><div class="directory-heading"><img src="/apps/%s/icon.svg?v=%d" width="32" height="32" class="directory-icon" alt=""><h2 class="m-0"><a href="/apps/%s">%s</a></h2></div>%s<div class="metadata-row">`, slug, a.UpdatedAt.Unix(), openSlug, html.EscapeString(a.Name), appDescription(a.Description))
+			fmt.Fprintf(&b, `<article class="record-card app-directory-card"><div class="directory-heading app-listing-head"><img src="/apps/%s/icon.svg?v=%d" width="32" height="32" class="directory-icon" alt="">%s</div><h2 class="m-0"><a href="/apps/%s">%s</a></h2>%s<div class="metadata-row">`, slug, a.UpdatedAt.Unix(), ListingLabels(a.visibilityLabel(), a.priceLabel()), openSlug, html.EscapeString(a.Name), appDescription(a.Description))
 			if a.AuthorID == owner {
 				b.WriteString(`<span>Yours</span>`)
 			} else {
 				fmt.Fprintf(&b, `<span>by %s</span>`, html.EscapeString(a.Author))
-			}
-			if !a.Public {
-				if a.Unlisted {
-					b.WriteString(`<span>Unlisted</span>`)
-				} else {
-					b.WriteString(`<span>Private</span>`)
-				}
-			}
-			if a.paid() {
-				fmt.Fprintf(&b, `<span>%s</span>`, a.priceLabel())
-			} else {
-				b.WriteString(`<span>Free</span>`)
 			}
 			if !a.UpdatedAt.IsZero() {
 				fmt.Fprintf(&b, `<span>Updated <time datetime="%s">%s</time></span>`, a.UpdatedAt.Format("2006-01-02"), a.UpdatedAt.Format("2 Jan 2006"))
@@ -228,4 +216,32 @@ func appDescription(description string) string {
 		preview = preview[:end]
 	}
 	return `<p class="app-description text-secondary"><span>` + html.EscapeString(preview) + `</span>… <button type="button" class="app-description-more" data-app-description="` + html.EscapeString(description) + `">More</button></p>`
+}
+
+func (a *App) visibilityLabel() string {
+	if a.Unlisted {
+		return "Unlisted"
+	}
+	if a.Public {
+		return "Public"
+	}
+	return "Private"
+}
+
+// ListingLabels keeps access and cost independent in the directory and Studio.
+func ListingLabels(visibility, price string) string {
+	if visibility != "Public" && visibility != "Unlisted" && visibility != "Private" {
+		visibility = "Private"
+	}
+	kind := "paid"
+	switch price {
+	case "Free", "":
+		kind = "free"
+		price = "Free"
+	case "Free with paid items":
+		kind = "items"
+	default:
+		price = "Paid · " + price
+	}
+	return `<div class="app-labels"><span class="app-label app-label-` + strings.ToLower(visibility) + `">` + visibility + `</span><span class="app-label app-label-` + kind + `">` + html.EscapeString(price) + `</span></div>`
 }

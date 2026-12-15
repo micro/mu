@@ -280,6 +280,8 @@ Beyond those two there is a window.mu API, for the things the web has no name fo
 
   mu.db.create(coll,data) / get(coll,id) / list(coll,{scope,where,sort,limit}) / update(coll,id,data) / del(coll,id)
   mu.user()                                      the signed-in user
+  mu.pay.open(itemKey)                           hosted paid article, returns {text, receipt, preview}. Only on explicit user action. Render text with textContent. Never embed paid text in app source.
+  mu.pay.open(itemKey, requestId)                repeatable action. Persist one unique ID per action and reuse for retries. Never charge on page load. Owner configures matching keys and prices in Publish → Paid items. Handle declines. No paid items in Kids apps.
   mu.ai(prompt)                                  a model call, returns text
   mu.agent(prompt)                               the agent, with tools, returns an answer
   mu.agent.stream(prompt, {context_id, onEvent})   streamed answer; resolves {answer, flow_id, thread}. Continue with thread as context_id. onEvent receives stream_token.text and progress; final response replaces deltas
