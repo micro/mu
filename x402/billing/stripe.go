@@ -374,6 +374,15 @@ func HandleStripeWebhook(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if event.Account == "" {
+		if handled, err := market.PlatformEvent(event.Type, event.Data.Object); err != nil {
+			http.Error(w, "app settlement failed", 500)
+			return
+		} else if handled {
+			w.WriteHeader(200)
+			return
+		}
+	}
 	if handled, err := payEvent(r.Context(), event.Type, event.Account, event.Data.Object); handled || err != nil {
 		if err != nil {
 			app.Log("pay", "settlement failed: %v", err)

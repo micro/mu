@@ -15,6 +15,7 @@ import (
 
 	"github.com/google/uuid"
 	_ "modernc.org/sqlite"
+	"mu/internal/auth"
 	"mu/internal/dir"
 	"mu/internal/settings"
 )
@@ -23,6 +24,31 @@ type Request func(context.Context, string, string, url.Values, string, string, a
 
 var Stripe Request
 
+// platform is an internal order namespace, never a Stripe-Account header.
+const platform = "platform"
+
+func PlatformOwner(owner string) bool {
+	if owner == auth.OperatorID {
+		return true
+	}
+	a, err := auth.GetAccount(owner)
+	return err == nil && a.Admin
+}
+func PlatformEnabled() bool {
+	return Stripe != nil && settings.Get("STRIPE_SECRET_KEY") != "" && settings.Get("STRIPE_WEBHOOK_SECRET") != ""
+}
+func Available(owner string) bool {
+	if PlatformOwner(owner) {
+		return PlatformEnabled()
+	}
+	return Enabled()
+}
+func header(acct string) string {
+	if acct == platform {
+		return ""
+	}
+	return acct
+}
 func Enabled() bool {
 	return Stripe != nil && settings.Get("STRIPE_SECRET_KEY") != "" && settings.Get("STRIPE_CONNECT_WEBHOOK_SECRET") != ""
 }
@@ -72,6 +98,9 @@ func Seller(owner string) (string, error) {
 	return id, e
 }
 func Ready(ctx context.Context, owner string) bool {
+	if PlatformOwner(owner) {
+		return PlatformEnabled()
+	}
 	if !Enabled() {
 		return false
 	}
@@ -86,7 +115,7 @@ func Ready(ctx context.Context, owner string) bool {
 	return Stripe(ctx, "GET", "accounts/"+id, nil, "", "", &a) == nil && a.Charges && a.Payouts
 }
 func Connect(ctx context.Context, owner, base string) (string, error) {
-	if !Enabled() || owner == "" {
+	if !Enabled() || owner == "" || PlatformOwner(owner) {
 		return "", errors.New("seller onboarding unavailable")
 	}
 	id, e := Seller(owner)
@@ -141,9 +170,13 @@ func Checkout(ctx context.Context, item Item, buyer string) (string, error) {
 	if item.HTML == "" || buyer == "" || buyer == item.Owner || item.ID == "" || item.Cents < 100 || item.Cents > 9999 || !Ready(ctx, item.Owner) {
 		return "", errors.New("checkout unavailable")
 	}
-	acct, e := Seller(item.Owner)
-	if e != nil || acct == "" {
-		return "", errors.New("missing seller")
+	acct := platform
+	if !PlatformOwner(item.Owner) {
+		var e error
+		acct, e = Seller(item.Owner)
+		if e != nil || acct == "" {
+			return "", errors.New("missing seller")
+		}
 	}
 	db, e := open()
 	if e != nil {
@@ -161,7 +194,7 @@ func Checkout(ctx context.Context, item Item, buyer string) (string, error) {
 	}
 	var s session
 	if sid != "" {
-		if e = Stripe(ctx, "GET", "checkout/sessions/"+sid, nil, "", acct, &s); e != nil {
+		if e = Stripe(ctx, "GET", "checkout/sessions/"+sid, nil, "", header(acct), &s); e != nil {
 			return "", e
 		}
 		if s.Status == "expired" {
@@ -176,7 +209,7 @@ func Checkout(ctx context.Context, item Item, buyer string) (string, error) {
 		}
 		if amount != item.Cents && s.Status == "open" {
 			var expired session
-			if e = Stripe(ctx, "POST", "checkout/sessions/"+sid+"/expire", url.Values{}, "expire-"+id, acct, &expired); e != nil || expired.Status != "expired" {
+			if e = Stripe(ctx, "POST", "checkout/sessions/"+sid+"/expire", url.Values{}, "expire-"+id, header(acct), &expired); e != nil || expired.Status != "expired" {
 				return "", errors.New("cannot retire old price")
 			}
 			if _, e = db.Exec("UPDATE orders SET status='expired',snapshot='' WHERE id=? AND status='pending'", id); e != nil {
@@ -204,17 +237,20 @@ func Checkout(ctx context.Context, item Item, buyer string) (string, error) {
 		return "", errors.New("unconfirmed checkout needs review")
 	}
 	form := url.Values{
-		"mode":                    {"payment"},
-		"payment_method_types[0]": {"card"},
-		"client_reference_id":     {id},
-		"success_url":             {item.URL + "?purchase=" + id},
-		"cancel_url":              {item.URL},
-		"payment_intent_data[application_fee_amount]":   {fmt.Sprint(Fee(amount))},
+		"mode":                                          {"payment"},
+		"payment_method_types[0]":                       {"card"},
+		"client_reference_id":                           {id},
+		"success_url":                                   {item.URL + "?purchase=" + id},
+		"cancel_url":                                    {item.URL},
+		"metadata[mu_app]":                              {id},
 		"line_items[0][quantity]":                       {"1"},
 		"line_items[0][price_data][currency]":           {"usd"},
 		"line_items[0][price_data][unit_amount]":        {fmt.Sprint(amount)},
 		"line_items[0][price_data][product_data][name]": {title}}
-	if e = Stripe(ctx, "POST", "checkout/sessions", form, "app-"+id, acct, &s); e != nil {
+	if acct != platform {
+		form.Set("payment_intent_data[application_fee_amount]", fmt.Sprint(Fee(amount)))
+	}
+	if e = Stripe(ctx, "POST", "checkout/sessions", form, "app-"+id, header(acct), &s); e != nil {
 		return "", e
 	}
 	if s.ID == "" || s.URL == "" {
@@ -285,7 +321,7 @@ func Sales(owner string) (Report, error) {
 	if e != nil {
 		return r, e
 	}
-	e = db.QueryRow(`SELECT count(*),coalesce(sum(amount),0),coalesce(sum((amount+5)/10),0) FROM orders WHERE owner=? AND status='paid'`, owner).Scan(&r.Count, &r.Gross, &r.Fees)
+	e = db.QueryRow(`SELECT count(*),coalesce(sum(amount),0),coalesce(sum(CASE WHEN account='platform' THEN 0 ELSE (amount+5)/10 END),0) FROM orders WHERE owner=? AND status='paid'`, owner).Scan(&r.Count, &r.Gross, &r.Fees)
 	if e != nil {
 		return r, e
 	}
@@ -306,12 +342,39 @@ func Sales(owner string) (Report, error) {
 	return r, rows.Err()
 }
 
+// PlatformEvent receives only verified events from the existing billing webhook.
+func PlatformEvent(kind string, raw []byte) (bool, error) {
+	switch kind {
+	case "checkout.session.completed", "checkout.session.async_payment_succeeded":
+		var s struct {
+			Metadata  map[string]string
+			Reference string `json:"client_reference_id"`
+		}
+		if e := json.Unmarshal(raw, &s); e != nil {
+			return true, e
+		}
+		if s.Metadata["mu_app"] == "" {
+			return false, nil
+		}
+		if s.Metadata["mu_app"] != s.Reference {
+			return true, errors.New("app reference mismatch")
+		}
+		return true, event(kind, platform, raw)
+	case "charge.refunded", "charge.dispute.created":
+		return false, event(kind, platform, raw)
+	}
+	return false, nil
+}
+
 // Event runs only after verification with the connected-account signing secret.
 // A seller can also have unrelated Checkout sessions on the same account.
 func Event(kind, acct string, raw []byte) error {
-	if acct == "" {
+	if acct == "" || acct == platform {
 		return nil
 	}
+	return event(kind, acct, raw)
+}
+func event(kind, acct string, raw []byte) error {
 	switch kind {
 	case "checkout.session.completed", "checkout.session.async_payment_succeeded":
 		var s session
@@ -384,7 +447,7 @@ func Original(buyer, id string) (string, error) {
 // ConfirmReturn checks a pending order with Stripe if the browser beats the webhook.
 // Browser parameters never supply the seller, payment status or Checkout session.
 func ConfirmReturn(ctx context.Context, id, app, owner, buyer string) {
-	if !Enabled() || id == "" || buyer == "" {
+	if Stripe == nil || id == "" || buyer == "" {
 		return
 	}
 	db, e := open()
@@ -396,7 +459,7 @@ func ConfirmReturn(ctx context.Context, id, app, owner, buyer string) {
 		return
 	}
 	var s session
-	if Stripe(ctx, "GET", "checkout/sessions/"+sid, nil, "", acct, &s) == nil && s.Reference == id && s.Payment == "paid" {
+	if Stripe(ctx, "GET", "checkout/sessions/"+sid, nil, "", header(acct), &s) == nil && s.Reference == id && s.Payment == "paid" {
 		_ = settle(acct, sid, s)
 	}
 }

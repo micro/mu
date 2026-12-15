@@ -41,12 +41,18 @@ func sales(w http.ResponseWriter, r *http.Request, owner string) {
 	var b strings.Builder
 	b.WriteString(tabs("sales") + `<div class="page-stack"><section class="record-card"><h2>App sales</h2>`)
 	fmt.Fprintf(&b, `<p>%d purchases · %s gross · %s after Micro’s fee, before Stripe fees</p>`, report.Count, market.USD(report.Gross), market.USD(report.Gross-report.Fees))
-	if market.Ready(r.Context(), owner) {
+	if market.PlatformOwner(owner) {
+		if market.PlatformEnabled() {
+			b.WriteString(`<p>Micro receives payments directly through Stripe. No marketplace fee applies.</p><a href="/studio?view=apps">Choose an app to publish</a>`)
+		} else {
+			b.WriteString("<p>Configure Stripe Checkout and the billing webhook to accept payments.</p>")
+		}
+	} else if market.Ready(r.Context(), owner) {
 		b.WriteString(`<p>Stripe payouts enabled. <a href="https://dashboard.stripe.com/balance">Manage payouts and refunds in Stripe</a></p><a href="/studio?view=apps">Choose an app to publish</a>`)
 	} else if market.Enabled() {
 		b.WriteString(`<p>Connect Stripe to sell an app for a one-time price. Micro takes 10% of each sale. Stripe handles processing and bank payouts.</p><form method="post" class="form record-editor">` + app.CSRFField(auth.CSRFToken(r)) + `<button>Set up payouts with Stripe</button></form>`)
 	} else {
-		b.WriteString("<p>Cash sales are unavailable on this server.</p>")
+		b.WriteString("<p>You can earn Micro credits by offering an hour of access. Cash payouts are currently unavailable.</p>")
 	}
 	b.WriteString(`</section><section class="record-card"><h2>Recent sales</h2>`)
 	if len(report.Recent) == 0 {

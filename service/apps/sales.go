@@ -120,7 +120,7 @@ func paywall(w http.ResponseWriter, r *http.Request, a *App) bool {
 	}
 	if u == nil {
 		body += `<a class="btn" href="/login?redirect=/apps/` + shareSlug(a.Slug) + `">Sign in to buy · ` + a.priceLabel() + `</a>`
-	} else if a.Cents > 0 && !market.Enabled() {
+	} else if a.Cents > 0 && !market.Available(a.AuthorID) {
 		body += "<p>Checkout is currently unavailable.</p>"
 	} else {
 		auth.SetCSRFCookie(w, r)
@@ -157,7 +157,9 @@ func pricingFields(a *App) string {
 		credits = 10
 	}
 	out := `<fieldset><legend>Pricing</legend><label><input type="radio" name="pricing" value="free"` + checked(!a.paid()) + `><span>Free</span></label>`
-	if market.Enabled() || a.Cents > 0 {
+	if market.PlatformOwner(a.AuthorID) && (market.PlatformEnabled() || a.Cents > 0) {
+		out += `<label><input type="radio" name="pricing" value="once"` + checked(a.Cents > 0) + `><span>One-time purchase</span></label><div data-price-option="once"><label>Price in USD<input name="usd" inputmode="decimal" value="` + market.USD(price)[1:] + `"></label><p>Micro receives the full price before Stripe fees. Set a price from $1 to $99.99.</p></div>`
+	} else if market.Available(a.AuthorID) || a.Cents > 0 {
 		out += `<label><input type="radio" name="pricing" value="once"` + checked(a.Cents > 0) + `><span>One-time purchase</span></label><div data-price-option="once"><label>Price in USD<input name="usd" inputmode="decimal" value="` + market.USD(price)[1:] + `"></label><p><span data-estimate>At ` + market.USD(price) + ` you receive ` + market.USD(price-market.Fee(price)) + ` before Stripe fees.</span> Micro keeps 10%. <a href="/studio?view=sales">Set up payouts</a></p></div>`
 	}
 	return out + `<label><input type="radio" name="pricing" value="hour"` + checked(a.Price > 0) + `><span>One hour of access</span></label><div data-price-option="hour"><label>Price in Micro credits<input name="credits" inputmode="numeric" value="` + strconv.Itoa(credits) + `"></label><p>You keep all credits. Credits can be spent on Micro and cannot be withdrawn.</p></div></fieldset>`

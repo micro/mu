@@ -50,6 +50,9 @@ func PricingHandler(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	b.WriteString(`</div></section>` + billing.MonthlyPricingHTML(r) + `</div><p class="text-muted">Monthly plans renew automatically; cancel any time. Choose which scheduled updates to enable.</p>`)
+	if market.PlatformEnabled() {
+		b.WriteString(`<section class="plan-section section-stack"><h2>Buy an app once</h2><p>Selected Micro apps have a one-time price in US dollars. Pay by card and reopen them from My apps in Studio. AI features may use additional credits.</p></section>`)
+	}
 	if market.Enabled() {
 		b.WriteString(`<section class="plan-section section-stack"><h2>Sell an app</h2><p>Set a one-time price in <a href="/studio?view=apps">Studio</a>. Buyers pay in US dollars. On a $4.99 sale, Micro takes $0.50 and you receive $4.49 before Stripe fees. <a href="/studio?view=sales">Set up Stripe payouts</a> to start selling.</p><p>App purchases are separate from credits and monthly plans. AI features can cost extra.</p></section>`)
 	}
