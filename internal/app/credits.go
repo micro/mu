@@ -31,86 +31,25 @@ import (
 // that the banner becomes wallpaper.
 const LowBalance = 20
 
-// creditView is what the viewer should be told about their credits.
-type creditView struct {
-	Show      bool   // render an indicator at all
-	Unlimited bool   // this viewer is never charged
-	Balance   int    // meaningless when Unlimited
-	State     string // "", " low", " empty" — the class that colours it
-}
-
-// creditsFor decides what to show. Empty and low are coloured because a balance
-// rendered like every other number is a number nobody reads.
-//
-// Admins are never charged, so they are shown "Unlimited" rather than nothing.
-// Hiding it was worse than it sounds: the operator of an instance is an admin,
-// so the one person who needs to check that the payment UI works was the one
-// person who could not see it, and an empty top bar reads as a broken deploy.
-// A balance of "0" would be a lie, so the indicator says the true thing.
-func creditsFor(acc *auth.Account) creditView {
-	// Asked of internal/quota rather than the wallet, which this package cannot
-	// see and does not need to: whether anybody is charged here, and what this
-	// viewer has left. On a build with no wallet linked in, quota answers "not
-	// charging" and the indicator goes quiet, which was the point of the hook
-	// this replaced.
-	if acc == nil || !quota.Charging() {
-		return creditView{}
-	}
-	balance := quota.BalanceOf(acc.ID)
-	// An admin is never charged, so there is no number and nothing to warn
-	// about. It said "∞" in the corner of every page, which is a fact about
-	// billing that the one person who cannot be billed does not need on screen
-	// — and for the operator of an instance, that is every page they ever look
-	// at. /wallet still says it, which is where somebody checking that the
-	// payment UI works is already standing.
-	if acc.Admin {
-		return creditView{}
-	}
-	// Only when it is something to act on.
-	//
-	// It showed the balance always, which is a meter for something nobody is
-	// thinking about: an assistant that puts your remaining credit in the
-	// header of every page is asking you to watch a number instead of asking it
-	// things. What is worth interrupting for is running out, and the two states
-	// below are exactly that — they are also the only two the stylesheet
-	// bothers to colour, which is the same judgement made once already.
-	//
-	// The balance is on /wallet and on /account for anybody who wants it, and
-	// the agent says what it cost when it refuses. This is the corner, and the
-	// corner's job is who you are.
-	switch {
-	case balance <= 0:
-		return creditView{Show: true, Balance: balance, State: " empty"}
-	case balance <= LowBalance:
-		return creditView{Show: true, Balance: balance, State: " low"}
-	}
-	return creditView{}
-}
-
-// headBalance renders the balance in the top bar, beside Tools.
-//
-// One place, not two. It was briefly in the sidebar as well — top bar on a
-// phone, sidebar on a desktop — and seeing the same number twice on one screen
-// reads as a mistake rather than as thoroughness. The top bar is the one spot
-// that is fixed, always visible, and identical on every viewport, so it is the
-// spot that keeps it.
+// The credit balance is also useful for transfers and app purchases by admins,
+// even when their own service calls are exempt from usage charges.
 func headBalance(acc *auth.Account) string {
-	v := creditsFor(acc)
-	if !v.Show {
+	if acc == nil || !quota.Charging() {
 		return ""
 	}
-	badge := formatCredits(v.Balance)
-	if v.Unlimited {
-		badge = "∞"
+	balance := quota.BalanceOf(acc.ID)
+	state := ""
+	if !acc.Admin && balance <= LowBalance {
+		state = " low"
 	}
-	return fmt.Sprintf(`<a id="head-wallet" class="head-wallet%s" href="/account/billing#balance" aria-label="Account balance">`+
-		`<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" `+
-		`stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>`+
-		`<path d="M16 12h.01"/></svg><span id="head-wallet-badge">%s</span></a>`,
-		v.State, badge)
+	badge := formatCredits(balance)
+	unit := "credits"
+	if balance == 1 {
+		unit = "credit"
+	}
+	return fmt.Sprintf(`<a id="head-wallet" class="head-wallet%s" href="/account/topup" title="Top up credits" aria-label="%s %s. Top up"> <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M4 6h15a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H5a3 3 0 0 1-3-3V6a2 2 0 0 1 2-2l13-2v4"/><path d="M21 11h-5a2.5 2.5 0 0 0 0 5h5"/></svg><span id="head-wallet-badge">%s %s</span></a>`, state, badge, unit, badge, unit)
 }
 
-// formatCredits groups thousands, so 1200 reads as 1,200.
 func formatCredits(n int) string {
 	if n < 0 {
 		n = 0
@@ -154,16 +93,13 @@ func creditsBannerFor(acc *auth.Account, path string) string {
 	// Suppressed while there is nothing connected — ConnectBanner is showing,
 	// and "top up" is the wrong first instruction for someone who has not made
 	// a call yet.
-	if acc != nil && !connected(acc) {
+	if acc == nil || acc.Admin || !quota.Charging() || !connected(acc) {
 		return ""
 	}
-	v := creditsFor(acc)
-	// Unlimited cannot run out, so a top-up prompt would be a lie even though
-	// the indicator is shown.
-	if !v.Show || v.Unlimited || v.Balance > LowBalance {
+	balance := quota.BalanceOf(acc.ID)
+	if balance > LowBalance {
 		return ""
 	}
-	balance := v.Balance
 	// Not on the account or billing pages: the balance and the top-up form are
 	// already there, and a banner above them pointing at them reads as a fault.
 	if strings.HasPrefix(path, "/account") || strings.HasPrefix(path, "/wallet") {

@@ -232,9 +232,9 @@ func MonthlyPricingHTML(r *http.Request) string {
 		if tier == "pro" {
 			benefits += `<li>Optional daily plan included.</li><li>Optional Evening Digest with topic selection.</li>`
 		}
-		intro := "For regular Studio projects and a daily morning brief."
+		intro := "For everyday help from Micro and a personalised morning brief."
 		if tier == "pro" {
-			intro = "For frequent builds, AI edits and daily planning."
+			intro = "For frequent use, with more credits, daily planning and evening updates."
 		}
 		b.WriteString(`<section class="card plan-card"><h2>` + p.Name + `</h2><p class="plan-price"><strong>` + Money(p.Cents) + `/month</strong></p><p>` + intro + `</p><ul class="plan-benefits"><li>` + thousands(p.Credits) + ` credits each month.</li>` + benefits + `<li>Top up whenever you need more usage.</li></ul><p class="text-sm text-muted">Monthly credits expire at renewal.</p><div class="form-actions"><a class="btn" href="` + htmlEsc(destination) + `">` + label + `</a></div></section>`)
 	}
