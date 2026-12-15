@@ -44,10 +44,16 @@ func sales(w http.ResponseWriter, r *http.Request, owner string) {
 	}
 	var b strings.Builder
 	b.WriteString(tabs("sales") + `<div class="page-stack"><section class="record-card"><h2>App sales</h2>`)
-	fmt.Fprintf(&b, `<p>%d purchases · %s gross · %s after Micro’s fee, before Stripe fees</p>`, report.Count, market.USD(report.Gross), market.USD(report.Gross-report.Fees))
-	if market.PlatformOwner(owner) {
+	platform := market.PlatformOwner(owner)
+	if platform {
+		fmt.Fprintf(&b, `<p>%d purchases · %s gross before Stripe fees</p>`, report.Count, market.USD(report.Gross))
+	} else {
+		fmt.Fprintf(&b, `<p>%d purchases · %s gross · %s after Micro’s fee, before Stripe fees</p>`, report.Count, market.USD(report.Gross), market.USD(report.Gross-report.Fees))
+	}
+	b.WriteString(`<p>In My apps, choose Publish on an existing app to change who can use it and see available pricing options.</p>`)
+	if platform {
 		if market.PlatformEnabled() {
-			b.WriteString(`<p>Micro receives payments directly through Stripe. No marketplace fee applies.</p><a href="/studio?view=apps">Choose an app to publish</a>`)
+			b.WriteString(`<p>This account sells on behalf of Micro. Payments go to Micro’s Stripe account. Stripe processing fees still apply, but Micro doesn’t deduct its usual 10% commission.</p><a href="/studio?view=apps">Go to My apps</a>`)
 		} else {
 			b.WriteString("<p>Configure Stripe Checkout and the billing webhook to accept payments.</p>")
 		}
@@ -59,7 +65,7 @@ func sales(w http.ResponseWriter, r *http.Request, owner string) {
 			label := "Set up payouts with Stripe"
 			if seller != "" {
 				label = "Check payout setup"
-				b.WriteString(`<p><a href="https://dashboard.stripe.com/balance">Manage payouts and refunds in Stripe</a> · <a href="/studio?view=apps">Choose an app to publish</a></p>`)
+				b.WriteString(`<p><a href="https://dashboard.stripe.com/balance">Manage payouts and refunds in Stripe</a> · <a href="/studio?view=apps">Go to My apps</a></p>`)
 			}
 			b.WriteString(`<p>Stripe handles processing and bank payouts. Micro takes 10% of each sale.</p><form method="post" class="form record-editor">` + app.CSRFField(auth.CSRFToken(r)) + `<button>` + label + `</button></form>`)
 		}
