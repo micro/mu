@@ -1,5 +1,5 @@
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
-function setup(bridge=false){const nodes={},listeners={},sent=[],requests=[];let token='same';function el(){return{hidden:true,textContent:'',addEventListener(k,f){this[k]=f},focus(){},contentWindow:{}}}const get=id=>nodes[id]??=el();const frame=get('app-frame');const context={SLUG:'example',frame,access:get('app-agent-access'),document:{getElementById:get,get cookie(){return 'csrf_token='+token}},window:{addEventListener(k,f){listeners[k]=f}},Promise,Set,Map,AbortController,console,fetch:async(url,options)=>{requests.push({url,options});return{ok:true,json:async()=>({answer:'Done'})}},setTimeout,clearTimeout};vm.createContext(context);
+function setup(bridge=false){const nodes={},listeners={},sent=[],requests=[];let token='same';function el(){return{hidden:true,textContent:'',addEventListener(k,f){this[k]=f},focus(){},setCustomValidity(v){this.invalid=v},reportValidity(){},contentWindow:{}}}const get=id=>nodes[id]??=el();const frame=get('app-frame');const context={URL,location:{origin:'https://micro.test'},SLUG:'example',frame,access:get('app-agent-access'),document:{getElementById:get,get cookie(){return 'csrf_token='+token}},window:{addEventListener(k,f){listeners[k]=f}},Promise,Set,Map,AbortController,console,fetch:async(url,options)=>{requests.push({url,options});return{ok:true,json:async()=>({answer:'Done'})}},setTimeout,clearTimeout};vm.createContext(context);
 const source=bridge?fs.readFileSync(process.env.APP_BRIDGE_FIXTURE,'utf8'):fs.readFileSync(__dirname+'/permissions.js','utf8');vm.runInContext(source,context);
 function connect(){const port={postMessage:m=>sent.push(m),start(){},close(){}};listeners.message({source:frame.contentWindow,data:{mu:'connect'},ports:[port]});return port}
 return{context,get,sent,requests,listeners,connect,setToken:v=>token=v};}
@@ -78,5 +78,30 @@ if(process.env.APP_BRIDGE_FIXTURE){
   await tick();
   assert.match(s.sent.at(-1).error,/Permission changed/);
   read(3);assert.equal(s.get('app-permission').hidden,false);
+ });
+}
+
+if(process.env.APP_BRIDGE_FIXTURE){
+ test('Showcase submits only the link entered in the host, once',async()=>{
+  const s=setup(true),port=s.connect();
+  const start=id=>port.onmessage({data:{mu:'call',id,op:'showcase.submit',args:{service:'other',args:{slug:'injected'}}}});
+  start(1);
+  const field=s.get('showcase-entry'),submit=s.get('app-permission-allow');
+  assert.equal(field.value,'');
+  assert.equal(submit.textContent,'Submit app');
+  assert.equal(s.get('app-permission-details').hidden,true);
+  field.value='javascript:alert(1)';submit.click();await tick();
+  assert.ok(field.invalid);assert.equal(s.requests.length,0);
+  field.value='https://example.com/labs/light/';submit.click();await tick();
+  assert.equal(s.requests.length,1);
+  assert.deepEqual(JSON.parse(s.requests[0].options.body),{service:'apps',method:'Submit',args:{slug:'https://example.com/labs/light/'},anonymous:false});
+  start(2);assert.equal(field.value,'');s.get('app-permission-cancel').click();await tick();
+  assert.equal(s.requests.length,1);
+  start(3);field.value='https://micro.test/apps/my-app';submit.click();await tick();
+  assert.equal(JSON.parse(s.requests[1].options.body).args.slug,'my-app');
+  port.onmessage({data:{mu:'call',id:4,op:'sdk:service',args:{service:'apps',method:'Submit',args:{slug:'injected'}}}});
+  assert.equal(s.get('app-permission-details').hidden,false);
+  assert.equal(s.requests.length,2);
+  s.get('app-permission-cancel').click();
  });
 }
