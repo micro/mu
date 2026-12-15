@@ -180,6 +180,7 @@ var Spec = service.Spec{
 		"Search": {Doc: "Find your saved private micro apps by name, description or tag", Needs: service.Caller},
 
 		// Where an app comes from. Implemented in authoring.go.
+		"Publish": {Writes: true, Needs: service.Caller, Cost: quota.OpAppPublish, Doc: "Publish self-contained HTML as a public web app on the x402 host. Pay once with a wallet and receive a public URL. With a Micro account use apps_create for free instead. Only publish content you have permission to share."},
 		"Create": {Writes: true, Doc: "Create an app — a small, self-contained HTML tool hosted here. Takes the HTML; apps_build writes it for you from a description" + authoringContract,
 			Cost: quota.OpAppCreate, Needs: service.Caller},
 		"Edit": {Writes: true, Doc: "Edit an app you own — its name, description, tags, icon, HTML or price. Fields left out keep their value" + authoringContract,

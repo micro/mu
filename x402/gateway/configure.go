@@ -16,7 +16,6 @@ import (
 
 // Configure installs the shared payment policy after runtime initialization.
 func Configure() {
-	registerPublish()
 	service.Gate.Allow = func(account, op string) (bool, error) {
 		if account == "" {
 			if quota.OperationCost(op) > 0 {

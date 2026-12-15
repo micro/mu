@@ -5,13 +5,17 @@ import (
 	"encoding/json"
 	"io"
 	"mu/internal/api"
+	"mu/internal/auth"
 	"mu/internal/quota"
+	"mu/internal/service"
+	"mu/internal/tool"
 	"mu/service/apps"
 	"mu/x402/payment"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 )
 
 type transport func(*http.Request) (*http.Response, error)
@@ -22,7 +26,7 @@ func TestWalletPublish(t *testing.T) {
 	t.Setenv("MU_DOMAIN", "micro.test")
 	t.Setenv("X402_HOST", "m3o.test")
 	const payer = "0x1234567890123456789012345678901234567890"
-	t.Setenv("X402_PAY_TO", "0x2222222222222222222222222222222222222222")
+	t.Setenv("X402_PAY_TO", "")
 	if e := quota.LoadFromTree(); e != nil {
 		t.Fatal(e)
 	}
@@ -30,7 +34,16 @@ func TestWalletPublish(t *testing.T) {
 		t.Fatal("unexpected creator pricing")
 	}
 	quota.Enabled = func() bool { return true }
+	quota.Record = func(string, string) {}
 	Configure()
+	if err := service.Register(apps.Spec); err != nil {
+		t.Fatal(err)
+	}
+	tool.DeriveTools()
+	if !service.ChangingTool("apps_publish") || !api.HasTool("apps_publish") {
+		t.Fatal("missing Publish write metadata")
+	}
+	t.Setenv("X402_PAY_TO", "0x2222222222222222222222222222222222222222")
 	old := http.DefaultTransport
 	defer func() { http.DefaultTransport = old }()
 	var settles int
@@ -61,6 +74,7 @@ func TestWalletPublish(t *testing.T) {
 			api.RESTHandler(w, r)
 		}
 	}))
+	var token string
 	request := func(host, path, doc string, paid bool) *httptest.ResponseRecorder {
 		args := map[string]any{"name": "Test", "html": doc}
 		if path == "/mcp" {
@@ -69,6 +83,9 @@ func TestWalletPublish(t *testing.T) {
 		b, _ := json.Marshal(args)
 		r := httptest.NewRequest("POST", "https://"+host+path, strings.NewReader(string(b)))
 		r.Header.Set("Content-Type", "application/json")
+		if token != "" {
+			r.Header.Set("Authorization", "Bearer "+token)
+		}
 		if paid {
 			r.Header.Set("PAYMENT-SIGNATURE", base64.StdEncoding.EncodeToString([]byte(`{"x402Version":2,"payload":{"authorization":{"from":"`+payer+`"}}}`)))
 		}
@@ -87,6 +104,17 @@ func TestWalletPublish(t *testing.T) {
 			t.Fatal(w.Code, w.Body)
 		}
 	}
+	auth.SetAccountForTest(&auth.Account{ID: "read-only-user", Approved: true})
+	defer auth.RemoveAccountForTest("read-only-user")
+	_, reader, err := auth.CreateToken("read-only-user", "reader", []string{"read", auth.ScopePrefix + "apps"}, time.Time{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	token = reader
+	if denied := request("m3o.test", path, doc, true); !strings.Contains(denied.Body.String(), "does not allow write") || settles != 0 {
+		t.Fatal("read-only token", denied.Code, denied.Body)
+	}
+	token = ""
 	request("m3o.test", path, "<script>document.cookie</script>", true)
 	if settles != 0 {
 		t.Fatal("invalid HTML billed")

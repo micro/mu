@@ -29,6 +29,8 @@ service Apps {
   rpc Embed(EmbedRequest) returns (EmbedResponse);
   // Fork an app into your own account, to change independently of the original
   rpc Fork(ForkRequest) returns (ForkResponse);
+  // Publish self-contained HTML as a public web app on the x402 host. Pay once with a wallet and receive a public URL. With a Micro account use apps_create for free instead. Only publish content you have permission to share.
+  rpc Publish(PublishRequest) returns (PublishResponse);
   // Read an app or build status by slug, including source HTML for apps you own
   rpc Read(AppReadRequest) returns (AppReadResponse);
   // Restore a saved version of your app immediately, including public copies. Confirm the change with the owner first. Disables automatic catalogue updates
@@ -202,6 +204,20 @@ message ForkRequest {
 message ForkResponse {
   // Confirmation, with the new app's slug and URL
   string result = 1 [json_name = "result"];
+}
+
+message PublishRequest {
+  // Public app name
+  string name = 1 [json_name = "name"];
+  // Complete self-contained HTML up to 256 KiB
+  string html = 2 [json_name = "html"];
+  // Short description
+  string description = 3 [json_name = "description"];
+}
+
+message PublishResponse {
+  string slug = 1 [json_name = "slug"];
+  string url = 2 [json_name = "url"];
 }
 
 message RestoreRequest {
