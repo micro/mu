@@ -32,6 +32,8 @@ service Mail {
   rpc Source(ServiceSourceRequest) returns (ServiceSourceResponse);
   // List stored message ids owned by the caller
   rpc Sources(ServiceSourcesRequest) returns (ServiceSourcesResponse);
+  // Preview one unread inbox message by ID or start at the oldest. Returns count and next ID without changing read state.
+  rpc Unread(UnreadRequest) returns (Preview);
 }
 
 message GmailReadRequest {
@@ -117,6 +119,12 @@ message MessageView {
   google.protobuf.Timestamp created = 8 [json_name = "created"];
   string attachment_name = 9 [json_name = "attachment_name"];
   string attachment_type = 10 [json_name = "attachment_type"];
+}
+
+message Preview {
+  int64 count = 1 [json_name = "count"];
+  string next = 2 [json_name = "next"];
+  MessageView message = 3 [json_name = "message"];
 }
 
 message ReadRequest {
@@ -207,5 +215,9 @@ message ServiceSourcesRequest {
 message ServiceSourcesResponse {
   repeated string ids = 1 [json_name = "ids"];
   int64 next = 2 [json_name = "next"];
+}
+
+message UnreadRequest {
+  string id = 1 [json_name = "id"];
 }
 
