@@ -169,12 +169,18 @@ func TestLandingCanvasBrowser(t *testing.T) {
 			}
 			if err := chromedp.Run(ctx,
 				chromedp.Click(`.page-menu a[href="/studio"]`, chromedp.ByQuery),
-				chromedp.WaitVisible(".studio-create", chromedp.ByQuery),
+				chromedp.WaitVisible("#guest-studio-title", chromedp.ByQuery),
+				chromedp.Poll(`(() => {
+                    const intro = document.querySelector('.guest-welcome');
+                    const cards = document.querySelectorAll('.guest-discover > .record-card');
+                    return !!intro?.querySelector('#guest-studio-title') && cards.length === 3 &&
+                        intro.getBoundingClientRect().bottom < cards[0].getBoundingClientRect().top;
+                })()`, nil),
 				chromedp.WaitVisible(`.page-menu a[href="/studio"][aria-current="page"]`, chromedp.ByQuery),
 				chromedp.Poll(`getComputedStyle(document.body).backgroundColor === 'rgb(250, 247, 239)' && getComputedStyle(document.querySelector('.record-card')).backgroundColor === 'rgb(255, 255, 255)' && document.documentElement.scrollWidth <= innerWidth`, nil),
 				chromedp.Click(`header a[href="/pricing"]`, chromedp.ByQuery),
 				chromedp.WaitVisible(`.plan-section a[href="/studio"]`, chromedp.ByQuery),
-				chromedp.Poll(`!!document.querySelector(".comparison-grid") && document.documentElement.scrollWidth <= innerWidth`, nil),
+				chromedp.Poll(`!!document.querySelector(".comparison-grid") && !!document.querySelector('.plan-section a[href="/?view=kids"]') && document.body.textContent.includes('Each AI edit costs') && document.documentElement.scrollWidth <= innerWidth`, nil),
 			); err != nil {
 				t.Fatalf("public Studio and pricing at %dpx: %v", width, err)
 			}

@@ -68,16 +68,20 @@ func introduction() string {
 	if quota.Charging() {
 		price = "Each AI build costs " + strconv.Itoa(quota.OperationCost(quota.OpAppBuild)) + " credits. Connected services may cost extra."
 	}
-	return `<div class="page-stack studio-create">
-<section class="record-card"><h1>Build intelligent apps.</h1>
-<p>Describe an idea in everyday language. Studio builds a private app you can run in your browser. Connect it to services and let Micro help with a specific task.</p>
-<blockquote>Make a meal planner that suggests five dinners for two under £50, then lets me review the ingredients before adding them to my checklist.</blockquote>
-<div class="form-actions"><a class="btn" href="/signup?redirect=%2Fstudio">Create an account</a></div>
+	return `<section class="guest-welcome" aria-labelledby="guest-studio-title">
+<h1 id="guest-studio-title">Create and publish apps.</h1>
+<p>Describe what you want to make and Micro will build a web app you can try, change and share.</p>
+<div class="form-actions"><a class="btn" href="/signup?redirect=%2Fstudio">Get started</a></div>
+</section>
+<div class="guest-discover">
+<section class="record-card"><h2>Start with an idea</h2>
+<p>Ask Studio to make a meal planner, a game or a tool for your work. Try it in your browser and ask for changes.</p>
 <p class="text-muted">` + price + `</p></section>
-` + showcase() + `
-<section class="record-card"><h2>Decide who can use it</h2>
-<p>Keep your app private, send an unlisted link to friends or publish it in <a href="/apps">Apps</a>. Anyone can open a free shared app without an account. Online features may require sign-in.</p>
-<h2>Build with your own tools</h2><p>Create an agent with instructions and access to selected services, or <a href="/developers#build-apps">connect another assistant</a> to save apps in Studio.</p></section></div>`
+<section class="record-card"><h2>Bring your own app</h2>
+<p>Already built something with ChatGPT or another assistant? <a href="/developers#build-apps">Connect your assistant</a> to save it in Studio. You can also connect apps to Micro services.</p></section>
+<section class="record-card"><h2>Choose who can use it</h2>
+<p>Your app starts private. Keep it for yourself, share a link with friends or publish it in <a href="/apps">Apps</a> for anyone to discover.</p></section>
+</div>`
 }
 
 func showcase() string {
