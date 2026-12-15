@@ -6,9 +6,11 @@ import (
 	"html"
 	"mu/internal/app"
 	"mu/internal/auth"
+	"mu/internal/market"
 	"mu/internal/service"
 	"net/http"
 	"net/url"
+	"strconv"
 	"time"
 )
 
@@ -44,7 +46,34 @@ func handleShare(w http.ResponseWriter, r *http.Request, slug string) {
 			app.RespondError(w, 400, "Choose a visibility")
 			return
 		}
-		if err := setVisibility(acc.ID, slug, visibility); err != nil {
+		cents, credits := -1, -1
+		switch r.PostFormValue("pricing") {
+		case "":
+		case "free":
+			cents, credits = 0, 0
+		case "hour":
+			price, e := strconv.Atoi(r.PostFormValue("credits"))
+			if e != nil || price < 1 || price > 1000 {
+				app.RespondError(w, 400, "Choose 1–1000 credits per hour")
+				return
+			}
+			cents, credits = 0, price
+		case "once":
+			price, ok := dollars(r.PostFormValue("usd"))
+			if !ok {
+				app.RespondError(w, 400, "Choose a price from $1 to $99.99")
+				return
+			}
+			cents, credits = price, 0
+			if (cents != a.Cents || !a.Public && visibility == "public") && !market.Ready(r.Context(), acc.ID) {
+				app.Error(w, r, 400, "Set up Stripe payouts in Studio → Sales before selling an app.")
+				return
+			}
+		default:
+			app.RespondError(w, 400, "Choose a price")
+			return
+		}
+		if err := publish(acc.ID, slug, visibility, cents, credits); err != nil {
 			app.RespondError(w, 400, err.Error())
 			return
 		}
@@ -76,10 +105,10 @@ func handleShare(w http.ResponseWriter, r *http.Request, slug string) {
 		}
 		body += fmt.Sprintf(`<label><input type="radio" name="visibility" value="%s"%s><span><strong>%s</strong><span class="text-muted">%s</span></span></label>`, o[0], checked, o[1], o[2])
 	}
-	body += `</fieldset><div class="form-actions"><button>Save visibility</button><a href="/apps">Back to apps</a></div></form>
-<p class="text-muted">Sharing keeps your account, conversations and credits private. Some features require sign-in. Making an app private stops new visits but cannot remove downloaded copies.</p>
+	body += `</fieldset>` + pricingFields(a) + `<div class="form-actions"><button>Save settings</button><a href="/apps">Back to apps</a></div></form>
+<p class="text-muted">Sharing keeps your account, conversations and credits private. Some features require sign-in. Making an app private stops new visits. Buyers keep the original version in Studio.</p>
 <a href="/apps?author=` + url.QueryEscape(acc.ID) + `">Your public app collection</a></div>`
-	app.Respond(w, r, app.Response{Title: "Share " + a.Name, HTML: app.EditorPage("/apps/"+slug, "Back to app", body)})
+	app.Respond(w, r, app.Response{Title: "Publish " + a.Name, HTML: app.EditorPage("/apps/"+slug, "Back to app", body)})
 }
 
 // ShareRequest changes only an owned app's discoverability, never its stored data.
@@ -104,6 +133,9 @@ func (Server) Share(ctx context.Context, req *ShareRequest, rsp *ShareResponse) 
 	return nil
 }
 func setVisibility(owner, slug, visibility string) error {
+	return publish(owner, slug, visibility, -1, -1)
+}
+func publish(owner, slug, visibility string, cents, credits int) error {
 	if owner == "" {
 		return fmt.Errorf("authentication required")
 	}
@@ -116,14 +148,28 @@ func setVisibility(owner, slug, visibility string) error {
 		mutex.Unlock()
 		return fmt.Errorf("app not found")
 	}
-	if visibility == "unlisted" && a.Price > 0 {
+	old := *a
+	if (cents > 0 || credits > 0) && (a.ID == "" || a.Official || a.Installation != nil || a.ForkedFrom != "") {
+		mutex.Unlock()
+		return fmt.Errorf("choose an original app to sell")
+	}
+	if cents >= 0 {
+		a.Cents = cents
+		a.Price = credits
+	}
+	if visibility == "unlisted" && a.paid() {
+		*a = old
 		mutex.Unlock()
 		return fmt.Errorf("unlisted sharing requires a free app")
 	}
 	a.Public, a.Unlisted = visibility == "public", visibility == "unlisted"
 	assignPublicSlug(a)
 	a.UpdatedAt = time.Now()
+	if err := saveLocked(); err != nil {
+		*a = old
+		mutex.Unlock()
+		return err
+	}
 	mutex.Unlock()
-	save()
 	return nil
 }

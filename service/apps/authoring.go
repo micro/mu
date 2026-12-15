@@ -106,7 +106,7 @@ type CreateRequest struct {
 	Description string `json:"description" description:"What the app does. Defaults to the name"`
 	Tags        string `json:"tags" description:"Comma-separated tags"`
 	Icon        string `json:"icon" description:"An SVG icon"`
-	Price       int    `json:"price" description:"Credits charged per use, 0 for free, up to 1000"`
+	Price       int    `json:"price" description:"Credits charged per hour, 0 for free, up to 1000"`
 }
 
 type CreateResponse struct {
@@ -139,7 +139,7 @@ type EditRequest struct {
 	Tags        string `json:"tags" description:"New comma-separated tags. Left alone if omitted"`
 	HTML        string `json:"html" description:"New HTML, up to 256KB. Left alone if omitted"`
 	Icon        string `json:"icon" description:"New SVG icon. Left alone if omitted"`
-	Price       *int   `json:"price,omitempty" description:"Credits charged per use, 0 for free, up to 1000. Left alone if omitted"`
+	Price       *int   `json:"price,omitempty" description:"Credits charged per hour, 0 for free, up to 1000. Left alone if omitted"`
 }
 
 type EditResponse struct {
@@ -208,7 +208,7 @@ func edited(req *EditRequest) string {
 		}
 	}
 	if req.Price != nil {
-		what = append(what, fmt.Sprintf("%d credits/use", *req.Price))
+		what = append(what, fmt.Sprintf("%d credits/hour", *req.Price))
 	}
 	if len(what) == 0 {
 		// Every field empty is a call that changed nothing, and saying so is
@@ -282,11 +282,8 @@ func (Server) Embed(ctx context.Context, req *EmbedRequest, rsp *EmbedResponse) 
 	if a == nil || (!a.Public && a.AuthorID != who) {
 		return fmt.Errorf("no app called %q", req.Slug)
 	}
-	// The raw document does not charge — see handleApp — so a tag pointing at
-	// it is a way round the price. Refused rather than quietly given away.
-	if a.Price > 0 {
-		return fmt.Errorf("%s charges %d credits a use and cannot be embedded: "+
-			"the embedded copy would not charge anything", a.Slug, a.Price)
+	if a.paid() {
+		return fmt.Errorf("%s charges %s and cannot be embedded", a.Slug, a.priceLabel())
 	}
 	rsp.Item = appResult(a)
 	rsp.Result = "Open " + a.Name + " in this conversation. Its existing access permissions still apply."

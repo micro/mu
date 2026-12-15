@@ -192,7 +192,7 @@ var Spec = service.Spec{
 
 // appResult contains identity only; the owning route checks access on each load.
 func appResult(a *App) *result.Item {
-	if a == nil || a.Price > 0 {
+	if a == nil || a.paid() {
 		return nil
 	}
 	return &result.Item{Kind: "app", ID: a.Slug, URL: "/apps/" + shareSlug(a.Slug), Title: a.Name}

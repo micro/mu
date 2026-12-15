@@ -35,7 +35,7 @@ func directoryApps(list []*App, owner string, v directoryView) []*App {
 		if v.tag != "" && !hasTag(a.Tags, v.tag) {
 			continue
 		}
-		if v.pricing == "free" && a.Price > 0 || v.pricing == "paid" && a.Price == 0 {
+		if v.pricing == "free" && a.paid() || v.pricing == "paid" && !a.paid() {
 			continue
 		}
 		if v.query != "" && !strings.Contains(strings.ToLower(a.Name+" "+a.Description+" "+a.Tags+" "+a.Author), strings.ToLower(v.query)) {
@@ -182,8 +182,8 @@ func appDirectory(w http.ResponseWriter, r *http.Request, list []*App, viewer *a
 					b.WriteString(`<span>Private</span>`)
 				}
 			}
-			if a.Price > 0 {
-				fmt.Fprintf(&b, `<span>%d credits/use</span>`, a.Price)
+			if a.paid() {
+				fmt.Fprintf(&b, `<span>%s</span>`, a.priceLabel())
 			} else {
 				b.WriteString(`<span>Free</span>`)
 			}

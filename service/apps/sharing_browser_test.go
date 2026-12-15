@@ -12,6 +12,8 @@ import (
 	"github.com/chromedp/chromedp"
 	"mu/internal/app"
 	"mu/internal/auth"
+	"mu/internal/market"
+	"net/url"
 )
 
 func appBrowser(t *testing.T, edit http.HandlerFunc) (context.Context, string) {
@@ -86,6 +88,31 @@ func TestAppSharingBrowser(t *testing.T) {
   })()`, &ok))
 		if err != nil || !ok {
 			t.Fatalf("share view at %d: %v, %v", width, ok, err)
+		}
+	}
+}
+
+func TestAppPricingBrowser(t *testing.T) {
+	ctx, base := appBrowser(t, nil)
+	t.Setenv("STRIPE_SECRET_KEY", "sk_test")
+	t.Setenv("STRIPE_CONNECT_WEBHOOK_SECRET", "whsec_test")
+	old := market.Stripe
+	defer func() { market.Stripe = old }()
+	market.Stripe = func(context.Context, string, string, url.Values, string, string, any) error {
+		t.Error("unexpected network call")
+		return nil
+	}
+	for _, width := range []int64{360, 1280} {
+		var ok bool
+		err := chromedp.Run(ctx, emulation.SetDeviceMetricsOverride(width, 800, 1, false), chromedp.Navigate(base+"/share"), chromedp.WaitVisible("input[value=once]", chromedp.ByQuery), chromedp.Evaluate(`(()=>{
+const form=document.querySelector('.app-sharing form');
+form.querySelector('[value=once]').click();
+const field=form.elements.usd;
+field.value='9.99';field.dispatchEvent(new Event('input',{bubbles:true}));
+return !!field.offsetWidth && !form.elements.credits.offsetWidth && document.querySelector('[data-estimate]').textContent.includes('$8.99') && document.documentElement.scrollWidth<=innerWidth;
+})()`, &ok))
+		if err != nil || !ok {
+			t.Fatalf("price estimate at %d: %v %v", width, ok, err)
 		}
 	}
 }

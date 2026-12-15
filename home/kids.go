@@ -33,7 +33,7 @@ func PublicTiles(public []*apps.App) string {
 }
 
 func catalogueApp(record *apps.App) bool {
-	return record.Public && record.Price == 0 && (record.AuthorID == auth.OperatorID || record.AuthorID == "asim")
+	return record.Public && record.Price == 0 && record.Cents == 0 && (record.AuthorID == auth.OperatorID || record.AuthorID == "asim")
 }
 
 func writeTile(tiles *strings.Builder, record *apps.App) {

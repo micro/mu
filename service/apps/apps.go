@@ -99,6 +99,7 @@ type App struct {
 	Official bool `json:"official,omitempty"`
 	// Order is where an official app sits in the directory, low first. Zero for
 	// everything else, which is sorted by its own rules underneath.
+	Cents      int       `json:"price_usd_cents,omitempty"`
 	Order      int       `json:"order,omitempty"`
 	Price      int       `json:"price"`    // Credits per request (0 = free)
 	Earnings   int       `json:"earnings"` // Total credits earned by author
@@ -114,22 +115,9 @@ type App struct {
 // QuotaCheck is set by main.go to check wallet credits before a metered call.
 var QuotaCheck func(r *http.Request, op string) (bool, int, error)
 
-// ChargeUse is set by main.go to bill a paid app's price to whoever opened it
-// and pay the author their share.
-//
-// A hook rather than a call into the wallet, for the same reason a service does
-// not import the wallet to ask what something costs: this is money moving
-// between two accounts, which is the wallet's business, and a service reaching
-// sideways into it is what put a leaf of service/ underneath everything else.
-// An instance with no wallet linked in simply has no paid apps.
-var ChargeUse func(payer, author, slug string, price int) error
-
-func chargeAppUse(payer, author, slug string, price int) error {
-	if ChargeUse == nil {
-		return fmt.Errorf("this instance cannot take payment for apps")
-	}
-	return ChargeUse(payer, author, slug, price)
-}
+// ChargeUse checks the ledger for a valid pass. Only an explicit
+// confirmation may create one. The result reports whether it is new.
+var ChargeUse func(payer, author, slug, id string, price int, confirm bool) (bool, error)
 
 var (
 	mutex sync.RWMutex
@@ -322,8 +310,8 @@ func Preview() string {
 	}
 	for _, a := range public[:limit] {
 		priceTag := `<span class="text-success text-xs">Free</span>`
-		if a.Price > 0 {
-			priceTag = fmt.Sprintf(`<span class="text-warn text-xs">%d credits</span>`, a.Price)
+		if a.paid() {
+			priceTag = `<span class="text-warn text-xs">` + a.priceLabel() + `</span>`
 		}
 		sb.WriteString(fmt.Sprintf(`<p class="d-flex items-center gap-2"><img src="/apps/%s/icon.svg" width="20" height="20"><a href="/apps/%s">%s</a> — %s %s</p>`,
 			htmlpkg.EscapeString(a.Slug),
@@ -335,7 +323,7 @@ func Preview() string {
 	}
 	paidCount := 0
 	for _, a := range public {
-		if a.Price > 0 {
+		if a.paid() {
 			paidCount++
 		}
 	}
@@ -344,7 +332,7 @@ func Preview() string {
 		sb.WriteString(fmt.Sprintf(` · %d paid`, paidCount))
 	}
 	sb.WriteString(`</p>`)
-	sb.WriteString(`<p class="text-xs text-muted">Build apps, set your price, keep every penny of every sale.</p>`)
+	sb.WriteString(`<p class="text-xs text-muted">Create and publish an app in Studio.</p>`)
 	return sb.String()
 }
 
@@ -405,6 +393,8 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 		handleStaticFile(w, "static/sdk.css", "text/css")
 	case path == "/"+slug+"/diagnostics":
 		handleDiagnostic(w, r, slug)
+	case path == "/"+slug+"/buy":
+		buy(w, r, slug)
 	case strings.HasSuffix(path, "/share"):
 		handleShare(w, r, slug)
 	case strings.HasSuffix(path, "/ai-edit"):
@@ -553,6 +543,7 @@ func handleList(w http.ResponseWriter, r *http.Request) {
 	if app.WantsJSON(r) {
 		// Strip HTML from JSON response
 		type appSummary struct {
+			Cents       int    `json:"price_usd_cents,omitempty"`
 			Slug        string `json:"slug"`
 			Name        string `json:"name"`
 			Description string `json:"description"`
@@ -571,9 +562,9 @@ func handleList(w http.ResponseWriter, r *http.Request) {
 				Description: a.Description,
 				Author:      a.Author,
 				Tags:        a.Tags,
-				Price:       a.Price,
-				Installs:    a.Installs,
-				CanEdit:     viewer != nil && (viewer.Admin || a.AuthorID == owner), Public: a.Public,
+				Price:       a.Price, Cents: a.Cents,
+				Installs: a.Installs,
+				CanEdit:  viewer != nil && (viewer.Admin || a.AuthorID == owner), Public: a.Public,
 			}
 		}
 		app.RespondJSON(w, summaries)
@@ -605,7 +596,7 @@ func handleNew(w http.ResponseWriter, r *http.Request) {
 	sb.WriteString(`<input type="text" name="tags" maxlength="200" class="form-input w-full" placeholder="productivity, timer"></label>`)
 	sb.WriteString(`<div class="editor-layout"><label class="field-label">HTML (your app — max 256KB)`)
 	sb.WriteString(`<textarea id="new-app-code" data-preview-target="new-app-preview" name="html" required class="code-editor" placeholder="<h1>Hello World</h1>"></textarea></label><div><h3 class="m-0 mb-2">Preview</h3><iframe id="new-app-preview" title="App preview" class="preview-frame" sandbox="allow-scripts"></iframe><p class="note">Preview is isolated. Connected services are available when you open the saved app.</p></div></div>`)
-	sb.WriteString(`<label class="field-label">Price per use <span class="text-muted text-xs">(credits, 0 = free)</span>`)
+	sb.WriteString(`<label class="field-label">Price per hour <span class="text-muted text-xs">(credits, 0 = free)</span>`)
 	sb.WriteString(`<input type="number" name="price" min="0" max="1000" value="0" class="form-input w-full" placeholder="0"></label>`)
 	sb.WriteString(`<label class="check-label"><input type="checkbox" name="public" value="1" class="w-auto m-0"> Public</label>`)
 	sb.WriteString(`<p class="note">Set a price and keep all of it. Free apps cost nothing to use.</p>`)
@@ -786,6 +777,12 @@ func handleView(w http.ResponseWriter, r *http.Request, slug string) {
 	if app.WantsJSON(r) {
 		copy := *a
 		if _, viewer := auth.TrySession(r); viewer == nil || viewer.ID != a.AuthorID {
+			if a.paid() {
+				copy.HTML = ""
+				copy.Spec = nil
+				copy.Blocks = nil
+				copy.Config = nil
+			}
 			copy.Source = ""
 			copy.Installation = nil
 			copy.Versions = nil
@@ -815,8 +812,8 @@ func handleView(w http.ResponseWriter, r *http.Request, slug string) {
 		versionInfo = fmt.Sprintf(` · <a href="/apps/%s/versions">v%d</a>`, htmlpkg.EscapeString(a.Slug), a.Versions[len(a.Versions)-1].Number)
 	}
 	priceInfo := ""
-	if a.Price > 0 {
-		priceInfo = fmt.Sprintf(` · <span class="text-warn semibold">%d credits/use</span>`, a.Price)
+	if a.paid() {
+		priceInfo = ` · <span class="text-warn semibold">` + a.priceLabel() + `</span>`
 	} else {
 		priceInfo = ` · <span class="text-success">Free</span>`
 	}
@@ -832,8 +829,8 @@ func handleView(w http.ResponseWriter, r *http.Request, slug string) {
 
 	// Action buttons
 	launchLabel := "Launch App"
-	if a.Price > 0 {
-		launchLabel = fmt.Sprintf("Launch App (%d credits)", a.Price)
+	if a.paid() {
+		launchLabel = "Launch App (" + a.priceLabel() + ")"
 	}
 	// /apps/<slug>, not /apps/<slug>/run. "run" is retired — see embed.go — and
 	// nothing routes it: the suffix falls through to the default branch, which
@@ -1014,7 +1011,7 @@ func handleFork(w http.ResponseWriter, r *http.Request, slug string) {
 	mutex.RLock()
 	a, ok := apps[slug]
 	mutex.RUnlock()
-	if !ok {
+	if !ok || (a.paid() && acc.ID != a.AuthorID) {
 		app.Error(w, r, http.StatusNotFound, "App not found")
 		return
 	}
@@ -1064,7 +1061,7 @@ func ForkApp(slug, newSlug, authorID, authorName string) (*App, error) {
 	mutex.RLock()
 	a, ok := apps[slug]
 	mutex.RUnlock()
-	if !ok || (!a.Public && a.AuthorID != authorID) {
+	if !ok || ((!a.Public || a.paid()) && a.AuthorID != authorID) {
 		return nil, fmt.Errorf("app not found: %s", slug)
 	}
 
@@ -1137,13 +1134,16 @@ func handleApp(w http.ResponseWriter, r *http.Request, slug string) {
 		}
 	}
 
+	if a.paid() && paywall(w, r, a) {
+		return
+	}
 	if r.URL.Query().Get("widget") == "1" {
 		_, acc := auth.TrySession(r)
 		if acc == nil || (!a.Public && acc.ID != a.AuthorID) {
 			http.NotFound(w, r)
 			return
 		}
-		if a.Price > 0 {
+		if a.paid() {
 			app.Error(w, r, http.StatusPaymentRequired, "Open this app to review its price.")
 			return
 		}
@@ -1153,21 +1153,6 @@ func handleApp(w http.ResponseWriter, r *http.Request, slug string) {
 	if r.URL.Query().Get("raw") != "1" && r.URL.Query().Get("widget") != "1" {
 		_, acc, _ := auth.RequireSession(r)
 		if acc == nil || acc.ID != a.AuthorID {
-			// Charge for paid apps
-			if a.Price > 0 {
-				if acc == nil {
-					app.Error(w, r, http.StatusUnauthorized, fmt.Sprintf("This app costs %d credits per use. Sign in to continue.", a.Price))
-					return
-				}
-				if err := chargeAppUse(acc.ID, a.AuthorID, a.Slug, a.Price); err != nil {
-					app.Error(w, r, http.StatusPaymentRequired, fmt.Sprintf("This app costs %d credits per use. Please top up your wallet.", a.Price))
-					return
-				}
-				// Track earnings on the app
-				mutex.Lock()
-				a.Earnings += a.Price
-				mutex.Unlock()
-			}
 			mutex.Lock()
 			a.Installs++
 			mutex.Unlock()
@@ -1355,7 +1340,7 @@ func handleUpdate(w http.ResponseWriter, r *http.Request, slug string) {
 		a.Public = *req.Public
 		assignPublicSlug(a)
 	}
-	if req.Price != nil {
+	if req.Price != nil && a.Cents == 0 {
 		p := *req.Price
 		if p < 0 {
 			p = 0
@@ -1414,8 +1399,7 @@ func DeleteApp(slug string) error {
 		return fmt.Errorf("app not found: %s", slug)
 	}
 	delete(apps, slug)
-	save()
-	return nil
+	return saveLocked()
 }
 
 func handleDelete(w http.ResponseWriter, r *http.Request, slug string) {
@@ -1755,7 +1739,7 @@ func UpdateApp(slug, name, description, tags, html, icon string, price int) (*Ap
 		}
 		a.HTML = html
 	}
-	if price >= 0 {
+	if price >= 0 && a.Cents == 0 {
 		if price > 1000 {
 			price = 1000
 		}
