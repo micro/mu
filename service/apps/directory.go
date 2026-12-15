@@ -209,7 +209,11 @@ func appDirectory(w http.ResponseWriter, r *http.Request, list []*App, viewer *a
 		}
 		b.WriteString(`</div>`)
 	}
-	app.Respond(w, r, app.Response{Title: "Apps", Description: "Your tools and activities", HTML: b.String()})
+	body := b.String()
+	if viewer == nil {
+		body = app.PublicHub("Apps", `<section class="guest-welcome mb-4"><h1>Explore apps.</h1><p>Find a game, learn something new or get work done. Try free apps right in your browser.</p></section>`+body)
+	}
+	app.Respond(w, r, app.Response{Title: "Apps", Description: "Your tools and activities", HTML: body})
 }
 
 // appDescription keeps short summaries compact and offers the full text only when truncated.

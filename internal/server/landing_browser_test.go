@@ -52,6 +52,8 @@ func TestLandingCanvasBrowser(t *testing.T) {
 			IndexHandler(w, r)
 		case "/workspace-preview.png", "/feed-preview.png", "/account.png", "/apps.svg":
 			http.ServeFile(w, r, "../app/html"+r.URL.Path)
+		case "/apps":
+			apps.Handler(w, r)
 		case "/studio":
 			studio.Handler(w, r)
 		case "/pricing":
@@ -122,7 +124,7 @@ func TestLandingCanvasBrowser(t *testing.T) {
 						!!document.querySelector('header a[href="/login"]') &&
       document.querySelectorAll('.guest-welcome a').length===1 &&
       !!document.querySelector('.guest-welcome a.btn[href="/signup"]') &&
-      [...document.querySelectorAll('.public-app-hub>.page-menu a')].map(a=>a.textContent).join(' ')==='Home Kids Studio' &&
+      [...document.querySelectorAll('.public-app-hub>.page-menu a')].map(a=>a.textContent).join(' ')==='Home Kids Studio Apps' &&
 						document.documentElement.scrollWidth <= innerWidth &&
 						!!document.querySelector('header a[href="/pricing"]') &&
 						!!document.querySelector('.page-menu a[href="/studio"]') &&
@@ -148,6 +150,7 @@ func TestLandingCanvasBrowser(t *testing.T) {
 				const thumbStyle = getComputedStyle(thumb);
 				const appTiles = [...document.querySelectorAll('.guest-apps .launcher-tile')].filter(tile => tile.offsetHeight > 0);
 				return !!intro.querySelector('h1') && cards.length === 3 &&
+                    Math.abs(intro.querySelector('p').getBoundingClientRect().width - start.width) < 1 &&
 					appTiles.length === (innerWidth > 760 ? 20 : 9) &&
 					thumbStyle.borderBottomWidth === '0px' && thumbStyle.paddingTop === '0px' &&
 					(innerWidth > 760
@@ -168,6 +171,10 @@ func TestLandingCanvasBrowser(t *testing.T) {
 				t.Fatalf("guest field focus at %dpx: %v", width, err)
 			}
 			if err := chromedp.Run(ctx,
+				chromedp.Click(`.page-menu a[href="/apps"]`, chromedp.ByQuery),
+				chromedp.WaitVisible(`.page-menu a[href="/apps"][aria-current="page"]`, chromedp.ByQuery),
+				chromedp.WaitVisible(`.app-directory-form [data-app-sort]`, chromedp.ByQuery),
+				chromedp.Poll(`document.querySelectorAll('main h1').length === 1 && document.documentElement.scrollWidth <= innerWidth && document.querySelector('.page-menu').scrollWidth <= document.querySelector('.page-menu').clientWidth`, nil, chromedp.WithPollingTimeout(3*time.Second)),
 				chromedp.Click(`.page-menu a[href="/studio"]`, chromedp.ByQuery),
 				chromedp.WaitVisible("#guest-studio-title", chromedp.ByQuery),
 				chromedp.Poll(`(() => {
