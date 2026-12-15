@@ -6,7 +6,6 @@ Mu is a personal AI studio
 
 Build, use and sell apps on your terms. Mu is an AI studio that lets you build web apps, work with agents and 
 leverage existing services to create feature rich experiences. Self-host or try it on [Micro.mu](https://micro.mu).
-
 Mu includes a home dashboard, news feed, mail, video and more. Think of it like a personal workspace for everyday.
 
 ## What you get
