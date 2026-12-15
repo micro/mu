@@ -37,8 +37,14 @@ service Apps {
   rpc Search(AppSearchRequest) returns (AppSearchResponse);
   // Set an owned app to private, unlisted or public. Shares the app, not account data or credits. Returns its link and your public Apps page
   rpc Share(ShareRequest) returns (ShareResponse);
+  // This week’s free public app submissions, ranked by upvotes.
+  rpc Showcase(ShowcaseRequest) returns (ShowcaseResponse);
+  // Submit one free public app you own to the weekly showcase.
+  rpc Submit(ShowcaseSubmission) returns (ShowcaseResponse);
   // Test an app by checking its HTML and checking supported SDK calls; this is not browser execution, so an author finds out what is broken without opening it
   rpc Test(TestRequest) returns (TestResponse);
+  // Upvote an app in this week’s showcase or remove your vote.
+  rpc Upvote(ShowcaseVote) returns (ShowcaseResponse);
   // List saved versions of your app, oldest first. Use the last number as current when restoring
   rpc Versions(AppReadRequest) returns (VersionsResponse);
 }
@@ -247,6 +253,32 @@ message ShareResponse {
   string url = 1 [json_name = "url"];
   string collection = 2 [json_name = "collection"];
   string visibility = 3 [json_name = "visibility"];
+}
+
+message ShowcaseItem {
+  string slug = 1 [json_name = "slug"];
+  string name = 2 [json_name = "name"];
+  string description = 3 [json_name = "description"];
+  string author = 4 [json_name = "author"];
+  int64 votes = 5 [json_name = "votes"];
+  int64 submitted = 6 [json_name = "submitted"];
+}
+
+message ShowcaseRequest {
+}
+
+message ShowcaseResponse {
+  string week = 1 [json_name = "week"];
+  repeated ShowcaseItem items = 2 [json_name = "items"];
+}
+
+message ShowcaseSubmission {
+  string slug = 1 [json_name = "slug"];
+}
+
+message ShowcaseVote {
+  string slug = 1 [json_name = "slug"];
+  bool remove = 2 [json_name = "remove"];
 }
 
 message TestRequest {

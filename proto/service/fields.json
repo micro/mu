@@ -527,6 +527,58 @@
       "type": "string"
     }
   },
+  "apps.ShowcaseItem": {
+    "author": {
+      "number": 4,
+      "type": "string"
+    },
+    "description": {
+      "number": 3,
+      "type": "string"
+    },
+    "name": {
+      "number": 2,
+      "type": "string"
+    },
+    "slug": {
+      "number": 1,
+      "type": "string"
+    },
+    "submitted": {
+      "number": 6,
+      "type": "int64"
+    },
+    "votes": {
+      "number": 5,
+      "type": "int64"
+    }
+  },
+  "apps.ShowcaseResponse": {
+    "items": {
+      "number": 2,
+      "type": "repeated ShowcaseItem"
+    },
+    "week": {
+      "number": 1,
+      "type": "string"
+    }
+  },
+  "apps.ShowcaseSubmission": {
+    "slug": {
+      "number": 1,
+      "type": "string"
+    }
+  },
+  "apps.ShowcaseVote": {
+    "remove": {
+      "number": 2,
+      "type": "bool"
+    },
+    "slug": {
+      "number": 1,
+      "type": "string"
+    }
+  },
   "apps.TestRequest": {
     "slug": {
       "number": 1,

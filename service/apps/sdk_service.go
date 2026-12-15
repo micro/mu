@@ -72,12 +72,13 @@ func handleSDKService(w http.ResponseWriter, r *http.Request, slug string) {
 		}
 		caller = ""
 	}
-	if service.AccountScoped(svc) && caller == "" {
+	restricted := svc == "apps" || service.AccountScoped(svc)
+	if restricted && !publicServiceRead(svc, req.Method) && caller == "" {
 		app.RespondError(w, http.StatusUnauthorized, "Sign in to use this service")
 		return
 	}
 
-	if service.AccountScoped(svc) {
+	if restricted && !publicServiceRead(svc, req.Method) {
 		if !auth.StrictCSRF(r) {
 			app.RespondError(w, http.StatusForbidden, "Invalid form token")
 			return
@@ -118,7 +119,7 @@ func handleSDKService(w http.ResponseWriter, r *http.Request, slug string) {
 // so the permission shown by the host matches the dispatched operation.
 func appMethod(name, method string) (service.Endpoint, bool) {
 	spec, ok := service.SpecFor(name)
-	if ok && name != "apps" && spec.Scoped {
+	if ok && (name == "apps" || spec.Scoped) {
 		for m, ep := range spec.Endpoints {
 			if strings.ToLower(method) == strings.ToLower(m) && ep.AppPermission != "" && !ep.Destructive {
 				return ep, true
@@ -184,7 +185,7 @@ func handleSDKServices(w http.ResponseWriter, r *http.Request, slug string) {
 	}
 	out := []svcInfo{}
 	for _, name := range service.Services() {
-		if !sdkServiceAllowed(name) && !service.AccountScoped(name) {
+		if name != "apps" && !sdkServiceAllowed(name) && !service.AccountScoped(name) {
 			continue
 		}
 		scoped := service.AccountScoped(name)
@@ -204,7 +205,7 @@ func handleSDKServices(w http.ResponseWriter, r *http.Request, slug string) {
 			// Not advertised either. The refusal above is what enforces it; this
 			// is so the SDK does not build an accessor for something that will
 			// always say no.
-			if service.Destructive(name, m) || (scoped && !appMethodAllowed(name, m)) {
+			if service.Destructive(name, m) || ((scoped || name == "apps") && !appMethodAllowed(name, m)) || (name == "apps" && !signedIn && !publicServiceRead(name, m)) {
 				continue
 			}
 			methods = append(methods, strings.ToLower(m))
@@ -220,7 +221,7 @@ func handleSDKServices(w http.ResponseWriter, r *http.Request, slug string) {
 // Public reads carry no viewer identity, incur no declared cost, and cannot
 // mutate state. Unknown methods fail closed, even if a client forges the flag.
 func publicServiceRead(name, method string) bool {
-	if !sdkServiceAllowed(name) {
+	if !sdkServiceAllowed(name) && !(name == "apps" && appMethodAllowed(name, method)) {
 		return false
 	}
 	spec, ok := service.SpecFor(name)
