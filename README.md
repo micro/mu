@@ -4,13 +4,10 @@ Mu is a personal AI studio
 
 ## Overview
 
-Mu is an AI based workspace which includes apps, agents and services with summarisation and management over mail, calendar, tasks, docs,
-files, news, chat and more. Use the tools directly, add apps for everyday activities, or ask **Micro**, the built-in assistant, for help.
+Build, use and sell apps on your terms. Mu is an AI studio that lets you build web apps, work with agents and 
+leverage existing services to create feature rich experiences. Self-host or try it on [Micro.mu](https://micro.mu).
 
-It is for people who want their everyday tools on a server they control,
-with their own domain and a choice of model providers.
-
-[**Try Micro**](https://micro.mu) · [**Install Mu**](docs/INSTALL.md) · [**Documentation**](docs/README.md)
+Mu includes a home dashboard, news feed, mail, video and more. Think of it like a personal workspace for everyday.
 
 ## What you get
 
@@ -23,6 +20,7 @@ The web interface has five main areas, available on phones, tablets and computer
 | Agents | Talk to Micro or configure your own agents with the services they can use. |
 | Inbox | Read mail, including connected Gmail, and follow agent conversations. |
 | Services | Use mail, calendar, tasks, docs, files, chat and other capabilities directly. |
+| Studio | A place to build and test your apps before publishing | 
 
 [Explore services](https://micro.mu/services) · [Explore apps](https://micro.mu/apps)
 
