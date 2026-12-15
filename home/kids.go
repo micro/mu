@@ -64,7 +64,7 @@ func KidsHTML(public []*apps.App, signedIn bool) string {
 	if signedIn {
 		recent := app.SectionCard("kids-recent", "Continue playing", "", `<div class="launcher-grid"></div>`)
 		recent = strings.Replace(recent, `id="kids-recent"`, `id="kids-recent" data-kids-recent hidden`, 1)
-		catalogue := app.SectionCard("kids-apps", "Kids apps", "/apps?category=kids&pricing=free", kidsTiles(learning.String(), explore.String()))
+		catalogue := app.SectionCard("kids-apps", "Kids apps", "/apps?category=kids&pricing=free", kidsTiles(learning.String(), explore.String(), signedIn))
 		catalogue = strings.Replace(catalogue, `id="kids-apps"`, `id="kids-apps" data-kids-catalogue`, 1)
 		return `<div class="home-launcher" data-kids-home>
 <style>
@@ -88,14 +88,17 @@ func KidsHTML(public []*apps.App, signedIn bool) string {
 `)
 	b.WriteString(`<div class="guest-kids-grid">` + kidsPlayer(featured, false) + `<section class="launcher-section guest-apps" data-kids-catalogue aria-labelledby="guest-apps-title">
 <div class="guest-apps-heading"><h2 id="guest-apps-title">Kids apps</h2><a href="/apps?category=kids&amp;pricing=free">See all Kids apps</a></div>`)
-	return b.String() + kidsTiles(learning.String(), explore.String()) + `</section></div>`
+	return b.String() + kidsTiles(learning.String(), explore.String(), signedIn) + `</section></div>`
 }
 
-func kidsTiles(learning, explore string) string {
-	var b strings.Builder
+func kidsTiles(learning, explore string, grouped bool) string {
 	if len(learning)+len(explore) == 0 {
-		b.WriteString(`<p class="text-muted">No Kids apps are available yet.</p>`)
+		return `<p class="text-muted">No Kids apps are available yet.</p>`
 	}
+	if !grouped {
+		return `<div class="launcher-grid">` + learning + explore + `</div>`
+	}
+	var b strings.Builder
 	if learning != "" {
 		b.WriteString(`<h3>Learning</h3><div class="launcher-grid">` + learning + `</div>`)
 	}
@@ -123,6 +126,7 @@ func kidsPlayer(record *apps.App, signedIn bool) string {
 <style>
 [data-kids-player]{min-width:0}
 .guest-kids-grid [data-kids-player]{align-self:start}
+.guest-kids-grid .guest-apps .launcher-tile:nth-child(n+10){display:flex}
 [data-kids-player] .embedded-app{border:0}
 [data-kids-player] .section-card-head{flex-wrap:wrap;align-items:center;gap:8px}
 [data-kids-player] .section-card-head h2{margin-right:auto}
