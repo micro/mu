@@ -20,6 +20,10 @@ func sales(w http.ResponseWriter, r *http.Request, owner string) {
 			app.RespondError(w, 403, "Reload and try again")
 			return
 		}
+		if market.Ready(r.Context(), owner) {
+			http.Redirect(w, r, "https://dashboard.stripe.com/balance", http.StatusSeeOther)
+			return
+		}
 		link, e := market.Connect(r.Context(), owner, app.BaseURL(r))
 		if e != nil || link == "" {
 			app.Error(w, r, 503, "Could not start Stripe setup. Try again from Studio sales.")
@@ -47,10 +51,18 @@ func sales(w http.ResponseWriter, r *http.Request, owner string) {
 		} else {
 			b.WriteString("<p>Configure Stripe Checkout and the billing webhook to accept payments.</p>")
 		}
-	} else if market.Ready(r.Context(), owner) {
-		b.WriteString(`<p>Stripe payouts enabled. <a href="https://dashboard.stripe.com/balance">Manage payouts and refunds in Stripe</a></p><a href="/studio?view=apps">Choose an app to publish</a>`)
 	} else if market.Enabled() {
-		b.WriteString(`<p>Connect Stripe to sell an app for a one-time price. Micro takes 10% of each sale. Stripe handles processing and bank payouts.</p><form method="post" class="form record-editor">` + app.CSRFField(auth.CSRFToken(r)) + `<button>Set up payouts with Stripe</button></form>`)
+		seller, err := market.Seller(owner)
+		if err != nil {
+			b.WriteString("<p>Stripe details unavailable. Try again later.</p>")
+		} else {
+			label := "Set up payouts with Stripe"
+			if seller != "" {
+				label = "Check payout setup"
+				b.WriteString(`<p><a href="https://dashboard.stripe.com/balance">Manage payouts and refunds in Stripe</a> · <a href="/studio?view=apps">Choose an app to publish</a></p>`)
+			}
+			b.WriteString(`<p>Stripe handles processing and bank payouts. Micro takes 10% of each sale.</p><form method="post" class="form record-editor">` + app.CSRFField(auth.CSRFToken(r)) + `<button>` + label + `</button></form>`)
+		}
 	} else {
 		b.WriteString("<p>You can earn Micro credits by offering an hour of access. Cash payouts are currently unavailable.</p>")
 	}
