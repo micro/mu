@@ -160,11 +160,12 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 				}
 			}
 			check()
-			if route == "/apps" {
+			if route == "/apps" || route == "/studio" {
 				var fits bool
 				if err := chromedp.Run(ctx, chromedp.Evaluate(`(()=>{
     const w=document.querySelector('header #head-wallet'),a=document.querySelector('header .account-menu'),b=document.querySelector('header .brand');
-    return w?.pathname==='/account/topup'&&w.textContent.trim()==='1,234,567 credits'&&w.getBoundingClientRect().left>b.getBoundingClientRect().right&&w.getBoundingClientRect().right<=a.getBoundingClientRect().left&&w.getBoundingClientRect().height>=44;
+    const s=document.querySelector('header .head-studio');
+    return s?.pathname==='/studio'&&s.hasAttribute('aria-current')===(location.pathname==='/studio')&&s.getBoundingClientRect().left>b.getBoundingClientRect().right&&s.getBoundingClientRect().right<=w.getBoundingClientRect().left&&w?.pathname==='/account/topup'&&w.textContent.trim()==='1,234,567 credits'&&w.getBoundingClientRect().left>b.getBoundingClientRect().right&&w.getBoundingClientRect().right<=a.getBoundingClientRect().left&&w.getBoundingClientRect().height>=44;
     })()`, &fits)); err != nil || !fits {
 					t.Fatalf("credit link at %dpx: %v", width, err)
 				}
@@ -229,7 +230,7 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 				var verified bool
 				expression := `(() => {
 					const icons = [...document.querySelectorAll('.runtime-navigation svg')];
-					if (icons.length !== 6 || icons.some(icon => getComputedStyle(icon).color !== getComputedStyle(icon.closest("a")).color)) return false;
+					if (icons.length !== 5 || icons.some(icon => getComputedStyle(icon).color !== getComputedStyle(icon.closest("a")).color)) return false;
 					const apps = document.querySelector('#home-apps');
 					if (apps) {
 						const upcoming = document.querySelector('#home-events-card');

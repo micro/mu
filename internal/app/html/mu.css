@@ -1333,7 +1333,7 @@ body.signed-in:has(.room-layout,.conversation-layout)>footer{display:none}
 .home-card-content>:first-child{margin-top:0}
 .home-card-content>:last-child{margin-bottom:0}
 @media(max-width:700px){
- .runtime-navigation{left:0;right:0;top:auto;bottom:0;width:100%;height:calc(64px + env(safe-area-inset-bottom));grid-template-columns:repeat(6,minmax(0,1fr));align-content:stretch;gap:0;padding:4px max(8px,env(safe-area-inset-right)) calc(4px + env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));border-right:0;border-top:1px solid var(--border)}
+ .runtime-navigation{left:0;right:0;top:auto;bottom:0;width:100%;height:calc(64px + env(safe-area-inset-bottom));grid-template-columns:repeat(5,minmax(0,1fr));align-content:stretch;gap:0;padding:4px max(8px,env(safe-area-inset-right)) calc(4px + env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));border-right:0;border-top:1px solid var(--border)}
  .signed-in{padding-bottom:calc(64px + env(safe-area-inset-bottom))}
  .signed-in>.page,.signed-in>footer{margin-left:0}
  .runtime-navigation a{padding:6px 0;gap:2px;font-size:.65rem}
@@ -2078,11 +2078,17 @@ details:not(.account-menu):not(.action-menu):not(.collection-disclosure){margin-
 .app-listing-head .app-label{text-align:right;overflow-wrap:anywhere}
 .app-listing-head+h2{overflow-wrap:anywhere}
 
-header .head-wallet{display:inline-flex;align-items:center;gap:5px;min-height:44px;box-sizing:border-box;white-space:nowrap;font-size:.875rem;font-weight:600;font-variant-numeric:tabular-nums;color:inherit}
+header .head-studio,header .head-wallet{display:inline-flex;align-items:center;gap:5px;min-height:44px;box-sizing:border-box;white-space:nowrap;font-size:.875rem;font-weight:600;font-variant-numeric:tabular-nums;color:inherit}
+header .head-studio{justify-content:center;min-width:44px;border-radius:10px;padding:0 8px}
+header .head-studio:hover,header .head-studio[aria-current="page"]{color:#285f47;background:#e8f0df}
 header .head-wallet.low{color:var(--link)}
 header .head-wallet:hover span{text-decoration:underline}
-@media(max-width:560px){
- header:has(.head-wallet){display:flex;justify-content:space-between;gap:6px;flex-wrap:nowrap}
- header .desktop-navigation:has(.head-wallet){gap:8px}
+@media(max-width:760px){
+ header:has(.head-studio){display:flex;justify-content:space-between;gap:6px;flex-wrap:nowrap}
+ header .desktop-navigation:has(.head-studio){gap:8px}
  header .head-wallet{font-size:.8125rem}
+}
+@media(max-width:374px){
+ header:has(.head-wallet) .head-studio span{display:none}
+ header .desktop-navigation:has(.head-wallet){gap:4px}
 }
