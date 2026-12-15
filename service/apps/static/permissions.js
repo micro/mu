@@ -2,6 +2,7 @@
   var permissionQueue=[],activePermission=null;
   var permissionGrants=new Set();
   var permissionPanel=document.getElementById('app-permission');
+  var showcaseEntry=document.getElementById('showcase-entry');
   function showPermission(){
     if(activePermission||!permissionQueue.length)return;
     activePermission=permissionQueue.shift();
@@ -11,20 +12,47 @@
     document.getElementById('app-permission-detail').textContent=activePermission.detail||'';
     document.getElementById('app-permission-details').open=false;
     document.getElementById('app-permission-allow').textContent=activePermission.allow||'Allow request';
+    document.getElementById('app-permission-details').hidden=!!activePermission.showcase;
+    document.getElementById('showcase-field').hidden=!activePermission.showcase;
     permissionPanel.hidden=false;
+    if(activePermission.showcase){
+      showcaseEntry.value='';
+      showcaseEntry.setCustomValidity('');
+      showcaseEntry.focus();
+      return;
+    }
     document.getElementById('app-permission-cancel').focus();
   }
   function finishPermission(allowed){
     if(!activePermission)return;
+    if(allowed&&activePermission.showcase){
+      var value=showcaseEntry.value.trim();
+      var valid=/^[a-z0-9][a-z0-9-]{1,48}[a-z0-9]$/;
+      allowed=valid.test(value)?value:'';
+      if(!allowed){
+        try{
+          var url=new URL(value,location.origin);
+          var match=url.pathname.match(/^\/apps\/([^/]+)\/?$/);
+          if(url.origin===location.origin&&match&&valid.test(match[1]))allowed=match[1];
+          else if(/^https:\/\//i.test(value)&&url.origin!==location.origin&&!url.username&&!url.password&&!url.port&&url.hostname.includes('.')&&!/^[0-9.]+$/.test(url.hostname))allowed=url.href;
+        }catch{}
+      }
+      if(!allowed){
+        showcaseEntry.setCustomValidity('Enter a Micro app slug or a public HTTPS link.');
+        showcaseEntry.reportValidity();
+        return;
+      }
+    }
+    if(activePermission.showcase)showcaseEntry.value='';
     var item=activePermission;activePermission=null;permissionPanel.hidden=true;
     if(allowed&&item.scope){permissionGrants.add(item.scope);if(access)access.hidden=false;}
     item.resolve(allowed);showPermission();
     if(!activePermission&&frame)frame.focus();
   }
-  function requestPermission(id,title,body,detail,allow,scope){
+  function requestPermission(id,title,body,detail,allow,scope,showcase){
     if(scope&&permissionGrants.has(scope))return Promise.resolve(true);
     if(!permissionPanel||permissionQueue.length>=8)return Promise.resolve(false);
-    return new Promise(function(resolve){permissionQueue.push({id:id,title:title,body:body,detail:detail,allow:allow,scope:scope,resolve:resolve});showPermission()});
+    return new Promise(function(resolve){permissionQueue.push({id:id,title:title,body:body,detail:detail,allow:allow,scope:scope,showcase:showcase,resolve:resolve});showPermission()});
   }
   function cancelPermissions(id){
     if(id===undefined)permissionGrants.clear();
@@ -32,6 +60,14 @@
     permissionQueue=permissionQueue.filter(function(p){return id!==undefined&&p.id!==id});
     cancelled.forEach(function(p){p.resolve(false)});
     if(activePermission&&(id===undefined||activePermission.id===id))finishPermission(false);
+  }
+  if(showcaseEntry){
+    showcaseEntry.addEventListener('input',function(){showcaseEntry.setCustomValidity('')});
+    showcaseEntry.addEventListener('keydown',function(e){
+      if(e.key==='Enter'&&!e.isComposing&&activePermission&&activePermission.showcase){
+        e.preventDefault();finishPermission(true);
+      }
+    });
   }
   if(permissionPanel){
     document.getElementById('app-permission-allow').addEventListener('click',function(){finishPermission(true)});

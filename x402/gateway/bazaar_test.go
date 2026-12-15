@@ -1,0 +1,140 @@
+package gateway
+
+import (
+	"context"
+	"encoding/base64"
+	"encoding/json"
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/x402-foundation/x402/go/extensions/bazaar"
+
+	"mu/internal/api"
+	"mu/internal/quota"
+	"mu/internal/service"
+	"mu/internal/tool"
+	"mu/service/weather"
+)
+
+func TestRESTDiscovery(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	t.Setenv("MU_DOMAIN", "micro.test")
+	t.Setenv("X402_HOST", "m3o.test")
+	t.Setenv("X402_PAY_TO", "0x2222222222222222222222222222222222222222")
+	if err := quota.LoadFromTree(); err != nil {
+		t.Fatal(err)
+	}
+	oldEnabled := quota.Enabled
+	defer func() { quota.Enabled = oldEnabled }()
+	quota.Enabled = func() bool { return true }
+	Configure()
+	if err := service.Register(weather.Spec); err != nil {
+		t.Fatal(err)
+	}
+	tool.DeriveTools()
+	handler := Handler(http.HandlerFunc(api.RESTHandler))
+	const base = "https://m3o.test/api/v1/weather/"
+	const op = quota.OpWeatherForecast
+	const payer = "0x1234567890123456789012345678901234567890"
+	call := func(method, url, body string, paid bool) *httptest.ResponseRecorder {
+		r := httptest.NewRequest(method, url, strings.NewReader(body))
+		r.Header.Set("Content-Type", "application/json")
+		if paid {
+			r.Header.Set("PAYMENT-SIGNATURE", base64.StdEncoding.EncodeToString([]byte(`{"x402Version":2,"payload":{"authorization":{"from":"`+payer+`"}},"extensions":{"bazaar":{"info":"spoofed"}}}`)))
+		}
+		w := httptest.NewRecorder()
+		handler.ServeHTTP(w, r)
+		return w
+	}
+	type envelope struct {
+		Resource   struct{ URL, Description string }
+		Extensions struct{ Bazaar bazaar.DiscoveryExtension }
+	}
+	challenge := func(method, url string) envelope {
+		w := call(method, url, `{"place":"private-value"}`, false)
+		if w.Code != 402 {
+			t.Fatal(w.Code, w.Body)
+		}
+		b, err := base64.StdEncoding.DecodeString(w.Header().Get("PAYMENT-REQUIRED"))
+		if err != nil || strings.Contains(string(b), "private-value") {
+			t.Fatal(err, string(b))
+		}
+		var e envelope
+		if err := json.Unmarshal(b, &e); err != nil {
+			t.Fatal(err)
+		}
+		if result := bazaar.ValidateDiscoveryExtension(e.Extensions.Bazaar); !result.Valid {
+			t.Fatal(result.Errors)
+		}
+		return e
+	}
+	get := challenge("GET", base+"forecast?lat=1&lon=2")
+	q, ok := get.Extensions.Bazaar.Info.Input.(bazaar.QueryInput)
+	if !ok || q.Method != "GET" || q.QueryParams["lat"] != 51.5074 || get.Resource.URL != base+"forecast" {
+		t.Fatal(get)
+	}
+	post := challenge("POST", base+"lookup")
+	b, ok := post.Extensions.Bazaar.Info.Input.(bazaar.BodyInput)
+	if !ok || b.Method != "POST" || b.Body.(map[string]any)["place"] != "London, UK" || post.Resource.Description == get.Resource.Description {
+		t.Fatal(post)
+	}
+	for _, host := range []string{"micro.test", "other.test"} {
+		w := call("GET", "https://"+host+"/api/v1/weather/lookup", "", false)
+		if strings.Contains(w.Body.String(), "bazaar") {
+			t.Fatal(host, w.Body)
+		}
+	}
+	for _, tool := range []api.Tool{{Name: "weather_private", AccountOnly: true, WalletOp: op}, {Name: "weather_admin", OperatorOnly: true, WalletOp: op}, {Name: "weather_free", WalletOp: quota.OpWebFetch}} {
+		api.RegisterTool(tool)
+		if _, ext := restListing("/api/v1/"+strings.Replace(tool.Name, "_", "/", 1), "POST", tool.WalletOp); ext != nil {
+			t.Fatal(tool.Name)
+		}
+	}
+
+	paths := PaidRESTPaths()
+	if !slices.Contains(paths, "/api/v1/weather/forecast") || !slices.Contains(paths, "/api/v1/weather/lookup") {
+		t.Fatal(paths)
+	}
+	for _, path := range paths {
+		if strings.HasSuffix(path, "/admin") || strings.HasSuffix(path, "/private") || strings.HasSuffix(path, "/free") {
+			t.Fatal(path)
+		}
+	}
+	// Exercise the real REST and payment gates without an external weather provider.
+	const endpoint = base + "sample"
+	api.RegisterToolWithCall(api.Tool{Name: "weather_sample", Description: "Sample forecast", WalletOp: op, OptionalAuth: true, Params: []api.ToolParam{{Name: "place", Type: "string", Required: true}}}, func(_ context.Context, args map[string]any, id string) (string, error) {
+		if id != "x402:"+payer {
+			t.Fatal(id)
+		}
+		return "Sunny", nil
+	})
+	want := challenge("POST", endpoint)
+	old := http.DefaultTransport
+	defer func() { http.DefaultTransport = old }()
+	var calls []string
+	http.DefaultTransport = transport(func(r *http.Request) (*http.Response, error) {
+		var req struct{ PaymentPayload envelope }
+		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+			t.Fatal(err)
+		}
+		got, _ := json.Marshal(req.PaymentPayload)
+		expected, _ := json.Marshal(want)
+		if string(got) != string(expected) {
+			t.Fatal(string(got), string(expected))
+		}
+		calls = append(calls, r.URL.Path)
+		return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(`{"isValid":true,"success":true,"payer":"` + payer + `","transaction":"test"}`))}, nil
+	})
+	w := call("POST", endpoint, "{}", true)
+	if w.Code < 400 || len(calls) != 1 || !strings.HasSuffix(calls[0], "/verify") {
+		t.Fatal(w.Code, w.Body, calls)
+	}
+	w = call("POST", endpoint, `{"place":"private-value"}`, true)
+	if w.Code != 200 || !strings.Contains(w.Body.String(), "Sunny") || len(calls) != 3 || !strings.HasSuffix(calls[1], "/verify") || !strings.HasSuffix(calls[2], "/settle") || w.Header().Get("PAYMENT-RESPONSE") == "" {
+		t.Fatal(w.Code, w.Body, calls)
+	}
+}
