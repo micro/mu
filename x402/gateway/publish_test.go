@@ -4,6 +4,14 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"io"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/x402-foundation/x402/go/extensions/bazaar"
+
 	"mu/internal/api"
 	"mu/internal/auth"
 	"mu/internal/quota"
@@ -12,11 +20,6 @@ import (
 	"mu/service/apps"
 	"mu/service/wallet"
 	"mu/x402/payment"
-	"net/http"
-	"net/http/httptest"
-	"strings"
-	"testing"
-	"time"
 )
 
 type transport func(*http.Request) (*http.Response, error)
@@ -106,6 +109,46 @@ func TestWalletPublish(t *testing.T) {
 	if w := request("micro.test", path, doc, false); w.Code != 404 {
 		t.Fatal(w.Code)
 	}
+	get := httptest.NewRecorder()
+	handler.ServeHTTP(get, httptest.NewRequest("GET", "https://m3o.test"+path, nil))
+	if get.Code != 405 {
+		t.Fatal(get.Code, get.Body)
+	}
+	probe := httptest.NewRecorder()
+	handler.ServeHTTP(probe, httptest.NewRequest("POST", "https://m3o.test"+path, nil))
+	if probe.Code != 402 || settles != 0 {
+		t.Fatal(probe.Code, probe.Body)
+	}
+	raw, err := base64.StdEncoding.DecodeString(probe.Header().Get("PAYMENT-REQUIRED"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var challenge struct {
+		X402Version int
+		Accepts     []payment.PaymentRequirements
+		Extensions  struct{ Bazaar bazaar.DiscoveryExtension }
+	}
+	if err := json.Unmarshal(raw, &challenge); err != nil {
+		t.Fatal(err)
+	}
+	if challenge.X402Version != 2 || len(challenge.Accepts) == 0 {
+		t.Fatal(string(raw))
+	}
+	offer := challenge.Accepts[0]
+	if offer.Scheme != "exact" || offer.Network != "eip155:8453" || !strings.EqualFold(offer.Asset, "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913") || offer.Amount != "50000" || offer.PayTo != "0x2222222222222222222222222222222222222222" {
+		t.Fatal(offer)
+	}
+	ext := challenge.Extensions.Bazaar
+	if check := bazaar.ValidateDiscoveryExtension(ext); !check.Valid {
+		t.Fatal(check.Errors)
+	}
+	input, ok := ext.Info.Input.(bazaar.BodyInput)
+	if !ok || input.Method != bazaar.MethodPOST || input.BodyType != bazaar.BodyTypeJSON {
+		t.Fatal(ext.Info.Input)
+	}
+	if ext.Info.Output == nil || ext.Info.Output.Type != "json" || ext.Info.Output.Example == nil {
+		t.Fatal(string(raw))
+	}
 	for _, url := range []string{"/mcp", path} {
 		w := request("m3o.test", url, doc, false)
 		if w.Code != 402 || w.Header().Get("PAYMENT-REQUIRED") == "" || !strings.Contains(w.Body.String(), "bazaar") {
@@ -135,6 +178,16 @@ func TestWalletPublish(t *testing.T) {
 	success = true
 	for i, url := range []string{"/mcp", path} {
 		w = request("m3o.test", url, doc, true)
+		if url == path {
+			// Check the real REST envelope against the same schema agents receive.
+			ext.Info.Output.Example = nil
+			if err := json.Unmarshal(w.Body.Bytes(), &ext.Info.Output.Example); err != nil {
+				t.Fatal(err)
+			}
+			if check := bazaar.ValidateDiscoveryExtension(ext); !check.Valid {
+				t.Fatal(check.Errors)
+			}
+		}
 		if !strings.Contains(w.Body.String(), "https://micro.test/apps/") || w.Header().Get("PAYMENT-RESPONSE") == "" || settles != i+2 {
 			t.Fatal(w.Code, w.Body, w.Header(), settles)
 		}

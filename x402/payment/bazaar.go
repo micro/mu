@@ -1,9 +1,15 @@
 package payment
 
 import (
+	"encoding/json"
 	"net/url"
 	"strings"
 
+	x402 "github.com/x402-foundation/x402/go"
+	"github.com/x402-foundation/x402/go/extensions/bazaar"
+	xhttp "github.com/x402-foundation/x402/go/http"
+
+	"mu/internal/origin"
 	"mu/internal/settings"
 )
 
@@ -30,14 +36,7 @@ func BazaarExtensions(op, resource string) map[string]any {
 	}
 
 	if u, e := url.Parse(resource); e == nil && name == "apps_publish" && u.Path != "/mcp" {
-		return map[string]any{"bazaar": map[string]any{
-			"info": map[string]any{"input": map[string]any{"type": "http", "method": "POST", "bodyType": "json", "body": map[string]any{"name": "Hello", "html": "<h1>Hello</h1>"}}},
-			"schema": map[string]any{"type": "object", "required": []string{"input"}, "properties": map[string]any{
-				"input": map[string]any{"type": "object", "required": []string{"type", "method", "bodyType", "body"}, "properties": map[string]any{
-					"type": map[string]any{"const": "http"}, "method": map[string]any{"const": "POST"}, "bodyType": map[string]any{"const": "json"}, "body": inputSchema,
-				}},
-			}},
-		}}
+		return publishDiscovery(u.Path, inputSchema)
 	}
 	input := map[string]any{
 		"type":        "mcp",
@@ -105,4 +104,36 @@ func configuredHost() string {
 		}
 	}
 	return ""
+}
+
+// Use the SDK for discovery only. Mu settles after validating the submitted HTML.
+var discoveryServer = x402.Newx402ResourceServer().RegisterExtension(bazaar.BazaarResourceServerExtension)
+
+func publishDiscovery(path string, inputSchema map[string]any) map[string]any {
+	const slug = "app-00000000-0000-4000-8000-000000000001"
+	data := map[string]string{"slug": slug, "url": origin.Self() + "/apps/" + slug}
+	result, _ := json.Marshal(data)
+	output := &bazaar.OutputConfig{
+		Example: map[string]any{"data": data, "result": string(result)},
+		Schema: bazaar.JSONSchema{
+			"type": "object", "required": []string{"data", "result"},
+			"properties": map[string]any{
+				"data": map[string]any{
+					"type": "object", "required": []string{"slug", "url"},
+					"properties": map[string]any{
+						"slug": map[string]any{"type": "string"},
+						"url":  map[string]any{"type": "string", "format": "uri"},
+					},
+				},
+				"result": map[string]any{"type": "string"},
+			},
+		},
+	}
+	input := map[string]any{"name": "Hello", "html": "<html><body><h1>Hello</h1></body></html>"}
+	ext, err := bazaar.DeclareDiscoveryExtension(bazaar.MethodPOST, input, inputSchema, bazaar.BodyTypeJSON, output)
+	if err != nil {
+		return nil
+	}
+	return discoveryServer.EnrichExtensions(map[string]any{bazaar.BAZAAR.Key(): ext},
+		xhttp.HTTPRequestContext{Method: string(bazaar.MethodPOST), Path: path, RoutePattern: path})
 }
