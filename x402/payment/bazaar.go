@@ -29,6 +29,16 @@ func BazaarExtensions(op, resource string) map[string]any {
 		inputSchema = map[string]any{"type": "object", "properties": map[string]any{}}
 	}
 
+	if u, e := url.Parse(resource); e == nil && name == "apps_publish" && u.Path != "/mcp" {
+		return map[string]any{"bazaar": map[string]any{
+			"info": map[string]any{"input": map[string]any{"type": "http", "method": "POST", "bodyType": "json", "body": map[string]any{"name": "Hello", "html": "<h1>Hello</h1>"}}},
+			"schema": map[string]any{"type": "object", "required": []string{"input"}, "properties": map[string]any{
+				"input": map[string]any{"type": "object", "required": []string{"type", "method", "bodyType", "body"}, "properties": map[string]any{
+					"type": map[string]any{"const": "http"}, "method": map[string]any{"const": "POST"}, "bodyType": map[string]any{"const": "json"}, "body": inputSchema,
+				}},
+			}},
+		}}
+	}
 	input := map[string]any{
 		"type":        "mcp",
 		"toolName":    name,
@@ -44,6 +54,10 @@ func BazaarExtensions(op, resource string) map[string]any {
 		"toolName":    map[string]any{"type": "string"},
 		"inputSchema": map[string]any{"type": "object"},
 		"transport":   map[string]any{"type": "string", "enum": []string{mcpTransport}},
+	}
+	if name == "apps_publish" {
+		input["example"] = map[string]any{"name": "Hello", "html": "<h1>Hello</h1>"}
+		inputProps["example"] = inputSchema
 	}
 	if _, ok := input["description"]; ok {
 		inputProps["description"] = map[string]any{"type": "string"}

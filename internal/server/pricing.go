@@ -27,7 +27,7 @@ func PricingHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	var b strings.Builder
 	b.WriteString(app.Column())
-	b.WriteString(`<section class="plan-section section-stack"><h2>Build and publish apps with Micro</h2><p>Choose credits for one project or a monthly plan for regular builds. Publishing a free app costs nothing.</p></section>`)
+	b.WriteString(`<section class="plan-section section-stack"><h2>Build and publish apps with Micro</h2><p>Choose credits for one project or a monthly plan for regular builds. Publish your own HTML free with a Micro account, directly or through a connected assistant.</p></section>`)
 	description := "Explore free apps and Kids activities. Compare credit costs for Micro and Studio, top-ups and monthly plans."
 	if !billing.PaymentsEnabled() {
 		b.WriteString(`<section class="plan-section section-stack"><h2>What’s free?</h2>
