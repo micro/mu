@@ -1,7 +1,6 @@
 /* Public x402 host: one dark developer shell over the shared components. */
 .x402-site{color-scheme:dark;background:#111315;color:#e7e9ec;--bg:#191d22;--surface:#20262d;--accent-color:#9dc9ff;--hover-background:#293442;--text-primary:#e7e9ec;--text-secondary:#a3abb5;--link-color:#e7e9ec;--border:#353b43;--text-muted:#a3abb5;--card-border:#353b43;--section-gap:20px;--page-gutter:24px}
 .x402-site main,.x402-site header{width:min(100% - 40px,1100px);margin-inline:auto}
-.x402-site header{padding-inline:0}
 .x402-site main{padding-top:32px}
 .x402-site a:hover{color:#9dc9ff}
 .x402-site :is(.text-muted,.text-small,small,.note,.directory-description,.tool-tile-price,.card-meta,footer,dt){color:var(--text-muted)}
@@ -20,17 +19,26 @@
 .x402-site .x402-explore{text-align:center;margin:28px 0 56px}
 .x402-site .x402-connect{border-top:1px solid var(--card-border);padding:24px 0}
 @media(max-width:900px){.x402-site :is(.card-grid,.directory-list){grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:600px){.x402-site :is(.card-grid,.directory-list){grid-template-columns:minmax(0,1fr)}.x402-site .search-bar{flex-wrap:wrap}.x402-site .search-bar select{max-width:none;flex:1}.x402-site .x402-hero{padding:24px 0}.x402-site header{min-height:68px}.x402-site main{padding-top:16px}}
+@media(max-width:600px){.x402-site :is(.card-grid,.directory-list){grid-template-columns:minmax(0,1fr)}.x402-site .search-bar{flex-wrap:wrap}.x402-site .search-bar select{max-width:none;flex:1}.x402-site .x402-hero{padding:24px 0}.x402-site main{padding-top:16px}}
 
 .x402-site .payment-options{grid-template-columns:repeat(2,minmax(0,1fr))}
 @media(max-width:600px){.x402-site .payment-options{grid-template-columns:minmax(0,1fr)}}
 
 
-.x402-site header{flex-wrap:wrap;gap:12px;padding-block:16px}
-.x402-site header nav{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+/* Keep the developer header independent of the workspace grid and light surface. */
+body.x402-site>.page>header{display:flex;flex-wrap:wrap;align-items:center;gap:0 32px;background:#111315;color:#e7e9ec;border-color:var(--border);padding:10px 0}
+.x402-site header .brand{font-size:1.125rem;font-weight:700;letter-spacing:-.03em;overflow-wrap:anywhere}
+.x402-site header nav{display:flex;align-items:center;justify-content:flex-start;gap:0 20px;flex-wrap:wrap}
+.x402-site header nav:last-child{margin-left:auto}
 .x402-site header nav form{margin:0}
-.x402-site header nav button{padding:4px 8px;font-size:inherit}
+.x402-site header :is(a,.nav-link){display:inline-flex;align-items:center;min-height:44px;padding:0;background:transparent;border:0;color:inherit;text-decoration:none}
+.x402-site header nav .nav-link{font:inherit;cursor:pointer}
+.x402-site header :is(a,.nav-link):is(:hover,:focus-visible){background:transparent;color:#9dc9ff}
+.x402-site header :focus-visible{outline:2px solid #9dc9ff;outline-offset:2px}
+@media(max-width:640px){
+ body.x402-site>.page>header{justify-content:space-between;column-gap:12px;padding:4px 0}
+ .x402-site header nav{column-gap:14px}
+ .x402-site header nav:last-child{margin-left:0}
+ .x402-site header nav:has(form){width:100%;justify-content:space-between;border-top:1px solid var(--border)}
+}
 .x402-site pre{max-width:100%;overflow:auto}
-
-.x402-site header nav .nav-link,.x402-site header nav .nav-link:hover{background:transparent;border:0;color:inherit;padding:0;font:inherit;cursor:pointer}
-.x402-site header nav .nav-link:hover{color:#9dc9ff}
