@@ -33,6 +33,9 @@ func cataloguePrice(t api.Tool) string {
 	if cost <= 0 {
 		return "No usage charge"
 	}
+	if t.WalletOp == quota.OpAppPublish {
+		return fmt.Sprintf("$%.2f / call · x402 only", float64(cost)/100)
+	}
 	if !x402.Enabled() {
 		return fmt.Sprintf("%d %s", cost, creditWord(cost))
 	}
@@ -43,7 +46,7 @@ func cataloguePrice(t api.Tool) string {
 func featuredToolsHTML() string {
 	var b strings.Builder
 	b.WriteString(`<div class="card-grid">`)
-	for _, featured := range []struct{ name, label string }{{"web_search", "Web search"}, {"weather_forecast", "Weather"}, {"markets_list", "Markets"}, {"news_search", "News"}, {"places_search", "Places"}, {"text_translate", "Translation"}} {
+	for _, featured := range []struct{ name, label string }{{"web_search", "Web search"}, {"weather_forecast", "Weather"}, {"markets_list", "Markets"}, {"news_search", "News"}, {"places_search", "Places"}, {"apps_publish", "Publish an app"}, {"text_translate", "Translation"}} {
 		for _, t := range api.Tools() {
 			if t.Name != featured.name || t.OperatorOnly || t.RESTOnly {
 				continue

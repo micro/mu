@@ -26,6 +26,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"mu/internal/origin"
 	"mu/internal/usage"
 	"net/http"
 	"net/url"
@@ -331,6 +332,11 @@ func WritePaymentRequired(w http.ResponseWriter, operation, resource string, ext
 	if len(extensions) > 0 {
 		body["extensions"] = extensions
 	}
+	if x402Ver() >= 2 && operation == quota.OpAppPublish {
+		body["resource"].(map[string]any)["description"] = "Publish a public HTML app on Micro and receive a hosted URL"
+		raw, _ := json.Marshal(body)
+		w.Header().Set("PAYMENT-REQUIRED", base64.StdEncoding.EncodeToString(raw))
+	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusPaymentRequired)
 	_ = json.NewEncoder(w).Encode(body)
@@ -403,6 +409,11 @@ func Verify(r *http.Request, operation, resource string) (*Verified, error) {
 	req := matchRequirement(BuildPaymentRequirements(operation, resource), payload)
 	if req == nil {
 		return nil, fmt.Errorf("no matching payment requirement for the presented payment")
+	}
+	if operation == quota.OpAppPublish && x402Ver() >= 2 {
+		url := origin.URL(r) + r.URL.Path
+		payload["resource"] = map[string]any{"url": url, "description": "Publish a public HTML app on Micro and receive a hosted URL", "mimeType": "application/json"}
+		payload["extensions"] = BazaarExtensions(operation, url)
 	}
 	if err := verifyRequirement(payload, req); err != nil {
 		return nil, err
@@ -758,7 +769,11 @@ func (s *settleWriter) finish() {
 	body := s.body.Bytes()
 
 	if s.holder != nil && s.holder.Verified != nil && succeeded(s.code, body) {
-		resp, err := s.holder.Verified.Settle()
+		resp := s.holder.Resp
+		var err error
+		if resp == nil {
+			resp, err = s.holder.Verified.Settle()
+		}
 		switch {
 		case err != nil:
 			// The work is done and the money did not move. The caller gets

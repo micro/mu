@@ -140,3 +140,32 @@ func TestLaunchShowcase(t *testing.T) {
 		t.Fatal(tiles)
 	}
 }
+
+func TestShowcaseExternal(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	const link = "https://leonardaustin.com/labs/lighthouse/"
+	var page ShowcaseResponse
+	check := func(user, action, slug string, remove, want bool) {
+		t.Helper()
+		e := runShowcase(service.WithAccount(context.Background(), user), action, slug, remove, &page)
+		if (e == nil) != want {
+			t.Fatalf("%s: %v", slug, e)
+		}
+	}
+	for _, s := range []string{"http://example.com", "https://localhost/", "https://127.0.0.1", "https://micro.mu/apps/demo", "https://me@example.com", "javascript:alert(1)"} {
+		check("ann", "submit", s, false, false)
+	}
+	check("ann", "submit", link, false, true)
+	check("ann", "submit", "https://other.example/", false, false)
+	check("ben", "submit", link, false, false)
+	check("ann", "vote", link, false, false)
+	check("ben", "vote", link, false, true)
+	check("ben", "vote", link, false, true)
+	if len(page.Items) != 1 || page.Items[0].Slug != link || page.Items[0].Name != "Lighthouse" || page.Items[0].Votes != 1 {
+		t.Fatal(page)
+	}
+	check("ben", "vote", link, true, true)
+	if page.Items[0].Votes != 0 {
+		t.Fatal(page)
+	}
+}

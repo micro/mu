@@ -482,12 +482,24 @@
     }
   },
   "apps.SavedApp": {
+    "credits_earned": {
+      "number": 7,
+      "type": "int64"
+    },
     "description": {
       "number": 3,
       "type": "string"
     },
+    "launches": {
+      "number": 6,
+      "type": "int64"
+    },
     "name": {
       "number": 2,
+      "type": "string"
+    },
+    "pricing": {
+      "number": 8,
       "type": "string"
     },
     "slug": {

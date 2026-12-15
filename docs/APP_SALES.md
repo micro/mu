@@ -29,3 +29,17 @@ Suggested invitation for existing builders
 > Have a small HTML app you made with ChatGPT, Claude or Codex? Bring it to Micro Studio, publish it at a permanent link and set a one-time price. We'd like to help ten creators make their first sale. What have you built, and who would use it?
 
 Count distinct owners with a paid order in market.db. Track repeat buyers, refunds, application fees and actual generation costs separately. Validate ten independent first sales before expanding the pilot.
+
+## Publishing through an assistant
+
+With a Micro account, send existing HTML to apps_create. It defaults to private. Set public to true when the creator asks to publish, or change visibility later with apps_share. Both are free by default. AI generation through apps_build costs 39 credits and each apps_edit costs 10 credits. A build with two edits is 59 credits.
+
+For a wallet without an account, call apps_publish on the configured x402 host via MCP or POST /api/v1/apps/publish. The default fee is $0.05 per new public app. No AI generation, paid listing or automatic Showcase submission is included. Send finished HTML only, with no credentials or private data.
+
+```json
+{"name":"Hello","description":"A greeting","html":"<!doctype html><html><body><h1>Hello</h1></body></html>"}
+```
+
+Read the 402 challenge, approve the exact amount and retry with a signed x402 payment. Save the returned URL, slug and payment receipt. A new payment is a new publication. If a payment settles but saving fails, retain the transaction reference for reconciliation. The owner identity is the verified payer wallet.
+
+For discovery, configure X402_HOST, MU_DOMAIN, X402_PAY_TO and the CDP facilitator with x402 v2. Use a separate funded wallet to perform one publication. Inspect EXTENSION-RESPONSES for the Bazaar result and confirm the listing independently in Agentic Market. A successful local payment simulation does not establish listing status.

@@ -60,6 +60,10 @@ func Handler(next http.Handler) http.Handler {
 			}
 			tool := api.RequestTool(r.URL.Path, body)
 
+			if tool == publishName {
+				publishRequest(w, r, next)
+				return
+			}
 			if api.ToolNeedsAuth(tool) {
 				if _, err := auth.GetSession(r); err != nil && !x402.HasPayment(r) &&
 					wallet.SignerFrom(r.Context()) == "" {
@@ -101,11 +105,6 @@ func Handler(next http.Handler) http.Handler {
 					// the body.
 					defer x402.Finish(w)
 				} else if who, blocked, reason := payer(r, op); blocked {
-					// No listing. A discovery extension used to ride along
-					// in this challenge, describing the refused tool so a
-					// facilitator could index it, behind a setting that was
-					// off by default and never turned on. See
-					// x402/payment/bazaar.go for why the whole idea went.
 					if x402.WritePaymentRequired(w, op, resource, nil, reason) {
 						// Count the refusal. Calls are recorded inside the
 						// dispatcher, which this returns before reaching,

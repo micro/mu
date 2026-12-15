@@ -150,6 +150,7 @@ const (
 	OpSocialSearch  = "social_search"
 	OpSocialPost    = "social_post"
 	OpSocialReply   = "social_reply"
+	OpAppPublish    = "app_publish"
 	OpAppCreate     = "app_create"
 	OpBlogComment   = "blog_comment"
 	OpAppBuild      = "app_build"
