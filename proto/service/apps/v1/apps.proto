@@ -39,7 +39,7 @@ service Apps {
   rpc Share(ShareRequest) returns (ShareResponse);
   // This week’s free public app submissions, ranked by upvotes.
   rpc Showcase(ShowcaseRequest) returns (ShowcaseResponse);
-  // Submit one free public app you own to the weekly showcase.
+  // Submit a free public Micro app you own by slug or an external HTTPS app URL in slug. One submission per week.
   rpc Submit(ShowcaseSubmission) returns (ShowcaseResponse);
   // Test an app by checking its HTML and checking supported SDK calls; this is not browser execution, so an author finds out what is broken without opening it
   rpc Test(TestRequest) returns (TestResponse);
@@ -136,7 +136,7 @@ message CreateRequest {
   string tags = 7 [json_name = "tags"];
   // An SVG icon
   string icon = 8 [json_name = "icon"];
-  // Credits charged per use, 0 for free, up to 1000
+  // Credits charged per hour, 0 for free, up to 1000
   int64 price = 9 [json_name = "price"];
 }
 
@@ -171,7 +171,7 @@ message EditRequest {
   string html = 5 [json_name = "html"];
   // New SVG icon. Left alone if omitted
   string icon = 6 [json_name = "icon"];
-  // Credits charged per use, 0 for free, up to 1000. Left alone if omitted
+  // Credits charged per hour, 0 for free, up to 1000. Left alone if omitted
   optional int64 price = 7 [json_name = "price"];
 }
 
@@ -235,6 +235,9 @@ message ResultPoint {
 }
 
 message SavedApp {
+  int64 launches = 6 [json_name = "launches"];
+  int64 credits_earned = 7 [json_name = "credits_earned"];
+  string pricing = 8 [json_name = "pricing"];
   string slug = 1 [json_name = "slug"];
   string name = 2 [json_name = "name"];
   string description = 3 [json_name = "description"];

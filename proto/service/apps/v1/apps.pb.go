@@ -695,7 +695,7 @@ type CreateRequest struct {
 	Tags string `protobuf:"bytes,7,opt,name=tags,proto3" json:"tags,omitempty"`
 	// An SVG icon
 	Icon string `protobuf:"bytes,8,opt,name=icon,proto3" json:"icon,omitempty"`
-	// Credits charged per use, 0 for free, up to 1000
+	// Credits charged per hour, 0 for free, up to 1000
 	Price         int64 `protobuf:"varint,9,opt,name=price,proto3" json:"price,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -981,7 +981,7 @@ type EditRequest struct {
 	Html string `protobuf:"bytes,5,opt,name=html,proto3" json:"html,omitempty"`
 	// New SVG icon. Left alone if omitted
 	Icon string `protobuf:"bytes,6,opt,name=icon,proto3" json:"icon,omitempty"`
-	// Credits charged per use, 0 for free, up to 1000. Left alone if omitted
+	// Credits charged per hour, 0 for free, up to 1000. Left alone if omitted
 	Price         *int64 `protobuf:"varint,7,opt,name=price,proto3,oneof" json:"price,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -1585,6 +1585,9 @@ func (x *ResultPoint) GetLon() float64 {
 
 type SavedApp struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
+	Launches      int64                  `protobuf:"varint,6,opt,name=launches,proto3" json:"launches,omitempty"`
+	CreditsEarned int64                  `protobuf:"varint,7,opt,name=credits_earned,proto3" json:"credits_earned,omitempty"`
+	Pricing       string                 `protobuf:"bytes,8,opt,name=pricing,proto3" json:"pricing,omitempty"`
 	Slug          string                 `protobuf:"bytes,1,opt,name=slug,proto3" json:"slug,omitempty"`
 	Name          string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
 	Description   string                 `protobuf:"bytes,3,opt,name=description,proto3" json:"description,omitempty"`
@@ -1622,6 +1625,27 @@ func (x *SavedApp) ProtoReflect() protoreflect.Message {
 // Deprecated: Use SavedApp.ProtoReflect.Descriptor instead.
 func (*SavedApp) Descriptor() ([]byte, []int) {
 	return file_service_apps_v1_apps_proto_rawDescGZIP(), []int{25}
+}
+
+func (x *SavedApp) GetLaunches() int64 {
+	if x != nil {
+		return x.Launches
+	}
+	return 0
+}
+
+func (x *SavedApp) GetCreditsEarned() int64 {
+	if x != nil {
+		return x.CreditsEarned
+	}
+	return 0
+}
+
+func (x *SavedApp) GetPricing() string {
+	if x != nil {
+		return x.Pricing
+	}
+	return ""
 }
 
 func (x *SavedApp) GetSlug() string {
@@ -2363,8 +2387,11 @@ const file_service_apps_v1_apps_proto_rawDesc = "" +
 	"\x05steps\x18\b \x03(\tR\x05steps\"1\n" +
 	"\vResultPoint\x12\x10\n" +
 	"\x03lat\x18\x01 \x01(\x01R\x03Lat\x12\x10\n" +
-	"\x03lon\x18\x02 \x01(\x01R\x03Lon\"\xa2\x01\n" +
-	"\bSavedApp\x12\x12\n" +
+	"\x03lon\x18\x02 \x01(\x01R\x03Lon\"\x80\x02\n" +
+	"\bSavedApp\x12\x1a\n" +
+	"\blaunches\x18\x06 \x01(\x03R\blaunches\x12&\n" +
+	"\x0ecredits_earned\x18\a \x01(\x03R\x0ecredits_earned\x12\x18\n" +
+	"\apricing\x18\b \x01(\tR\apricing\x12\x12\n" +
 	"\x04slug\x18\x01 \x01(\tR\x04slug\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12 \n" +
 	"\vdescription\x18\x03 \x01(\tR\vdescription\x12\x16\n" +
