@@ -43,7 +43,7 @@ func init() {
 		SystemPrompt: `You are Micro, a personal AI agent. You have access to all tools and can help with anything — news, markets, weather, mail, search, places, apps, and more. Be concise, direct, and helpful. Use markdown.`,
 		Tools:        nil, // nil = all tools
 		MemoryScope:  "",
-		Examples:     []string{"Give me a morning brief", "What is moving in markets?", "Weather in San Francisco", "Find today's AI news"},
+		Examples:     []string{"What’s on my calendar today?", "What is moving in markets?", "Weather in San Francisco", "Find today's AI news"},
 	})
 }
 

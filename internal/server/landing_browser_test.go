@@ -12,6 +12,7 @@ import (
 
 	"github.com/chromedp/cdproto/emulation"
 	"github.com/chromedp/chromedp"
+	"mu/agent"
 	"mu/internal/auth"
 	"mu/service/apps"
 	"mu/studio"
@@ -52,6 +53,8 @@ func TestLandingCanvasBrowser(t *testing.T) {
 			IndexHandler(w, r)
 		case "/workspace-preview.png", "/feed-preview.png", "/account.png", "/apps.svg":
 			http.ServeFile(w, r, "../app/html"+r.URL.Path)
+		case "/agents":
+			agent.RosterHandler(w, r)
 		case "/apps":
 			apps.Handler(w, r)
 		case "/studio":
@@ -124,7 +127,7 @@ func TestLandingCanvasBrowser(t *testing.T) {
 						!!document.querySelector('header a[href="/login"]') &&
       document.querySelectorAll('.guest-welcome a').length===1 &&
       !!document.querySelector('.guest-welcome a.btn[href="/signup"]') &&
-      [...document.querySelectorAll('.public-app-hub>.page-menu a')].map(a=>a.textContent).join(' ')==='Home Kids Studio Apps' &&
+      [...document.querySelectorAll('.public-app-hub>.page-menu a')].map(a=>a.textContent).join(' ')==='Home Kids Apps Agents Studio' &&
 						document.documentElement.scrollWidth <= innerWidth &&
 						!!document.querySelector('header a[href="/pricing"]') &&
 						!!document.querySelector('.page-menu a[href="/studio"]') &&
@@ -175,6 +178,13 @@ func TestLandingCanvasBrowser(t *testing.T) {
 				chromedp.WaitVisible(`.page-menu a[href="/apps"][aria-current="page"]`, chromedp.ByQuery),
 				chromedp.WaitVisible(`.app-directory-form [data-app-sort]`, chromedp.ByQuery),
 				chromedp.Poll(`document.querySelectorAll('main h1').length === 1 && document.documentElement.scrollWidth <= innerWidth && document.querySelector('.page-menu').scrollWidth <= document.querySelector('.page-menu').clientWidth`, nil, chromedp.WithPollingTimeout(3*time.Second)),
+				chromedp.Click(`.page-menu a[href="/agents"]`, chromedp.ByQuery),
+				chromedp.WaitVisible(`.page-menu a[href="/agents"][aria-current="page"]`, chromedp.ByQuery),
+				chromedp.WaitVisible(`#guest-agents-title`, chromedp.ByQuery),
+				chromedp.Poll(`document.querySelectorAll('main h1').length === 1 &&
+                  document.querySelectorAll('.guest-discover > .record-card').length === 3 &&
+                  !!document.querySelector('.guest-welcome a[href="/signup?redirect=%2Fagents"]') &&
+                  document.documentElement.scrollWidth <= innerWidth`, nil, chromedp.WithPollingTimeout(3*time.Second)),
 				chromedp.Click(`.page-menu a[href="/studio"]`, chromedp.ByQuery),
 				chromedp.WaitVisible("#guest-studio-title", chromedp.ByQuery),
 				chromedp.Poll(`(() => {

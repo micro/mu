@@ -1264,6 +1264,10 @@ body.signed-in:has(.room-layout,.conversation-layout)>footer{display:none}
 
 /* Section navigation stays on one scrollable row at every screen width. */
 .page-menu{display:flex;flex-wrap:nowrap;gap:8px 16px;max-width:100%;overflow-x:auto;margin:0 0 24px}
+@media(max-width:420px){
+ .public-app-hub>.page-menu{justify-content:space-between;gap:2px;font-size:.875rem}
+ .public-app-hub>.page-menu a{padding:8px 3px}
+}
 .page-stack>.page-menu,.section-stack>.page-menu{margin-block:0}
 .page-menu a{flex:0 0 auto;white-space:nowrap;padding:4px 6px;border-radius:4px;text-decoration:none}
 .page-menu a:hover,.page-menu a[aria-current="page"]{background:#f3f3f3;text-decoration:none}

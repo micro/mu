@@ -52,18 +52,10 @@ func RosterHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	sess, _, err := auth.RequireSession(r)
 	if err != nil {
-		// Signed out, this page is what the instance already has.
-		//
-		// It was a bounce to /login, which is a door with nothing visible
-		// behind it: a stranger has no roster, so the page they were sent to
-		// sign in for is empty for them by definition. What this instance can
-		// already do, and the address of each agent, is a real answer — and it
-		// is the same argument /contact makes, that "how do I use this" should
-		// not need an account to ask. See builtinsPage.
 		app.Respond(w, r, app.Response{
 			Title:       "Agents",
-			Description: "The agents on this instance, what each is for, and the address to write to.",
-			HTML:        builtinsPage(),
+			Description: "Give an agent a job, choose the services it can use and schedule regular updates from Micro.",
+			HTML:        app.PublicHub("Agents", builtinsPage()),
 		})
 		return
 	}
