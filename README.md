@@ -1,6 +1,6 @@
 # Mu
 
-Mu is a self-hosted AI personal workspace
+Mu is a personal AI studio
 
 ## Overview
 
@@ -19,9 +19,9 @@ The web interface has five main areas, available on phones, tablets and computer
 | Area | What you can do |
 | --- | --- |
 | Home | Check the news, return to recent activity and see an overview of your day. |
-| Inbox | Read mail, including connected Gmail, and follow agent conversations. |
 | Apps | Open, create or install focused web tools for everyday activities. |
 | Agents | Talk to Micro or configure your own agents with the services they can use. |
+| Inbox | Read mail, including connected Gmail, and follow agent conversations. |
 | Services | Use mail, calendar, tasks, docs, files, chat and other capabilities directly. |
 
 [Explore services](https://micro.mu/services) · [Explore apps](https://micro.mu/apps)
@@ -50,10 +50,10 @@ Mu runs as one Go binary, hosting accounts, data and a shared web interface.
 
 - **Services** provide capabilities and data, including the core workspace tools,
   search and weather. Use them through their web pages or APIs.
-- **Apps** provide focused experiences, such as meal planning, reading practice
-  or a focus timer. Create, import or install them from the catalogue in Apps.
 - **Agents** use instructions and permitted service tools to help with requests.
   Micro is the default assistant; you can configure others.
+- **Apps** provide focused experiences, such as meal planning, reading practice
+  or a focus timer. Create, import or install them from the catalogue in Apps.
 
 You do not need to install an app to use the core services. Apps and agents can
 use the services you permit. Publishing an app shares its interface, not your
