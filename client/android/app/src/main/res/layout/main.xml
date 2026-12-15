@@ -9,8 +9,12 @@
         <Button android:id="@+id/settings" style="@style/CompactButton" android:layout_width="wrap_content"
             android:layout_height="wrap_content" android:text="@string/settings" />
     </LinearLayout>
-    <TextView android:id="@+id/agent_description" android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:textColor="#666666" android:textSize="14sp" android:paddingTop="8dp" android:paddingBottom="12dp" />
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical">
+        <TextView android:id="@+id/agent_description" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
+            android:textColor="#666666" android:textSize="14sp" android:paddingTop="8dp" android:paddingBottom="12dp" />
+        <Button android:id="@+id/apps" style="@style/CompactButton" android:layout_width="wrap_content"
+            android:layout_height="wrap_content" android:text="@string/apps" />
+    </LinearLayout>
     <ScrollView android:id="@+id/scroll" android:layout_width="match_parent" android:layout_height="0dp"
         android:layout_weight="1" android:fillViewport="true">
         <LinearLayout android:id="@+id/messages" android:orientation="vertical"

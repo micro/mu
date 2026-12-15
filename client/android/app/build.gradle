@@ -110,6 +110,7 @@ protobuf {
 dependencies {
     implementation 'com.google.protobuf:protobuf-java:4.31.1'
     implementation 'com.google.protobuf:protobuf-java-util:4.31.1'
+    implementation 'androidx.browser:browser:1.8.0'
     implementation 'androidx.webkit:webkit:1.12.1'
     implementation 'com.alphacephei:vosk-android:0.3.75@aar'
     implementation 'net.java.dev.jna:jna:5.18.1@aar'
