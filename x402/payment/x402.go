@@ -26,6 +26,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"mu/internal/origin"
 	"mu/internal/usage"
 	"net/http"
 	"net/url"
@@ -278,28 +279,30 @@ func BuildPaymentRequirements(operation, resource string) []PaymentRequirements 
 	return reqs
 }
 
-// WritePaymentRequired sends the standard x402 402 challenge: an HTTP 402 whose
-// JSON body carries the accepted payment requirements. No custom headers — the
-// body is the contract, as every x402 client expects.
-//
-// The error string used to be "X-PAYMENT header required", which is true and
-// useless. It is the first thing a developer sees when they try a metered tool
-// against the endpoint, and it named a header they have never heard of, in the
-// vocabulary of a payment rail this instance does not lead with. An x402 client
-// reads accepts and ignores this line; a person reads this line and nothing
-// else, so it should tell them what they can actually do.
-//
-// Returns false when the operation is free, having written nothing: the caller
-// must then let the request through rather than block it. A gate that cannot
-// say "there is nothing to pay" can only say "pay", which is how free tools
-// came to be paywalled.
-// extensions, when non-nil, are published alongside accepts — today that is
-// the Bazaar discovery listing, which is how a facilitator learns this endpoint
-// exists at the moment it is asked what it charges.
-// reason, when non-empty, replaces the default wording. A caller with no
-// account is told to sign in or pay; one that is signed in and out of credits
-// needs different words, because "sign in" is not advice it can act on.
-func WritePaymentRequired(w http.ResponseWriter, operation, resource string, extensions map[string]any, reason string) bool {
+// Build both the challenge and facilitator metadata from the same public
+// route. Never use the caller's resource URL or input examples for discovery.
+func discovery(r *http.Request, operation, resource string) (map[string]any, map[string]any) {
+	description := ""
+	var extensions map[string]any
+	transport := "http"
+	if r.URL.Path == "/mcp" {
+		transport = "mcp"
+		extensions = BazaarExtensions(operation, resource)
+	} else {
+		description, extensions = restDiscovery(r, operation, resource)
+	}
+	if operation == quota.OpAppPublish {
+		description = "Publish a public HTML app on Micro and receive a hosted URL"
+	}
+	if description == "" {
+		description = "Access to " + operation
+	}
+	return map[string]any{"url": resource, "description": description, "mimeType": "application/json", "serviceName": serviceName(resource), "tags": []string{transport, "agent-tools"}}, extensions
+}
+
+// WritePaymentRequired returns false without writing if no payment is due.
+// v2 clients read the base64 challenge header. Keep the JSON body for older clients.
+func WritePaymentRequired(w http.ResponseWriter, operation, resource string, r *http.Request, reason string) bool {
 	reqs := BuildPaymentRequirements(operation, resource)
 	if len(reqs) == 0 {
 		return false
@@ -307,29 +310,15 @@ func WritePaymentRequired(w http.ResponseWriter, operation, resource string, ext
 	if reason == "" {
 		reason = "Payment required. Choose an entry from accepts, submit payment, and retry."
 	}
-	if extensions == nil {
-		extensions = BazaarExtensions(operation, resource)
-	}
-	body := map[string]any{
-		"x402Version": x402Ver(),
-		"error":       reason,
-		"accepts":     reqs,
-	}
-	// v2 says what is being bought once, at the top, rather than repeating it in
-	// every requirement. serviceName and tags are read by the discovery index —
-	// they are how a listing gets a name and turns up in a search rather than
-	// only in a full enumeration.
-	if x402Ver() >= 2 {
-		body["resource"] = map[string]any{
-			"url":         resource,
-			"description": "Access to " + operation,
-			"mimeType":    "application/json",
-			"serviceName": serviceName(resource),
-			"tags":        []string{"mcp", "agent-tools"},
-		}
-	}
+	info, extensions := discovery(r, operation, resource)
+	body := map[string]any{"x402Version": x402Ver(), "error": reason, "accepts": reqs}
 	if len(extensions) > 0 {
 		body["extensions"] = extensions
+	}
+	if x402Ver() >= 2 {
+		body["resource"] = info
+		raw, _ := json.Marshal(body)
+		w.Header().Set("PAYMENT-REQUIRED", base64.StdEncoding.EncodeToString(raw))
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusPaymentRequired)
@@ -403,6 +392,15 @@ func Verify(r *http.Request, operation, resource string) (*Verified, error) {
 	req := matchRequirement(BuildPaymentRequirements(operation, resource), payload)
 	if req == nil {
 		return nil, fmt.Errorf("no matching payment requirement for the presented payment")
+	}
+	if x402Ver() >= 2 && (operation == quota.OpAppPublish || r.URL.Path != "/mcp" && origin.IsX402Host(r)) {
+		url := origin.URL(r) + r.URL.Path
+		info, ext := discovery(r, operation, url)
+		payload["resource"] = info
+		delete(payload, "extensions")
+		if len(ext) > 0 {
+			payload["extensions"] = ext
+		}
 	}
 	if err := verifyRequirement(payload, req); err != nil {
 		return nil, err
@@ -758,7 +756,17 @@ func (s *settleWriter) finish() {
 	body := s.body.Bytes()
 
 	if s.holder != nil && s.holder.Verified != nil && succeeded(s.code, body) {
-		resp, err := s.holder.Verified.Settle()
+		// Publish settles before saving. A service-level replay must never cause a second settlement.
+		if s.holder.Verified.operation == quota.OpAppPublish && s.holder.Resp == nil {
+			s.ResponseWriter.WriteHeader(s.code)
+			s.ResponseWriter.Write(body)
+			return
+		}
+		resp := s.holder.Resp
+		var err error
+		if resp == nil {
+			resp, err = s.holder.Verified.Settle()
+		}
 		switch {
 		case err != nil:
 			// The work is done and the money did not move. The caller gets

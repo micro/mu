@@ -413,6 +413,30 @@
       "type": "string"
     }
   },
+  "apps.PublishRequest": {
+    "description": {
+      "number": 3,
+      "type": "string"
+    },
+    "html": {
+      "number": 2,
+      "type": "string"
+    },
+    "name": {
+      "number": 1,
+      "type": "string"
+    }
+  },
+  "apps.PublishResponse": {
+    "slug": {
+      "number": 1,
+      "type": "string"
+    },
+    "url": {
+      "number": 2,
+      "type": "string"
+    }
+  },
   "apps.RestoreRequest": {
     "current": {
       "number": 3,
@@ -482,12 +506,24 @@
     }
   },
   "apps.SavedApp": {
+    "credits_earned": {
+      "number": 7,
+      "type": "int64"
+    },
     "description": {
       "number": 3,
       "type": "string"
     },
+    "launches": {
+      "number": 6,
+      "type": "int64"
+    },
     "name": {
       "number": 2,
+      "type": "string"
+    },
+    "pricing": {
+      "number": 8,
       "type": "string"
     },
     "slug": {
@@ -501,6 +537,10 @@
     "updated": {
       "number": 5,
       "type": "google.protobuf.Timestamp"
+    },
+    "visibility": {
+      "number": 9,
+      "type": "string"
     }
   },
   "apps.ShareRequest": {
@@ -4940,6 +4980,174 @@
     },
     "usdc": {
       "number": 2,
+      "type": "string"
+    }
+  },
+  "wallet.CallRequest": {
+    "arguments": {
+      "number": 2,
+      "type": "string"
+    },
+    "max_cents": {
+      "number": 3,
+      "type": "int64"
+    },
+    "tool": {
+      "number": 1,
+      "type": "string"
+    }
+  },
+  "wallet.CallResponse": {
+    "amount_atomic": {
+      "number": 2,
+      "type": "string"
+    },
+    "extensions": {
+      "number": 6,
+      "type": "string"
+    },
+    "network": {
+      "number": 4,
+      "type": "string"
+    },
+    "payer": {
+      "number": 5,
+      "type": "string"
+    },
+    "result": {
+      "number": 1,
+      "type": "string"
+    },
+    "transaction": {
+      "number": 3,
+      "type": "string"
+    }
+  },
+  "wallet.DiscoverRequest": {
+    "query": {
+      "number": 1,
+      "type": "string"
+    }
+  },
+  "wallet.DiscoverResponse": {
+    "results": {
+      "number": 1,
+      "type": "repeated MarketEndpoint"
+    },
+    "total_services": {
+      "number": 2,
+      "type": "int64"
+    }
+  },
+  "wallet.FetchRequest": {
+    "body": {
+      "number": 3,
+      "type": "string"
+    },
+    "max_atomic": {
+      "number": 4,
+      "type": "string"
+    },
+    "method": {
+      "number": 2,
+      "type": "string"
+    },
+    "quote": {
+      "number": 5,
+      "type": "string"
+    },
+    "url": {
+      "number": 1,
+      "type": "string"
+    }
+  },
+  "wallet.MarketEndpoint": {
+    "description": {
+      "number": 5,
+      "type": "string"
+    },
+    "domain": {
+      "number": 2,
+      "type": "string"
+    },
+    "method": {
+      "number": 4,
+      "type": "string"
+    },
+    "name": {
+      "number": 1,
+      "type": "string"
+    },
+    "price": {
+      "number": 6,
+      "type": "string"
+    },
+    "url": {
+      "number": 3,
+      "type": "string"
+    }
+  },
+  "wallet.SendRequest": {
+    "amount_atomic": {
+      "number": 2,
+      "type": "string"
+    },
+    "quote": {
+      "number": 3,
+      "type": "string"
+    },
+    "recipient": {
+      "number": 1,
+      "type": "string"
+    }
+  },
+  "wallet.SpendResponse": {
+    "amount_atomic": {
+      "number": 6,
+      "type": "string"
+    },
+    "expires": {
+      "number": 3,
+      "type": "int64"
+    },
+    "extensions": {
+      "number": 12,
+      "type": "string"
+    },
+    "fee_note": {
+      "number": 9,
+      "type": "string"
+    },
+    "network": {
+      "number": 8,
+      "type": "string"
+    },
+    "payer": {
+      "number": 4,
+      "type": "string"
+    },
+    "quote": {
+      "number": 2,
+      "type": "string"
+    },
+    "recipient": {
+      "number": 5,
+      "type": "string"
+    },
+    "result": {
+      "number": 11,
+      "type": "string"
+    },
+    "status": {
+      "number": 1,
+      "type": "string"
+    },
+    "transaction": {
+      "number": 10,
+      "type": "string"
+    },
+    "usdc": {
+      "number": 7,
       "type": "string"
     }
   },

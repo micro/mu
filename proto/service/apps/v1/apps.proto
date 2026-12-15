@@ -29,6 +29,8 @@ service Apps {
   rpc Embed(EmbedRequest) returns (EmbedResponse);
   // Fork an app into your own account, to change independently of the original
   rpc Fork(ForkRequest) returns (ForkResponse);
+  // Publish self-contained HTML as a public web app on the x402 host. Pay once with a wallet and receive a public URL. With a Micro account use apps_create for free instead. Only publish content you have permission to share.
+  rpc Publish(PublishRequest) returns (PublishResponse);
   // Read an app or build status by slug, including source HTML for apps you own
   rpc Read(AppReadRequest) returns (AppReadResponse);
   // Restore a saved version of your app immediately, including public copies. Confirm the change with the owner first. Disables automatic catalogue updates
@@ -39,7 +41,7 @@ service Apps {
   rpc Share(ShareRequest) returns (ShareResponse);
   // This week’s free public app submissions, ranked by upvotes.
   rpc Showcase(ShowcaseRequest) returns (ShowcaseResponse);
-  // Submit one free public app you own to the weekly showcase.
+  // Submit a free public Micro app you own by slug or an external HTTPS app URL in slug. One submission per week.
   rpc Submit(ShowcaseSubmission) returns (ShowcaseResponse);
   // Test an app by checking its HTML and checking supported SDK calls; this is not browser execution, so an author finds out what is broken without opening it
   rpc Test(TestRequest) returns (TestResponse);
@@ -136,7 +138,7 @@ message CreateRequest {
   string tags = 7 [json_name = "tags"];
   // An SVG icon
   string icon = 8 [json_name = "icon"];
-  // Credits charged per use, 0 for free, up to 1000
+  // Credits charged per hour, 0 for free, up to 1000
   int64 price = 9 [json_name = "price"];
 }
 
@@ -171,7 +173,7 @@ message EditRequest {
   string html = 5 [json_name = "html"];
   // New SVG icon. Left alone if omitted
   string icon = 6 [json_name = "icon"];
-  // Credits charged per use, 0 for free, up to 1000. Left alone if omitted
+  // Credits charged per hour, 0 for free, up to 1000. Left alone if omitted
   optional int64 price = 7 [json_name = "price"];
 }
 
@@ -202,6 +204,20 @@ message ForkRequest {
 message ForkResponse {
   // Confirmation, with the new app's slug and URL
   string result = 1 [json_name = "result"];
+}
+
+message PublishRequest {
+  // Public app name
+  string name = 1 [json_name = "name"];
+  // Complete self-contained HTML up to 256 KiB
+  string html = 2 [json_name = "html"];
+  // Short description
+  string description = 3 [json_name = "description"];
+}
+
+message PublishResponse {
+  string slug = 1 [json_name = "slug"];
+  string url = 2 [json_name = "url"];
 }
 
 message RestoreRequest {
@@ -235,6 +251,10 @@ message ResultPoint {
 }
 
 message SavedApp {
+  string visibility = 9 [json_name = "visibility"];
+  int64 launches = 6 [json_name = "launches"];
+  int64 credits_earned = 7 [json_name = "credits_earned"];
+  string pricing = 8 [json_name = "pricing"];
   string slug = 1 [json_name = "slug"];
   string name = 2 [json_name = "name"];
   string description = 3 [json_name = "description"];

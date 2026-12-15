@@ -233,6 +233,613 @@ func (x *BalanceResponse) GetText() string {
 	return ""
 }
 
+type CallRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// MCP tool on the configured x402 host
+	Tool string `protobuf:"bytes,1,opt,name=tool,proto3" json:"tool,omitempty"`
+	// Tool arguments as a JSON object string
+	Arguments string `protobuf:"bytes,2,opt,name=arguments,proto3" json:"arguments,omitempty"`
+	// User-approved maximum USDC cents for this one call
+	MaxCents      int64 `protobuf:"varint,3,opt,name=max_cents,proto3" json:"max_cents,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CallRequest) Reset() {
+	*x = CallRequest{}
+	mi := &file_service_wallet_v1_wallet_proto_msgTypes[4]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CallRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CallRequest) ProtoMessage() {}
+
+func (x *CallRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_service_wallet_v1_wallet_proto_msgTypes[4]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CallRequest.ProtoReflect.Descriptor instead.
+func (*CallRequest) Descriptor() ([]byte, []int) {
+	return file_service_wallet_v1_wallet_proto_rawDescGZIP(), []int{4}
+}
+
+func (x *CallRequest) GetTool() string {
+	if x != nil {
+		return x.Tool
+	}
+	return ""
+}
+
+func (x *CallRequest) GetArguments() string {
+	if x != nil {
+		return x.Arguments
+	}
+	return ""
+}
+
+func (x *CallRequest) GetMaxCents() int64 {
+	if x != nil {
+		return x.MaxCents
+	}
+	return 0
+}
+
+type CallResponse struct {
+	state  protoimpl.MessageState `protogen:"open.v1"`
+	Result string                 `protobuf:"bytes,1,opt,name=result,proto3" json:"result,omitempty"`
+	// USDC paid in millionths
+	AmountAtomic  string `protobuf:"bytes,2,opt,name=amount_atomic,proto3" json:"amount_atomic,omitempty"`
+	Transaction   string `protobuf:"bytes,3,opt,name=transaction,proto3" json:"transaction,omitempty"`
+	Network       string `protobuf:"bytes,4,opt,name=network,proto3" json:"network,omitempty"`
+	Payer         string `protobuf:"bytes,5,opt,name=payer,proto3" json:"payer,omitempty"`
+	Extensions    string `protobuf:"bytes,6,opt,name=extensions,proto3" json:"extensions,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CallResponse) Reset() {
+	*x = CallResponse{}
+	mi := &file_service_wallet_v1_wallet_proto_msgTypes[5]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CallResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CallResponse) ProtoMessage() {}
+
+func (x *CallResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_service_wallet_v1_wallet_proto_msgTypes[5]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CallResponse.ProtoReflect.Descriptor instead.
+func (*CallResponse) Descriptor() ([]byte, []int) {
+	return file_service_wallet_v1_wallet_proto_rawDescGZIP(), []int{5}
+}
+
+func (x *CallResponse) GetResult() string {
+	if x != nil {
+		return x.Result
+	}
+	return ""
+}
+
+func (x *CallResponse) GetAmountAtomic() string {
+	if x != nil {
+		return x.AmountAtomic
+	}
+	return ""
+}
+
+func (x *CallResponse) GetTransaction() string {
+	if x != nil {
+		return x.Transaction
+	}
+	return ""
+}
+
+func (x *CallResponse) GetNetwork() string {
+	if x != nil {
+		return x.Network
+	}
+	return ""
+}
+
+func (x *CallResponse) GetPayer() string {
+	if x != nil {
+		return x.Payer
+	}
+	return ""
+}
+
+func (x *CallResponse) GetExtensions() string {
+	if x != nil {
+		return x.Extensions
+	}
+	return ""
+}
+
+type DiscoverRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Public Agentic Market keyword or service domain
+	Query         string `protobuf:"bytes,1,opt,name=query,proto3" json:"query,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DiscoverRequest) Reset() {
+	*x = DiscoverRequest{}
+	mi := &file_service_wallet_v1_wallet_proto_msgTypes[6]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DiscoverRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DiscoverRequest) ProtoMessage() {}
+
+func (x *DiscoverRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_service_wallet_v1_wallet_proto_msgTypes[6]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DiscoverRequest.ProtoReflect.Descriptor instead.
+func (*DiscoverRequest) Descriptor() ([]byte, []int) {
+	return file_service_wallet_v1_wallet_proto_rawDescGZIP(), []int{6}
+}
+
+func (x *DiscoverRequest) GetQuery() string {
+	if x != nil {
+		return x.Query
+	}
+	return ""
+}
+
+type DiscoverResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Results       []*MarketEndpoint      `protobuf:"bytes,1,rep,name=results,proto3" json:"results,omitempty"`
+	TotalServices int64                  `protobuf:"varint,2,opt,name=total_services,proto3" json:"total_services,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DiscoverResponse) Reset() {
+	*x = DiscoverResponse{}
+	mi := &file_service_wallet_v1_wallet_proto_msgTypes[7]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DiscoverResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DiscoverResponse) ProtoMessage() {}
+
+func (x *DiscoverResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_service_wallet_v1_wallet_proto_msgTypes[7]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DiscoverResponse.ProtoReflect.Descriptor instead.
+func (*DiscoverResponse) Descriptor() ([]byte, []int) {
+	return file_service_wallet_v1_wallet_proto_rawDescGZIP(), []int{7}
+}
+
+func (x *DiscoverResponse) GetResults() []*MarketEndpoint {
+	if x != nil {
+		return x.Results
+	}
+	return nil
+}
+
+func (x *DiscoverResponse) GetTotalServices() int64 {
+	if x != nil {
+		return x.TotalServices
+	}
+	return 0
+}
+
+type FetchRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Public HTTPS x402 endpoint including query
+	Url string `protobuf:"bytes,1,opt,name=url,proto3" json:"url,omitempty"`
+	// GET (default) or POST
+	Method string `protobuf:"bytes,2,opt,name=method,proto3" json:"method,omitempty"`
+	// JSON for POST, sent on the initial unsigned request as well
+	Body string `protobuf:"bytes,3,opt,name=body,proto3" json:"body,omitempty"`
+	// Maximum Base USDC millionths, e.g. 50000 for $0.05
+	MaxAtomic string `protobuf:"bytes,4,opt,name=max_atomic,proto3" json:"max_atomic,omitempty"`
+	// Omit to get price. Supply once only after explicit user approval of URL, request, recipient and price.
+	Quote         string `protobuf:"bytes,5,opt,name=quote,proto3" json:"quote,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *FetchRequest) Reset() {
+	*x = FetchRequest{}
+	mi := &file_service_wallet_v1_wallet_proto_msgTypes[8]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *FetchRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*FetchRequest) ProtoMessage() {}
+
+func (x *FetchRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_service_wallet_v1_wallet_proto_msgTypes[8]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use FetchRequest.ProtoReflect.Descriptor instead.
+func (*FetchRequest) Descriptor() ([]byte, []int) {
+	return file_service_wallet_v1_wallet_proto_rawDescGZIP(), []int{8}
+}
+
+func (x *FetchRequest) GetUrl() string {
+	if x != nil {
+		return x.Url
+	}
+	return ""
+}
+
+func (x *FetchRequest) GetMethod() string {
+	if x != nil {
+		return x.Method
+	}
+	return ""
+}
+
+func (x *FetchRequest) GetBody() string {
+	if x != nil {
+		return x.Body
+	}
+	return ""
+}
+
+func (x *FetchRequest) GetMaxAtomic() string {
+	if x != nil {
+		return x.MaxAtomic
+	}
+	return ""
+}
+
+func (x *FetchRequest) GetQuote() string {
+	if x != nil {
+		return x.Quote
+	}
+	return ""
+}
+
+type MarketEndpoint struct {
+	state       protoimpl.MessageState `protogen:"open.v1"`
+	Name        string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	Domain      string                 `protobuf:"bytes,2,opt,name=domain,proto3" json:"domain,omitempty"`
+	Url         string                 `protobuf:"bytes,3,opt,name=url,proto3" json:"url,omitempty"`
+	Method      string                 `protobuf:"bytes,4,opt,name=method,proto3" json:"method,omitempty"`
+	Description string                 `protobuf:"bytes,5,opt,name=description,proto3" json:"description,omitempty"`
+	// Indicative USDC price only; check the live quote
+	Price         string `protobuf:"bytes,6,opt,name=price,proto3" json:"price,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *MarketEndpoint) Reset() {
+	*x = MarketEndpoint{}
+	mi := &file_service_wallet_v1_wallet_proto_msgTypes[9]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *MarketEndpoint) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*MarketEndpoint) ProtoMessage() {}
+
+func (x *MarketEndpoint) ProtoReflect() protoreflect.Message {
+	mi := &file_service_wallet_v1_wallet_proto_msgTypes[9]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use MarketEndpoint.ProtoReflect.Descriptor instead.
+func (*MarketEndpoint) Descriptor() ([]byte, []int) {
+	return file_service_wallet_v1_wallet_proto_rawDescGZIP(), []int{9}
+}
+
+func (x *MarketEndpoint) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *MarketEndpoint) GetDomain() string {
+	if x != nil {
+		return x.Domain
+	}
+	return ""
+}
+
+func (x *MarketEndpoint) GetUrl() string {
+	if x != nil {
+		return x.Url
+	}
+	return ""
+}
+
+func (x *MarketEndpoint) GetMethod() string {
+	if x != nil {
+		return x.Method
+	}
+	return ""
+}
+
+func (x *MarketEndpoint) GetDescription() string {
+	if x != nil {
+		return x.Description
+	}
+	return ""
+}
+
+func (x *MarketEndpoint) GetPrice() string {
+	if x != nil {
+		return x.Price
+	}
+	return ""
+}
+
+type SendRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Recipient 0x address on Base mainnet
+	Recipient string `protobuf:"bytes,1,opt,name=recipient,proto3" json:"recipient,omitempty"`
+	// USDC millionths, e.g. 50000 for $0.05
+	AmountAtomic string `protobuf:"bytes,2,opt,name=amount_atomic,proto3" json:"amount_atomic,omitempty"`
+	// Omit for fee estimate. Only provide after explicit user approval of recipient, amount and ETH fees.
+	Quote         string `protobuf:"bytes,3,opt,name=quote,proto3" json:"quote,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SendRequest) Reset() {
+	*x = SendRequest{}
+	mi := &file_service_wallet_v1_wallet_proto_msgTypes[10]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SendRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SendRequest) ProtoMessage() {}
+
+func (x *SendRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_service_wallet_v1_wallet_proto_msgTypes[10]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SendRequest.ProtoReflect.Descriptor instead.
+func (*SendRequest) Descriptor() ([]byte, []int) {
+	return file_service_wallet_v1_wallet_proto_rawDescGZIP(), []int{10}
+}
+
+func (x *SendRequest) GetRecipient() string {
+	if x != nil {
+		return x.Recipient
+	}
+	return ""
+}
+
+func (x *SendRequest) GetAmountAtomic() string {
+	if x != nil {
+		return x.AmountAtomic
+	}
+	return ""
+}
+
+func (x *SendRequest) GetQuote() string {
+	if x != nil {
+		return x.Quote
+	}
+	return ""
+}
+
+type SpendResponse struct {
+	state  protoimpl.MessageState `protogen:"open.v1"`
+	Status string                 `protobuf:"bytes,1,opt,name=status,proto3" json:"status,omitempty"`
+	// One-use approval reference. Ask the user before confirming.
+	Quote         string `protobuf:"bytes,2,opt,name=quote,proto3" json:"quote,omitempty"`
+	Expires       int64  `protobuf:"varint,3,opt,name=expires,proto3" json:"expires,omitempty"`
+	Payer         string `protobuf:"bytes,4,opt,name=payer,proto3" json:"payer,omitempty"`
+	Recipient     string `protobuf:"bytes,5,opt,name=recipient,proto3" json:"recipient,omitempty"`
+	AmountAtomic  string `protobuf:"bytes,6,opt,name=amount_atomic,proto3" json:"amount_atomic,omitempty"`
+	Usdc          string `protobuf:"bytes,7,opt,name=usdc,proto3" json:"usdc,omitempty"`
+	Network       string `protobuf:"bytes,8,opt,name=network,proto3" json:"network,omitempty"`
+	FeeNote       string `protobuf:"bytes,9,opt,name=fee_note,proto3" json:"fee_note,omitempty"`
+	Transaction   string `protobuf:"bytes,10,opt,name=transaction,proto3" json:"transaction,omitempty"`
+	Result        string `protobuf:"bytes,11,opt,name=result,proto3" json:"result,omitempty"`
+	Extensions    string `protobuf:"bytes,12,opt,name=extensions,proto3" json:"extensions,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SpendResponse) Reset() {
+	*x = SpendResponse{}
+	mi := &file_service_wallet_v1_wallet_proto_msgTypes[11]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SpendResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SpendResponse) ProtoMessage() {}
+
+func (x *SpendResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_service_wallet_v1_wallet_proto_msgTypes[11]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SpendResponse.ProtoReflect.Descriptor instead.
+func (*SpendResponse) Descriptor() ([]byte, []int) {
+	return file_service_wallet_v1_wallet_proto_rawDescGZIP(), []int{11}
+}
+
+func (x *SpendResponse) GetStatus() string {
+	if x != nil {
+		return x.Status
+	}
+	return ""
+}
+
+func (x *SpendResponse) GetQuote() string {
+	if x != nil {
+		return x.Quote
+	}
+	return ""
+}
+
+func (x *SpendResponse) GetExpires() int64 {
+	if x != nil {
+		return x.Expires
+	}
+	return 0
+}
+
+func (x *SpendResponse) GetPayer() string {
+	if x != nil {
+		return x.Payer
+	}
+	return ""
+}
+
+func (x *SpendResponse) GetRecipient() string {
+	if x != nil {
+		return x.Recipient
+	}
+	return ""
+}
+
+func (x *SpendResponse) GetAmountAtomic() string {
+	if x != nil {
+		return x.AmountAtomic
+	}
+	return ""
+}
+
+func (x *SpendResponse) GetUsdc() string {
+	if x != nil {
+		return x.Usdc
+	}
+	return ""
+}
+
+func (x *SpendResponse) GetNetwork() string {
+	if x != nil {
+		return x.Network
+	}
+	return ""
+}
+
+func (x *SpendResponse) GetFeeNote() string {
+	if x != nil {
+		return x.FeeNote
+	}
+	return ""
+}
+
+func (x *SpendResponse) GetTransaction() string {
+	if x != nil {
+		return x.Transaction
+	}
+	return ""
+}
+
+func (x *SpendResponse) GetResult() string {
+	if x != nil {
+		return x.Result
+	}
+	return ""
+}
+
+func (x *SpendResponse) GetExtensions() string {
+	if x != nil {
+		return x.Extensions
+	}
+	return ""
+}
+
 var File_service_wallet_v1_wallet_proto protoreflect.FileDescriptor
 
 const file_service_wallet_v1_wallet_proto_rawDesc = "" +
@@ -248,10 +855,67 @@ const file_service_wallet_v1_wallet_proto_rawDesc = "" +
 	"\aaddress\x18\x01 \x01(\tR\aaddress\x12\x12\n" +
 	"\x04usdc\x18\x02 \x01(\tR\x04usdc\x12\x18\n" +
 	"\anetwork\x18\x03 \x01(\tR\anetwork\x12\x12\n" +
-	"\x04text\x18\x04 \x01(\tR\x04text2\xb8\x01\n" +
+	"\x04text\x18\x04 \x01(\tR\x04text\"]\n" +
+	"\vCallRequest\x12\x12\n" +
+	"\x04tool\x18\x01 \x01(\tR\x04tool\x12\x1c\n" +
+	"\targuments\x18\x02 \x01(\tR\targuments\x12\x1c\n" +
+	"\tmax_cents\x18\x03 \x01(\x03R\tmax_cents\"\xbe\x01\n" +
+	"\fCallResponse\x12\x16\n" +
+	"\x06result\x18\x01 \x01(\tR\x06result\x12$\n" +
+	"\ramount_atomic\x18\x02 \x01(\tR\ramount_atomic\x12 \n" +
+	"\vtransaction\x18\x03 \x01(\tR\vtransaction\x12\x18\n" +
+	"\anetwork\x18\x04 \x01(\tR\anetwork\x12\x14\n" +
+	"\x05payer\x18\x05 \x01(\tR\x05payer\x12\x1e\n" +
+	"\n" +
+	"extensions\x18\x06 \x01(\tR\n" +
+	"extensions\"'\n" +
+	"\x0fDiscoverRequest\x12\x14\n" +
+	"\x05query\x18\x01 \x01(\tR\x05query\"z\n" +
+	"\x10DiscoverResponse\x12>\n" +
+	"\aresults\x18\x01 \x03(\v2$.mu.service.wallet.v1.MarketEndpointR\aresults\x12&\n" +
+	"\x0etotal_services\x18\x02 \x01(\x03R\x0etotal_services\"\x82\x01\n" +
+	"\fFetchRequest\x12\x10\n" +
+	"\x03url\x18\x01 \x01(\tR\x03url\x12\x16\n" +
+	"\x06method\x18\x02 \x01(\tR\x06method\x12\x12\n" +
+	"\x04body\x18\x03 \x01(\tR\x04body\x12\x1e\n" +
+	"\n" +
+	"max_atomic\x18\x04 \x01(\tR\n" +
+	"max_atomic\x12\x14\n" +
+	"\x05quote\x18\x05 \x01(\tR\x05quote\"\x9e\x01\n" +
+	"\x0eMarketEndpoint\x12\x12\n" +
+	"\x04name\x18\x01 \x01(\tR\x04name\x12\x16\n" +
+	"\x06domain\x18\x02 \x01(\tR\x06domain\x12\x10\n" +
+	"\x03url\x18\x03 \x01(\tR\x03url\x12\x16\n" +
+	"\x06method\x18\x04 \x01(\tR\x06method\x12 \n" +
+	"\vdescription\x18\x05 \x01(\tR\vdescription\x12\x14\n" +
+	"\x05price\x18\x06 \x01(\tR\x05price\"g\n" +
+	"\vSendRequest\x12\x1c\n" +
+	"\trecipient\x18\x01 \x01(\tR\trecipient\x12$\n" +
+	"\ramount_atomic\x18\x02 \x01(\tR\ramount_atomic\x12\x14\n" +
+	"\x05quote\x18\x03 \x01(\tR\x05quote\"\xd5\x02\n" +
+	"\rSpendResponse\x12\x16\n" +
+	"\x06status\x18\x01 \x01(\tR\x06status\x12\x14\n" +
+	"\x05quote\x18\x02 \x01(\tR\x05quote\x12\x18\n" +
+	"\aexpires\x18\x03 \x01(\x03R\aexpires\x12\x14\n" +
+	"\x05payer\x18\x04 \x01(\tR\x05payer\x12\x1c\n" +
+	"\trecipient\x18\x05 \x01(\tR\trecipient\x12$\n" +
+	"\ramount_atomic\x18\x06 \x01(\tR\ramount_atomic\x12\x12\n" +
+	"\x04usdc\x18\a \x01(\tR\x04usdc\x12\x18\n" +
+	"\anetwork\x18\b \x01(\tR\anetwork\x12\x1a\n" +
+	"\bfee_note\x18\t \x01(\tR\bfee_note\x12 \n" +
+	"\vtransaction\x18\n" +
+	" \x01(\tR\vtransaction\x12\x16\n" +
+	"\x06result\x18\v \x01(\tR\x06result\x12\x1e\n" +
+	"\n" +
+	"extensions\x18\f \x01(\tR\n" +
+	"extensions2\x84\x04\n" +
 	"\x06Wallet\x12V\n" +
 	"\aAddress\x12$.mu.service.wallet.v1.AddressRequest\x1a%.mu.service.wallet.v1.AddressResponse\x12V\n" +
-	"\aBalance\x12$.mu.service.wallet.v1.BalanceRequest\x1a%.mu.service.wallet.v1.BalanceResponseBP\n" +
+	"\aBalance\x12$.mu.service.wallet.v1.BalanceRequest\x1a%.mu.service.wallet.v1.BalanceResponse\x12M\n" +
+	"\x04Call\x12!.mu.service.wallet.v1.CallRequest\x1a\".mu.service.wallet.v1.CallResponse\x12Y\n" +
+	"\bDiscover\x12%.mu.service.wallet.v1.DiscoverRequest\x1a&.mu.service.wallet.v1.DiscoverResponse\x12P\n" +
+	"\x05Fetch\x12\".mu.service.wallet.v1.FetchRequest\x1a#.mu.service.wallet.v1.SpendResponse\x12N\n" +
+	"\x04Send\x12!.mu.service.wallet.v1.SendRequest\x1a#.mu.service.wallet.v1.SpendResponseBP\n" +
 	"'mu.micro.client.proto.service.wallet.v1P\x01Z#mu/proto/service/wallet/v1;walletv1b\x06proto3"
 
 var (
@@ -266,23 +930,40 @@ func file_service_wallet_v1_wallet_proto_rawDescGZIP() []byte {
 	return file_service_wallet_v1_wallet_proto_rawDescData
 }
 
-var file_service_wallet_v1_wallet_proto_msgTypes = make([]protoimpl.MessageInfo, 4)
+var file_service_wallet_v1_wallet_proto_msgTypes = make([]protoimpl.MessageInfo, 12)
 var file_service_wallet_v1_wallet_proto_goTypes = []any{
-	(*AddressRequest)(nil),  // 0: mu.service.wallet.v1.AddressRequest
-	(*AddressResponse)(nil), // 1: mu.service.wallet.v1.AddressResponse
-	(*BalanceRequest)(nil),  // 2: mu.service.wallet.v1.BalanceRequest
-	(*BalanceResponse)(nil), // 3: mu.service.wallet.v1.BalanceResponse
+	(*AddressRequest)(nil),   // 0: mu.service.wallet.v1.AddressRequest
+	(*AddressResponse)(nil),  // 1: mu.service.wallet.v1.AddressResponse
+	(*BalanceRequest)(nil),   // 2: mu.service.wallet.v1.BalanceRequest
+	(*BalanceResponse)(nil),  // 3: mu.service.wallet.v1.BalanceResponse
+	(*CallRequest)(nil),      // 4: mu.service.wallet.v1.CallRequest
+	(*CallResponse)(nil),     // 5: mu.service.wallet.v1.CallResponse
+	(*DiscoverRequest)(nil),  // 6: mu.service.wallet.v1.DiscoverRequest
+	(*DiscoverResponse)(nil), // 7: mu.service.wallet.v1.DiscoverResponse
+	(*FetchRequest)(nil),     // 8: mu.service.wallet.v1.FetchRequest
+	(*MarketEndpoint)(nil),   // 9: mu.service.wallet.v1.MarketEndpoint
+	(*SendRequest)(nil),      // 10: mu.service.wallet.v1.SendRequest
+	(*SpendResponse)(nil),    // 11: mu.service.wallet.v1.SpendResponse
 }
 var file_service_wallet_v1_wallet_proto_depIdxs = []int32{
-	0, // 0: mu.service.wallet.v1.Wallet.Address:input_type -> mu.service.wallet.v1.AddressRequest
-	2, // 1: mu.service.wallet.v1.Wallet.Balance:input_type -> mu.service.wallet.v1.BalanceRequest
-	1, // 2: mu.service.wallet.v1.Wallet.Address:output_type -> mu.service.wallet.v1.AddressResponse
-	3, // 3: mu.service.wallet.v1.Wallet.Balance:output_type -> mu.service.wallet.v1.BalanceResponse
-	2, // [2:4] is the sub-list for method output_type
-	0, // [0:2] is the sub-list for method input_type
-	0, // [0:0] is the sub-list for extension type_name
-	0, // [0:0] is the sub-list for extension extendee
-	0, // [0:0] is the sub-list for field type_name
+	9,  // 0: mu.service.wallet.v1.DiscoverResponse.results:type_name -> mu.service.wallet.v1.MarketEndpoint
+	0,  // 1: mu.service.wallet.v1.Wallet.Address:input_type -> mu.service.wallet.v1.AddressRequest
+	2,  // 2: mu.service.wallet.v1.Wallet.Balance:input_type -> mu.service.wallet.v1.BalanceRequest
+	4,  // 3: mu.service.wallet.v1.Wallet.Call:input_type -> mu.service.wallet.v1.CallRequest
+	6,  // 4: mu.service.wallet.v1.Wallet.Discover:input_type -> mu.service.wallet.v1.DiscoverRequest
+	8,  // 5: mu.service.wallet.v1.Wallet.Fetch:input_type -> mu.service.wallet.v1.FetchRequest
+	10, // 6: mu.service.wallet.v1.Wallet.Send:input_type -> mu.service.wallet.v1.SendRequest
+	1,  // 7: mu.service.wallet.v1.Wallet.Address:output_type -> mu.service.wallet.v1.AddressResponse
+	3,  // 8: mu.service.wallet.v1.Wallet.Balance:output_type -> mu.service.wallet.v1.BalanceResponse
+	5,  // 9: mu.service.wallet.v1.Wallet.Call:output_type -> mu.service.wallet.v1.CallResponse
+	7,  // 10: mu.service.wallet.v1.Wallet.Discover:output_type -> mu.service.wallet.v1.DiscoverResponse
+	11, // 11: mu.service.wallet.v1.Wallet.Fetch:output_type -> mu.service.wallet.v1.SpendResponse
+	11, // 12: mu.service.wallet.v1.Wallet.Send:output_type -> mu.service.wallet.v1.SpendResponse
+	7,  // [7:13] is the sub-list for method output_type
+	1,  // [1:7] is the sub-list for method input_type
+	1,  // [1:1] is the sub-list for extension type_name
+	1,  // [1:1] is the sub-list for extension extendee
+	0,  // [0:1] is the sub-list for field type_name
 }
 
 func init() { file_service_wallet_v1_wallet_proto_init() }
@@ -296,7 +977,7 @@ func file_service_wallet_v1_wallet_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_service_wallet_v1_wallet_proto_rawDesc), len(file_service_wallet_v1_wallet_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   4,
+			NumMessages:   12,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

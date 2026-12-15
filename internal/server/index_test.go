@@ -85,7 +85,7 @@ func TestPublicLandingAppJourney(t *testing.T) {
 	}{
 		{"/", IndexHandler, `href="/signup"`},
 		{"/apps", apps.Handler, `href="/apps/` + slug + `"`},
-		{"/apps/" + slug, apps.Handler, `id="app-frame" src="/apps/` + slug + `?raw=1"`},
+		{"/apps/" + slug, apps.Handler, `id="app-frame" data-src="/apps/` + slug + `?raw=1"`},
 		{"/apps/" + slug + "?raw=1", apps.Handler, "<h1>Shopping list ready</h1>"},
 	} {
 		w := httptest.NewRecorder()

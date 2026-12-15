@@ -7,7 +7,9 @@ import (
 	"mu/internal/api"
 	"mu/internal/app"
 	"mu/internal/auth"
+	"mu/internal/origin"
 	"mu/internal/quota"
+	"mu/internal/service"
 	"mu/internal/usage"
 	"mu/service/wallet"
 	x402 "mu/x402/payment"
@@ -60,6 +62,10 @@ func Handler(next http.Handler) http.Handler {
 			}
 			tool := api.RequestTool(r.URL.Path, body)
 
+			if tool == publishName {
+				publishRequest(w, r, next)
+				return
+			}
 			if api.ToolNeedsAuth(tool) {
 				if _, err := auth.GetSession(r); err != nil && !x402.HasPayment(r) &&
 					wallet.SignerFrom(r.Context()) == "" {
@@ -88,11 +94,33 @@ func Handler(next http.Handler) http.Handler {
 				// the loopback port, and an x402 client checks this field
 				// against what it is calling.
 				resource := app.BaseURL(r) + r.URL.Path
+				rest := api.RESTToolName(r.URL.Path) != ""
+				if rest && r.Method != http.MethodPost && (r.Method != http.MethodGet || service.ChangingTool(tool)) {
+					next.ServeHTTP(w, r)
+					return
+				}
 				if x402.HasPayment(r) {
 					holder := &x402.SettleHolder{}
 					ctx := context.WithValue(r.Context(), x402.X402ContextKey, true)
 					ctx = context.WithValue(ctx, x402.X402SettleKey, holder)
 					r = r.WithContext(ctx)
+					// MCP verifies in its resolver. REST needs a verified payer before
+					// the credential check and has no MCP resolver to run quota checks.
+					if rest && origin.IsX402Host(r) {
+						t, ok := api.ToolByName(tool)
+						if ok && publicPaidTool(t) {
+							// A session takes precedence in callerIdentity and would also bill credits.
+							if _, err := auth.GetSession(r); err == nil {
+								app.RespondError(w, http.StatusBadRequest, "Send either account credentials or an x402 payment")
+								return
+							}
+							v, err := x402.Verify(r, op, resource)
+							if err != nil || v.Payer() == "" {
+								app.RespondError(w, 402, "Payment verification failed")
+								return
+							}
+						}
+					}
 					w = x402.NewSettleWriter(w, holder)
 					// Nothing is written or charged until this runs: the
 					// payment settles only if the response says the work
@@ -101,12 +129,7 @@ func Handler(next http.Handler) http.Handler {
 					// the body.
 					defer x402.Finish(w)
 				} else if who, blocked, reason := payer(r, op); blocked {
-					// No listing. A discovery extension used to ride along
-					// in this challenge, describing the refused tool so a
-					// facilitator could index it, behind a setting that was
-					// off by default and never turned on. See
-					// x402/payment/bazaar.go for why the whole idea went.
-					if x402.WritePaymentRequired(w, op, resource, nil, reason) {
+					if x402.WritePaymentRequired(w, op, resource, r, reason) {
 						// Count the refusal. Calls are recorded inside the
 						// dispatcher, which this returns before reaching,
 						// so every call turned away at the door was absent

@@ -310,7 +310,7 @@ func USDCBalanceErr(address string) (string, *big.Int, error) {
 
 // ── minimal JSON-RPC ────────────────────────────────────────────────────────
 
-var rpcClient = &http.Client{Timeout: 15 * time.Second}
+var rpcClient = &http.Client{Timeout: 15 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
 
 type rpcRequest struct {
 	JSONRPC string `json:"jsonrpc"`
@@ -329,14 +329,23 @@ type rpcResponse struct {
 func rpcCall(method string, params ...any) (json.RawMessage, error) {
 	url := BaseRPCURL()
 	body, _ := json.Marshal(rpcRequest{JSONRPC: "2.0", Method: method, Params: params, ID: 1})
-	req, _ := http.NewRequest(http.MethodPost, url, bytes.NewReader(body))
+	req, err := http.NewRequest(http.MethodPost, url, bytes.NewReader(body))
+	if err != nil {
+		return nil, fmt.Errorf("invalid Base RPC URL")
+	}
 	req.Header.Set("Content-Type", "application/json")
 	resp, err := rpcClient.Do(req)
 	if err != nil {
 		return nil, fmt.Errorf("rpc request failed: %w", err)
 	}
 	defer resp.Body.Close()
-	raw, _ := io.ReadAll(resp.Body)
+	if resp.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("Base RPC returned HTTP %d", resp.StatusCode)
+	}
+	raw, err := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
+	if err != nil {
+		return nil, err
+	}
 	var out rpcResponse
 	if err := json.Unmarshal(raw, &out); err != nil {
 		return nil, fmt.Errorf("rpc parse error: %w", err)

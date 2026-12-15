@@ -8,7 +8,7 @@
     "",
     "An operation is charged when it costs this instance something to run: a",
     "model call to somebody we pay, or a third party billed per request.",
-    "Anything that only touches this instance's own storage is 0, because it",
+    "Outside the accountless publishing service, anything that only touches this instance's own storage is 0, because it",
     "has no marginal cost and charging for it taxed exactly the behaviour the",
     "product wants more of. Abuse control for those is auth.CheckPostRate,",
     "not the price.",
@@ -16,7 +16,7 @@
     "Talking to your agent is charged, because on a hosted instance it is the",
     "single largest thing this costs and it was the only model call not",
     "priced. Everything else that reaches a model already was: text_* 1-6,",
-    "app_build 19, image_generate 19, web_search 3.",
+    "app_build 39, image_generate 19, web_search 3.",
     "",
     "Personal usage is paid. Legacy daily_credits settings are ignored.",
     "Paid monthly credits do not roll over or fund transfers.",
@@ -136,10 +136,10 @@
     },
     {
       "op": "app_build",
-      "cost": 19,
+      "cost": 39,
       "label": "App build (AI)",
       "env": "CREDIT_COST_APP_BUILD",
-      "note": "Was 100 — a dollar, six times the next most expensive thing on the menu, for less model than an agent run"
+      "note": "A new AI-generated app. Subsequent AI edits are priced separately."
     },
     {
       "op": "app_edit",
@@ -242,11 +242,17 @@
       "env": "CREDIT_COST_BLOG_COMMENT"
     },
     {
+      "op": "app_publish",
+      "cost": 5,
+      "label": "Publish a public HTML app via x402",
+      "env": "CREDIT_COST_APP_PUBLISH"
+    },
+    {
       "op": "app_create",
       "cost": 0,
       "label": "Create an app",
       "env": "CREDIT_COST_APP_CREATE",
-      "note": "Zero next to app_build at 19 looks like an oversight and is not. apps_create takes the HTML the caller already has and writes it to this instance's storage; apps_build is the one that asks a model to write it, and that is what the 19 pays for. Nothing here reaches a provider, which is the rule for a zero price. An agent that builds an app pays once, at the build"
+      "note": "Signed-in creators and their authorised agents can save and publish existing HTML for free. Wallet-only publishing uses app_publish."
     },
     {
       "op": "mail_send",

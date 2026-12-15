@@ -726,24 +726,46 @@ func recordUsage(l *ledger, userID string, operation string) {
 	data.SaveJSON("transactions.json", transactions)
 }
 
-// ChargeAppUse charges a user for using a paid app and pays the author.
-// Returns error if user has insufficient credits. Author gets 70%, platform gets 30%.
-func ChargeAppUse(userID, authorID, appSlug string, price int) error {
-	if price <= 0 {
-		return nil // Free app
-	}
-	if userID == authorID {
-		return nil // Authors don't pay for their own apps
-	}
-
-	return withLedger(func(l *ledger) error {
-		return chargeAppUse(l, userID, authorID, appSlug, price)
-	})
+// ChargeAppUse checks or creates a pass under the same ledger lock.
+func ChargeAppUse(userID, authorID, appSlug, id string, price int, confirm bool) (bool, error) {
+	return chargeAccess(userID, authorID, appSlug, id, "", "", price, confirm)
 }
 
-// chargeAppUse is ChargeAppUse with the lock held.
-func chargeAppUse(l *ledger, userID, authorID, appSlug string, price int) error {
+// ChargeAppItem records one unlock per item or one payment per logical request.
+// The transaction itself is the entitlement, so a retry after a lost response is safe.
+func ChargeAppItem(userID, authorID, appSlug, id, item, request string, price int, confirm bool) (bool, error) {
+	if item == "" || price > 1000 {
+		return false, errors.New("invalid item")
+	}
+	return chargeAccess(userID, authorID, appSlug, id, item, request, price, confirm)
+}
 
+func chargeAccess(userID, authorID, appSlug, id, item, request string, price int, confirm bool) (bool, error) {
+	fresh := false
+	err := withLedger(func(l *ledger) error {
+		if userID == "" || authorID == "" || id == "" || userID == authorID || price <= 0 {
+			return errors.New("invalid pass")
+		}
+		txs := transactions[userID]
+		for i := len(txs) - 1; i >= 0; i-- {
+			t := txs[i]
+			if t.Operation == quota.OpAppUse && t.Metadata["app_id"] == id && t.Metadata["author"] == authorID {
+				key, _ := t.Metadata["item"].(string)
+				req, _ := t.Metadata["request"].(string)
+				if key == item && req == request && (item != "" || t.CreatedAt.Add(time.Hour).After(time.Now())) {
+					return nil
+				}
+			}
+		}
+		if !confirm {
+			return errors.New("purchase required")
+		}
+		fresh = true
+		return chargeAppUse(l, userID, authorID, appSlug, id, item, request, price)
+	})
+	return fresh && err == nil, err
+}
+func chargeAppUse(l *ledger, userID, authorID, appSlug, id, item, request string, price int) error {
 	// Check sender has sufficient balance
 	user, exists := balances[userID]
 	if !exists || user.Balance < price {
@@ -761,23 +783,8 @@ func chargeAppUse(l *ledger, userID, authorID, appSlug string, price int) error 
 		balances[authorID] = author
 	}
 
-	// The author gets the price. There is no split.
-	//
-	// It was 90/10. Ten points is a smaller toll than a store's thirty and it is
-	// the same kind of thing: a share of what somebody else sells, taken by
-	// whoever controls the listing. The tell is that it scales with their
-	// revenue while the cost of carrying them does not — hosting an app that
-	// sells a million costs this instance exactly what hosting one that sells
-	// ten does.
-	//
-	// What an app actually costs to run is already metered, per operation, in
-	// quota.json: the model calls it makes, the pages it fetches, the storage it
-	// uses. Those are charged where they happen. Charging them again as a
-	// percentage of the sale is charging twice for one thing, once by cost and
-	// once by rent.
-	//
-	// So: the price goes to the author, and the instance is paid for what it did
-	// rather than for what they made.
+	// Credit passes transfer the full amount. Cash purchases use Stripe.
+	oldUser, oldAuthor := *user, *author
 	authorShare := price
 
 	// Deduct from user
@@ -798,7 +805,7 @@ func chargeAppUse(l *ledger, userID, authorID, appSlug string, price int) error 
 		Amount:    -price,
 		Balance:   user.Balance,
 		Operation: quota.OpAppUse,
-		Metadata:  map[string]interface{}{"app": appSlug, "author": authorID},
+		Metadata:  map[string]interface{}{"app": appSlug, "author": authorID, "app_id": id},
 		CreatedAt: now,
 	}
 	transactions[userID] = append(transactions[userID], userTx)
@@ -814,12 +821,26 @@ func chargeAppUse(l *ledger, userID, authorID, appSlug string, price int) error 
 		Metadata:  map[string]interface{}{"app": appSlug, "from": userID, "price": price},
 		CreatedAt: now,
 	}
+	if item != "" {
+		for _, tx := range []*Transaction{userTx, authorTx} {
+			tx.Metadata["app_id"] = id
+			tx.Metadata["item"] = item
+			if request != "" {
+				tx.Metadata["request"] = request
+			}
+		}
+	}
 	transactions[authorID] = append(transactions[authorID], authorTx)
 
-	// Persist
-	data.SaveJSON("wallets.json", balances)
-	data.SaveJSON("transactions.json", transactions)
-
+	if err := data.SaveJSON("transactions.json", transactions); err != nil {
+		*user, *author = oldUser, oldAuthor
+		transactions[userID] = transactions[userID][:len(transactions[userID])-1]
+		transactions[authorID] = transactions[authorID][:len(transactions[authorID])-1]
+		return err
+	}
+	if err := data.SaveJSON("wallets.json", balances); err != nil {
+		app.Log("billing", "app balance cache: %v", err)
+	}
 	return nil
 }
 

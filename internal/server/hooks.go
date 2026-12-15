@@ -660,6 +660,7 @@ func wireHooks() {
 	apps.QuotaCheck = agent.QuotaCheck
 
 	apps.ChargeUse = billing.ChargeAppUse
+	apps.ChargeItem = billing.ChargeAppItem
 
 	// Inline visual cards now come from the capability registry (core), which
 	// each service self-registers into from its Load(). No central wiring here.

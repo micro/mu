@@ -38,9 +38,10 @@ type ShowcaseResponse struct {
 }
 
 type showcaseRecord struct {
-	AppID     string
-	Submitted int64
-	Voters    map[string]bool
+	Link, Submitter string
+	AppID           string
+	Submitted       int64
+	Voters          map[string]bool
 }
 type showcaseBoard struct {
 	Seeded  bool
@@ -66,7 +67,7 @@ func (Server) Upvote(ctx context.Context, req *ShowcaseVote, rsp *ShowcaseRespon
 }
 
 func eligibleForShowcase(a *App) bool {
-	return a != nil && a.Public && !a.Unlisted && a.Price == 0 && a.ID != "" && !a.Official && !isManagedXYZ(a)
+	return a != nil && a.Public && !a.Unlisted && !a.paid() && a.ID != "" && !a.Official && !isManagedXYZ(a)
 }
 
 // Launch entries are tied to the installed app ID, never just a matching URL.
@@ -78,7 +79,7 @@ var launchApps = map[string]bool{
 
 func launchApp(a *App) bool {
 	return a != nil && a.AuthorID == auth.OperatorID && isManagedXYZ(a) && launchApps[a.Installation.Slug] &&
-		a.Public && !a.Unlisted && !a.Official && a.Price == 0 && a.ID != ""
+		a.Public && !a.Unlisted && !a.Official && !a.paid() && a.ID != ""
 }
 
 func visibleOnBoard(a *App) bool {
@@ -116,7 +117,7 @@ func runShowcase(ctx context.Context, action, slug string, remove bool, rsp *Sho
 		}
 		for _, a := range apps {
 			if launchApp(a) && visibleOnBoard(a) {
-				board.Entries[keyFor(a)] = &showcaseRecord{a.ID, now.Unix(), map[string]bool{}}
+				board.Entries[keyFor(a)] = &showcaseRecord{AppID: a.ID, Submitted: now.Unix(), Voters: map[string]bool{}}
 				board.Seeded = true
 			}
 		}
@@ -130,36 +131,42 @@ func runShowcase(ctx context.Context, action, slug string, remove bool, rsp *Sho
 			return errors.New("sign in to submit or vote")
 		}
 		slug = strings.TrimSpace(slug)
-		a := apps[slug]
-		if a == nil {
-			a = aliasTarget(slug)
-		}
-		if !visibleOnBoard(a) || (action == "submit" && launchApp(a)) {
-			return errors.New("choose a free public app you published on Micro")
-		}
-		owner := keyFor(a)
-		entry := board.Entries[owner]
-		if action == "submit" {
-			if caller != a.AuthorID {
-				return errors.New("only the creator can submit this app")
-			}
-			if entry != nil && entry.AppID != a.ID {
-				return errors.New("you have already submitted an app this week")
-			}
-			if entry == nil {
-				board.Entries[owner] = &showcaseRecord{a.ID, now.Unix(), map[string]bool{}}
+		if strings.Contains(slug, ":") {
+			if e := externalAction(&board, caller, identity(caller), action, slug, remove, now); e != nil {
+				return e
 			}
 		} else {
-			if caller == a.AuthorID {
-				return errors.New("you cannot vote for your own app")
+			a := apps[slug]
+			if a == nil {
+				a = aliasTarget(slug)
 			}
-			if entry == nil || entry.AppID != a.ID {
-				return errors.New("this app is not in the current showcase")
+			if !visibleOnBoard(a) || (action == "submit" && launchApp(a)) {
+				return errors.New("choose a free public app you published on Micro")
 			}
-			if remove {
-				delete(entry.Voters, identity(caller))
+			owner := keyFor(a)
+			entry := board.Entries[owner]
+			if action == "submit" {
+				if caller != a.AuthorID {
+					return errors.New("only the creator can submit this app")
+				}
+				if entry != nil && entry.AppID != a.ID {
+					return errors.New("you have already submitted an app this week")
+				}
+				if entry == nil {
+					board.Entries[owner] = &showcaseRecord{AppID: a.ID, Submitted: now.Unix(), Voters: map[string]bool{}}
+				}
 			} else {
-				entry.Voters[identity(caller)] = true
+				if caller == a.AuthorID {
+					return errors.New("you cannot vote for your own app")
+				}
+				if entry == nil || entry.AppID != a.ID {
+					return errors.New("this app is not in the current showcase")
+				}
+				if remove {
+					delete(entry.Voters, identity(caller))
+				} else {
+					entry.Voters[identity(caller)] = true
+				}
 			}
 		}
 		if err := data.SaveJSON(key, board); err != nil {
@@ -168,6 +175,15 @@ func runShowcase(ctx context.Context, action, slug string, remove bool, rsp *Sho
 	}
 	rsp.Week = week
 	rsp.Items = []ShowcaseItem{}
+	for _, e := range board.Entries {
+		if e.Link == "" || auth.IsBanned(e.Submitter) || flag.IsHidden("app", e.Link) {
+			continue
+		}
+		link, host, title, err := showcaseLink(e.Link)
+		if err == nil {
+			rsp.Items = append(rsp.Items, ShowcaseItem{Slug: link, Name: title, Description: host, Votes: len(e.Voters), Submitted: e.Submitted})
+		}
+	}
 	for _, a := range apps {
 		e := board.Entries[keyFor(a)]
 		if e == nil || e.AppID != a.ID || !visibleOnBoard(a) {
@@ -203,7 +219,7 @@ func StudioPreview(ctx context.Context) (string, []StudioTile) {
 	var tiles []StudioTile
 	icons := make(map[string]string)
 	for _, a := range Public() {
-		if a.Unlisted || a.Price != 0 {
+		if a.Unlisted || a.paid() {
 			continue
 		}
 		if isManagedXYZ(a) && a.Installation.Slug == "showcase" {

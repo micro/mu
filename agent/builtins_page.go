@@ -86,29 +86,33 @@ func builtinsSection() string {
 	}
 
 	var b strings.Builder
-	b.WriteString(`<div class="card-grid">`)
+	b.WriteString(`<section class="section-stack"><h2>Meet the agents</h2><div class="card-grid">`)
 	for _, a := range list {
-		b.WriteString(`<article class="record-card"><h2><a href="` + html.EscapeString(Path("", a.ID)) + `">` + html.EscapeString(a.Name) + `</a></h2>`)
+		b.WriteString(`<article class="record-card"><h3><a href="` + html.EscapeString(Path("", a.ID)) + `">` + html.EscapeString(a.Name) + `</a></h3>`)
 		if a.Description != "" {
 			b.WriteString(`<p>` + html.EscapeString(a.Description) + `</p>`)
 		}
 		if a.Example != "" {
-			b.WriteString(`<p class="text-secondary">Try asking: &ldquo;` + html.EscapeString(a.Example) + `&rdquo;</p>`)
+			b.WriteString(`<p class="text-secondary">Try asking &ldquo;` + html.EscapeString(a.Example) + `&rdquo;</p>`)
 		}
 		b.WriteString(`</article>`)
 	}
-	b.WriteString(`</div>`)
+	b.WriteString(`</div></section>`)
 	return b.String()
 }
 
-// builtinsPage is the whole page for somebody with no account.
-//
-// A stranger has no roster, so the login form this used to be was a door with
-// nothing behind it that they could see. What this instance can already do, and
-// the address of each, is a better answer — and it is the same argument the
-// contact card makes: the question "how do I use this" should not need an
-// account to ask.
 func builtinsPage() string {
-	return `<p class="text-secondary">Ask Micro for help, or create an assistant with its own instructions and tools.</p>` + builtinsSection() +
-		`<section class="record-card"><h2>Make your own assistant</h2><p>Choose its name, describe what it should do and select the services it can use.</p><div class="form-actions"><a class="btn btn-primary" href="/login?redirect=%2Fagents">Sign in to your agents</a><a class="btn" href="/signup">Create an account</a></div></section>`
+	return `<section class="guest-welcome" aria-labelledby="guest-agents-title">
+<h1 id="guest-agents-title">Put AI to work.</h1>
+<p>Give an agent a job and choose which services it can use. Ask for help now or schedule regular updates from Micro.</p>
+<div class="form-actions"><a class="btn" href="/signup?redirect=%2Fagents">Get started</a></div>
+</section>
+<div class="guest-discover mb-4">
+<section class="record-card"><h2>Plan your day</h2>
+<p>Ask “When can I fit in a 30-minute walk?” With access to your calendar and the weather forecast, an agent can suggest a dry gap between meetings.</p></section>
+<section class="record-card"><h2>Follow a topic</h2>
+<p>Tell Micro what to look for and how often. Every Friday, for example, get a summary of local transport news with links in your Inbox.</p></section>
+<section class="record-card"><h2>Build an app</h2>
+<p>Ask an agent with access to Apps to make a spelling game from this week’s words. Try it in <a href="/studio">Studio</a> before sharing it with your family.</p></section>
+</div>` + builtinsSection()
 }

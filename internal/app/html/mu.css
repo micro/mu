@@ -94,6 +94,7 @@ dd{margin:0 0 12px;overflow-wrap:anywhere}
 .guest-intro-grid{margin-block:clamp(20px,4vw,44px) 24px;align-items:center}
 .guest-welcome h1{margin:0 0 12px;font-size:clamp(2rem,4vw,3.25rem);line-height:1.12;letter-spacing:-.025em}
 .guest-welcome p{max-width:42ch;margin:0;color:var(--text-secondary);font-size:1.05rem}
+.guest-intro-grid .guest-welcome p{max-width:none}
 .guest-welcome .form-actions{align-items:center;margin:20px 0 0}
 .public-app-hub .launcher-section{margin:0}
 .guest-discover{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:start;gap:16px;margin-top:16px}
@@ -1263,6 +1264,10 @@ body.signed-in:has(.room-layout,.conversation-layout)>footer{display:none}
 
 /* Section navigation stays on one scrollable row at every screen width. */
 .page-menu{display:flex;flex-wrap:nowrap;gap:8px 16px;max-width:100%;overflow-x:auto;margin:0 0 24px}
+@media(max-width:420px){
+ .public-app-hub>.page-menu{justify-content:space-between;gap:2px;font-size:.875rem}
+ .public-app-hub>.page-menu a{padding:8px 3px}
+}
 .page-stack>.page-menu,.section-stack>.page-menu{margin-block:0}
 .page-menu a{flex:0 0 auto;white-space:nowrap;padding:4px 6px;border-radius:4px;text-decoration:none}
 .page-menu a:hover,.page-menu a[aria-current="page"]{background:#f3f3f3;text-decoration:none}
@@ -2039,3 +2044,36 @@ details:not(.account-menu):not(.action-menu):not(.collection-disclosure){margin-
 .morning-brief p:has(img) a:has(img){flex:0 1 40%;max-width:168px}
 .morning-brief p:has(img) a:last-child:not(:first-child){flex:1 1 100px}
 .morning-brief img{display:block;border-radius:8px;object-fit:contain;margin:0}
+
+.studio-story{align-items:stretch}
+.studio-story>.record-card{min-width:0;margin:0;overflow-wrap:anywhere}
+.studio-story .studio-scene{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:12px;min-height:192px;padding:16px;border-radius:14px;margin:14px 0;box-sizing:border-box;line-height:1.4;text-align:center}
+.studio-story .studio-prompt{background:#f3ecdf;font-size:.9rem;text-align:left;align-items:flex-start}
+.studio-prompt span{background:white;border-radius:14px 14px 14px 3px;padding:9px 12px;max-width:93%;color:#342d27}
+.studio-prompt span+span{align-self:flex-end;background:#274e44;color:white;border-radius:14px 14px 3px}
+.studio-rhyme{background:#e2f5ec;color:#154739}
+.studio-rhyme strong{font-size:1.25rem}
+.studio-rhyme label{display:inline-block;position:relative;margin:0 3px;cursor:pointer}
+.studio-rhyme input{position:absolute;inset:0;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}
+.studio-rhyme label span{display:grid;place-items:center;background:white;border-radius:50%;width:42px;height:42px;font-weight:700;font-size:1.15rem;box-shadow:0 3px #bedbcc}
+.studio-rhyme input:focus-visible+span{outline:3px solid #234}
+.studio-rhyme input:checked+span{color:white;background:#215849}
+.studio-rhyme [aria-live]{font-size:.9rem}
+.studio-rhyme [aria-live] span:not(:first-child),.studio-rhyme:has(:checked) [aria-live] span:first-child{display:none}
+.studio-rhyme:has(input:checked:not([value="3"])) [aria-live] span:nth-child(2),.studio-rhyme:has(input[value="3"]:checked) [aria-live] span:last-child{display:inline}
+.studio-poster{background:radial-gradient(circle at 100% 0,#efb578 0 16%,transparent 16.5%),radial-gradient(circle at 0 100%,#afa6fa 0 21%,transparent 21.5%),#30275c;color:white}
+.studio-poster span{font-weight:800;transform:rotate(-7deg);background:#ffda76;color:#30275c;padding:12px;border-radius:14px}
+.studio-poster strong{font-size:1.4rem}
+
+.app-labels{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.list-row .app-labels{margin:5px 0}
+.app-label{display:inline-block;font-size:.78rem;font-weight:600;line-height:1.45;border-radius:6px;padding:3px 8px;background:#edf0f4;color:#374457}
+.app-label-public{background:#e3efff;color:#204878}
+.app-label-unlisted{background:#f0e9fe;color:#563184}
+.app-label-free{background:#dcf5e7;color:#125339}
+.app-label-paid,.app-label-items{background:#fff0d4;color:#774000}
+.app-directory-card .app-listing-head{justify-content:space-between;min-height:32px;align-items:flex-start}
+.app-listing-head .directory-icon{width:32px;height:32px}
+.app-listing-head .app-labels{justify-content:flex-end;min-width:0}
+.app-listing-head .app-label{text-align:right;overflow-wrap:anywhere}
+.app-listing-head+h2{overflow-wrap:anywhere}

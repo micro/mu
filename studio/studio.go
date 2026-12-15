@@ -10,6 +10,7 @@ import (
 
 	"mu/internal/app"
 	"mu/internal/auth"
+	"mu/internal/market"
 	"mu/internal/quota"
 	"mu/internal/service"
 	"mu/service/apps"
@@ -25,6 +26,10 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 		app.RedirectToLogin(w, r)
 		return
 	}
+	if r.URL.Query().Get("view") == "sales" {
+		sales(w, r, acc.ID)
+		return
+	}
 	if r.Method != http.MethodGet {
 		app.MethodNotAllowed(w, r)
 		return
@@ -33,6 +38,9 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 	auth.SetCSRFCookie(w, r)
 	ctx := service.WithAccount(r.Context(), acc.ID)
 	switch r.URL.Query().Get("view") {
+	case "original":
+		apps.Original(w, r, acc.ID)
+		return
 	case "apps":
 		var saved apps.CollectionResponse
 		err := (apps.Server{}).Collection(ctx, &apps.CollectionRequest{}, &saved)
@@ -40,7 +48,7 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 		if err != nil {
 			body = `<p>Your apps are unavailable. <a href="/studio?view=apps">Refresh</a></p>`
 		}
-		app.Respond(w, r, app.Response{Title: "Studio", BodyClass: "studio-page", HTML: tabs("apps") + body})
+		app.Respond(w, r, app.Response{Title: "Studio", BodyClass: "studio-page", HTML: tabs("apps") + `<div class="page-stack">` + apps.PurchasedHTML(acc.ID) + body + `</div>`})
 		return
 	case "builds":
 		var history apps.BuildsResponse
@@ -68,20 +76,32 @@ func introduction(r *http.Request) string {
 	if quota.Charging() {
 		price = "Each AI build costs " + strconv.Itoa(quota.OperationCost(quota.OpAppBuild)) + " credits. Connected services may cost extra."
 	}
+	title := "Create and publish apps."
+	offer := "Publish for free and share a link, or keep the app private."
+	if market.Enabled() {
+		title = "Build an app. Sell it on Micro."
+		offer = "Share it for free, sell it for a one-time price or charge credits for individual actions."
+	}
 	slug, tiles := apps.StudioPreview(r.Context())
 	return `<section class="guest-welcome" aria-labelledby="guest-studio-title">
-<h1 id="guest-studio-title">Create and publish apps.</h1>
-<p>Describe what you want to make and Micro will build a web app you can try, change and share.</p>
-<div class="form-actions"><a class="btn" href="/signup?redirect=%2Fstudio">Get started</a></div>
+<h1 id="guest-studio-title">` + title + `</h1>
+<p>Micro Studio turns a description into a web app. Try it in your browser, ask for changes and publish it for others to use.</p>
+<div class="form-actions"><a class="btn" href="/signup?redirect=%2Fstudio">Get started</a><a href="/pricing">Pricing</a></div>
 </section>
-<div class="guest-discover mb-4">
-<section class="record-card"><h2>Start with an idea</h2>
-<p>Ask Studio to make a meal planner, a game or a tool for your work. Try it in your browser and ask for changes.</p>
+<div class="guest-discover studio-story mb-4">
+<section class="record-card"><h2>1. Describe your idea</h2>
+<div class="studio-scene studio-prompt"><span>“Make a rhyming game for six-year-olds.”</span><span>“Show three words to choose from.”</span></div>
+<p>Start in Studio or <a href="/developers#build-apps">bring an HTML app</a> from ChatGPT, Claude or Codex.</p>
 <p class="text-muted">` + price + `</p></section>
-<section class="record-card"><h2>Bring your own app</h2>
-<p>Already built something with ChatGPT or another assistant? <a href="/developers#build-apps">Connect your assistant</a> to save it in Studio. You can also connect apps to Micro services.</p></section>
-<section class="record-card"><h2>Choose who can use it</h2>
-<p>Your app starts private. Keep it for yourself, share a link with friends or publish it in <a href="/apps">Apps</a> for anyone to discover.</p></section>
+<section class="record-card"><h2>2. Try it out</h2>
+<div class="studio-scene studio-rhyme" role="group" aria-label="Choose the word that rhymes with cat">
+<strong>What rhymes with cat?</strong>
+<div><label><input type="radio" name="rhyme" value="2"><span>sun</span></label><label><input type="radio" name="rhyme" value="3"><span>hat</span></label><label><input type="radio" name="rhyme" value="4"><span>dog</span></label></div>
+<div aria-live="polite"><span>Choose a word</span><span>Try again</span><span>Yes! Cat and hat rhyme.</span></div></div>
+<p>Try a round here. In Studio, test your draft privately and ask for easier words or a new level.</p></section>
+<section class="record-card"><h2>3. Publish and share</h2>
+<div class="studio-scene studio-poster"><span aria-hidden="true">Aa</span><strong>Rhyme Time</strong><small>Reading · Ages 5–7</small></div>
+<p>` + offer + `</p><p>List it in <a href="/apps">Apps</a>. Families can pin it to Home and use the same link after you update it.</p></section>
 </div>` + showcaseCard(slug, tiles)
 }
 
@@ -95,7 +115,11 @@ func showcaseCard(slug string, items []apps.StudioTile) string {
 	for _, item := range items {
 		b.WriteString(`<a class="launcher-tile" href="/apps/` + html.EscapeString(url.PathEscape(item.Slug)) + `"><img src="/apps/` + html.EscapeString(url.PathEscape(item.IconSlug)) + `/icon.svg" alt="" width="44" height="44" loading="lazy"><span>` + html.EscapeString(item.Name) + `</span></a>`)
 	}
-	return b.String() + `</div></section>`
+	b.WriteString(`</div>`)
+	if slug != "" {
+		b.WriteString(`<p>Enter a free public app in Showcase to reach new people through the weekly leaderboard.</p>`)
+	}
+	return b.String() + `</section>`
 }
 
 func showcase() string {
@@ -115,6 +139,7 @@ func tabs(active string) string {
 		{Key: "create", Label: "Create", URL: "/studio"},
 		{Key: "builds", Label: "My builds", URL: "/studio?view=builds"},
 		{Key: "apps", Label: "My apps", URL: "/studio?view=apps"},
+		{Key: "sales", Label: "Sales", URL: "/studio?view=sales"},
 	}, false)
 }
 
@@ -159,7 +184,7 @@ func myApps(items []apps.SavedApp) string {
 	}
 	for _, item := range items {
 		link := "/apps/" + html.EscapeString(url.PathEscape(item.Slug))
-		b.WriteString(`<div class="list-row"><div class="grow"><a class="record-title" href="` + link + `">` + html.EscapeString(item.Name) + `</a><div class="text-muted text-sm">Updated ` + app.TimeAgo(item.Updated) + `</div></div><div class="form-actions"><a href="` + link + `/edit">Edit</a><a href="` + link + `/versions">Versions</a><a href="` + link + `/share">Share</a></div></div>`)
+		b.WriteString(`<div class="list-row"><div class="grow"><a class="record-title" href="` + link + `">` + html.EscapeString(item.Name) + `</a>` + apps.ListingLabels(item.Visibility, item.Pricing) + `<div class="text-muted text-sm">Updated ` + app.TimeAgo(item.Updated) + `</div></div><div class="form-actions"><a href="` + link + `/edit">Edit</a><a href="` + link + `/versions">Versions</a><a href="` + link + `/share">Publish</a></div></div>`)
 	}
 	b.WriteString(`</section>`)
 	return b.String()

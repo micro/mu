@@ -165,7 +165,7 @@ var Spec = service.Spec{
 	Card:        service.Glance(Preview),
 	Endpoints: map[string]service.Endpoint{
 		"Showcase":    {Doc: "This week’s free public app submissions, ranked by upvotes.", AppPermission: "View the public app showcase."},
-		"Submit":      {Doc: "Submit one free public app you own to the weekly showcase.", Needs: service.Account, Writes: true, AppPermission: "List your public app in this week’s Showcase."},
+		"Submit":      {Doc: "Submit a free public Micro app you own by slug or an external HTTPS app URL in slug. One submission per week.", Needs: service.Account, Writes: true, AppPermission: "List your public app in this week’s Showcase."},
 		"Upvote":      {Doc: "Upvote an app in this week’s showcase or remove your vote.", Needs: service.Account, Writes: true, AppPermission: "Change your vote on one app in this week’s Showcase."},
 		"Versions":    {Needs: service.Caller, Doc: "List saved versions of your app, oldest first. Use the last number as current when restoring"},
 		"Restore":     {Writes: true, Needs: service.Caller, Doc: "Restore a saved version of your app immediately, including public copies. Confirm the change with the owner first. Disables automatic catalogue updates"},
@@ -180,6 +180,7 @@ var Spec = service.Spec{
 		"Search": {Doc: "Find your saved private micro apps by name, description or tag", Needs: service.Caller},
 
 		// Where an app comes from. Implemented in authoring.go.
+		"Publish": {Writes: true, Needs: service.Caller, Cost: quota.OpAppPublish, Doc: "Publish self-contained HTML as a public web app on the x402 host. Pay once with a wallet and receive a public URL. With a Micro account use apps_create for free instead. Only publish content you have permission to share."},
 		"Create": {Writes: true, Doc: "Create an app — a small, self-contained HTML tool hosted here. Takes the HTML; apps_build writes it for you from a description" + authoringContract,
 			Cost: quota.OpAppCreate, Needs: service.Caller},
 		"Edit": {Writes: true, Doc: "Edit an app you own — its name, description, tags, icon, HTML or price. Fields left out keep their value" + authoringContract,
@@ -192,7 +193,7 @@ var Spec = service.Spec{
 
 // appResult contains identity only; the owning route checks access on each load.
 func appResult(a *App) *result.Item {
-	if a == nil || a.Price > 0 {
+	if a == nil || a.paid() {
 		return nil
 	}
 	return &result.Item{Kind: "app", ID: a.Slug, URL: "/apps/" + shareSlug(a.Slug), Title: a.Name}

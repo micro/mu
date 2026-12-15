@@ -12,7 +12,9 @@ import (
 
 	"github.com/chromedp/cdproto/emulation"
 	"github.com/chromedp/chromedp"
+	"mu/agent"
 	"mu/internal/auth"
+	"mu/internal/service"
 	"mu/service/apps"
 	"mu/studio"
 )
@@ -21,6 +23,12 @@ func TestLandingCanvasBrowser(t *testing.T) {
 	browser := os.Getenv("CHROME_PATH")
 	if testing.Short() || browser == "" {
 		t.Skip("browser test requires CHROME_PATH")
+	}
+	// Production registers Apps, which enables the generic service description.
+	if _, ok := service.SpecFor(apps.Spec.Name); !ok {
+		if err := service.Register(apps.Spec); err != nil {
+			t.Fatal(err)
+		}
 	}
 	t.Setenv("HOME", t.TempDir())
 	t.Setenv("STRIPE_SECRET_KEY", "test-only")
@@ -53,6 +61,10 @@ func TestLandingCanvasBrowser(t *testing.T) {
 			IndexHandler(w, r)
 		case "/workspace-preview.png", "/feed-preview.png", "/account.png", "/apps.svg":
 			http.ServeFile(w, r, "../app/html"+r.URL.Path)
+		case "/agents":
+			agent.RosterHandler(w, r)
+		case "/apps":
+			apps.Handler(w, r)
 		case "/studio":
 			studio.Handler(w, r)
 		case "/pricing":
@@ -123,7 +135,7 @@ func TestLandingCanvasBrowser(t *testing.T) {
 						!!document.querySelector('header a[href="/login"]') &&
       document.querySelectorAll('.guest-welcome a').length===1 &&
       !!document.querySelector('.guest-welcome a.btn[href="/signup"]') &&
-      [...document.querySelectorAll('.public-app-hub>.page-menu a')].map(a=>a.textContent).join(' ')==='Home Kids Studio' &&
+      [...document.querySelectorAll('.public-app-hub>.page-menu a')].map(a=>a.textContent).join(' ')==='Home Kids Apps Agents Studio' &&
 						document.documentElement.scrollWidth <= innerWidth &&
 						!!document.querySelector('header a[href="/pricing"]') &&
 						!!document.querySelector('.page-menu a[href="/studio"]') &&
@@ -149,6 +161,7 @@ func TestLandingCanvasBrowser(t *testing.T) {
 				const thumbStyle = getComputedStyle(thumb);
 				const appTiles = [...document.querySelectorAll('.guest-apps .launcher-tile')].filter(tile => tile.offsetHeight > 0);
 				return !!intro.querySelector('h1') && cards.length === 3 &&
+                    Math.abs(intro.querySelector('p').getBoundingClientRect().width - start.width) < 1 &&
 					appTiles.length === (innerWidth > 760 ? 20 : 9) &&
 					thumbStyle.borderBottomWidth === '0px' && thumbStyle.paddingTop === '0px' &&
 					(innerWidth > 760
@@ -169,8 +182,21 @@ func TestLandingCanvasBrowser(t *testing.T) {
 				t.Fatalf("guest field focus at %dpx: %v", width, err)
 			}
 			if err := chromedp.Run(ctx,
+				chromedp.Click(`.page-menu a[href="/apps"]`, chromedp.ByQuery),
+				chromedp.WaitVisible(`.page-menu a[href="/apps"][aria-current="page"]`, chromedp.ByQuery),
+				chromedp.WaitVisible(`.app-directory-form [data-app-sort]`, chromedp.ByQuery),
+				chromedp.Poll(`!!document.querySelector('main > .public-app-hub:first-child > .page-menu:first-child + .guest-welcome h1') && document.querySelectorAll('main h1').length === 1 && document.documentElement.scrollWidth <= innerWidth && document.querySelector('.page-menu').scrollWidth <= document.querySelector('.page-menu').clientWidth`, nil, chromedp.WithPollingTimeout(3*time.Second)),
+				chromedp.Click(`.page-menu a[href="/agents"]`, chromedp.ByQuery),
+				chromedp.WaitVisible(`.page-menu a[href="/agents"][aria-current="page"]`, chromedp.ByQuery),
+				chromedp.WaitVisible(`#guest-agents-title`, chromedp.ByQuery),
+				chromedp.Poll(`document.querySelectorAll('main h1').length === 1 &&
+                  document.querySelectorAll('.guest-discover > .record-card').length === 3 &&
+                  !!document.querySelector('.guest-welcome a[href="/signup?redirect=%2Fagents"]') &&
+                  document.documentElement.scrollWidth <= innerWidth`, nil, chromedp.WithPollingTimeout(3*time.Second)),
 				chromedp.Click(`.page-menu a[href="/studio"]`, chromedp.ByQuery),
 				chromedp.WaitVisible("#guest-studio-title", chromedp.ByQuery),
+				chromedp.Click(`.studio-rhyme input[value="3"]`, chromedp.ByQuery),
+				chromedp.WaitVisible(`.studio-rhyme [aria-live] span:last-child`, chromedp.ByQuery),
 				chromedp.Poll(`(() => {
                     const intro = document.querySelector('.guest-welcome');
                     const cards = document.querySelectorAll('.guest-discover > .record-card');

@@ -370,6 +370,8 @@ func registerRoutes() {
 	// was lost between the deploy and the dashboard edit; the dashboard now
 	// names this one.
 	http.HandleFunc("/stripe/webhook", billing.HandleStripeWebhook)
+	billing.RegisterMarket()
+	http.HandleFunc("/stripe/connect/webhook", billing.HandleConnectWebhook)
 	http.HandleFunc("/pay/", pay.Handler)
 	http.HandleFunc("/stripe/checkout", billing.BalanceHandler)
 	http.HandleFunc("/stripe/success", billing.BalanceHandler)

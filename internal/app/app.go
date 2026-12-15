@@ -390,12 +390,17 @@ func RenderHTML(title, desc, html string, acc *auth.Account) string {
 	return renderWithLang(title, desc, html, "en", acc)
 }
 
+// Public tabs and their introductory heading belong to the page itself.
+func isPublicHub(body string) bool {
+	return strings.HasPrefix(body, `<div class="public-app-hub">`)
+}
+
 func renderForRequest(title, desc, html, bodyClass string, r *http.Request) string {
 	if render, ok := r.Context().Value(rendererKey{}).(Renderer); ok {
 		return render(title, desc, html, r)
 	}
 	lang := UserLanguage(r)
-	if !strings.Contains(html, `class="page-controls"`) && !strings.Contains(html, `class="editor-page"`) && r.URL.Query().Get("id") == "" && r.URL.Query().Get("view") == "" && r.URL.Query().Get("new") == "" {
+	if !isPublicHub(html) && !strings.Contains(html, `class="page-controls"`) && !strings.Contains(html, `class="editor-page"`) && r.URL.Query().Get("id") == "" && r.URL.Query().Get("view") == "" && r.URL.Query().Get("new") == "" {
 		for _, s := range service.Nav() {
 			if s.Page != "" && s.Page == r.URL.Path && s.Description != "" {
 				html = `<p class="text-muted">` + htmlpkg.EscapeString(s.Description) + `</p>` + html
@@ -489,13 +494,6 @@ func navPinned(acc *auth.Account) string {
 	}
 	b.WriteString(`</div>`)
 	return b.String()
-}
-
-func headCorner(acc *auth.Account, here string) string {
-	if acc == nil {
-		return ""
-	}
-	return headBalance(acc)
 }
 
 func loginBack(here string) string {
@@ -767,7 +765,7 @@ func ValidEmail(s string) bool {
 }
 
 func renderShell(lang, title, desc, bodyAttr, body string, acc *auth.Account, path, here string) string {
-	if !strings.HasPrefix(body, `<div class="public-app-hub">`) {
+	if !isPublicHub(body) {
 		body = `<h1 id="page-title">` + htmlpkg.EscapeString(title) + `</h1>` + body
 	}
 	page := ConsoleHTML(title, body, acc, here)
