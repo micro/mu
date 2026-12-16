@@ -1822,7 +1822,10 @@ a.traffic-row:focus-visible{outline:2px solid var(--text-primary);outline-offset
 .home-launcher [data-home-prompt] .assistant-workspace{min-height:0}
 .home-launcher [data-home-prompt] .prompt-panel{margin:0}
 .home-launcher [data-home-prompt] #responses{max-height:45dvh;overflow:auto;overscroll-behavior-y:contain}
-.home-launcher [data-home-prompt] #responses:not(:empty){margin-block-end:var(--space-4)}
+/* The quick answer is a single card; the composer is a separate control. */
+.home-answer-card{order:1;background:var(--surface-raised);border-radius:var(--border-radius);box-shadow:var(--surface-shadow);margin-block-end:var(--space-4);min-width:0}
+.home-answer-card:has(#responses:empty){display:none}
+.home-launcher [data-home-prompt] .home-answer-card #responses{background:transparent;box-shadow:none;border-radius:0}
 .home-launcher [data-home-prompt] #responses>.turn:last-child{min-height:0}
 .home-launcher [data-home-prompt] #responses>.turn{padding-block:12px}
 .home-launcher [data-home-prompt] #responses>.turn:first-child{padding-top:0}
@@ -1832,8 +1835,11 @@ a.traffic-row:focus-visible{outline:2px solid var(--text-primary);outline-offset
 .home-launcher [data-home-prompt] .assistant-thread-title{display:none}
 .home-ask-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-block-end:8px}
 .home-launcher .home-ask-heading h2{font-size:1.05rem;margin:0}
-.home-ask-heading a,.home-continue-chat{font-size:.875rem}
-.home-continue-chat{align-self:flex-end;order:1;margin-block:-8px 12px}
+.home-ask-heading a,.home-continue-chat{font-size:.875rem;color:#285f47;text-decoration:underline;text-underline-offset:3px}
+.home-continue-chat{display:block;width:fit-content;margin-inline:auto var(--space-4);margin-block:0 var(--space-3)}
+/* Home is already identified by the selected navigation. Preserve its semantic
+   title without consuming another line above the date and quick question. */
+main:has(>.home-launcher)>#page-title{position:absolute;width:1px;height:1px;padding:0;margin:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .home-continue-chat[hidden]{display:none}
 
 

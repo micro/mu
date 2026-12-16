@@ -373,10 +373,11 @@ function remember(title){
  currentURL=location.pathname+location.search;
  const savedForm=conversation.querySelector('[data-save-conversation]');if(savedForm){savedForm.elements.id.value=thread;savedForm.elements.return.value=currentURL;savedForm.hidden=false;}
  document.querySelectorAll('.runtime-navigation a').forEach(a=>{if(a.getAttribute('href')===(document.querySelector('[data-home-workspace]')?'/home':'/agents'))a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});
+ const anchor=home?log.closest('.home-answer-card')||log:log;
  let heading=conversation.querySelector('.assistant-thread-title');
- if(!heading){heading=document.createElement('h1');heading.className='assistant-thread-title';log.before(heading);}
+ if(!heading){heading=document.createElement('h1');heading.className='assistant-thread-title';anchor.before(heading);}
  heading.replaceChildren();const titleButton=document.createElement('button');titleButton.type='button';titleButton.dataset.editThread='';titleButton.title='Rename thread';titleButton.textContent=title||'Thread';heading.append(titleButton);
- let activity=conversation.querySelector('[data-conversation-activity]');if(!activity){activity=document.createElement('div');activity.setAttribute('aria-live','polite');log.before(activity);}activity.dataset.conversationActivity='/agent?view=activity-status&thread='+encodeURIComponent(thread);
+ let activity=conversation.querySelector('[data-conversation-activity]');if(!activity){activity=document.createElement('div');activity.setAttribute('aria-live','polite');anchor.before(activity);}activity.dataset.conversationActivity='/agent?view=activity-status&thread='+encodeURIComponent(thread);
   document.dispatchEvent(new CustomEvent('mu:recent-thread',{detail:{url:(form.dataset.path||'/agent/micro')+'?session='+encodeURIComponent(thread),title:title||'Thread'}}));
   document.dispatchEvent(new Event('mu:conversation'));
 

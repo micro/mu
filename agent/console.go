@@ -238,7 +238,7 @@ func HomeChatActions() string {
 // HomePrompt embeds the same request-driven composer and saved conversation
 // on Home. Execution remains in Agent; the quick ask is not a separate inbox.
 func HomePrompt(owner string, t *thread.Thread, csrf string) string {
-	session, initial, heading, state, placeholder := "", "", "", "conversation", "Ask Micro"
+	session, initial, heading, state, placeholder := "", "", "", "conversation", "Ask a question"
 	if t != nil {
 		session = t.ID
 		thread.Visit(owner, session)
@@ -254,7 +254,8 @@ func HomePrompt(owner string, t *thread.Thread, csrf string) string {
 	open := Path(owner, "") + "?session=" + url.QueryEscape(session)
 	link := `<a class="home-continue-chat" data-home-open-chat href="` + html.EscapeString(open) + `"` + hidden + `>Continue in chat</a>`
 	body := strings.Replace(consoleBody(owner, "", session, "Micro", "", initial, heading, state, Path(owner, ""), csrf), `placeholder="What do you need?"`, `placeholder="`+placeholder+`"`, 1)
-	body = strings.Replace(body, `<div class="prompt-panel">`, link+`<div class="prompt-panel">`, 1)
+	body = strings.Replace(body, `<div id="responses"`, `<div class="home-answer-card"><div id="responses"`, 1)
+	body = strings.Replace(body, `<div class="prompt-panel">`, link+`</div><div class="prompt-panel">`, 1)
 	return HomeChatActions() + body
 }
 
