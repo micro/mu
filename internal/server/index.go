@@ -77,8 +77,8 @@ func publicHubHTML(kids bool) string {
 	return app.PublicHub("Home", `
 <div class="guest-intro-grid">
 <section class="guest-welcome" aria-labelledby="guest-home-title">
-<h1 id="guest-home-title">Plan your day in one place.</h1>
-<p>Micro is a personal workspace for your email, calendar and apps. When plans change, ask your AI assistant what to tackle first.</p>
+<h1 id="guest-home-title">Your personal AI workspace</h1>
+<p>Micro brings your email, calendar and everyday tools together. Ask Micro to plan your morning, find an app for a daily task or build your own in Studio.</p>
 <div class="form-actions"><a class="btn" href="/signup">Get started</a></div>
 </section>
 <section class="launcher-section guest-assistant" aria-labelledby="guest-assistant-title">
@@ -95,26 +95,26 @@ func publicHubHTML(kids bool) string {
 </section>
 </div>
 <section class="home-story">
-<div><h2>The meeting moved. Can the emails wait?</h2>
-<p>On Home, check the new meeting time alongside the message asking for your report. Give Micro those details and it can help you fit the work into the time you have.</p>
+<div><h2>Too many places to check?</h2>
+<p>Start with a morning brief of upcoming appointments and news you follow. If a meeting moves, check your inbox and calendar on Home, then ask Micro to help you rearrange your morning.</p>
 <p>Sign up free to keep your conversations and pin the apps you use. AI and paid tools use <a href="/pricing">credits</a>.</p></div>
 <section class="day-example"><h3>One way to plan the morning</h3>
 <dl><dt>9:00</dt><dd><strong>Finish the report</strong><br>Keep the first hour free of email.</dd>
 <dt>10:00</dt><dd>Review and send the report by 10:30.</dd><dt>10:30</dt><dd>Answer the three emails. Leave five minutes to join the call.</dd><dt>11:00</dt><dd>Project review</dd></dl></section>
 </section>
 <section class="home-story">
-<div><h2>Keep the tools you use close by</h2>
+<div><h2>Need a tool for a daily task?</h2>
 <p>Open a free app in your browser. Pin it to Home so you can find it again without searching for the link.</p>
 <a href="/apps?pricing=free">See all free apps</a></div>
 <div class="guest-apps">`+body+`</div>
 </section>
 <section class="home-story">
-<div><h2>Need a tool that works your way?</h2>
-<p>Describe it in Studio. Try the app on your phone, ask for changes and share a link when it’s ready.</p>
-<a href="/studio">Open Studio</a></div>
+<div><h2>Can’t find quite the right app?</h2>
+<p>Describe what you need in Studio. Test a private draft, ask for changes and share a link when it’s ready. You can offer your app for free or charge for access.</p>
+<a href="/studio">Try the reading game in Studio</a></div>
 <blockquote>“Make a reading game for my six-year-old. Give her three words and ask which one rhymes with cat.”</blockquote>
 </section>
-<section class="home-feed"><h2>Catch up on your interests</h2>
+<section class="home-feed"><h2>What happened while you were busy?</h2>
 <p>Your Feed brings news, videos and market updates together.</p>
 <details><summary>Preview the Feed</summary>`+guestNewsHTML()+guestDiscoverCards()+`</details></section>
 `)
