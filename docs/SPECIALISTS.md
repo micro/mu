@@ -31,7 +31,7 @@ Services must be available in the runtime's public guest scope. An empty list di
       const result = await mu.agents.run('editor', draft)
     }
 
-Use the equivalent mu.workflows methods for workflows. Both support list(). Request a run only on a user action. The sandbox asks for approval for each run and displays submitted text and the credit estimate. Keep the local UI useful when unavailable. GET /agent/catalogue lists metadata and credits_per_call. Authenticated POST to the same resource accepts kind, slug, input (up to 12,000 UTF-8 bytes), calls and credits (calls times credits_per_call). Browser requests require CSRF. A stale price or step count returns 409. The server reserves credits per step.
+Use the equivalent mu.workflows methods for workflows. Both support list(). Request a run only on a user action. The sandbox asks for approval for each run and displays submitted text and the credit estimate. Keep the local UI useful when unavailable. GET /agent/run/catalogue lists metadata and credits_per_call. Authenticated POST to the same resource accepts kind, slug, input (up to 12,000 UTF-8 bytes), calls and credits (calls times credits_per_call). Browser requests require CSRF. A stale price or step count returns 409. The server reserves credits per step.
 
 ## Optional wallet jobs
 

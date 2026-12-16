@@ -3,10 +3,12 @@ package agent
 import (
 	"context"
 	"errors"
+	"mu/internal/auth"
 	"net/http/httptest"
 	"os"
 	"strings"
 	"testing"
+	"time"
 )
 
 const sampleMeta = "---\n" + `{"name":"Example","description":"Summarise","example":"A note","services":[]}` + "\n---\n"
@@ -65,7 +67,7 @@ func TestCatalogueOptIn(t *testing.T) {
 	}
 	for method, want := range map[string]int{"GET": 200, "POST": 401, "PATCH": 405} {
 		w := httptest.NewRecorder()
-		CatalogueHandler(w, httptest.NewRequest(method, "/agent/catalogue", nil))
+		CatalogueHandler(w, httptest.NewRequest(method, "/agent/run/catalogue", nil))
 		if w.Code != want || strings.Contains(w.Body.String(), "Secret instruction") || method == "GET" && !strings.Contains(w.Body.String(), "brief") {
 			t.Fatal(w.Code, w.Body)
 		}
@@ -97,6 +99,26 @@ func TestExternalCatalogue(t *testing.T) {
 		})
 		if e != nil || len(res.Completed) != a.Calls {
 			t.Fatal(a.Slug, e)
+		}
+	}
+}
+
+func TestSpecialistWriteScopes(t *testing.T) {
+	t.Setenv("MU_CATALOGUE_DIR", "")
+	const owner = "specialist_scope_test"
+	auth.SetAccountForTest(&auth.Account{ID: owner, Approved: true})
+	defer auth.RemoveAccountForTest(owner)
+	for _, scopes := range [][]string{{"read", "api:agent"}, {"read", "write", auth.ScopePrefix + "news"}} {
+		_, token, err := auth.CreateToken(owner, "scope", scopes, time.Time{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		r := httptest.NewRequest("POST", "/agent/run/catalogue", strings.NewReader("{}"))
+		r.Header.Set("Authorization", "Bearer "+token)
+		w := httptest.NewRecorder()
+		CatalogueHandler(w, r)
+		if w.Code != 403 {
+			t.Fatalf("%v: status %d, %s", scopes, w.Code, w.Body)
 		}
 	}
 }

@@ -14,6 +14,7 @@ import (
 	"strings"
 	"time"
 
+	"mu/internal/api"
 	"mu/internal/auth"
 	"mu/internal/quota"
 	"mu/internal/service"
@@ -224,6 +225,10 @@ func CatalogueHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	if r.Method != "POST" {
 		fail(405, "Use GET or POST")
+		return
+	}
+	r = api.CredentialRequest(r)
+	if !api.AuthorizeProduct(w, r, "agent", true) {
 		return
 	}
 	_, acc := auth.TrySession(r)

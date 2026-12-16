@@ -79,8 +79,8 @@ var bridgeOps = map[string]bridgeOp{
 	"blog.create":  {Method: "POST", Path: "/blog"},
 	"chat":         {Method: "POST", Path: "/chat"},
 	"agent":        {Method: "POST", Path: "/agent/run"},
-	"catalogue":    {Method: "GET", Path: "/agent/catalogue"},
-	"specialist":   {Method: "POST", Path: "/agent/catalogue"},
+	"catalogue":    {Method: "GET", Path: "/agent/run/catalogue"},
+	"specialist":   {Method: "POST", Path: "/agent/run/catalogue"},
 	"agent.stream": {Method: "POST", Path: "/agent"},
 
 	// Who is looking. The session endpoint returns the account, not a
@@ -618,12 +618,12 @@ func appBridgeJS(slug string, owner ...string) string {
     var personal=op==='user'||(OPS[op]&&OPS[op].m==='POST')||(op==='sdk:service'&&!publicRead)||op==='sdk:ai'||op==='sdk:fetch';
     if(op==='specialist'){
       try{
-        var catalog=await (await fetch('/agent/catalogue',{credentials:'omit',headers:{Accept:j}})).json();
+        var catalog=await (await fetch('/agent/run/catalogue',{credentials:'omit',headers:{Accept:j}})).json();
         var chosen=catalog.entries.find(function(e){return e.slug===args.slug&&e.kind===args.kind});
         if(!chosen||typeof args.input!=='string'||!args.input.trim()||new TextEncoder().encode(args.input).length>12000)throw Error('Unavailable specialist or invalid input');
         var credits=chosen.calls*catalog.credits_per_call;
         args={body:{kind:chosen.kind,slug:chosen.slug,input:args.input,calls:chosen.calls,credits:credits}};
-        if(!await requestPermission(m.id,'Run '+chosen.name+' for '+SLUG+'?',chosen.calls+' agent call(s), '+credits+' account credits in total. Completed steps may be charged even if a later step fails. Input goes to the model and the result goes to the app.',args.input,'Run once'))throw Error('Request declined');
+        if(!await requestPermission(m.id,'Run '+chosen.name+' for '+SLUG+'?',chosen.calls+' agent call(s), '+credits+' account credits in total. Completed steps may be charged even if a later step fails. Input goes to the model and the result goes to the app.',args.body.input,'Run once'))throw Error('Request declined');
       }catch(err){reply(target,m.id,null,err.message);return}
     }else if(op==='showcase.submit'){
       // Only the host can collect and approve this public entry. Discard
