@@ -31,6 +31,14 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 	}
 	r = app.WithRenderer(r, renderHTML)
 	w.Header().Set("Cache-Control", "private, no-store")
+	if r.URL.Path == "/openapi.json" {
+		openAPI(w, r)
+		return
+	}
+	if strings.HasPrefix(r.URL.Path, "/jobs/") {
+		jobHandler(w, r)
+		return
+	}
 	if api.ToolDispatch(r.URL.Path) {
 		gateway.Handler(http.HandlerFunc(protocolHandler)).ServeHTTP(w, r)
 		return
@@ -192,6 +200,10 @@ func discoveryHandler(w http.ResponseWriter, r *http.Request) {
 	base := origin.URL(r)
 	fmt.Fprintf(w, "# %s\n\nTools for agents\n\n- MCP: %s/mcp\n- Tools: %s/tools\n- API: %s/api/v1/\n\n%s\n", x402Name(), base, base, base, hostPaymentDescription())
 	if payment.Enabled() && origin.IsX402Host(r) && origin.Self() != "" && base != origin.Self() {
+		fmt.Fprintf(w, "OpenAPI: %s/openapi.json\n", base)
+		for _, j := range jobs() {
+			fmt.Fprintf(w, "- POST %s/jobs/%s — %s\n", base, j.Slug, j.Description)
+		}
 		if paths := gateway.PaidRESTPaths(); len(paths) > 0 {
 			fmt.Fprintf(w, "Endpoints: %s/endpoints\nAgent skill: %s/SKILL.md\n", base, base)
 			fmt.Fprintln(w, "\nPaid REST tools (JSON POST). Read PAYMENT-REQUIRED on HTTP 402 for pricing and Bazaar request and response examples.")

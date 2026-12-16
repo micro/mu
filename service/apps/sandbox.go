@@ -79,6 +79,8 @@ var bridgeOps = map[string]bridgeOp{
 	"blog.create":  {Method: "POST", Path: "/blog"},
 	"chat":         {Method: "POST", Path: "/chat"},
 	"agent":        {Method: "POST", Path: "/agent/run"},
+	"catalogue":    {Method: "GET", Path: "/agent/run/catalogue"},
+	"specialist":   {Method: "POST", Path: "/agent/run/catalogue"},
 	"agent.stream": {Method: "POST", Path: "/agent"},
 
 	// Who is looking. The session endpoint returns the account, not a
@@ -159,12 +161,24 @@ const appShimJS = `<script>
       waiting[id].timer=setTimeout(function(){ if(waiting[id]){
         delete waiting[id]; connection.postMessage({mu:'cancel',id:id});
         reject(new Error('Connection timed out. The request may still be running; check your conversation before trying again.'));
-      } }, (op==='agent.stream'||op==='showcase.submit')?360000:60000);
+      } }, (op==='agent.stream'||op==='specialist'||op==='showcase.submit')?360000:60000);
     });
   }
   function proxy(op,body){ return ask('sdk:'+op, body); }
 
+  function catalogue(kind){
+    return {
+      list:async function(){var data=await ask('catalogue',{});return (data.entries||[]).filter(function(e){return e.kind===kind})},
+      available:async function(slug){return (await this.list()).some(function(e){return e.slug===slug})},
+      run:async function(slug,input){
+        var result=await ask('specialist',{kind:kind,slug:slug,input:typeof input==='string'?input:JSON.stringify(input)});
+        if(result.error||!result.result)throw Error(result.error||'Specialist unavailable');
+        return result.result;
+      }
+    }
+  }
   window.mu={
+    agents:catalogue('agent'),workflows:catalogue('workflow'),
     pay:{open:function(key,request){return ask('pay.open',{key:key,request:request||''})}},
     service:function(n,m,a){return proxy('service',{service:n,method:m,args:a||{}})},
     submitShowcase:function(){return ask('showcase.submit',{})},
@@ -602,7 +616,16 @@ func appBridgeJS(slug string, owner ...string) string {
     var serviceKey=String(args.service||'').toLowerCase()+'/'+String(args.method||'').toLowerCase();
     var readScope=op==='sdk:service'&&REPEATABLE_READS[serviceKey]===true?'service:'+serviceKey:'';
     var personal=op==='user'||(OPS[op]&&OPS[op].m==='POST')||(op==='sdk:service'&&!publicRead)||op==='sdk:ai'||op==='sdk:fetch';
-    if(op==='showcase.submit'){
+    if(op==='specialist'){
+      try{
+        var catalog=await (await fetch('/agent/run/catalogue',{credentials:'omit',headers:{Accept:j}})).json();
+        var chosen=catalog.entries.find(function(e){return e.slug===args.slug&&e.kind===args.kind});
+        if(!chosen||typeof args.input!=='string'||!args.input.trim()||new TextEncoder().encode(args.input).length>12000)throw Error('Unavailable specialist or invalid input');
+        var credits=chosen.calls*catalog.credits_per_call;
+        args={body:{kind:chosen.kind,slug:chosen.slug,input:args.input,calls:chosen.calls,credits:credits}};
+        if(!await requestPermission(m.id,'Run '+chosen.name+' for '+SLUG+'?',chosen.calls+' agent call(s), '+credits+' account credits in total. Completed steps may be charged even if a later step fails. Input goes to the model and the result goes to the app.',args.body.input,'Run once'))throw Error('Request declined');
+      }catch(err){reply(target,m.id,null,err.message);return}
+    }else if(op==='showcase.submit'){
       // Only the host can collect and approve this public entry. Discard
       // all iframe arguments, including service names and prefilled URLs.
       function currentEntry(){return connection===requestConnection&&csrf()===requestCSRF&&accessGeneration===requestGeneration}
@@ -678,7 +701,7 @@ func appBridgeJS(slug string, owner ...string) string {
       return;
     }
     var generation=accessGeneration, controller;
-    if(agentOp){controller=new AbortController();agentRequests.add(controller);init.signal=controller.signal;}
+    if(agentOp||op==='specialist'){controller=new AbortController();agentRequests.add(controller);init.signal=controller.signal;}
     function current(){return !agentOp||generation===accessGeneration;}
     fetch(path,init)
       .then(function(r){return r.json().catch(function(){return {}})})

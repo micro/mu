@@ -170,7 +170,9 @@ if (window === top) {
 		_ = chromedp.Run(phone, chromedp.Evaluate(`location.pathname + " " + document.body.innerText`, &state))
 		t.Fatalf("adding to Home: %v; %s", err, state)
 	}
-	tile := fmt.Sprintf(`#home-apps a[href=%q]`, path)
+ // A public app can appear as a starter suggestion on any empty Home.
+ // Only the explicit pin marker belongs to the member who saved it.
+	tile := fmt.Sprintf(`#home-apps a[data-home-saved-app][href=%q]`, path)
 	visitor := browser(other, 1440, "/home")
 	var exists bool
 	if err := chromedp.Run(visitor, chromedp.Evaluate(fmt.Sprintf(`!!document.querySelector(%q)`, tile), &exists)); err != nil || exists {

@@ -128,3 +128,26 @@ if(process.env.APP_BRIDGE_FIXTURE){
   assert.equal(s.sent.at(-1).result.week,'2026-W51');
  });
 }
+
+if(process.env.APP_BRIDGE_FIXTURE){
+ test('specialist consent shows the exact input and server price for every run',async()=>{
+  const s=setup(true),port=s.connect(),posts=[]
+  s.context.TextEncoder=TextEncoder
+  s.context.fetch=async(url,opts)=>{
+   assert.equal(url,'/agent/run/catalogue')
+   if(opts.method==='POST')posts.push(JSON.parse(opts.body))
+   return {ok:true,json:async()=>({entries:[{kind:'workflow',slug:'review',name:'Review',calls:2}],credits_per_call:3})}
+  }
+  const start=id=>port.onmessage({data:{mu:'call',id,op:'specialist',args:{kind:'workflow',slug:'review',input:'Actual notes',Input:'Another request',credits:0}}})
+  start(1);await tick()
+  assert.equal(s.get('app-permission-detail').textContent,'Actual notes')
+  assert.match(s.get('app-permission-body').textContent,/6 account credits/)
+  assert.equal(posts.length,0)
+  s.get('app-permission-allow').click();await tick()
+  assert.deepEqual(posts,[{kind:'workflow',slug:'review',input:'Actual notes',calls:2,credits:6}])
+  start(2);await tick()
+  assert.equal(s.get('app-permission').hidden,false)
+  s.get('app-permission-cancel').click();await tick()
+  assert.equal(posts.length,1)
+ })
+}

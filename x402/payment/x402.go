@@ -270,6 +270,9 @@ func WithHostMinimum(r *http.Request) *http.Request {
 	return r.WithContext(context.WithValue(r.Context(), hostMinimumKey{}, true))
 }
 func requestRequirements(r *http.Request, operation, resource string) []PaymentRequirements {
+	if j, ok := r.Context().Value(jobKey{}).(jobOffer); ok && operation == "agent_job" {
+		return requirementsAtCost(operation, resource, j.price)
+	}
 	if cost, ok := r.Context().Value(appPriceKey{}).(int); ok && operation == "app_access" {
 		return requirementsAtCost(operation, resource, cost)
 	}
@@ -309,6 +312,9 @@ func requirementsAtCost(operation, resource string, cost int) []PaymentRequireme
 // Build both the challenge and facilitator metadata from the same public
 // route. Never use the caller's resource URL or input examples for discovery.
 func discovery(r *http.Request, operation, resource string) (map[string]any, map[string]any) {
+	if j, ok := r.Context().Value(jobKey{}).(jobOffer); ok && operation == "agent_job" {
+		return map[string]any{"url": resource, "description": j.description, "mimeType": "application/json", "serviceName": serviceName(resource), "tags": []string{"http", "agents"}}, RESTExtensions(r.URL.Path, "POST", j.schema, j.example)
+	}
 	if operation == "app_access" {
 		return map[string]any{"url": resource, "description": "One hour of browser access to this app", "mimeType": "text/html"}, nil
 	}

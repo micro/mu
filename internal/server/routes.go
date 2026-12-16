@@ -519,6 +519,7 @@ func registerRoutes() {
 	http.HandleFunc("/agent/agents", agent.AgentsHandler)
 	http.HandleFunc("/agent/new", agent.NewAgentHandler)
 	http.HandleFunc("/agent/run", agent.RunHandler)
+	http.HandleFunc("/agent/run/catalogue", agent.CatalogueHandler)
 	// Has the answer landed yet — see agent/pending.go.
 	http.HandleFunc("/agent/pending", agent.PendingHandler)
 
