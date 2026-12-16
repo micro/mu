@@ -81,9 +81,14 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if view == "overview" && r.URL.Query().Get("view") != "overview" && !app.WantsJSON(r) {
-		prompt := agent.Prompt(acc.ID)
-		if quota.Charging() && !acc.Admin && !acc.Agent && quota.Available(acc.ID) < quota.OperationCost(quota.OpAgentRun) {
-			prompt = `<p>Choose a plan or add credit to talk to Micro.</p><div class="form-actions"><a href="/pricing">Choose a plan</a><a href="/account/topup">Add credit</a></div>`
+		conversation := agent.HomeConversation(acc.ID, r.URL.Query().Get("ask"))
+		if r.URL.Query().Get("ask") != "" && conversation == nil {
+			app.NotFound(w, r, "Conversation not found")
+			return
+		}
+		prompt := agent.HomePrompt(acc.ID, conversation, auth.CSRFToken(r))
+		if conversation == nil && quota.Charging() && !acc.Admin && !acc.Agent && quota.Available(acc.ID) < quota.OperationCost(quota.OpAgentRun) {
+			prompt = agent.HomeChatActions() + `<p>Choose a plan or add credit to talk to Micro.</p><div class="form-actions"><a href="/pricing">Choose a plan</a><a href="/account/topup">Add credit</a></div>`
 		}
 		now := account.LocalNow(acc.ID)
 		header := `<div class="home-date"><time datetime="` + now.Format("2006-01-02") + `">` + now.Format("Monday, 2 January") + `</time><span id="home-weather">` + weatherLine(acc.ID) + `</span></div>`

@@ -317,7 +317,7 @@ if (typeof document !== "undefined") {
  const input=document.querySelector('#command-input');
  if(!form||!input)return;
  const guestKey='micro-message-draft',ttl=24*60*60*1000;
- const params=new URLSearchParams(location.search),thread=params.get('session')||params.get('continue')||'';
+ const home=!!document.querySelector('[data-home-workspace]'),thread=home?'':form.dataset.thread||'';
  let key='micro-message-draft:'+JSON.stringify([form.dataset.account,thread||form.dataset.agent||'']);
  function read(k){try{const d=JSON.parse(sessionStorage.getItem(k)||'null');if(d&&typeof d.text==='string'&&d.text.length<=8000&&Number.isFinite(d.at)&&Date.now()-d.at>=0&&Date.now()-d.at<ttl)return d.text;sessionStorage.removeItem(k);}catch{}return '';}
  function save(){try{if(input.value)sessionStorage.setItem(key,JSON.stringify({text:input.value,at:Date.now()}));else sessionStorage.removeItem(key);return true;}catch{return false;}}
@@ -328,7 +328,7 @@ if (typeof document !== "undefined") {
   form.addEventListener('submit',()=>{if(!document.querySelector('#send').disabled)save();});
   form.addEventListener('thread-leaving',save);
   form.addEventListener('thread-changed',event=>{key='micro-message-draft:'+JSON.stringify([form.dataset.account,event.detail.thread||form.dataset.agent||'']);input.value=read(key);});
-  form.addEventListener('message-accepted',()=>{try{sessionStorage.removeItem(key);}catch{}const p=new URLSearchParams(location.search);key='micro-message-draft:'+JSON.stringify([form.dataset.account,p.get('session')||p.get('continue')||form.dataset.agent||'']);if(input.value)save();});
+  form.addEventListener('message-accepted',()=>{try{sessionStorage.removeItem(key);}catch{}key='micro-message-draft:'+JSON.stringify([form.dataset.account,(home?'':form.dataset.thread)||form.dataset.agent||'']);if(input.value)save();});
  }
 })();
 
@@ -358,13 +358,19 @@ function anchorQuestion(){
  log.scrollTo({top:question?log.scrollTop+question.getBoundingClientRect().top-log.getBoundingClientRect().top-log.clientTop:0,behavior:'instant'});
 }
 if(conversation.classList.contains('is-active'))requestAnimationFrame(anchorQuestion);
-let busy=false,thread=new URLSearchParams(location.search).get('session')||new URLSearchParams(location.search).get('continue')||'';
+const home=document.querySelector('[data-home-workspace]');
+let busy=false,thread=form.dataset.thread||'';
 let viewVersion=0,navigationVersion=0,navigating=false,submission=null,currentURL=location.pathname+location.search;
 const scrollPositions=new Map();
 function remember(title){
  if(!thread)return;
  form.dataset.thread=thread;
- if(!document.querySelector('[data-home-workspace]'))history.replaceState(null,'',(form.dataset.path||'/')+'?session='+encodeURIComponent(thread));currentURL=location.pathname+location.search;
+ const chatURL=(form.dataset.path||'/')+'?session='+encodeURIComponent(thread);
+ if(home){
+  history.replaceState(null,'','/home?ask='+encodeURIComponent(thread));
+  const open=home.querySelector('[data-home-open-chat]');if(open){open.href=chatURL;open.hidden=false;}input.placeholder='Ask a new question';
+ }else history.replaceState(null,'',chatURL);
+ currentURL=location.pathname+location.search;
  const savedForm=conversation.querySelector('[data-save-conversation]');if(savedForm){savedForm.elements.id.value=thread;savedForm.elements.return.value=currentURL;savedForm.hidden=false;}
  document.querySelectorAll('.runtime-navigation a').forEach(a=>{if(a.getAttribute('href')===(document.querySelector('[data-home-workspace]')?'/home':'/agents'))a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});
  let heading=conversation.querySelector('.assistant-thread-title');
@@ -443,12 +449,21 @@ async function assistant(command,answer,version){
 }
 function byline(name){const row=document.createElement('div');row.className='ib-from metadata-row';const who=document.createElement('span');who.className='ib-who-l';who.textContent=name;const at=document.createElement('time');at.className='ib-at';const now=new Date();at.dateTime=now.toISOString();at.title=now.toLocaleString();at.textContent=now.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});row.append(who,at);return row;}
 async function run(command){
- if(busy||navigating||!command.trim())return;const version=viewVersion;busy=true;send.disabled=true;status.textContent='';input.value='';
- const first=!conversation.classList.contains('is-active');sizeInput();
+ if(busy||navigating||!command.trim())return;busy=true;send.disabled=true;status.textContent='';input.value='';
+ // Home is a quick ask: every new question starts a new saved thread.
+ // Use Open chat for follow-ups in the previous conversation.
+ if(home&&thread){
+  viewVersion++;thread='';form.dataset.thread='';receipt=null;
+  log.replaceChildren();conversation.querySelector('.assistant-thread-title')?.remove();
+  conversation.querySelector('[data-conversation-activity]')?.remove();
+  const open=home.querySelector('[data-home-open-chat]');if(open)open.hidden=true;
+ }
+ const version=viewVersion,first=!conversation.classList.contains('is-active');sizeInput();
  if(first){conversation.classList.add('is-active');if(!document.querySelector('[data-home-workspace]')&&document.querySelector('[data-home-overview]')){document.querySelectorAll('[data-home-overview]').forEach(el=>el.remove());document.querySelector('#page-title')?.remove();document.body.classList.replace('document-page','command-page');document.title='Micro';}}
- const turn=document.createElement('section');turn.className='turn';const q=document.createElement('div');q.className='request';
- q.append(byline('You'),document.createTextNode(command));
- const response=document.createElement('div');response.className='answer';response.append(byline(form.dataset.agentName||'Micro'));const answer=document.createElement('div');answer.className='message-body';answer.setAttribute('aria-live','polite');answer.textContent='Working…';response.append(answer);turn.append(q,response);log.append(turn);
+ const question=document.createElement('section');question.className='turn';const q=document.createElement('div');q.className='request';
+ const message=document.createElement('div');message.className='message-body';message.textContent=command;q.append(byline('You'),message);question.append(q);
+ const turn=document.createElement('section');turn.className='turn';
+ const response=document.createElement('div');response.className='answer';response.append(byline(form.dataset.agentName||'Micro'));const answer=document.createElement('div');answer.className='message-body';answer.setAttribute('aria-live','polite');answer.textContent='Working…';response.append(answer);turn.append(response);log.append(question,turn);
  requestAnimationFrame(anchorQuestion);
  try{await assistant(command,answer,version);if(version===viewVersion)status.textContent='';}catch(error){if(version===viewVersion){answer.textContent=error.message;answer.classList.add('error');status.textContent='Message not confirmed.';if(receipt&&!input.value)input.value=command;}}finally{if(version===viewVersion){busy=false;send.disabled=false;sizeInput();}}
 }
@@ -506,7 +521,7 @@ async function navigateThread(url,push=true){
   form.dispatchEvent(new Event('thread-leaving'));
   scrollPositions.set(currentURL,log.scrollTop);
   viewVersion++;busy=false;send.disabled=false;receipt=null;
-  thread=url.searchParams.get('session')||url.searchParams.get('continue')||'';
+  thread=nextForm.dataset.thread||'';form.dataset.thread=thread;
   if(push)history.pushState(null,'',url.pathname+url.search);else history.replaceState(null,'',url.pathname+url.search);
   currentURL=url.pathname+url.search;
   form.dataset.path=nextForm.dataset.path||'/';form.dataset.pending=nextForm.dataset.pending;form.dataset.agent=nextForm.dataset.agent;form.dataset.agentName=nextForm.dataset.agentName;
@@ -525,12 +540,12 @@ async function navigateThread(url,push=true){
 }
 document.querySelector('.assistant-workspace').addEventListener('click',event=>{
  const link=event.target.closest('a');
- if(!link||event.defaultPrevented||event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey||link.target||link.hasAttribute('download'))return;
+ if(home||!link||event.defaultPrevented||event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey||link.target||link.hasAttribute('download'))return;
  const url=new URL(link.href);
  if(url.origin!==location.origin||url.pathname!==(form.dataset.path||'/')||!(url.searchParams.has('session')||url.searchParams.get('new')==='1'))return;
  event.preventDefault();navigateThread(url);
 });
-window.addEventListener('popstate',()=>{if(location.pathname===(form.dataset.path||'/'))navigateThread(new URL(location.href),false);});
+window.addEventListener('popstate',()=>{if(!home&&location.pathname===(form.dataset.path||'/'))navigateThread(new URL(location.href),false);});
 form.addEventListener('submit',e=>{e.preventDefault();run(input.value.trim());});
 input.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();form.requestSubmit();}});
 try{if(location.hash){input.value=decodeURIComponent(location.hash.slice(1));history.replaceState(null,'',location.pathname+location.search);}}catch{}
@@ -2766,6 +2781,9 @@ if(typeof document!=='undefined')document.querySelector('[data-app-copy-link]')?
  function visit(){
   const marked=document.querySelector('[data-recent-kind]');if(marked){remember({kind:marked.dataset.recentKind,title:marked.dataset.recentTitle,url:marked.dataset.recentUrl,icon:marked.dataset.recentIcon});return;}
   const u=new URL(location.href),form=document.querySelector('#command-form');
+  if(document.querySelector('[data-home-workspace]')&&form?.dataset.thread){
+   remember({kind:'thread',title:document.querySelector('[data-edit-thread]')?.textContent||'Micro chat',url:(form.dataset.path||'/agent/micro')+'?session='+encodeURIComponent(form.dataset.thread),icon:'/chat.png'});return;
+  }
   if(/^\/agent\/[a-zA-Z0-9_-]+$/.test(u.pathname)){
    remember({kind:'agent',title:form?.dataset.agentName||'Agent',url:u.pathname,icon:'/icon-192.png'});
   }

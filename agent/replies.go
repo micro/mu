@@ -319,9 +319,9 @@ func replyStatus(accountID, threadID string) string {
 		}
 		switch j.State {
 		case "queued":
-			return "Queued. You can leave this page; the reply will appear here."
+			return "Queued. Your chat is saved."
 		case "running":
-			return "Working. You can leave this page; the reply will appear here."
+			return "Working. Your chat is saved."
 		case "interrupted", "finishing":
 			return "Saving the outcome."
 		}
@@ -357,6 +357,11 @@ func queuePrompt(account, id, text, ref, agent, attachment string, context Clien
 	}
 	if err := submitReply(account, id, text, ref, context); err != nil {
 		return "", err
+	}
+	// Acknowledging a web prompt is also a visit, so Home can offer to
+	// continue it even if the owner navigates away before the reply arrives.
+	if t := thread.Get(account, id); t != nil && t.Client == thread.WebClient {
+		thread.Visit(account, id)
 	}
 	return id, nil
 }

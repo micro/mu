@@ -114,43 +114,7 @@ func consoleHandler(w http.ResponseWriter, r *http.Request) {
 			markCheckinRead(acc.ID, t.ID)
 		}
 		thread.Visit(acc.ID, session)
-		messages := thread.Messages(acc.ID, session, 100)
-		delivered := map[string]bool{}
-		for _, message := range messages {
-			if strings.HasPrefix(message.Ref, "app-build:") {
-				delivered[strings.TrimPrefix(message.Ref, "app-build:")] = true
-			}
-		}
-		for _, message := range messages {
-			results := message.Results[:0:0]
-			for _, item := range message.Results {
-				if item.Kind != "app-build" || !delivered[item.ID] {
-					results = append(results, item)
-				}
-			}
-
-			class := "answer"
-			content := app.RenderString(message.Text) + app.Results(results)
-			if message.Role == thread.RolePerson {
-				class = "request"
-				content = html.EscapeString(message.Text)
-			}
-			who := "You"
-			if message.Role == thread.RoleAgent {
-				who = "Micro"
-				if a := For(acc.ID, selected); a != nil {
-					who = a.Name
-				} else if a := Platform(selected); a != nil {
-					who = a.Name
-				}
-			}
-			content = `<div class="ib-from metadata-row"><span class="ib-who-l">` + html.EscapeString(who) + `</span><time class="ib-at" datetime="` + message.At.Format(time.RFC3339) + `" title="` + message.At.Format("2 Jan 2006, 15:04 MST") + `">` + html.EscapeString(app.TimeAgo(message.At)) + `</time></div><div class="message-body">` + content + `</div>`
-			delivery := ""
-			if strings.HasPrefix(message.Ref, "app-build:") || strings.HasPrefix(message.Ref, "task-result:") {
-				delivery = ` data-delivery-id="` + html.EscapeString(message.Ref) + `"`
-			}
-			initial += `<section class="turn"` + delivery + `><div class="` + class + `">` + content + `</div></section>`
-		}
+		initial = conversationTurns(acc.ID, selected, session)
 	}
 	if acc != nil {
 		if a := For(acc.ID, selected); a != nil {
@@ -184,6 +148,49 @@ func consoleHandler(w http.ResponseWriter, r *http.Request) {
 	fmt.Fprint(w, app.ConsoleHTML(agentName, body, acc, r.URL.RequestURI()))
 }
 
+// conversationTurns renders the same saved messages on Home and in the full chat.
+func conversationTurns(owner, selected, session string) string {
+	initial := ""
+	messages := thread.Messages(owner, session, 100)
+	delivered := map[string]bool{}
+	for _, message := range messages {
+		if strings.HasPrefix(message.Ref, "app-build:") {
+			delivered[strings.TrimPrefix(message.Ref, "app-build:")] = true
+		}
+	}
+	for _, message := range messages {
+		results := message.Results[:0:0]
+		for _, item := range message.Results {
+			if item.Kind != "app-build" || !delivered[item.ID] {
+				results = append(results, item)
+			}
+		}
+
+		class := "answer"
+		content := app.RenderString(message.Text) + app.Results(results)
+		if message.Role == thread.RolePerson {
+			class = "request"
+			content = html.EscapeString(message.Text)
+		}
+		who := "You"
+		if message.Role == thread.RoleAgent {
+			who = "Micro"
+			if a := For(owner, selected); a != nil {
+				who = a.Name
+			} else if a := Platform(selected); a != nil {
+				who = a.Name
+			}
+		}
+		content = `<div class="ib-from metadata-row"><span class="ib-who-l">` + html.EscapeString(who) + `</span><time class="ib-at" datetime="` + message.At.Format(time.RFC3339) + `" title="` + message.At.Format("2 Jan 2006, 15:04 MST") + `">` + html.EscapeString(app.TimeAgo(message.At)) + `</time></div><div class="message-body">` + content + `</div>`
+		delivery := ""
+		if strings.HasPrefix(message.Ref, "app-build:") || strings.HasPrefix(message.Ref, "task-result:") {
+			delivery = ` data-delivery-id="` + html.EscapeString(message.Ref) + `"`
+		}
+		initial += `<section class="turn"` + delivery + `><div class="` + class + `">` + content + `</div></section>`
+	}
+	return initial
+}
+
 // TitleHandler changes only the signed-in owner's web thread.
 func TitleHandler(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
@@ -214,9 +221,46 @@ func TitleHandler(w http.ResponseWriter, r *http.Request) {
 	json.NewEncoder(w).Encode(map[string]string{"title": title})
 }
 
-// Prompt embeds the same request-driven composer on Home. Execution remains in Agent.
+// HomeConversation accepts only the owner's personal Micro web conversations.
+func HomeConversation(owner, id string) *thread.Thread {
+	t := thread.Get(owner, id)
+	if t == nil || t.Client != thread.WebClient || thread.IsHeld(*t) || (t.Agent != "" && t.Agent != DefaultPlatformAgent) {
+		return nil
+	}
+	return t
+}
+
+// HomeChatActions provides direct history access, whether or not the owner has credit.
+func HomeChatActions() string {
+	return `<div class="home-ask-heading"><h2>Ask Micro</h2><a href="/agent?view=chats">All chats</a></div>`
+}
+
+// HomePrompt embeds the same request-driven composer and saved conversation
+// on Home. Execution remains in Agent; the quick ask is not a separate inbox.
+func HomePrompt(owner string, t *thread.Thread, csrf string) string {
+	session, initial, heading, state, placeholder := "", "", "", "conversation", "Ask Micro"
+	if t != nil {
+		session = t.ID
+		thread.Visit(owner, session)
+		initial = conversationTurns(owner, "", session)
+		heading = `<h1 class="assistant-thread-title"><button type="button" data-edit-thread title="Rename thread">` + html.EscapeString(t.Subject) + `</button></h1>`
+		state += " is-active"
+		placeholder = "Ask a new question"
+	}
+	hidden := " hidden"
+	if session != "" {
+		hidden = ""
+	}
+	open := Path(owner, "") + "?session=" + url.QueryEscape(session)
+	link := `<a class="home-continue-chat" data-home-open-chat href="` + html.EscapeString(open) + `"` + hidden + `>Continue in chat</a>`
+	body := strings.Replace(consoleBody(owner, "", session, "Micro", "", initial, heading, state, Path(owner, ""), csrf), `placeholder="What do you need?"`, `placeholder="`+placeholder+`"`, 1)
+	body = strings.Replace(body, `<div class="prompt-panel">`, link+`<div class="prompt-panel">`, 1)
+	return HomeChatActions() + body
+}
+
+// Prompt is the empty Home composer.
 func Prompt(owner string) string {
-	return strings.Replace(consoleBody(owner, "", "", "Micro", "", "", "", "conversation", Path(owner, "")), `placeholder="What do you need?"`, `placeholder="Ask Micro"`, 1)
+	return HomePrompt(owner, nil, "")
 }
 
 func consoleBody(owner, selected, session, agentName, description, initial, heading, state, basePath string, csrf ...string) string {
