@@ -76,15 +76,15 @@ func publicHubHTML(kids bool) string {
 	body := home.PublicTiles(public)
 	return app.PublicHub("Home", `
 <div class="guest-intro-grid">
-<div class="guest-intro-copy">
+<div class="page-stack">
 <section class="guest-welcome" aria-labelledby="guest-home-title">
 <h1 id="guest-home-title">Your personal AI workspace</h1>
 <p>Micro brings your email, calendar and everyday tools together. Ask Micro to plan your morning, find an app for a daily task or build your own in Studio.</p>
 <div class="form-actions"><a class="btn" href="/signup">Get started</a></div>
 </section>
-<section class="guest-feed-intro" aria-labelledby="guest-feed-intro-title">
+<section class="guest-feed-intro section-stack gap-2" aria-labelledby="guest-feed-intro-title">
 <h2 id="guest-feed-intro-title">Your daily Feed</h2>
-<p>Catch up on <a href="/news">news</a>, <a href="/video">videos</a> and <a href="/markets">market updates</a>. Read Micro’s <a href="/blog">AI-generated blog posts and news digests</a>.</p>
+<p class="text-secondary">Catch up on <a href="/news">news</a>, <a href="/video">videos</a> and <a href="/markets">market updates</a>. Read Micro’s <a href="/blog">AI-generated blog posts and news digests</a>.</p>
 </section>
 </div>
 <section class="launcher-section guest-assistant" aria-labelledby="guest-assistant-title">
