@@ -339,6 +339,7 @@ func registerRoutes() {
 	// AI usage tracking
 	http.HandleFunc("/admin/usage", admin.SpendMoved)
 	http.HandleFunc("/admin/traffic", admin.TrafficHandler)
+	http.HandleFunc("/admin/x402", admin.X402Handler)
 
 	// admin console
 	http.HandleFunc("/admin/status", admin.StatusHandler)
