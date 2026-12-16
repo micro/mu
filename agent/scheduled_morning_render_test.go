@@ -13,7 +13,7 @@ import (
 func TestBriefRendererOwnsStructure(t *testing.T) {
 	off := false
 	e := &events.Event{Zone: "Europe/London", WorldNews: &off}
-	c := BriefContent{Weather: []BriefItem{{Text: "Mild today at 14°C."}}, Day: []BriefItem{{Text: "Meeting\n## Surprise", URL: "javascript:alert(1)"}}, Headlines: []BriefItem{{Text: "Hidden news"}}, Priorities: []BriefItem{{Text: "Hidden plan"}}}
+	c := BriefContent{Overview: "Today at a glance.", Weather: []BriefItem{{Text: "Mild today at 14°C."}}, Day: []BriefItem{{Text: "Meeting\n## Surprise", URL: "javascript:alert(1)"}}, Headlines: []BriefItem{{Text: "Hidden news"}}, Priorities: []BriefItem{{Text: "Hidden plan"}}}
 	result := renderMorningBrief(c, "Asim", e, time.Date(2026, 9, 27, 23, 30, 0, 0, time.UTC), "A verse.", false)
 	if strings.Contains(result, "\n## Surprise") || strings.Contains(result, "javascript:") || strings.Contains(result, "Hidden") {
 		t.Fatal(result)
@@ -92,7 +92,7 @@ func TestMorningFeedOrder(t *testing.T) {
 	got := renderMorningBrief(c, "", &events.Event{Zone: "UTC"}, time.Now(), "Closing verse.", false)
 	last := -1
 	for _, h := range []string{"Brief", "Upcoming", "Headlines", "Markets", "Blog", "Image", "Video"} {
-		pos := strings.Index(got, "## "+h+"\n")
+		pos := strings.Index(got, "## "+h)
 		if pos <= last {
 			t.Fatal(got)
 		}
@@ -146,7 +146,7 @@ func TestMorningBriefLinksSourcesInline(t *testing.T) {
 	if !strings.Contains(rendered, "<strong>Rail service resumes</strong>") || !strings.Contains(rendered, `href="https://example.com/rail"`) {
 		t.Fatal("rendered hierarchy lost", rendered)
 	}
-	if strings.Contains(result, "Sources:") || strings.Count(result, "https://micro.mu/events") != 1 {
+	if strings.Contains(result, "Sources:") || strings.Contains(result, "https://micro.mu/events") {
 		t.Fatal(result)
 	}
 }

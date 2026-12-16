@@ -74,9 +74,11 @@ func RunScheduled(owner, id, revision string, due time.Time) (handled bool, answ
 		answer, err = eveningDigest(schedule, at)
 	} else {
 		marketItems := briefMarketItems(markets.AllPriceData(), time.Now())
-		facts, reflection := morningFacts(ctx, owner, schedule, at)
+		facts, reflection, fallback := morningFacts(ctx, owner, schedule, at)
 		var content BriefContent
 		content, err = IncludedBrief(ctx, owner, facts, marketItems)
+		fallback.Markets = marketItems
+		content, err = resolveMorningBrief(ctx, content, err, fallback, reflection)
 		if err == nil {
 			content.feed = loadMorningFeed(owner)
 			answer = renderMorningBrief(content, acc.Name, schedule, at, reflection, auth.Plan(owner) == "pro" && schedule.Plan)
