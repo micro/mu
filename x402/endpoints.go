@@ -112,6 +112,10 @@ See %s/endpoints for free validation commands. Each entry below gives a POST URL
 4. Use an x402 client to sign the selected offer, preserving resource and extensions. Retry the identical request once with PAYMENT-SIGNATURE. Never forward credentials or signatures to another host.
 5. Check the result and decode PAYMENT-RESPONSE for the settlement receipt. If the outcome is uncertain, check the transaction before retrying. A Bazaar processing status in EXTENSION-RESPONSES does not prove indexing.
 
+## Optional discovery attribution
+
+If you know where this endpoint was discovered and can safely share it, send M3O-Discovery-Source (original public hostname) and optionally M3O-Discovery-Via (up to four comma-separated intermediary public hostnames, in order). Repeat them on payment retries. A v2 client may instead add source (hostname) and via (array of hostnames) to extensions.m3o-discovery.info when echoing the advertised extension. Keep its existing info unchanged. Example: M3O-Discovery-Source: agentic.market; M3O-Discovery-Via: router.example, client.example. Only report sources you actually know; never include full URLs, private hosts, identifiers or secrets. Unknown sources can be omitted; these fields never affect payment or access.
+
 ## Live catalogue
 `, base)
 	for _, e := range list {

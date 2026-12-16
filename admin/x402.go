@@ -39,7 +39,7 @@ func X402Handler(w http.ResponseWriter, r *http.Request) {
 		before = n
 	}
 	var b strings.Builder
-	b.WriteString(`<div class="page-stack"><div class="form-actions"><a href="/admin">Admin</a><a href="/admin/config">Config</a><a href="/admin/x402?format=csv">Export settlements (CSV)</a></div>`)
+	b.WriteString(`<div class="page-stack"><div class="form-actions"><a href="/admin">Admin</a><a href="/admin/config#x402">Config</a><a href="/admin/x402?format=csv">Export settlements (CSV)</a></div>`)
 	if before == 0 {
 		summary, err := receiptSummary()
 		if err != nil {
@@ -101,7 +101,7 @@ func writeReceipt(b *strings.Builder, r payment.Receipt) {
 	esc := html.EscapeString
 	tool := receiptRequest(r)
 	fmt.Fprintf(b, `<tr><td>%s</td><td>%s<br><span class="text-muted">%s · %s</span></td><td>%s</td><td class="addr">%s</td><td><details class="disclosure"><summary>Receipt</summary><dl>`, r.Recorded.UTC().Format("Jan 2 15:04:05"), esc(tool), esc(r.Kind), esc(orUnknown(r.Host)), esc(receiptAmount(r)), esc(orUnknown(r.Payer)))
-	for _, pair := range [][2]string{{"Path", r.Path}, {"Operation", r.Operation}, {"Recipient", r.Recipient}, {"Network", r.Network}, {"Asset", r.Asset}, {"Reported referrer", r.ReferrerHost}, {"Bazaar registration", r.BazaarStatus}} {
+	for _, pair := range [][2]string{{"Path", r.Path}, {"Operation", r.Operation}, {"Recipient", r.Recipient}, {"Network", r.Network}, {"Asset", r.Asset}, {"Reported discovery source", r.DiscoverySource}, {"Reported intermediaries", r.DiscoveryVia}, {"Report via", r.DiscoveryMethod}, {"HTTP referrer", r.ReferrerHost}, {"Bazaar registration", r.BazaarStatus}} {
 		fmt.Fprintf(b, "<dt>%s</dt><dd class=\"addr\">%s</dd>", pair[0], esc(orUnknown(pair[1])))
 	}
 	tx := esc(orUnknown(r.Transaction))
@@ -128,6 +128,7 @@ type receiptTotals struct {
 	count    int
 	amounts  []string
 	services []serviceTotal
+	sources  []serviceTotal
 }
 type serviceTotal struct {
 	name    string
@@ -150,6 +151,8 @@ func receiptSummary() (receiptTotals, error) {
 	totals := map[assetKey]*big.Int{}
 	byService := map[serviceKey]*big.Int{}
 	counts := map[string]int{}
+	bySource := map[serviceKey]*big.Int{}
+	sourceCounts := map[string]int{}
 	err := payment.WalkReceipts(0, 1000, func(_ int64, r payment.Receipt) error {
 		result.count++
 		name := receiptRequest(r)
@@ -160,6 +163,8 @@ func receiptSummary() (receiptTotals, error) {
 			name += " · " + r.Kind
 		}
 		counts[name]++
+		source := discoveryLabel(r.DiscoverySource, r.ReferrerHost)
+		sourceCounts[source]++
 		n, ok := new(big.Int).SetString(r.Atomic, 10)
 		if !ok || n.Sign() < 0 {
 			return nil
@@ -174,6 +179,11 @@ func receiptSummary() (receiptTotals, error) {
 			byService[sk] = new(big.Int)
 		}
 		byService[sk].Add(byService[sk], n)
+		sk = serviceKey{source, key}
+		if bySource[sk] == nil {
+			bySource[sk] = new(big.Int)
+		}
+		bySource[sk].Add(bySource[sk], n)
 		return nil
 	})
 	format := func(key assetKey, n *big.Int) string {
@@ -187,24 +197,42 @@ func receiptSummary() (receiptTotals, error) {
 		result.amounts = append(result.amounts, format(key, n))
 	}
 	sort.Strings(result.amounts)
-	for name, count := range counts {
-		line := serviceTotal{name: name, count: count}
-		for key, n := range byService {
-			if key.name == name {
-				line.amounts = append(line.amounts, format(key.asset, n))
+	aggregate := func(counts map[string]int, byKey map[serviceKey]*big.Int) []serviceTotal {
+		var lines []serviceTotal
+		for name, count := range counts {
+			line := serviceTotal{name: name, count: count}
+			for key, n := range byKey {
+				if key.name == name {
+					line.amounts = append(line.amounts, format(key.asset, n))
+				}
 			}
+			sort.Strings(line.amounts)
+			lines = append(lines, line)
 		}
-		sort.Strings(line.amounts)
-		result.services = append(result.services, line)
+		sort.Slice(lines, func(i, j int) bool {
+			a, b := lines[i], lines[j]
+			if a.count != b.count {
+				return a.count > b.count
+			}
+			return a.name < b.name
+		})
+		return lines
 	}
-	sort.Slice(result.services, func(i, j int) bool {
-		a, b := result.services[i], result.services[j]
-		if a.count != b.count {
-			return a.count > b.count
-		}
-		return a.name < b.name
-	})
+	result.services = aggregate(counts, byService)
+	result.sources = aggregate(sourceCounts, bySource)
 	return result, err
+}
+
+// The referrer is an HTTP hint, not necessarily the original place the client
+// discovered the endpoint. Never group it as though the source were verified.
+func discoveryLabel(source, referrer string) string {
+	if source != "" {
+		return source + " (reported)"
+	}
+	if referrer != "" {
+		return referrer + " (HTTP referrer only)"
+	}
+	return "Unknown"
 }
 
 func x402Summary(events []usage.Activity, totals receiptTotals, now time.Time) string {
@@ -223,7 +251,7 @@ func x402Summary(events []usage.Activity, totals receiptTotals, now time.Time) s
 	usage.Stat(&b, "Verified", counts["verified"])
 	usage.Stat(&b, "Settlement events", counts["ok"])
 	usage.Stat(&b, "Rejected / failed", counts["verification rejected"]+counts["settlement unconfirmed"]+counts["work failed; not charged"])
-	b.WriteString(`</div><p class="text-muted">Recent stages, not unique requests. Up to 5,000 x402 events over 14 days. Verified is not paid. An unconfirmed settlement needs reconciliation before retrying. Bazaar registration is catalogue feedback, not evidence that a buyer came from Agentic Market.</p>`)
+	b.WriteString(`</div><p class="text-muted">Recent stages, not unique requests. Up to 5,000 x402 events over 14 days. Verified is not paid. An unconfirmed settlement needs reconciliation before retrying. Discovery sources, intermediaries and HTTP referrers are unverified caller reports. Bazaar registration is catalogue feedback, not evidence that a buyer came from Agentic Market.</p>`)
 	fmt.Fprintf(&b, `<h2>Recorded receipts</h2><p><strong>%d settlements</strong> (latest 1,000 at most)</p>`, totals.count)
 	for _, a := range totals.amounts {
 		fmt.Fprintf(&b, `<p class="addr">%s</p>`, esc(a))
@@ -235,6 +263,13 @@ func x402Summary(events []usage.Activity, totals receiptTotals, now time.Time) s
 		}
 		b.WriteString(`</tbody></table></div>`)
 	}
+	if len(totals.sources) > 0 {
+		b.WriteString(`<h2>Receipts by discovery source</h2><p class="text-muted">Reported original sources take precedence over HTTP referrers; neither proves attribution.</p><div class="table-scroll" tabindex="0" role="region" aria-label="Receipts by discovery source"><table class="data-table"><thead><tr><th>Discovery source</th><th>Settlements</th><th>Received</th></tr></thead><tbody>`)
+		for _, source := range totals.sources {
+			fmt.Fprintf(&b, `<tr><td>%s</td><td>%d</td><td class="addr">%s</td></tr>`, esc(source.name), source.count, esc(strings.Join(source.amounts, "; ")))
+		}
+		b.WriteString(`</tbody></table></div>`)
+	}
 	b.WriteString(`</section>`)
 	return b.String()
 }
@@ -243,7 +278,7 @@ func x402Summary(events []usage.Activity, totals receiptTotals, now time.Time) s
 func paymentStageTable(events []usage.Activity, limit int) string {
 	var b strings.Builder
 	esc := html.EscapeString
-	b.WriteString(`<p class="text-muted">Reported referrer and user agent are caller-supplied; missing does not identify a client. Inputs, signed payments and full referrer URLs are not stored.</p><div class="table-scroll" tabindex="0" role="region" aria-label="x402 request stages"><table class="data-table table-wide"><thead><tr><th>Time (UTC)</th><th>Request</th><th>Stage</th><th>Price</th><th>Reported referrer</th><th>Details</th></tr></thead><tbody>`)
+	b.WriteString(`<p class="text-muted">Discovery source, intermediaries, HTTP referrer and user agent are caller-supplied; missing does not identify a client. Inputs, signed payments and full referrer URLs are not stored.</p><div class="table-scroll" tabindex="0" role="region" aria-label="x402 request stages"><table class="data-table table-wide"><thead><tr><th>Time (UTC)</th><th>Request</th><th>Stage</th><th>Price</th><th>Discovery source</th><th>Details</th></tr></thead><tbody>`)
 	for i, a := range events {
 		if i >= limit {
 			break
@@ -257,8 +292,8 @@ func paymentStageTable(events []usage.Activity, limit int) string {
 			price = a.AmountAtomic + " atomic units · " + a.Asset
 		}
 		tool := receiptRequest(payment.Receipt{Tool: a.Tool, Path: a.Path, Operation: a.Operation})
-		fmt.Fprintf(&b, `<tr><td>%s</td><td>%s<br><span class="text-muted">%s</span></td><td>%s</td><td>%s</td><td>%s</td><td><details class="disclosure"><summary>Details</summary><dl>`, a.At.UTC().Format("Jan 2 15:04:05"), esc(tool), esc(a.Host), esc(stage), esc(orUnknown(price)), esc(orUnknown(a.ReferrerHost)))
-		for _, pair := range [][2]string{{"Path", a.Path}, {"Payer", a.Account}, {"Network", a.Network}, {"Asset", a.Asset}, {"Transaction", a.Transaction}, {"Bazaar registration", a.BazaarStatus}, {"User agent", a.UserAgent}} {
+		fmt.Fprintf(&b, `<tr><td>%s</td><td>%s<br><span class="text-muted">%s</span></td><td>%s</td><td>%s</td><td>%s</td><td><details class="disclosure"><summary>Details</summary><dl>`, a.At.UTC().Format("Jan 2 15:04:05"), esc(tool), esc(a.Host), esc(stage), esc(orUnknown(price)), esc(discoveryLabel(a.DiscoverySource, a.ReferrerHost)))
+		for _, pair := range [][2]string{{"Path", a.Path}, {"Payer", a.Account}, {"Network", a.Network}, {"Asset", a.Asset}, {"Transaction", a.Transaction}, {"Bazaar registration", a.BazaarStatus}, {"Reported discovery source", a.DiscoverySource}, {"Reported intermediaries", a.DiscoveryVia}, {"Report via", a.DiscoveryMethod}, {"HTTP referrer", a.ReferrerHost}, {"User agent", a.UserAgent}} {
 			fmt.Fprintf(&b, `<dt>%s</dt><dd class="addr">%s</dd>`, pair[0], esc(orUnknown(pair[1])))
 		}
 		b.WriteString(`</dl></details></td></tr>`)
@@ -279,7 +314,7 @@ func orUnknown(s string) string {
 }
 
 func receiptFields(r payment.Receipt) []string {
-	fields := []string{r.Recorded.UTC().Format(time.RFC3339Nano), "settled", r.Kind, r.Host, r.Path, r.Operation, r.Network, r.Transaction, r.Payer, r.Recipient, r.Asset, r.Symbol, r.Atomic, receiptAmount(r), r.Tool, r.ReferrerHost, r.BazaarStatus}
+	fields := []string{r.Recorded.UTC().Format(time.RFC3339Nano), "settled", r.Kind, r.Host, r.Path, r.Operation, r.Network, r.Transaction, r.Payer, r.Recipient, r.Asset, r.Symbol, r.Atomic, receiptAmount(r), r.Tool, r.ReferrerHost, r.BazaarStatus, r.DiscoverySource, r.DiscoveryVia, r.DiscoveryMethod}
 	for i, s := range fields {
 		if t := strings.TrimSpace(s); t != "" && strings.ContainsAny(t[:1], "=+-@") {
 			fields[i] = "'" + s
@@ -292,7 +327,7 @@ func exportReceipts(w http.ResponseWriter) {
 	w.Header().Set("Content-Type", "text/csv; charset=utf-8")
 	w.Header().Set("Content-Disposition", `attachment; filename="x402-payments.csv"`)
 	out := csv.NewWriter(w)
-	out.Write(strings.Split("recorded_utc,status,kind,host,path,operation,network,transaction,payer,recipient,asset,symbol,amount_atomic,display_amount,tool,reported_referrer,bazaar_status", ","))
+	out.Write(strings.Split("recorded_utc,status,kind,host,path,operation,network,transaction,payer,recipient,asset,symbol,amount_atomic,display_amount,tool,reported_referrer,bazaar_status,discovery_source,discovery_via,discovery_method", ","))
 	var before int64
 	for {
 		var batch [][]string

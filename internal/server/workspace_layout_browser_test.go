@@ -45,8 +45,8 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
 	t.Setenv("X402_PAY_TO", "0x"+strings.Repeat("c", 40))
 	const owner = "workspace_ui_fixture"
-	payment.RecordSettlement(&payment.PaymentRequirements{Network: "eip155:8453", PayTo: "0x2222222222222222222222222222222222222222", Asset: "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913", Amount: "10000"}, payment.Receipt{Operation: "weather", Tool: "weather_forecast", Host: "m3o.example", Path: "/api/v1/weather/forecast", Transaction: "0x" + strings.Repeat("a", 64), Payer: "0x" + strings.Repeat("b", 40)})
-	usage.RecordActivity(usage.Activity{Surface: "x402", PaymentMethod: "x402", Outcome: "challenge", Host: "m3o.example", Tool: "weather_forecast", Price: "0.01 USDC", ReferrerHost: "agentic.market"})
+	payment.RecordSettlement(&payment.PaymentRequirements{Network: "eip155:8453", PayTo: "0x2222222222222222222222222222222222222222", Asset: "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913", Amount: "10000"}, payment.Receipt{Operation: "weather", Tool: "weather_forecast", Host: "m3o.example", Path: "/api/v1/weather/forecast", Transaction: "0x" + strings.Repeat("a", 64), Payer: "0x" + strings.Repeat("b", 40), DiscoverySource: "agentic.market", DiscoveryVia: "router.example, client.example", DiscoveryMethod: "extension"})
+	usage.RecordActivity(usage.Activity{Surface: "x402", PaymentMethod: "x402", Outcome: "challenge", Host: "m3o.example", Tool: "weather_forecast", Price: "0.01 USDC", ReferrerHost: "router.example", DiscoverySource: "agentic.market", DiscoveryVia: "router.example, client.example", DiscoveryMethod: "header"})
 	auth.SetAccountForTest(&auth.Account{ID: owner, Approved: true, Admin: true})
 	defer auth.RemoveAccountForTest(owner)
 	for _, spec := range []service.Spec{docs.Spec, files.Spec, contacts.Spec, images.Spec, news.Spec} {
@@ -91,6 +91,8 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 		switch r.URL.Path {
 		case "/admin/x402":
 			admin.X402Handler(w, r)
+		case "/admin/config":
+			admin.ConfigHandler(w, r)
 		case "/admin/log":
 			admin.LogHandler(w, r)
 		case "/admin/activity":
@@ -155,7 +157,7 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 		}
 	}
 	for _, width := range []int64{320, 390, 768, 1440} {
-		for _, route := range []string{"/@" + owner, "/apps", "/home", "/home?view=kids", "/studio", "/studio?view=builds", build.URL, "/home?view=feed&edit=1", "/account", "/services", "/agents", "/inbox", "/mail", "/mail?view=settings", "/events?view=settings", "/docs", "/files", "/agent/micro?new=1", "/admin/x402", "/admin/log?tab=x402", "/admin/activity?surface=x402", "/admin/traffic"} {
+		for _, route := range []string{"/@" + owner, "/apps", "/home", "/home?view=kids", "/studio", "/studio?view=builds", build.URL, "/home?view=feed&edit=1", "/account", "/services", "/agents", "/inbox", "/mail", "/mail?view=settings", "/events?view=settings", "/docs", "/files", "/agent/micro?new=1", "/admin/x402", "/admin/config#x402", "/admin/log?tab=x402", "/admin/activity?surface=x402", "/admin/traffic"} {
 			if err := chromedp.Run(ctx, emulation.SetDeviceMetricsOverride(width, 900, 1, width < 600), chromedp.Navigate(srv.URL+route), chromedp.WaitVisible("main", chromedp.ByQuery)); err != nil {
 				t.Fatal(err)
 			}
@@ -170,6 +172,16 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 				}
 			}
 			check()
+			if route == "/admin/x402" || route == "/admin/config#x402" {
+				var ok bool
+				expr := `document.querySelector('main').textContent.includes('agentic.market (reported)') && !!document.querySelector('a[href="/admin/config#x402"]')`
+				if route == "/admin/config#x402" {
+					expr = `!!document.querySelector('#x402 #X402_NETWORK') && !!document.querySelector('#x402 #X402_HOST') && document.querySelectorAll('#X402_NETWORK').length === 1`
+				}
+				if err := chromedp.Run(ctx, chromedp.Evaluate(expr, &ok)); err != nil || !ok {
+					t.Fatalf("x402 admin content missing at %dpx: %v", width, err)
+				}
+			}
 			if route == "/@"+owner {
 				var aligned bool
 				if err := chromedp.Run(ctx, chromedp.Evaluate(`(()=>{

@@ -23,7 +23,7 @@ func requestActivity(r *http.Request, operation string) usage.Activity {
 	}
 	referrer := ""
 	if u, err := url.Parse(r.Referer()); err == nil && (u.Scheme == "https" || u.Scheme == "http") && u.User == nil {
-		referrer = strings.ToLower(u.Hostname())
+		referrer = discoveryHost(u.Hostname())
 	}
 	if len(tool) > 160 {
 		tool = tool[:160]
@@ -31,8 +31,10 @@ func requestActivity(r *http.Request, operation string) usage.Activity {
 	if len(referrer) > 255 {
 		referrer = referrer[:255]
 	}
-	return usage.Activity{Surface: "x402", PaymentMethod: "x402", Host: host, Path: r.URL.Path,
+	a := usage.Activity{Surface: "x402", PaymentMethod: "x402", Host: host, Path: r.URL.Path,
 		Operation: operation, Tool: tool, ReferrerHost: referrer, UserAgent: r.UserAgent()}
+	headerAttribution(r, &a)
+	return a
 }
 
 func (v *Verified) paymentActivity() usage.Activity {

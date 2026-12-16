@@ -231,7 +231,13 @@ func TestMCPDiscoverySharedPrice(t *testing.T) {
 		if input.ToolName != name || input.Example == nil || name == "weather_forecast" && input.Example["lat"] != 51.5074 || name == "weather_lookup" && input.Example["place"] != "London, UK" {
 			t.Fatal(input)
 		}
-		encoded, _ := json.Marshal([]any{challenge["resource"], challenge["extensions"]})
+		// The client-facing attribution extension must never reach the facilitator.
+		extensions := challenge["extensions"].(map[string]any)
+		if extensions["m3o-discovery"] == nil {
+			t.Fatal("missing optional attribution hint")
+		}
+		delete(extensions, "m3o-discovery")
+		encoded, _ := json.Marshal([]any{challenge["resource"], extensions})
 		expected = string(encoded)
 		w = call(true)
 		if len(calls) != 2 || !strings.HasSuffix(calls[0], "/verify") || !strings.HasSuffix(calls[1], "/settle") {

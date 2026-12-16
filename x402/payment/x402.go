@@ -352,6 +352,15 @@ func WritePaymentRequired(w http.ResponseWriter, operation, resource string, r *
 	}
 	info, extensions := discovery(r, operation, resource)
 	body := map[string]any{"x402Version": x402Ver(), "error": reason, "accepts": reqs}
+	if origin.IsX402Host(r) {
+		w.Header().Set(HeaderDiscoveryHint, "Optional discovery attribution: send "+HeaderDiscoverySource+" (public hostname) and "+HeaderDiscoveryVia+" (up to four comma-separated public hostnames); omit unknown or private values. Not required for payment.")
+		if x402Ver() >= 2 {
+			if extensions == nil {
+				extensions = map[string]any{}
+			}
+			extensions[attributionExtension] = attributionDeclaration()
+		}
+	}
 	if len(extensions) > 0 {
 		body["extensions"] = extensions
 	}
@@ -443,6 +452,7 @@ func Verify(r *http.Request, operation, resource string) (_ *Verified, resultErr
 		return nil, fmt.Errorf("invalid payment payload: %w", err)
 	}
 
+	extractAttribution(payload, &meta)
 	req := matchRequirement(requestRequirements(r, operation, resource), payload)
 	if req == nil {
 		return nil, fmt.Errorf("no matching payment requirement for the presented payment")

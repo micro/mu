@@ -38,18 +38,18 @@ func TestX402AdminOverviewAndSourceFilter(t *testing.T) {
 	defer auth.EndSession(as.Token)
 	defer auth.EndSession(us.Token)
 	req := &payment.PaymentRequirements{Network: "eip155:8453", PayTo: "receiver", Asset: "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913", Amount: "10000"}
-	payment.RecordSettlement(req, payment.Receipt{Host: "m3o.example", Tool: "weather_forecast", Operation: "weather", Payer: "payer-test", Transaction: "test-tx", ReferrerHost: "agentic.market"})
+	payment.RecordSettlement(req, payment.Receipt{Host: "m3o.example", Tool: "weather_forecast", Operation: "weather", Payer: "payer-test", Transaction: "test-tx", ReferrerHost: "router.example", DiscoverySource: "agentic.market", DiscoveryVia: "router.example, client.example", DiscoveryMethod: "extension"})
 	payment.RecordSettlement(req, payment.Receipt{Host: "m3o.example", Tool: "weather_forecast", Operation: "weather", Payer: "payer-test", Transaction: "test-tx"})
-	usage.RecordActivity(usage.Activity{Surface: "x402", PaymentMethod: "x402", Outcome: "challenge", Tool: "weather_forecast", Price: "0.01 USDC", ReferrerHost: "agentic.market", Host: "m3o.example"})
+	usage.RecordActivity(usage.Activity{Surface: "x402", PaymentMethod: "x402", Outcome: "challenge", Tool: "weather_forecast", Price: "0.01 USDC", ReferrerHost: "router.example", DiscoverySource: "agentic.market", DiscoveryVia: "router.example, client.example", DiscoveryMethod: "header", Host: "m3o.example"})
 	for _, fixture := range []struct {
 		path   string
 		handle http.HandlerFunc
 		want   []string
 	}{
-		{"/admin/x402", X402Handler, []string{"weather_forecast", "0.01 USDC", "agentic.market", "1 settlements", "payer-test", "Recent request stages"}},
-		{"/admin/x402?format=csv", X402Handler, []string{"reported_referrer", "weather_forecast", "test-tx"}},
+		{"/admin/x402", X402Handler, []string{"weather_forecast", "0.01 USDC", "agentic.market", "1 settlements", "payer-test", "Recent request stages", "Receipts by discovery source", "agentic.market (reported)", "router.example, client.example"}},
+		{"/admin/x402?format=csv", X402Handler, []string{"reported_referrer", "weather_forecast", "test-tx", "discovery_source,discovery_via,discovery_method", "router.example, client.example"}},
 		{"/admin/log?tab=x402", LogHandler, []string{"Payment stages", "Technical messages", "weather_forecast"}},
-		{"/admin/activity?surface=x402", ErrorsHandler, []string{"weather_forecast", "agentic.market", "selected>x402"}},
+		{"/admin/activity?surface=x402", ErrorsHandler, []string{"weather_forecast", "agentic.market", "selected>x402", "router.example, client.example"}},
 		{"/admin/traffic", TrafficHandler, []string{"x402 requests and receipts", "Provider spend", "Last 24 hours", "Agent run health"}},
 	} {
 		for _, token := range []string{as.Token, us.Token} {
@@ -81,5 +81,26 @@ func TestSpendEscapesProviderMetadata(t *testing.T) {
 	body := spendCard()
 	if strings.Contains(body, "<script>") || strings.Contains(body, "<img>") || !strings.Contains(body, "&lt;img&gt;") {
 		t.Fatal("provider metadata not escaped")
+	}
+}
+
+func TestX402SettingsGrouped(t *testing.T) {
+	want := map[string]bool{"X402_HOST": false, "X402_PAY_TO": false, "X402_NETWORK": false, "X402_VERSION": false, "X402_SERVERS": false}
+	for _, g := range settingGroups {
+		for _, key := range g.Vars {
+			if !strings.HasPrefix(key, "X402_") {
+				continue
+			}
+			seen, ok := want[key]
+			if !ok || seen || g.Name != "x402" {
+				t.Fatalf("unexpected x402 configuration field %s in %s", key, g.Name)
+			}
+			want[key] = true
+		}
+	}
+	for k, seen := range want {
+		if !seen {
+			t.Fatalf("missing %s", k)
+		}
 	}
 }
