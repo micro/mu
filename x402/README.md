@@ -38,7 +38,7 @@ requests authenticated with a service token use the shared credit balance.
 ## Optional discovery attribution
 
 On the dedicated x402 host, a payment challenge advertises optional discovery
-metadata in the `M3O-Discovery` response header and, for v2, in the
+metadata in the `M3O-Discovery` response header and, for v2 when the header budget permits, in the
 `m3o-discovery` extension (`info` and `schema`). Clients may send
 `M3O-Discovery-Source: agentic.market` and
 `M3O-Discovery-Via: router.example, client.example` on the first call and paid
@@ -53,3 +53,23 @@ contacting the facilitator. It never modifies pricing, signature validation or
 funds flow based on attribution. Admin x402 groups receipts by reported source
 (or separately labelled HTTP referrer when no source is reported); detailed
 stages, receipts and CSV include the source and trail. Old entries remain valid.
+
+### Reverse-proxy response headers
+
+A v2 `PAYMENT-REQUIRED` header contains the base64-encoded challenge, including
+Bazaar discovery schemas. It can exceed nginx's default upstream response
+header buffer even when the Mu process is healthy. In the nginx location
+proxying the x402 host, configure, for example:
+
+```nginx
+proxy_buffer_size 32k;
+proxy_buffers 8 32k;
+proxy_busy_buffers_size 64k;
+```
+
+Keep the buffers scoped to the appropriate virtual host/location, validate the
+configuration with `nginx -t`, and reload nginx. An unpaid POST should return
+402 with the complete `PAYMENT-REQUIRED` header, not 502. A large header can
+mark an upstream failed; `no live upstreams` alone does not imply a Mu crash
+or a traffic attack. Use the actual upstream listen address when checking
+connectivity; compare direct and proxied requests and check the service journal.

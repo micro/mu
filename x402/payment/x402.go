@@ -353,7 +353,7 @@ func WritePaymentRequired(w http.ResponseWriter, operation, resource string, r *
 	info, extensions := discovery(r, operation, resource)
 	body := map[string]any{"x402Version": x402Ver(), "error": reason, "accepts": reqs}
 	if origin.IsX402Host(r) {
-		w.Header().Set(HeaderDiscoveryHint, "Optional discovery attribution: send "+HeaderDiscoverySource+" (public hostname) and "+HeaderDiscoveryVia+" (up to four comma-separated public hostnames); omit unknown or private values. Not required for payment.")
+		w.Header().Set(HeaderDiscoveryHint, "Optional: "+HeaderDiscoverySource+" (public hostname), "+HeaderDiscoveryVia+" (up to 4 comma-separated public hostnames). Omit unknown/private values.")
 		if x402Ver() >= 2 {
 			if extensions == nil {
 				extensions = map[string]any{}
@@ -367,6 +367,16 @@ func WritePaymentRequired(w http.ResponseWriter, operation, resource string, r *
 	if x402Ver() >= 2 {
 		body["resource"] = info
 		raw, _ := json.Marshal(body)
+		// Common reverse proxies reserve only 4 KiB for all response headers.
+		// Keep required payment terms and Bazaar discovery intact; optional
+		// attribution can always be sent via the advertised HTTP headers.
+		if _, advertised := extensions[attributionExtension]; advertised && base64.StdEncoding.EncodedLen(len(raw)) > 3072 {
+			delete(extensions, attributionExtension)
+			if len(extensions) == 0 {
+				delete(body, "extensions")
+			}
+			raw, _ = json.Marshal(body)
+		}
 		w.Header().Set("PAYMENT-REQUIRED", base64.StdEncoding.EncodeToString(raw))
 	}
 	recordStage(requestActivity(r, operation), "challenge", reqs, http.StatusPaymentRequired)

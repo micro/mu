@@ -15,14 +15,14 @@ const (
 	HeaderDiscoverySource = "M3O-Discovery-Source"
 	HeaderDiscoveryVia    = "M3O-Discovery-Via"
 	HeaderDiscoveryHint   = "M3O-Discovery"
-	attributionHint       = "Optional: if known and safe to share, report the public hostname where you discovered this endpoint and up to four intermediary public hostnames, in order. Omit unknown or private values. Payment does not depend on these fields."
+	attributionHint       = "Optional: report the public hostname where you found this endpoint and up to four intermediary public hostnames in order. Omit unknown or private values."
 )
 
 // attributionDeclaration is announced only to clients, never to the facilitator.
 // info is static (including the instructions); callers can append source/via
 // when echoing the extension, or send equivalent HTTP headers on the paid retry.
 func attributionDeclaration() map[string]any {
-	host := map[string]any{"type": "string", "maxLength": 253, "description": "Public hostname only; no URL, user identifier, IP address or secret."}
+	host := map[string]any{"type": "string", "maxLength": 253}
 	return map[string]any{
 		"info": map[string]any{"description": attributionHint, "sourceHeader": HeaderDiscoverySource, "viaHeader": HeaderDiscoveryVia},
 		"schema": map[string]any{"type": "object", "properties": map[string]any{

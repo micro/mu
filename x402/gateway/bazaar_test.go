@@ -233,8 +233,8 @@ func TestMCPDiscoverySharedPrice(t *testing.T) {
 		}
 		// The client-facing attribution extension must never reach the facilitator.
 		extensions := challenge["extensions"].(map[string]any)
-		if extensions["m3o-discovery"] == nil {
-			t.Fatal("missing optional attribution hint")
+		if w.Header().Get(payment.HeaderDiscoveryHint) == "" {
+			t.Fatal("missing optional attribution header hint")
 		}
 		delete(extensions, "m3o-discovery")
 		encoded, _ := json.Marshal([]any{challenge["resource"], extensions})
