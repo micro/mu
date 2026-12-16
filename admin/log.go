@@ -24,6 +24,7 @@ import (
 
 	"mu/internal/app"
 	"mu/internal/auth"
+	"mu/internal/usage"
 )
 
 // LogHandler shows the system log and the external API calls.
@@ -35,7 +36,7 @@ func LogHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	tab := r.URL.Query().Get("tab")
-	api, mailTab := tab == "api", tab == "mail"
+	api, mailTab, paymentTab := tab == "api", tab == "mail", tab == "x402"
 
 	// JSON is the system log only. Nothing asks for the API calls that way, and
 	// a shape that changes with a query parameter is not an API.
@@ -55,10 +56,13 @@ func LogHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var content strings.Builder
-	content.WriteString(`<p class="text-muted">Technical logs from the server, external calls and mail delivery.</p>`)
+	content.WriteString(`<p class="text-muted">Technical logs from the server, external calls, mail delivery and x402.</p>`)
 	content.WriteString(technicalLogTabs(tab))
 	if api {
 		content.WriteString(apiLogCard())
+	} else if paymentTab {
+		content.WriteString(`<p><a href="/admin/x402">x402 summary and receipts</a></p><h2>Payment stages</h2>` + paymentStageTable(usage.PaymentActivities(), 100))
+		content.WriteString(`<h2>Technical messages</h2>` + sysLogCardFor("x402"))
 	} else if mailTab {
 		content.WriteString(mailLogCard())
 	} else {
@@ -73,14 +77,26 @@ func MailLogMoved(w http.ResponseWriter, r *http.Request) {
 
 func technicalLogTabs(on string) string {
 	return `<nav class="form-actions" aria-label="Technical log sources">` +
-		app.PillLink("System", "/admin/log", on != "api" && on != "mail") +
+		app.PillLink("System", "/admin/log", on != "api" && on != "mail" && on != "x402") +
 		app.PillLink("External calls", "/admin/log?tab=api", on == "api") +
-		app.PillLink("Mail", "/admin/log?tab=mail", on == "mail") + `</nav>`
+		app.PillLink("Mail", "/admin/log?tab=mail", on == "mail") +
+		app.PillLink("x402", "/admin/log?tab=x402", on == "x402") + `</nav>`
 }
 
 // sysLogCard is the in-memory ring of lines this process wrote.
-func sysLogCard() string {
+func sysLogCard() string { return sysLogCardFor("") }
+
+func sysLogCardFor(pkg string) string {
 	entries := app.SysLog()
+	if pkg != "" {
+		filtered := entries[:0]
+		for _, entry := range entries {
+			if entry.Package == pkg {
+				filtered = append(filtered, entry)
+			}
+		}
+		entries = filtered
+	}
 
 	var content strings.Builder
 	// No heading. The page is titled "System Log" and the selected tab says

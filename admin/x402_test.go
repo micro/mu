@@ -1,7 +1,11 @@
 package admin
 
 import (
+	"mu/internal/app"
+	"mu/internal/auth"
+	"mu/internal/usage"
 	"mu/x402/payment"
+	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
@@ -20,5 +24,62 @@ func TestReceiptOutput(t *testing.T) {
 	writeReceipt(&b, r)
 	if strings.Contains(b.String(), "<script>") || !strings.Contains(b.String(), "0.000123 USDC") || receiptFields(r)[3] != "'=1+2" {
 		t.Fatal(b.String())
+	}
+}
+
+func TestX402AdminOverviewAndSourceFilter(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	for _, a := range []*auth.Account{{ID: "x402-audit-admin", Admin: true, Approved: true}, {ID: "x402-audit-person", Approved: true}} {
+		auth.SetAccountForTest(a)
+		defer auth.RemoveAccountForTest(a.ID)
+	}
+	as, _ := auth.CreateSession("x402-audit-admin")
+	us, _ := auth.CreateSession("x402-audit-person")
+	defer auth.EndSession(as.Token)
+	defer auth.EndSession(us.Token)
+	req := &payment.PaymentRequirements{Network: "eip155:8453", PayTo: "receiver", Asset: "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913", Amount: "10000"}
+	payment.RecordSettlement(req, payment.Receipt{Host: "m3o.example", Tool: "weather_forecast", Operation: "weather", Payer: "payer-test", Transaction: "test-tx", ReferrerHost: "agentic.market"})
+	payment.RecordSettlement(req, payment.Receipt{Host: "m3o.example", Tool: "weather_forecast", Operation: "weather", Payer: "payer-test", Transaction: "test-tx"})
+	usage.RecordActivity(usage.Activity{Surface: "x402", PaymentMethod: "x402", Outcome: "challenge", Tool: "weather_forecast", Price: "0.01 USDC", ReferrerHost: "agentic.market", Host: "m3o.example"})
+	for _, fixture := range []struct {
+		path   string
+		handle http.HandlerFunc
+		want   []string
+	}{
+		{"/admin/x402", X402Handler, []string{"weather_forecast", "0.01 USDC", "agentic.market", "1 settlements", "payer-test", "Recent request stages"}},
+		{"/admin/x402?format=csv", X402Handler, []string{"reported_referrer", "weather_forecast", "test-tx"}},
+		{"/admin/log?tab=x402", LogHandler, []string{"Payment stages", "Technical messages", "weather_forecast"}},
+		{"/admin/activity?surface=x402", ErrorsHandler, []string{"weather_forecast", "agentic.market", "selected>x402"}},
+		{"/admin/traffic", TrafficHandler, []string{"x402 requests and receipts", "Provider spend", "Last 24 hours", "Agent run health"}},
+	} {
+		for _, token := range []string{as.Token, us.Token} {
+			r := httptest.NewRequest("GET", fixture.path, nil)
+			r.AddCookie(&http.Cookie{Name: "session", Value: token})
+			w := httptest.NewRecorder()
+			fixture.handle(w, r)
+			if token == us.Token {
+				if w.Code != 403 || strings.Contains(w.Body.String(), "payer-test") {
+					t.Fatal(fixture.path, w.Code)
+				}
+				continue
+			}
+			if w.Code != 200 {
+				t.Fatal(fixture.path, w.Code)
+			}
+			for _, want := range fixture.want {
+				if !strings.Contains(w.Body.String(), want) {
+					t.Fatalf("%s missing %q", fixture.path, want)
+				}
+			}
+		}
+	}
+}
+
+func TestSpendEscapesProviderMetadata(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	app.RecordUsage("<script>", "<b>", 1, map[string]any{"value": "<img>"})
+	body := spendCard()
+	if strings.Contains(body, "<script>") || strings.Contains(body, "<img>") || !strings.Contains(body, "&lt;img&gt;") {
+		t.Fatal("provider metadata not escaped")
 	}
 }

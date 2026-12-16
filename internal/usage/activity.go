@@ -7,6 +7,10 @@ import (
 
 // Activity contains operational metadata only, never arguments, bodies or secrets.
 type Activity struct {
+	Tool          string    `json:"tool,omitempty"`
+	ReferrerHost  string    `json:"referrer_host,omitempty"`
+	BazaarStatus  string    `json:"bazaar_status,omitempty"`
+	Price         string    `json:"price,omitempty"`
 	PaymentMethod string    `json:"payment_method,omitempty"`
 	AmountAtomic  string    `json:"amount_atomic,omitempty"`
 	Asset         string    `json:"asset,omitempty"`
@@ -28,6 +32,7 @@ type Activity struct {
 
 const maxActivity = 5000
 const maxFailures = 2000
+const maxPaymentActivity = 5000
 
 func RecordActivity(a Activity) {
 	if a.At.IsZero() {
@@ -45,6 +50,15 @@ func RecordActivity(a Activity) {
 	if len(a.Path) > 2048 {
 		a.Path = a.Path[:2048]
 	}
+	if len(a.Tool) > 160 {
+		a.Tool = a.Tool[:160]
+	}
+	if len(a.ReferrerHost) > 255 {
+		a.ReferrerHost = a.ReferrerHost[:255]
+	}
+	if len(a.Price) > 512 {
+		a.Price = a.Price[:512]
+	}
 	if len(a.Host) > 255 {
 		a.Host = a.Host[:255]
 	}
@@ -53,11 +67,21 @@ func RecordActivity(a Activity) {
 	}
 	mu.Lock()
 	defer mu.Unlock()
+	if rings.PaymentActivity == nil {
+		rings.PaymentActivity = historicalPayments(rings.Activity)
+	}
 	rings.Activity = append(rings.Activity, a)
 	if len(rings.Activity) > maxActivity {
 		rings.Activity = rings.Activity[len(rings.Activity)-maxActivity:]
 	}
-	if !routineNotFound(a) && a.Outcome != "ok" && a.Outcome != "created" && a.Outcome != "revoked" {
+	if a.PaymentMethod == "x402" && (a.Surface == "x402" || a.Surface == "payment") {
+
+		rings.PaymentActivity = append(rings.PaymentActivity, a)
+		if len(rings.PaymentActivity) > maxPaymentActivity {
+			rings.PaymentActivity = rings.PaymentActivity[len(rings.PaymentActivity)-maxPaymentActivity:]
+		}
+	}
+	if !routineNotFound(a) && a.Outcome != "ok" && a.Outcome != "created" && a.Outcome != "revoked" && a.Outcome != "challenge" && a.Outcome != "verified" {
 		rings.Failures = append(rings.Failures, a)
 		if len(rings.Failures) > maxFailures {
 			rings.Failures = rings.Failures[len(rings.Failures)-maxFailures:]
@@ -77,6 +101,40 @@ func Activities(failures bool) []Activity {
 	for i := len(src) - 1; i >= 0; i-- {
 		if src[i].At.After(cutoff) && (!failures || !routineNotFound(src[i])) {
 			out = append(out, src[i])
+		}
+	}
+	return out
+}
+
+func historicalPayments(src []Activity) []Activity {
+	out := []Activity{}
+	for _, a := range src {
+		if a.PaymentMethod == "x402" && (a.Surface == "x402" || a.Surface == "payment") {
+			out = append(out, a)
+		}
+	}
+	if len(out) > maxPaymentActivity {
+		out = out[len(out)-maxPaymentActivity:]
+	}
+	return out
+}
+
+// PaymentActivities returns recent x402 stages independently of the busy general
+// activity ring. Settlements are also retained separately in the payment ledger.
+func PaymentActivities() []Activity {
+	mu.Lock()
+	defer mu.Unlock()
+	out := []Activity{}
+	cutoff := now().AddDate(0, 0, -14)
+	src := rings.PaymentActivity
+	if src == nil {
+		// Older stores only have the shared ring.
+		src = rings.Activity
+	}
+	for i := len(src) - 1; i >= 0; i-- {
+		a := src[i]
+		if a.PaymentMethod == "x402" && (a.Surface == "x402" || a.Surface == "payment") && a.At.After(cutoff) {
+			out = append(out, a)
 		}
 	}
 	return out

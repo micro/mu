@@ -102,11 +102,12 @@ type ring struct {
 }
 
 type store struct {
-	Activity []Activity `json:"activity,omitempty"`
-	Failures []Activity `json:"failures,omitempty"`
-	Minute   *ring      `json:"minute"`
-	Hour     *ring      `json:"hour"`
-	Day      *ring      `json:"day"`
+	Activity        []Activity `json:"activity,omitempty"`
+	PaymentActivity []Activity `json:"payment_activity,omitempty"`
+	Failures        []Activity `json:"failures,omitempty"`
+	Minute          *ring      `json:"minute"`
+	Hour            *ring      `json:"hour"`
+	Day             *ring      `json:"day"`
 }
 
 var (
@@ -139,6 +140,12 @@ func restore() {
 	if err := data.LoadJSON(storeKey, &s); err == nil && s.Minute != nil && s.Hour != nil && s.Day != nil {
 		mu.Lock()
 		rings = s
+		if rings.PaymentActivity == nil {
+			rings.PaymentActivity = historicalPayments(rings.Activity)
+			if len(rings.PaymentActivity) > 0 {
+				dirty = true
+			}
+		}
 		// Step and Keep are behaviour, not data: take them from the code so
 		// changing a retention window applies to what is already stored.
 		rings.Minute.Step, rings.Minute.Keep = time.Minute, keepMinutes
@@ -523,16 +530,20 @@ func Save() {
 	}
 	rings.Activity = prune(rings.Activity)
 	rings.Failures = prune(rings.Failures)
+	if rings.PaymentActivity != nil {
+		rings.PaymentActivity = prune(rings.PaymentActivity)
+	}
 	if !dirty {
 		mu.Unlock()
 		return
 	}
 	snapshot := store{
-		Activity: append([]Activity(nil), rings.Activity...),
-		Failures: append([]Activity(nil), rings.Failures...),
-		Minute:   &ring{Step: rings.Minute.Step, Keep: rings.Minute.Keep, Buckets: cloneBuckets(rings.Minute.Buckets)},
-		Hour:     &ring{Step: rings.Hour.Step, Keep: rings.Hour.Keep, Buckets: cloneBuckets(rings.Hour.Buckets)},
-		Day:      &ring{Step: rings.Day.Step, Keep: rings.Day.Keep, Buckets: cloneBuckets(rings.Day.Buckets)},
+		Activity:        append([]Activity(nil), rings.Activity...),
+		Failures:        append([]Activity(nil), rings.Failures...),
+		PaymentActivity: append([]Activity(nil), rings.PaymentActivity...),
+		Minute:          &ring{Step: rings.Minute.Step, Keep: rings.Minute.Keep, Buckets: cloneBuckets(rings.Minute.Buckets)},
+		Hour:            &ring{Step: rings.Hour.Step, Keep: rings.Hour.Keep, Buckets: cloneBuckets(rings.Hour.Buckets)},
+		Day:             &ring{Step: rings.Day.Step, Keep: rings.Day.Keep, Buckets: cloneBuckets(rings.Day.Buckets)},
 	}
 	dirty = false
 	mu.Unlock()

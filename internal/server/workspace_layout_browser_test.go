@@ -13,6 +13,7 @@ import (
 	"github.com/chromedp/cdproto/emulation"
 	"github.com/chromedp/chromedp"
 	"mu/account"
+	"mu/admin"
 	"mu/agent"
 	"mu/home"
 	"mu/inbox"
@@ -21,6 +22,7 @@ import (
 	"mu/internal/auth"
 	"mu/internal/service"
 	"mu/internal/thread"
+	"mu/internal/usage"
 	"mu/service/apps"
 	"mu/service/contacts"
 	"mu/service/docs"
@@ -31,6 +33,7 @@ import (
 	"mu/service/news"
 	"mu/studio"
 	host402 "mu/x402"
+	"mu/x402/payment"
 	"strings"
 )
 
@@ -39,7 +42,11 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 	if testing.Short() || chrome == "" {
 		t.Skip("requires Chrome")
 	}
+	t.Setenv("HOME", t.TempDir())
+	t.Setenv("X402_PAY_TO", "0x"+strings.Repeat("c", 40))
 	const owner = "workspace_ui_fixture"
+	payment.RecordSettlement(&payment.PaymentRequirements{Network: "eip155:8453", PayTo: "0x2222222222222222222222222222222222222222", Asset: "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913", Amount: "10000"}, payment.Receipt{Operation: "weather", Tool: "weather_forecast", Host: "m3o.example", Path: "/api/v1/weather/forecast", Transaction: "0x" + strings.Repeat("a", 64), Payer: "0x" + strings.Repeat("b", 40)})
+	usage.RecordActivity(usage.Activity{Surface: "x402", PaymentMethod: "x402", Outcome: "challenge", Host: "m3o.example", Tool: "weather_forecast", Price: "0.01 USDC", ReferrerHost: "agentic.market"})
 	auth.SetAccountForTest(&auth.Account{ID: owner, Approved: true, Admin: true})
 	defer auth.RemoveAccountForTest(owner)
 	for _, spec := range []service.Spec{docs.Spec, files.Spec, contacts.Spec, images.Spec, news.Spec} {
@@ -82,6 +89,14 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 		w, done := app.TimeRequest(w, r)
 		defer done()
 		switch r.URL.Path {
+		case "/admin/x402":
+			admin.X402Handler(w, r)
+		case "/admin/log":
+			admin.LogHandler(w, r)
+		case "/admin/activity":
+			admin.ErrorsHandler(w, r)
+		case "/admin/traffic":
+			admin.TrafficHandler(w, r)
 		case "/session":
 			host402.SessionHandler(w, api.CredentialRequest(r))
 		case "/studio":
@@ -140,7 +155,7 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 		}
 	}
 	for _, width := range []int64{320, 390, 768, 1440} {
-		for _, route := range []string{"/@" + owner, "/apps", "/home", "/home?view=kids", "/studio", "/studio?view=builds", build.URL, "/home?view=feed&edit=1", "/account", "/services", "/agents", "/inbox", "/mail", "/mail?view=settings", "/events?view=settings", "/docs", "/files", "/agent/micro?new=1"} {
+		for _, route := range []string{"/@" + owner, "/apps", "/home", "/home?view=kids", "/studio", "/studio?view=builds", build.URL, "/home?view=feed&edit=1", "/account", "/services", "/agents", "/inbox", "/mail", "/mail?view=settings", "/events?view=settings", "/docs", "/files", "/agent/micro?new=1", "/admin/x402", "/admin/log?tab=x402", "/admin/activity?surface=x402", "/admin/traffic"} {
 			if err := chromedp.Run(ctx, emulation.SetDeviceMetricsOverride(width, 900, 1, width < 600), chromedp.Navigate(srv.URL+route), chromedp.WaitVisible("main", chromedp.ByQuery)); err != nil {
 				t.Fatal(err)
 			}

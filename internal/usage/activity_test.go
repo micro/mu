@@ -59,3 +59,24 @@ func TestAnonymousNotFoundStaysInActivity(t *testing.T) {
 		t.Fatal("historical anonymous 404 remained in Errors")
 	}
 }
+
+func TestX402StagesSurviveBusyActivityAndRestore(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	mu.Lock()
+	old := rings
+	rings = newStore()
+	mu.Unlock()
+	defer func() { mu.Lock(); rings = old; mu.Unlock() }()
+	RecordActivity(Activity{Surface: "x402", PaymentMethod: "x402", Outcome: "challenge", Tool: "test"})
+	for i := 0; i < maxActivity+2; i++ {
+		RecordActivity(Activity{Surface: "http", Outcome: "ok"})
+	}
+	if len(Activities(true)) != 0 || len(PaymentActivities()) != 1 {
+		t.Fatal("expected challenge is not an error and must survive regular traffic")
+	}
+	Save()
+	restore()
+	if got := PaymentActivities(); len(got) != 1 || got[0].Tool != "test" {
+		t.Fatal(got)
+	}
+}

@@ -30,22 +30,32 @@ func ErrorsHandler(w http.ResponseWriter, r *http.Request) {
 func activityLogCard(r *http.Request, activity bool) string {
 	entries := usage.Activities(!activity)
 	account, surface := strings.TrimSpace(r.FormValue("account")), strings.TrimSpace(r.FormValue("surface"))
+	if activity && surface == "x402" {
+		stages := usage.PaymentActivities()
+		for _, e := range entries {
+			if e.PaymentMethod == "x402" && e.Surface != "payment" && e.Surface != "x402" {
+				stages = append(stages, e)
+			}
+		}
+		entries = stages
+		sort.SliceStable(entries, func(i, j int) bool { return entries[i].At.After(entries[j].At) })
+	}
 	filtered := []usage.Activity{}
 	for _, e := range entries {
-		if account != "" && e.Account != account || surface != "" && e.Surface != surface {
+		if account != "" && e.Account != account || surface != "" && ((surface == "x402" && e.PaymentMethod != "x402") || (surface != "x402" && e.Surface != surface)) {
 			continue
 		}
 		filtered = append(filtered, e)
 	}
 	var b strings.Builder
-	b.WriteString(`<p>Anonymous missing-page requests stay in Activity. <a href="/admin/traffic">View usage totals</a>.</p><details class="disclosure"><summary>About these records</summary><p>Up to 5,000 activity records and 2,000 failures, retained for 14 days; busy periods may cover less time. Recording began with the activity update. Historical totals cannot reconstruct individual requests. Request paths exclude query strings. IP and user agent are available only for requests recorded after this update; user agents are supplied by the caller.</p></details>`)
+	b.WriteString(`<p>Anonymous missing-page requests stay in Activity. <a href="/admin/traffic">View usage totals</a>.</p><details class="disclosure"><summary>About these records</summary><p>Up to 5,000 activity records and 2,000 failures, plus up to 5,000 separate x402 stages, retained for 14 days; busy periods may cover less time. Recording began with the activity update. Historical totals cannot reconstruct individual requests. Request paths exclude query strings. IP and user agent are available only for requests recorded after this update; user agents are supplied by the caller.</p></details>`)
 	target := "/admin/errors"
 	if activity {
 		target = "/admin/activity"
 	}
 
 	fmt.Fprintf(&b, `<form class="search-bar" method="POST" action="%s">%s<input name="account" aria-label="Username" placeholder="Username (exact)" value="%s"><select name="surface" aria-label="Source"><option value="">All sources</option>`, target, app.CSRFField(auth.CSRFToken(r)), html.EscapeString(account))
-	for _, s := range []string{"mcp", "api", "agent", "http", "provider", "credentials", "payment"} {
+	for _, s := range []string{"mcp", "api", "agent", "http", "provider", "credentials", "payment", "x402"} {
 		selected := ""
 		if s == surface {
 			selected = " selected"
@@ -103,8 +113,8 @@ func activityLogCard(r *http.Request, activity bool) string {
 			break
 		}
 		request := "—"
-		if e.Host != "" || e.Path != "" || e.IP != "" || e.UserAgent != "" {
-			request = `<details class="disclosure"><summary>Details</summary><dl><dt>Host</dt><dd>` + html.EscapeString(e.Host) + `</dd><dt>Path</dt><dd>` + html.EscapeString(e.Path) + `</dd><dt>IP</dt><dd>` + html.EscapeString(e.IP) + `</dd><dt>User agent</dt><dd>` + html.EscapeString(e.UserAgent) + `</dd><dt>Payment method</dt><dd>` + html.EscapeString(e.PaymentMethod) + `</dd><dt>Settled atomic amount</dt><dd>` + html.EscapeString(e.AmountAtomic) + `</dd><dt>Asset / network</dt><dd>` + html.EscapeString(e.Asset+" / "+e.Network) + `</dd><dt>Transaction</dt><dd>` + html.EscapeString(e.Transaction) + `</dd></dl></details>`
+		if e.Host != "" || e.Path != "" || e.IP != "" || e.UserAgent != "" || e.PaymentMethod != "" {
+			request = `<details class="disclosure"><summary>Details</summary><dl><dt>Host</dt><dd>` + html.EscapeString(e.Host) + `</dd><dt>Path</dt><dd>` + html.EscapeString(e.Path) + `</dd><dt>IP</dt><dd>` + html.EscapeString(e.IP) + `</dd><dt>User agent</dt><dd>` + html.EscapeString(e.UserAgent) + `</dd><dt>Payment method</dt><dd>` + html.EscapeString(e.PaymentMethod) + `</dd><dt>Price</dt><dd>` + html.EscapeString(e.Price) + `</dd><dt>Quoted or settled atomic amount</dt><dd>` + html.EscapeString(e.AmountAtomic) + `</dd><dt>Asset / network</dt><dd>` + html.EscapeString(e.Asset+" / "+e.Network) + `</dd><dt>Reported referrer</dt><dd>` + html.EscapeString(e.ReferrerHost) + `</dd><dt>Requested tool</dt><dd>` + html.EscapeString(e.Tool) + `</dd><dt>Transaction</dt><dd>` + html.EscapeString(e.Transaction) + `</dd></dl></details>`
 		}
 		fmt.Fprintf(&b, `<tr><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%d</td><td>%d ms</td><td>%s</td><td>%s</td></tr>`, e.At.UTC().Format("Jan 2 15:04:05"), html.EscapeString(e.Account), html.EscapeString(e.Surface), html.EscapeString(e.Operation), html.EscapeString(e.Outcome), e.Status, e.DurationMS, html.EscapeString(e.TokenID), request)
 	}
