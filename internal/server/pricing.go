@@ -67,7 +67,7 @@ func PricingHandler(w http.ResponseWriter, r *http.Request) {
 	if market.Enabled() {
 		b.WriteString(`<section class="plan-section section-stack"><h2>Sell an app</h2><p>Set a one-time price in <a href="/studio?view=apps">Studio</a>. Buyers pay in US dollars. On a $4.99 sale, Micro keeps $0.50. Stripe deducts processing fees from your remaining $4.49. <a href="/studio?view=sales">Set up Stripe payouts</a> to start selling.</p><p>App purchases are separate from credits and monthly plans. AI features can cost extra.</p></section>`)
 	}
-	b.WriteString(`<section class="plan-section section-stack"><h2>Tools for agents</h2><p>Use Micro’s services from your own agent through MCP or the API, with the same service rates and account balance.</p><p><a href="/tools">Browse tools</a></p></section></div></div>`)
+	b.WriteString(`<section class="plan-section section-stack"><h2>Tools for agents</h2><p>Use Micro’s services from your own agent through MCP or the API, with the same service rates and account balance.</p><p><a href="/tools">Browse tools</a> · <a href="/x402">Pay per call with USDC</a></p></section></div></div>`)
 	app.Respond(w, r, app.Response{Title: "Pricing", Description: description, HTML: b.String()})
 }
 

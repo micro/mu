@@ -18,7 +18,7 @@ func init() {
 		if !ok || t.Name != name || t.WalletOp != op || !publicPaidTool(t) {
 			return "", nil, nil, false
 		}
-		return t.Description, api.ToolSchema(t), exampleInput(t), true
+		return t.Description, api.ToolSchema(t), ExampleInput(t), true
 	}
 }
 
@@ -72,10 +72,11 @@ func restListing(path, method, op string) (string, map[string]any) {
 			}
 		}
 	}
-	return t.Description, x402.RESTExtensions(path, method, api.ToolSchema(t), exampleInput(t))
+	return t.Description, x402.RESTExtensions(path, method, api.ToolSchema(t), ExampleInput(t))
 }
 
-func exampleInput(t api.Tool) map[string]any {
+// ExampleInput returns synthetic arguments shared by discovery and the catalogue.
+func ExampleInput(t api.Tool) map[string]any {
 	if t.Name == publishName {
 		return map[string]any{"name": "Hello", "html": "<html><body><h1>Hello</h1></body></html>"}
 	}
