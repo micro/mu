@@ -11,6 +11,7 @@ import (
 	"os"
 	"sort"
 	"strings"
+	"time"
 
 	"mu/agent"
 	"mu/internal/api"
@@ -41,14 +42,42 @@ func jobs() []job {
 		return nil
 	}
 	var list []job
-	for slug, p := range policies {
-		a := c["agent/"+slug]
-		if a != nil && a.Available() && p.Cents > 0 && p.Cents <= 10000 && (!p.Publish || quota.Metered(quota.OpAppPublish)) {
-			list = append(list, job{a, p})
+	for key, p := range policies {
+		// Unqualified keys retain the existing agent routes and policy format.
+		// Workflows require a separately named opt-in; they cannot publish HTML.
+		ref := "agent/" + key
+		if strings.HasPrefix(key, "workflow/") {
+			ref = key
 		}
+		a := c[ref]
+		if a == nil || !a.Available() || p.Cents <= 0 || p.Cents > 10000 {
+			continue
+		}
+		if a.Kind == "workflow" {
+			// Longer jobs need durable execution, not a long HTTP request.
+			if p.Publish || a.Calls < 1 || a.Calls > 2 {
+				continue
+			}
+		} else if p.Publish && !quota.Metered(quota.OpAppPublish) {
+			continue
+		}
+		list = append(list, job{a, p})
 	}
-	sort.Slice(list, func(i, j int) bool { return list[i].Slug < list[j].Slug })
+	sort.Slice(list, func(i, j int) bool { return list[i].path() < list[j].path() })
+
 	return list
+}
+func (j job) path() string {
+	if j.Kind == "workflow" {
+		return "/jobs/workflow/" + j.Slug
+	}
+	return "/jobs/" + j.Slug
+}
+func (j job) operation() string {
+	if j.Kind == "workflow" {
+		return "workflow_job_" + j.Slug
+	}
+	return "job_" + j.Slug
 }
 func (j job) example() map[string]any {
 	m := map[string]any{"input": j.Example}
@@ -78,7 +107,7 @@ func jobHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	for _, j := range jobs() {
-		if r.URL.Path == "/jobs/"+j.Slug {
+		if r.URL.Path == j.path() {
 			j.serve(w, r)
 			return
 		}
@@ -123,7 +152,11 @@ func (j job) serve(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Payment verification failed", 402)
 		return
 	}
-	status := j.finish(w, r.Context(), body.Input, v.Payer(), v.Settle, j.RunWalletJob)
+	// Synchronous public jobs share the existing request-time budget,
+	// including multi-step workflows. Cancellation never settles a result.
+	ctx, cancel := context.WithTimeout(r.Context(), 50*time.Second)
+	defer cancel()
+	status := j.finish(w, ctx, body.Input, v.Payer(), v.Settle, j.RunWalletJob)
 	if status >= 400 {
 		v.RecordUncharged(status)
 	}
@@ -202,7 +235,7 @@ func openAPI(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 		for _, j := range jobs() {
-			add("/jobs/"+j.Slug, "job_"+j.Slug, j.description(), j.Cents, j.schema(), j.example())
+			add(j.path(), j.operation(), j.description(), j.Cents, j.schema(), j.example())
 		}
 	}
 	info := map[string]any{"title": x402Name(), "version": "1.0.0"}

@@ -35,13 +35,15 @@ Use the equivalent mu.workflows methods for workflows. Both support list(). Requ
 
 ## Optional wallet jobs
 
-On a distinct configured x402 host with a receiving address, set MU_PAID_JOBS to a JSON object such as {"editor":{"cents":5}}. Prices are integer cents from 1 to 10000. Only explicitly selected agents are exposed. Check model spend before enabling. A job accepts POST /jobs/editor with {"input":"Shorten this sentence."}. Send no account credentials. Unpaid requests return a 402 challenge. Sign the quoted terms and repeat the same POST. The gateway verifies before inference, checks for a non-empty result, settles once and returns result and completed. It never reserves account credits for wallet work. Limit of eight concurrent jobs per process plus existing per-payer agent controls. Check settlement receipts before retrying after an ambiguous failure. Failed work can still cost the operator model tokens.
+On a distinct configured x402 host with a receiving address, set MU_PAID_JOBS to a JSON object such as {"editor":{"cents":5}}. Prices are integer cents from 1 to 10000. Only explicitly selected agents or bounded workflows are exposed. Check model spend before enabling. A job accepts POST /jobs/editor with {"input":"Shorten this sentence."}. Send no account credentials. Unpaid requests return a 402 challenge. Sign the quoted terms and repeat the same POST. The gateway verifies before inference, checks for a non-empty result, settles once and returns result and completed. It never reserves account credits for wallet work. Limit of eight concurrent jobs per process plus existing per-payer agent controls. Check settlement receipts before retrying after an ambiguous failure. Failed work can still cost the operator model tokens.
+
+A short two-step or one-step workflow can be separately enabled with a key such as `"workflow/revise":{"cents":25}` in MU_PAID_JOBS and called at POST /jobs/workflow/revise with the same input body. Moving a slug into this namespace does not change existing agent routes. Workflows cannot opt into publication; jobs with more than two steps are not advertised. Synchronous execution has an overall 50-second budget (the host must also allow sufficient time for verification and settlement). Longer-running outcomes require a durable job protocol. Treat the price in this example as illustrative, not a recommended selling price.
 
 For HTML-producing agents only, setting publish to true in operator policy also requires publish true in the request and metered app publishing. The existing app publisher validates the output before settlement, saves publicly under wallet ownership and returns the hosted URL. Use synthetic, publication-safe data. A disabled policy cannot publish. Disable jobs by unsetting MU_PAID_JOBS. This does not remove previously published apps.
 
 ## Distribution
 
-Set X402_CONTACT_EMAIL only to a public business contact. GET /openapi.json on the developer host describes paid POST operations, example payloads and x-payment-info. The live challenge determines payment. The skill and /llms.txt include enabled jobs.
+Set X402_CONTACT_EMAIL only to a public business contact. GET /openapi.json on the developer host describes paid POST operations, example payloads and x-payment-info. The live challenge determines payment. The endpoints page, skill and /llms.txt include enabled jobs.
 
     curl -fsS https://your-host.example/openapi.json > openapi.json
     python3 scripts/marketplace.py openapi.json > drafts.json

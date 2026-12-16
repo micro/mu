@@ -122,3 +122,40 @@ func TestSpecialistWriteScopes(t *testing.T) {
 		}
 	}
 }
+
+func TestWalletWorkflowBounds(t *testing.T) {
+	for _, fixture := range []*Specialist{{Kind: "workflow", Calls: 3}, {Kind: "workflow", Calls: 0}, {Kind: "unknown", Calls: 1}} {
+		if _, err := fixture.RunWalletJob(t.Context(), "payer", "example"); err == nil {
+			t.Fatal("unbounded or invalid wallet workflow accepted")
+		}
+	}
+	c := Catalogue{}
+	a, err := c.parse("agent", "brief", sampleMeta+"Read")
+	if err != nil {
+		t.Fatal(err)
+	}
+	c["agent/brief"] = a
+	w, err := c.parse("workflow", "review", sampleMeta+"1. brief | Summarise\n2. brief | Verify")
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Verify the same limited, isolated execution path used by wallet runs
+	// without performing real model calls or spending a payment.
+	calls := 0
+	result, err := w.run(t.Context(), "x402:payer", "example", func(account, input string, opts QueryOpts) (string, error) {
+		calls++
+		if account != "x402:payer" || !opts.Public || !opts.anonymousTools || !opts.NoTools || opts.RunContext == nil {
+			t.Fatal("unsafe context")
+		}
+		if calls == 2 && !strings.Contains(input, "first") {
+			t.Fatal("missing prior result")
+		}
+		if calls == 1 {
+			return "first", nil
+		}
+		return "verified", nil
+	})
+	if err != nil || result.Result != "verified" || len(result.Completed) != 2 || calls != 2 {
+		t.Fatal(result, err)
+	}
+}
