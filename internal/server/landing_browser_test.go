@@ -155,6 +155,8 @@ func TestLandingCanvasBrowser(t *testing.T) {
 				const assistant = document.querySelector('.guest-assistant');
 				const start = intro.getBoundingClientRect();
 				const demo = assistant.getBoundingClientRect();
+				const feed = document.querySelector('.guest-feed-intro');
+				const feedBox = feed.getBoundingClientRect();
 				const preview=document.querySelector('.home-feed details');
                 if(preview.open || !document.querySelector('[data-demo-form] textarea').value.includes('report')) return false;
                 preview.open=true;
@@ -169,12 +171,14 @@ func TestLandingCanvasBrowser(t *testing.T) {
 				const thumbStyle = getComputedStyle(thumb);
 				const appTiles = [...document.querySelectorAll('.guest-apps .launcher-tile')].filter(tile => tile.offsetHeight > 0);
 				return !!intro.querySelector('h1') && cards.length === 3 &&
+					feedBox.top >= start.bottom &&
+					['/news','/video','/markets','/blog'].every(path => !!feed.querySelector('a[href="'+path+'"]')) &&
                     Math.abs(intro.querySelector('p').getBoundingClientRect().width - start.width) < 1 &&
 					appTiles.length >= 1 && appTiles.length <= 3 && appTiles.some(a=>a.textContent.includes('Make a shopping list')) &&
 					thumbStyle.borderBottomWidth === '0px' && thumbStyle.paddingTop === '0px' &&
 					(innerWidth > 760
-						? start.right <= demo.left && cards.every(card => card.offsetTop === cards[0].offsetTop)
-						: start.bottom <= demo.top);
+						? start.right <= demo.left && feedBox.right <= demo.left && cards.every(card => card.offsetTop === cards[0].offsetTop)
+						: feedBox.bottom <= demo.top);
 			})()`, &guestLayoutOK)); err != nil || !guestLayoutOK {
 				t.Fatalf("guest introduction layout at %dpx: %t (%v)", width, guestLayoutOK, err)
 			}

@@ -76,16 +76,22 @@ func publicHubHTML(kids bool) string {
 	body := home.PublicTiles(public)
 	return app.PublicHub("Home", `
 <div class="guest-intro-grid">
+<div class="page-stack">
 <section class="guest-welcome" aria-labelledby="guest-home-title">
 <h1 id="guest-home-title">Your personal AI workspace</h1>
 <p>Micro brings your email, calendar and everyday tools together. Ask Micro to plan your morning, find an app for a daily task or build your own in Studio.</p>
 <div class="form-actions"><a class="btn" href="/signup">Get started</a></div>
 </section>
+<section class="guest-feed-intro section-stack gap-2" aria-labelledby="guest-feed-intro-title">
+<h2 id="guest-feed-intro-title">Your daily Feed</h2>
+<p class="text-secondary">Catch up on <a href="/news">news</a>, <a href="/video">videos</a> and <a href="/markets">market updates</a>. Read Micro’s <a href="/blog">AI-generated blog posts and news digests</a>.</p>
+</section>
+</div>
 <section class="launcher-section guest-assistant" aria-labelledby="guest-assistant-title">
 <h2 id="guest-assistant-title">Try Micro without signing up</h2>
 <div class="public-demo">
 <form action="/" method="post" data-demo-form>
-<textarea name="prompt" rows="1" maxlength="1000" aria-label="Ask Micro" aria-describedby="guest-demo-caption" placeholder="Ask Micro a question" required>It’s 9 am. My meeting moved to 11. I need an hour to finish the report and must send it 30 minutes before the meeting. Help me plan the next two hours, including time to answer three emails.</textarea>
+<textarea name="prompt" rows="1" maxlength="1000" aria-label="Ask Micro" aria-describedby="guest-demo-caption" placeholder="Ask Micro a question" required>It’s 9 am and my meeting moved to 11. I need an hour for the report, must send it by 10:30 and have three emails to answer. Plan my morning.</textarea>
 <button type="submit">Ask</button>
 </form>
 <p class="demo-caption" id="guest-demo-caption">Edit this example or ask your own question. This demo can’t see your inbox or calendar.</p>
@@ -114,8 +120,7 @@ func publicHubHTML(kids bool) string {
 <a href="/studio">Try the reading game in Studio</a></div>
 <blockquote>“Make a reading game for my six-year-old. Give her three words and ask which one rhymes with cat.”</blockquote>
 </section>
-<section class="home-feed"><h2>What happened while you were busy?</h2>
-<p>Your Feed brings news, videos and market updates together.</p>
+<section class="home-feed" aria-label="Feed preview">
 <details><summary>Preview the Feed</summary>`+guestNewsHTML()+guestDiscoverCards()+`</details></section>
 `)
 }
