@@ -23,18 +23,7 @@ func init() {
 }
 
 func publicPaidTool(t api.Tool) bool {
-	if t.AccountOnly || t.OperatorOnly || t.WalletOp == "" || !quota.Metered(t.WalletOp) {
-		return false
-	}
-	// Derived paid handlers set OptionalAuth only on open methods. A
-	// caller-scoped method may accept a wallet but depend on private state.
-	if t.Name == publishName {
-		return true
-	}
-	if t.HandleCall != nil && !t.OptionalAuth {
-		return false
-	}
-	return service.PublicTool(t.Name) && !api.ToolNeedsAuth(t.Name)
+	return quota.Charging() && api.PublicX402Tool(t)
 }
 
 // PaidRESTPaths lists one JSON POST URL per discoverable tool, including

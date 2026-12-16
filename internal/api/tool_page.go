@@ -25,6 +25,7 @@ import (
 	"strings"
 
 	"mu/internal/app"
+	"mu/internal/origin"
 	"mu/internal/quota"
 	"mu/internal/service"
 	x402 "mu/x402/payment"
@@ -68,7 +69,7 @@ func ToolPage(w http.ResponseWriter, r *http.Request, serviceLinks bool) {
 	app.Respond(w, r, app.Response{
 		Title:       found.Name,
 		Description: found.Description,
-		HTML:        toolPageWithLinks(*found, serviceLinks),
+		HTML:        renderToolPage(*found, serviceLinks, origin.IsX402Host(r)),
 	})
 }
 
@@ -76,6 +77,9 @@ func ToolPage(w http.ResponseWriter, r *http.Request, serviceLinks bool) {
 // runs it, and how to call it.
 func toolPage(t Tool) string { return toolPageWithLinks(t, true) }
 func toolPageWithLinks(t Tool, serviceLinks bool) string {
+	return renderToolPage(t, serviceLinks, false)
+}
+func renderToolPage(t Tool, serviceLinks, host bool) string {
 	var b strings.Builder
 	b.WriteString(`<div class="tool-page">`)
 	b.WriteString(app.Actions(app.TextLink("Tools", "/tools?view=services")))
@@ -96,6 +100,8 @@ func toolPageWithLinks(t Tool, serviceLinks bool) string {
 		if x402.Enabled() {
 			b.WriteString(` Or pay per request with x402 without an account.`)
 		}
+	} else if host && x402.Enabled() && quota.Charging() && PublicX402Tool(t) {
+		b.WriteString(`<b>$0.01 per x402 call.</b> No account credits required.`)
 	} else {
 		b.WriteString(`<b>No usage charge.</b> Account permissions and usage limits still apply.`)
 	}

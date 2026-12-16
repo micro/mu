@@ -14,7 +14,7 @@ import (
 
 // AboutHandler explains wallet-paid access and points to the configured host.
 func AboutHandler(w http.ResponseWriter, r *http.Request) {
-	body := `<div class="section-stack"><section><h2>Pay per call with USDC</h2><p>Use public tools from your own agent without a Micro account. Private account data still requires authorisation.</p><p>Send a request without payment to see the price. Your x402 client can then sign the payment and repeat the request. Free tools need no payment.</p></section>`
+	body := `<div class="section-stack"><section><h2>Pay per call with USDC</h2><p>Use public tools from your own agent without a Micro account. Private account data still requires authorisation.</p><p>Send a request without payment to see the price. Your x402 client can then sign the payment and repeat the request. Discovery is free. Public x402 calls start at $0.01.</p></section>`
 	host := strings.TrimSpace(settings.Get("X402_HOST"))
 	if host != "" {
 		if !strings.Contains(host, "://") {

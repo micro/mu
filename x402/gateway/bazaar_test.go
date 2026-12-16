@@ -89,19 +89,31 @@ func TestRESTDiscovery(t *testing.T) {
 			t.Fatal(host, w.Body)
 		}
 	}
-	for _, tool := range []api.Tool{{Name: "weather_private", AccountOnly: true, WalletOp: op}, {Name: "weather_admin", OperatorOnly: true, WalletOp: op}, {Name: "weather_free", WalletOp: quota.OpWebFetch}} {
+	for _, tool := range []api.Tool{{Name: "weather_private", AccountOnly: true, WalletOp: op}, {Name: "weather_admin", OperatorOnly: true, WalletOp: op}} {
 		api.RegisterTool(tool)
 		if _, ext := restListing("/api/v1/"+strings.Replace(tool.Name, "_", "/", 1), "POST", tool.WalletOp); ext != nil {
 			t.Fatal(tool.Name)
 		}
 	}
 
+	for _, t1 := range []api.Tool{{Name: "weather_free", WalletOp: quota.OpWebFetch}, {Name: "weather_basic"}} {
+		api.RegisterTool(t1)
+		path := strings.TrimPrefix(t1.Name, "weather_")
+		challenge("POST", base+path)
+		w := call("POST", base+path, "{}", false)
+		if !strings.Contains(w.Body.String(), `"amount":"10000"`) {
+			t.Fatal(w.Body)
+		}
+		if w := call("POST", strings.Replace(base, "m3o.test", "micro.test", 1)+path, "{}", false); w.Code == 402 {
+			t.Fatal("primary host charged", w.Body)
+		}
+	}
 	paths := PaidRESTPaths()
 	if !slices.Contains(paths, "/api/v1/weather/forecast") || !slices.Contains(paths, "/api/v1/weather/lookup") {
 		t.Fatal(paths)
 	}
 	for _, path := range paths {
-		if strings.HasSuffix(path, "/admin") || strings.HasSuffix(path, "/private") || strings.HasSuffix(path, "/free") {
+		if strings.HasSuffix(path, "/admin") || strings.HasSuffix(path, "/private") {
 			t.Fatal(path)
 		}
 	}
@@ -157,7 +169,8 @@ func TestMCPDiscoverySharedPrice(t *testing.T) {
 	}
 	tool.DeriveTools()
 	const endpoint = "https://m3o.test/mcp"
-	for _, name := range []string{"weather_lookup", "weather_forecast"} {
+	api.RegisterTool(api.Tool{Name: "weather_minimum", Description: "Minimum price", WalletOp: quota.OpWebFetch})
+	for _, name := range []string{"weather_lookup", "weather_forecast", "weather_minimum"} {
 		var expected string
 		var calls []string
 		http.DefaultTransport = transport(func(r *http.Request) (*http.Response, error) {
@@ -170,11 +183,13 @@ func TestMCPDiscoverySharedPrice(t *testing.T) {
 				t.Fatal(name, string(got), expected)
 			}
 			calls = append(calls, r.URL.Path)
-			return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(`{"isValid":true,"success":true,"transaction":"test"}`))}, nil
+			return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(`{"isValid":true,"success":true,"payer":"0x3333333333333333333333333333333333333333","transaction":"test"}`))}, nil
 		})
 		h := Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			if _, err := payment.Verify(r, api.ToolWalletOp(name), r.URL.Path); err != nil {
-				t.Fatal(err)
+			if name != "weather_minimum" {
+				if _, err := payment.Verify(r, api.ToolWalletOp(name), r.URL.Path); err != nil {
+					t.Fatal(err)
+				}
 			}
 			w.Write([]byte(`{"jsonrpc":"2.0","id":1,"result":{"content":[]}}`))
 		}))
@@ -182,7 +197,7 @@ func TestMCPDiscoverySharedPrice(t *testing.T) {
 			r := httptest.NewRequest("POST", endpoint, strings.NewReader(`{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"`+name+`","arguments":{"place":"private-value"}}}`))
 			r.Header.Set("Content-Type", "application/json")
 			if paid {
-				r.Header.Set("PAYMENT-SIGNATURE", base64.StdEncoding.EncodeToString([]byte(`{"x402Version":2,"payload":{},"resource":{"url":"fake"},"extensions":{"bazaar":"fake"}}`)))
+				r.Header.Set("PAYMENT-SIGNATURE", base64.StdEncoding.EncodeToString([]byte(`{"x402Version":2,"payload":{"authorization":{"from":"0x3333333333333333333333333333333333333333"}},"resource":{"url":"fake"},"extensions":{"bazaar":"fake"}}`)))
 			}
 			w := httptest.NewRecorder()
 			h.ServeHTTP(w, r)

@@ -31,6 +31,9 @@ func cataloguePrice(t api.Tool) string {
 		cost = quota.OperationCost(t.WalletOp)
 	}
 	if cost <= 0 {
+		if x402.Enabled() && api.PublicX402Tool(t) {
+			return "$0.01 / call · x402"
+		}
 		return "No usage charge"
 	}
 	if t.WalletOp == quota.OpAppPublish {

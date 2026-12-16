@@ -1,5 +1,25 @@
 package api
 
+import (
+	"mu/internal/quota"
+	"mu/internal/service"
+)
+
+// PublicX402Tool limits anonymous purchases to public reads and explicitly priced actions.
+func PublicX402Tool(t Tool) bool {
+	if t.AccountOnly || t.OperatorOnly {
+		return false
+	}
+	paid := t.WalletOp != "" && quota.Metered(t.WalletOp)
+	if t.Name == "apps_publish" {
+		return paid
+	}
+	if t.HandleCall != nil && !t.OptionalAuth {
+		return false
+	}
+	return service.PublicTool(t.Name) && !ToolNeedsAuth(t.Name) && (paid || !service.ChangingTool(t.Name))
+}
+
 // Describing a tool to something that is not calling it.
 //
 // tools/list publishes name, description and argument schema to anyone who

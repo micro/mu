@@ -251,7 +251,22 @@ func creditsToAtomic(credits, decimals int) string {
 // tier existed in the price list and was unreachable in practice, which is the
 // opposite of what /mcp being a public endpoint is for.
 func BuildPaymentRequirements(operation, resource string) []PaymentRequirements {
-	cost := quota.OperationCost(operation)
+	return requirementsAtCost(operation, resource, quota.OperationCost(operation))
+}
+
+type hostMinimumKey struct{}
+
+// WithHostMinimum marks a public service call without changing account credit prices.
+func WithHostMinimum(r *http.Request) *http.Request {
+	return r.WithContext(context.WithValue(r.Context(), hostMinimumKey{}, true))
+}
+func requestRequirements(r *http.Request, operation, resource string) []PaymentRequirements {
+	if origin.IsX402Host(r) && r.Context().Value(hostMinimumKey{}) == true {
+		return requirementsAtCost(operation, resource, 1)
+	}
+	return BuildPaymentRequirements(operation, resource)
+}
+func requirementsAtCost(operation, resource string, cost int) []PaymentRequirements {
 	if cost < 1 {
 		return nil
 	}
@@ -306,7 +321,7 @@ func discovery(r *http.Request, operation, resource string) (map[string]any, map
 // WritePaymentRequired returns false without writing if no payment is due.
 // v2 clients read the base64 challenge header. Keep the JSON body for older clients.
 func WritePaymentRequired(w http.ResponseWriter, operation, resource string, r *http.Request, reason string) bool {
-	reqs := BuildPaymentRequirements(operation, resource)
+	reqs := requestRequirements(r, operation, resource)
 	if len(reqs) == 0 {
 		return false
 	}
@@ -392,7 +407,7 @@ func Verify(r *http.Request, operation, resource string) (*Verified, error) {
 		return nil, fmt.Errorf("invalid payment payload: %w", err)
 	}
 
-	req := matchRequirement(BuildPaymentRequirements(operation, resource), payload)
+	req := matchRequirement(requestRequirements(r, operation, resource), payload)
 	if req == nil {
 		return nil, fmt.Errorf("no matching payment requirement for the presented payment")
 	}

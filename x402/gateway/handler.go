@@ -80,19 +80,16 @@ func Handler(next http.Handler) http.Handler {
 				}
 			}
 
-			// x402: gate metered tool calls. Both doors are public, so the
-			// payment handshake lives here where auth + wallet are in
-			// scope. A metered call with no session gets the standard 402
-			// challenge; one bearing a payment header is routed to the
-			// facilitator for verify+settle by the tool's QuotaCheck.
-			//
-			// Metered, not merely priced. A tool having a wallet operation
-			// is not the same as it costing anything: news, web fetch,
-			// quran and video search are zero on purpose. Gating on "has an
-			// operation" charged an anonymous caller for all four, so the
-			// free tier was unreachable and an agent that found this
-			// endpoint mid-task met a demand for USDC on its first call.
-			if op := api.ToolWalletOp(tool); x402.Enabled() && op != "" && quota.Metered(op) {
+			op := api.ToolWalletOp(tool)
+			metered := op != "" && quota.Metered(op)
+			minimum := false
+			if x402.Enabled() && origin.IsX402Host(r) && !metered && tool != "" {
+				if t, ok := api.ToolByName(tool); ok && publicPaidTool(t) {
+					minimum = true
+					r = x402.WithHostMinimum(r)
+				}
+			}
+			if x402.Enabled() && (metered || minimum) {
 				// The public origin, not r.Host: behind the proxy r.Host is
 				// the loopback port, and an x402 client checks this field
 				// against what it is calling.
@@ -107,9 +104,8 @@ func Handler(next http.Handler) http.Handler {
 					ctx := context.WithValue(r.Context(), x402.X402ContextKey, true)
 					ctx = context.WithValue(ctx, x402.X402SettleKey, holder)
 					r = r.WithContext(ctx)
-					// MCP verifies in its resolver. REST needs a verified payer before
-					// the credential check and has no MCP resolver to run quota checks.
-					if rest && origin.IsX402Host(r) {
+					// REST and unmetered MCP tools have no metered resolver to verify payment.
+					if (rest || minimum) && origin.IsX402Host(r) {
 						t, ok := api.ToolByName(tool)
 						if ok && publicPaidTool(t) {
 							// A session takes precedence in callerIdentity and would also bill credits.
