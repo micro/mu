@@ -150,7 +150,10 @@ func TestLandingCanvasBrowser(t *testing.T) {
 				const assistant = document.querySelector('.guest-assistant');
 				const start = intro.getBoundingClientRect();
 				const demo = assistant.getBoundingClientRect();
-				const cards = [...document.querySelectorAll('.guest-discover > .section-card')];
+				const preview=document.querySelector('.home-feed details');
+                if(preview.open || !document.querySelector('[data-demo-form] textarea').value.includes('report')) return false;
+                preview.open=true;
+                const cards = [...document.querySelectorAll('.guest-discover > .section-card')];
 				const video = document.querySelector('#guest-video .card-body');
 				const rows = document.createElement('div');
 				rows.className = 'preview-rows';
@@ -162,7 +165,7 @@ func TestLandingCanvasBrowser(t *testing.T) {
 				const appTiles = [...document.querySelectorAll('.guest-apps .launcher-tile')].filter(tile => tile.offsetHeight > 0);
 				return !!intro.querySelector('h1') && cards.length === 3 &&
                     Math.abs(intro.querySelector('p').getBoundingClientRect().width - start.width) < 1 &&
-					appTiles.length === (innerWidth > 760 ? 20 : 9) &&
+					appTiles.length >= 1 && appTiles.length <= 3 && appTiles.some(a=>a.textContent.includes('Make a shopping list')) &&
 					thumbStyle.borderBottomWidth === '0px' && thumbStyle.paddingTop === '0px' &&
 					(innerWidth > 760
 						? start.right <= demo.left && cards.every(card => card.offsetTop === cards[0].offsetTop)
