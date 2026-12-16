@@ -18,6 +18,7 @@ import (
 	"mu/internal/service"
 	"mu/internal/tool"
 	"mu/service/weather"
+	"mu/x402/payment"
 )
 
 func TestRESTDiscovery(t *testing.T) {
@@ -136,5 +137,90 @@ func TestRESTDiscovery(t *testing.T) {
 	w = call("POST", endpoint, `{"place":"private-value"}`, true)
 	if w.Code != 200 || !strings.Contains(w.Body.String(), "Sunny") || len(calls) != 3 || !strings.HasSuffix(calls[1], "/verify") || !strings.HasSuffix(calls[2], "/settle") || w.Header().Get("PAYMENT-RESPONSE") == "" {
 		t.Fatal(w.Code, w.Body, calls)
+	}
+}
+
+func TestMCPDiscoverySharedPrice(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	t.Setenv("MU_DOMAIN", "micro.test")
+	t.Setenv("X402_HOST", "m3o.test")
+	t.Setenv("X402_PAY_TO", "0x2222222222222222222222222222222222222222")
+	if err := quota.LoadFromTree(); err != nil {
+		t.Fatal(err)
+	}
+	oldEnabled, oldTransport := quota.Enabled, http.DefaultTransport
+	defer func() { quota.Enabled = oldEnabled; http.DefaultTransport = oldTransport }()
+	quota.Enabled = func() bool { return true }
+	Configure()
+	if err := service.Register(weather.Spec); err != nil {
+		t.Fatal(err)
+	}
+	tool.DeriveTools()
+	const endpoint = "https://m3o.test/mcp"
+	for _, name := range []string{"weather_lookup", "weather_forecast"} {
+		var expected string
+		var calls []string
+		http.DefaultTransport = transport(func(r *http.Request) (*http.Response, error) {
+			var req struct{ PaymentPayload map[string]any }
+			if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+				t.Fatal(err)
+			}
+			got, _ := json.Marshal([]any{req.PaymentPayload["resource"], req.PaymentPayload["extensions"]})
+			if string(got) != expected {
+				t.Fatal(name, string(got), expected)
+			}
+			calls = append(calls, r.URL.Path)
+			return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(`{"isValid":true,"success":true,"transaction":"test"}`))}, nil
+		})
+		h := Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if _, err := payment.Verify(r, api.ToolWalletOp(name), r.URL.Path); err != nil {
+				t.Fatal(err)
+			}
+			w.Write([]byte(`{"jsonrpc":"2.0","id":1,"result":{"content":[]}}`))
+		}))
+		call := func(paid bool) *httptest.ResponseRecorder {
+			r := httptest.NewRequest("POST", endpoint, strings.NewReader(`{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"`+name+`","arguments":{"place":"private-value"}}}`))
+			r.Header.Set("Content-Type", "application/json")
+			if paid {
+				r.Header.Set("PAYMENT-SIGNATURE", base64.StdEncoding.EncodeToString([]byte(`{"x402Version":2,"payload":{},"resource":{"url":"fake"},"extensions":{"bazaar":"fake"}}`)))
+			}
+			w := httptest.NewRecorder()
+			h.ServeHTTP(w, r)
+			return w
+		}
+		w := call(false)
+		raw, err := base64.StdEncoding.DecodeString(w.Header().Get("PAYMENT-REQUIRED"))
+		if w.Code != 402 || err != nil || strings.Contains(string(raw), "private-value") {
+			t.Fatal(w.Code, err, w.Body)
+		}
+		var challenge map[string]any
+		if err := json.Unmarshal(raw, &challenge); err != nil {
+			t.Fatal(err)
+		}
+		var meta struct {
+			Extensions struct {
+				Bazaar struct {
+					Info struct {
+						Input struct {
+							ToolName string
+							Example  map[string]any
+						}
+					}
+				}
+			}
+		}
+		if err := json.Unmarshal(raw, &meta); err != nil {
+			t.Fatal(err)
+		}
+		input := meta.Extensions.Bazaar.Info.Input
+		if input.ToolName != name || input.Example == nil || name == "weather_forecast" && input.Example["lat"] != 51.5074 || name == "weather_lookup" && input.Example["place"] != "London, UK" {
+			t.Fatal(input)
+		}
+		encoded, _ := json.Marshal([]any{challenge["resource"], challenge["extensions"]})
+		expected = string(encoded)
+		w = call(true)
+		if len(calls) != 2 || !strings.HasSuffix(calls[0], "/verify") || !strings.HasSuffix(calls[1], "/settle") {
+			t.Fatal(calls, w.Body)
+		}
 	}
 }

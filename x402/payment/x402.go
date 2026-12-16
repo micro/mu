@@ -287,7 +287,7 @@ func discovery(r *http.Request, operation, resource string) (map[string]any, map
 	transport := "http"
 	if r.URL.Path == "/mcp" {
 		transport = "mcp"
-		extensions = BazaarExtensions(operation, resource)
+		description, extensions = mcpDiscovery(r, operation, resource)
 	} else {
 		description, extensions = restDiscovery(r, operation, resource)
 	}
@@ -296,6 +296,9 @@ func discovery(r *http.Request, operation, resource string) (map[string]any, map
 	}
 	if description == "" {
 		description = "Access to " + operation
+	}
+	if chars := []rune(description); len(chars) > 500 {
+		description = string(chars[:500])
 	}
 	return map[string]any{"url": resource, "description": description, "mimeType": "application/json", "serviceName": serviceName(resource), "tags": []string{transport, "agent-tools"}}, extensions
 }
@@ -393,7 +396,7 @@ func Verify(r *http.Request, operation, resource string) (*Verified, error) {
 	if req == nil {
 		return nil, fmt.Errorf("no matching payment requirement for the presented payment")
 	}
-	if x402Ver() >= 2 && (operation == quota.OpAppPublish || r.URL.Path != "/mcp" && origin.IsX402Host(r)) {
+	if x402Ver() >= 2 && (operation == quota.OpAppPublish || origin.IsX402Host(r)) {
 		url := origin.URL(r) + r.URL.Path
 		info, ext := discovery(r, operation, url)
 		payload["resource"] = info
@@ -489,7 +492,10 @@ func settleVerified(payload map[string]any, req *PaymentRequirements) (*SettleRe
 		return nil, fmt.Errorf("settlement failed: %s", firstNonEmpty(settle.Message, settle.ErrorReason, "unknown"))
 	}
 	settle.ExtensionResponses = strings.TrimSpace(headers.Get(HeaderExtensionResponses))
-	app.Log("x402", "settled %s: tx=%s payer=%s", req.Resource, settle.Transaction, settle.Payer)
+	extensions, _ := payload["extensions"].(map[string]any)
+	if endpoint, err := url.Parse(x402FacilitatorURL); err == nil {
+		app.Log("x402", "settled tx=%s facilitator=%s bazaar=%t status=%s", settle.Transaction, endpoint.Hostname(), extensions["bazaar"] != nil, bazaarStatus(settle.ExtensionResponses))
+	}
 	return &settle, nil
 }
 
@@ -971,4 +977,21 @@ func signedPayload(hdr string, req *PaymentRequirements) (map[string]any, error)
 		return nil, fmt.Errorf("payment payload is not JSON: %w", err)
 	}
 	return payload, nil
+}
+
+// Only record known status values, never the raw facilitator header.
+func bazaarStatus(header string) string {
+	if header == "" {
+		return "missing"
+	}
+	var result struct{ Bazaar struct{ Status string } }
+	raw, err := base64.StdEncoding.DecodeString(header)
+	if err != nil || json.Unmarshal(raw, &result) != nil {
+		return "invalid"
+	}
+	switch result.Bazaar.Status {
+	case "success", "processing", "rejected":
+		return result.Bazaar.Status
+	}
+	return "unknown"
 }

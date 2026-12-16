@@ -1,6 +1,7 @@
 package payment
 
 import (
+	"context"
 	"encoding/json"
 	"net/http"
 	"net/url"
@@ -16,28 +17,30 @@ import (
 
 const mcpTransport = "streamable-http"
 
-// BazaarLookup is wired by the server to the MCP registry. It returns the
-// canonical tool name, description and input schema for a priced operation.
-var BazaarLookup func(op string) (name, description string, inputSchema map[string]any, ok bool)
+type mcpToolKey struct{}
 
-// BazaarExtensions describes one paid MCP tool for the x402 Bazaar. It is
-// emitted only when the resource is on an alternate public host (for example
-// m3o.com in front of micro.mu), so self-hosted Mu instances remain
-// private-by-default while an explicitly exposed machine surface is findable.
-func BazaarExtensions(op, resource string) map[string]any {
-	if !alternatePublicResource(resource) || BazaarLookup == nil {
-		return nil
+// WithMCPTool keeps the exact dispatch identity when several tools share a price.
+func WithMCPTool(r *http.Request, name string) *http.Request {
+	return r.WithContext(context.WithValue(r.Context(), mcpToolKey{}, name))
+}
+
+var BazaarLookup func(name, op string) (description string, schema, example map[string]any, ok bool)
+
+func mcpDiscovery(r *http.Request, op, resource string) (string, map[string]any) {
+	name, _ := r.Context().Value(mcpToolKey{}).(string)
+	if name == "" || !origin.IsX402Host(r) || !alternatePublicResource(resource) || BazaarLookup == nil {
+		return "", nil
 	}
-	name, description, inputSchema, ok := BazaarLookup(op)
-	if !ok || strings.TrimSpace(name) == "" {
-		return nil
+	description, inputSchema, example, ok := BazaarLookup(name, op)
+	if !ok {
+		return "", nil
 	}
 	if inputSchema == nil {
 		inputSchema = map[string]any{"type": "object", "properties": map[string]any{}}
 	}
 
 	if u, err := url.Parse(resource); err != nil || u.Path != "/mcp" {
-		return nil
+		return "", nil
 	}
 	input := map[string]any{
 		"type":        "mcp",
@@ -55,15 +58,13 @@ func BazaarExtensions(op, resource string) map[string]any {
 		"inputSchema": map[string]any{"type": "object"},
 		"transport":   map[string]any{"type": "string", "enum": []string{mcpTransport}},
 	}
-	if name == "apps_publish" {
-		input["example"] = map[string]any{"name": "Hello", "html": "<h1>Hello</h1>"}
-		inputProps["example"] = inputSchema
-	}
+	input["example"] = example
+	inputProps["example"] = inputSchema
 	if _, ok := input["description"]; ok {
 		inputProps["description"] = map[string]any{"type": "string"}
 	}
 
-	return map[string]any{
+	return description, map[string]any{
 		"bazaar": map[string]any{
 			"info": map[string]any{"input": input},
 			"schema": map[string]any{
@@ -129,7 +130,6 @@ func RESTExtensions(path, method string, inputSchema, input map[string]any) map[
 		}},
 	}
 	if path == "/api/v1/apps/publish" {
-		input = map[string]any{"name": "Hello", "html": "<html><body><h1>Hello</h1></body></html>"}
 		output = publishOutput()
 	}
 	bodyType := bazaar.BodyTypeJSON

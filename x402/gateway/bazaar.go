@@ -13,12 +13,12 @@ import (
 
 func init() {
 	x402.RESTLookup = restListing
-	x402.BazaarLookup = func(op string) (string, string, map[string]any, bool) {
-		t, ok := api.ToolForWalletOp(op)
-		if !ok {
-			return "", "", nil, false
+	x402.BazaarLookup = func(name, op string) (string, map[string]any, map[string]any, bool) {
+		t, ok := api.ToolByName(name)
+		if !ok || t.Name != name || t.WalletOp != op || !publicPaidTool(t) {
+			return "", nil, nil, false
 		}
-		return t.Name, t.Description, api.ToolSchema(t), true
+		return t.Description, api.ToolSchema(t), exampleInput(t), true
 	}
 }
 
@@ -65,16 +65,27 @@ func restListing(path, method, op string) (string, map[string]any) {
 	if method != http.MethodPost && (method != http.MethodGet || service.ChangingTool(name)) {
 		return "", nil
 	}
+	if method == http.MethodGet {
+		for _, p := range t.Params {
+			if p.Required && (p.Type == "array" || p.Type == "object") {
+				return "", nil
+			}
+		}
+	}
+	return t.Description, x402.RESTExtensions(path, method, api.ToolSchema(t), exampleInput(t))
+}
+
+func exampleInput(t api.Tool) map[string]any {
+	if t.Name == publishName {
+		return map[string]any{"name": "Hello", "html": "<html><body><h1>Hello</h1></body></html>"}
+	}
 	input := map[string]any{}
 	for _, p := range t.Params {
-		if method == http.MethodGet && p.Required && (p.Type == "array" || p.Type == "object") {
-			return "", nil
-		}
 		if p.Required || p.Name == "place" || p.Name == "near" || p.Name == "from" || p.Name == "to" {
 			input[p.Name] = exampleParam(p)
 		}
 	}
-	return t.Description, x402.RESTExtensions(path, method, api.ToolSchema(t), input)
+	return input
 }
 
 // Use synthetic examples only. Never publish arguments from a paid request.
