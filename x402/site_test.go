@@ -18,14 +18,7 @@ import (
 
 func TestHostBrowserAndDiscovery(t *testing.T) {
 	t.Setenv("X402_HOST", "m3o.test")
-	for _, spec := range []service.Spec{web.Spec, weather.Spec, markets.Spec, news.Spec, places.Spec, text.Spec} {
-		if _, ok := service.SpecFor(spec.Name); !ok {
-			if err := service.Register(spec); err != nil {
-				t.Fatal(err)
-			}
-		}
-	}
-	tool.DeriveTools()
+	registerHostTools(t)
 	for _, path := range []string{"/", "/tools", "/tools/web_search", "/pricing", "/mcp"} {
 		r := httptest.NewRequest("GET", "https://m3o.test"+path, nil)
 		r.Header.Set("Accept", "text/html")
@@ -107,4 +100,16 @@ func TestHostPaymentAvailability(t *testing.T) {
 			}
 		})
 	}
+}
+
+func registerHostTools(t *testing.T) {
+	t.Helper()
+	for _, spec := range []service.Spec{web.Spec, weather.Spec, markets.Spec, news.Spec, places.Spec, text.Spec} {
+		if _, ok := service.SpecFor(spec.Name); !ok {
+			if err := service.Register(spec); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	tool.DeriveTools()
 }

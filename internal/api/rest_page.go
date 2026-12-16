@@ -35,6 +35,11 @@ import (
 
 // RESTPageHandler serves /api.
 func RESTPageHandler(w http.ResponseWriter, r *http.Request) {
+	RESTReference(w, r, "")
+}
+
+// RESTReference includes the host's optional interactive request example.
+func RESTReference(w http.ResponseWriter, r *http.Request, example string) {
 	if name := r.URL.Query().Get("service"); name != "" {
 		serveServiceReference(w, r, name)
 		return
@@ -43,24 +48,32 @@ func RESTPageHandler(w http.ResponseWriter, r *http.Request) {
 
 	var b strings.Builder
 
-	b.WriteString(`<p class="text-muted">Call Micro’s services over HTTP with JSON requests and responses.</p><div class="card">`)
-	b.WriteString(`<h2>HTTP API</h2>`)
-	b.WriteString(`<p class="card-desc">Every service method as a plain HTTP call. ` +
-		`JSON in, JSON out, one URL per method.</p>`)
-	b.WriteString(`<pre class="bg-soft p-2 text-sm scroll-x">` +
-		html.EscapeString("GET  "+base+RESTPrefix+"<service>/<method>?arg=value\n"+
-			"POST "+base+RESTPrefix+"<service>/<method>   {\"arg\":\"value\"}") +
-		`</pre>`)
-	b.WriteString(`<p class="card-meta">` +
-		`<a href="` + RESTRoot + `">Machine-readable catalogue</a> &middot; ` +
-		`<a href="/account/tokens">Get a token</a> &middot; ` +
-		`<a href="/tools">What calls cost</a></p>`)
-	b.WriteString(`<p class="card-meta">Building an AI agent instead? ` +
-		`<a href="/mcp">The MCP endpoint</a> serves the same methods as tools, with a ` +
-		`catalogue to plan over.</p>`)
-	b.WriteString(`</div>`)
+	if example != "" {
+		b.WriteString(`<section class="api-intro"><div><h1>HTTP API</h1><p>Send JSON to a service method. The first unpaid POST to a <a href="/endpoints">public x402 endpoint</a> returns its price.</p><p>Switch examples to see the same tool through MCP or follow the payment steps.</p><a href="/api/v1/">Machine-readable catalogue</a></div>` + example + `</section>`)
+	} else {
+		b.WriteString(`<p class="text-muted">Call Micro’s services over HTTP with JSON requests and responses.</p><div class="card">`)
+		b.WriteString(`<h2>HTTP API</h2>`)
+		b.WriteString(`<p class="card-desc">Every service method as a plain HTTP call. ` +
+			`JSON in, JSON out, one URL per method.</p>`)
+		b.WriteString(`<pre class="bg-soft p-2 text-sm scroll-x">` +
+			html.EscapeString("GET  "+base+RESTPrefix+"<service>/<method>?arg=value\n"+
+				"POST "+base+RESTPrefix+"<service>/<method>   {\"arg\":\"value\"}") +
+			`</pre>`)
+		b.WriteString(`<p class="card-meta">` +
+			`<a href="` + RESTRoot + `">Machine-readable catalogue</a> &middot; ` +
+			`<a href="/account/tokens">Get a token</a> &middot; ` +
+			`<a href="/tools">What calls cost</a></p>`)
+		b.WriteString(`<p class="card-meta">Building an AI agent instead? ` +
+			`<a href="/mcp">The MCP endpoint</a> serves the same methods as tools, with a ` +
+			`catalogue to plan over.</p>`)
+		b.WriteString(`</div>`)
 
-	b.WriteString(restAuthCard(base))
+	}
+	if example != "" {
+		b.WriteString(`<div class="card"><h2>Access and payment</h2><p>For an eligible public call, check the PAYMENT-REQUIRED header. Use an x402 client to sign the offer and repeat the request with PAYMENT-SIGNATURE. Read PAYMENT-RESPONSE for the settlement receipt.</p><p>For account access, send <code>Authorization: Bearer YOUR_TOKEN</code> with a <a href="/account/tokens">service token</a>. Account permissions still apply. See <a href="/pricing">pricing</a>.</p></div>`)
+	} else {
+		b.WriteString(restAuthCard(base))
+	}
 	b.WriteString(restErrorsCard())
 	b.WriteString(restReference(base))
 

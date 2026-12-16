@@ -36,6 +36,14 @@ func ToolPageHandler(w http.ResponseWriter, r *http.Request) { ToolPage(w, r, tr
 
 // ToolPage optionally links to interactive service pages on hosts that serve them.
 func ToolPage(w http.ResponseWriter, r *http.Request, serviceLinks bool) {
+	serveToolPage(w, r, serviceLinks, nil, "")
+}
+
+// DeveloperToolPage adds host-specific examples to the shared reference.
+func DeveloperToolPage(w http.ResponseWriter, r *http.Request, example func(Tool) string, guide string) {
+	serveToolPage(w, r, false, example, guide)
+}
+func serveToolPage(w http.ResponseWriter, r *http.Request, serviceLinks bool, example func(Tool) string, guide string) {
 	name := strings.Trim(strings.TrimPrefix(r.URL.Path, "/tools"), "/")
 	if name == "" || strings.Contains(name, "/") {
 		if !serviceLinks {
@@ -66,10 +74,14 @@ func ToolPage(w http.ResponseWriter, r *http.Request, serviceLinks bool) {
 		return
 	}
 
+	sample := ""
+	if example != nil {
+		sample = example(*found)
+	}
 	app.Respond(w, r, app.Response{
 		Title:       found.Name,
 		Description: found.Description,
-		HTML:        renderToolPage(*found, serviceLinks, origin.IsX402Host(r)),
+		HTML:        renderReference(*found, serviceLinks, origin.IsX402Host(r), sample, guide),
 	})
 }
 
@@ -80,11 +92,19 @@ func toolPageWithLinks(t Tool, serviceLinks bool) string {
 	return renderToolPage(t, serviceLinks, false)
 }
 func renderToolPage(t Tool, serviceLinks, host bool) string {
+	return renderReference(t, serviceLinks, host, "", "")
+}
+func renderReference(t Tool, serviceLinks, host bool, sample, guide string) string {
 	var b strings.Builder
 	b.WriteString(`<div class="tool-page">`)
 	b.WriteString(app.Actions(app.TextLink("Tools", "/tools?view=services")))
 
-	b.WriteString(`<h1 class="tool-name">` + html.EscapeString(t.Name) + `</h1>`)
+	title := t.Name
+	if sample != "" {
+		title = strings.ReplaceAll(t.Name, "_", " ")
+		title = strings.ToUpper(title[:1]) + title[1:]
+	}
+	b.WriteString(`<h1 class="tool-name">` + html.EscapeString(title) + `</h1>`)
 	b.WriteString(`<p class="tool-lead">` + html.EscapeString(t.Description) + `</p>`)
 
 	// What it costs, said as a sentence rather than a badge. A number in the
@@ -94,10 +114,12 @@ func renderToolPage(t Tool, serviceLinks, host bool) string {
 		cost = quota.OperationCost(t.WalletOp)
 	}
 	b.WriteString(`<p class="tool-cost">`)
-	if cost > 0 {
+	if host && sample != "" && t.WalletOp == quota.OpAppPublish {
+		b.WriteString("Public publishing uses x402 only. Check the price before publishing.")
+	} else if cost > 0 {
 		b.WriteString(`<b>` + strconv.Itoa(cost) + ` ` + creditWord(cost) + `</b> per call, ` +
 			`from your balance.`)
-		if x402.Enabled() {
+		if x402.Enabled() && (!host || sample != "") {
 			b.WriteString(` Or pay per request with x402 without an account.`)
 		}
 	} else if host && x402.Enabled() && quota.Charging() && PublicX402Tool(t) {
@@ -118,6 +140,9 @@ func renderToolPage(t Tool, serviceLinks, host bool) string {
 		b.WriteString(`<p class="tool-from">Runs on ` + link + ` — ` + where + `.</p>`)
 	}
 
+	if sample != "" {
+		b.WriteString(`<div class="example-grid"><div>`)
+	}
 	if len(t.Params) > 0 {
 		b.WriteString(`<h2 class="tool-h">Arguments</h2><table class="tool-args">`)
 		b.WriteString(`<tr><th>Name</th><th>Type</th><th>What it is</th></tr>`)
@@ -133,6 +158,19 @@ func renderToolPage(t Tool, serviceLinks, host bool) string {
 		b.WriteString(`</table>`)
 	}
 
+	if sample != "" {
+		b.WriteString(`<p>Use the MCP request with a connected client or send the REST request to see the payment terms.</p></div>` + sample + `</div>` + guide)
+		if svc := serviceBehind(t.Name); svc != nil {
+			b.WriteString("<h2>More from " + html.EscapeString(svc.NavLabel()) + "</h2>")
+			for _, other := range mcpTools() {
+				if !other.OperatorOnly && other.Name != t.Name && serviceOf(other.Name) == svc.Name {
+					b.WriteString(`<a class="related" href="/tools/` + html.EscapeString(other.Name) + `">` + html.EscapeString(other.Name) + `</a> `)
+				}
+			}
+		}
+		b.WriteString(`<a class="related" href="/tools">All tools</a></div>`)
+		return b.String()
+	}
 	// Three doors, one call. Worth showing together on the page about one tool,
 	// because the fact that they are the same thing is the architecture and it
 	// is not obvious from any single one of them.
