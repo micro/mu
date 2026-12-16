@@ -1264,8 +1264,8 @@ body.signed-in:has(.room-layout,.conversation-layout)>footer{display:none}
 
 /* Section navigation stays on one scrollable row at every screen width. */
 .page-menu{display:flex;flex-wrap:nowrap;gap:8px 16px;max-width:100%;overflow-x:auto;margin:0 0 24px}
-@media(max-width:420px){
- .public-app-hub>.page-menu{justify-content:space-between;gap:2px;font-size:.875rem}
+@media(max-width:520px){
+ .public-app-hub>.page-menu{justify-content:space-between;gap:2px;font-size:clamp(.75rem,3.55vw,.875rem)}
  .public-app-hub>.page-menu a{padding:8px 3px}
 }
 .page-stack>.page-menu,.section-stack>.page-menu{margin-block:0}
@@ -2098,3 +2098,9 @@ details:not(.account-menu):not(.action-menu):not(.collection-disclosure){margin-
 .home-activities .launcher-tile span{white-space:normal}
 .home-feed summary{padding-block:10px}
 @media(max-width:760px){.home-story{grid-template-columns:minmax(0,1fr)}}
+
+.public-app-hub .wallet-guide{overflow-wrap:anywhere}
+.wallet-guide .home-story{align-items:start}
+.wallet-guide pre{white-space:pre-wrap;overflow-wrap:anywhere}
+.wallet-guide summary{padding-block:10px;cursor:pointer}
+.wallet-guide .guest-welcome p{max-width:60ch}

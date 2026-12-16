@@ -135,7 +135,7 @@ func TestLandingCanvasBrowser(t *testing.T) {
 						!!document.querySelector('header a[href="/login"]') &&
       document.querySelectorAll('.guest-welcome a').length===1 &&
       !!document.querySelector('.guest-welcome a.btn[href="/signup"]') &&
-      [...document.querySelectorAll('.public-app-hub>.page-menu a')].map(a=>a.textContent).join(' ')==='Home Kids Apps Agents Studio' &&
+      [...document.querySelectorAll('.public-app-hub>.page-menu a')].map(a=>a.textContent).join(' ')==='Home Kids Apps Agents Studio x402' &&
 						document.documentElement.scrollWidth <= innerWidth &&
 						!!document.querySelector('header a[href="/pricing"]') &&
 						!!document.querySelector('.page-menu a[href="/studio"]') &&
