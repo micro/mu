@@ -44,7 +44,8 @@ func (Server) Call(ctx context.Context, in *CallRequest, out *CallResponse) erro
 		return errors.New("provide a non-wallet tool, a JSON object and a positive max_cents")
 	}
 	op := api.ToolWalletOp(in.Tool)
-	if op == "" || !quota.Metered(op) || service.DestructiveTool(in.Tool) {
+	t, ok := api.ToolByName(in.Tool)
+	if ((op == "" || !quota.Metered(op)) && (!ok || !api.PublicX402Tool(t))) || service.DestructiveTool(in.Tool) {
 		return errors.New("select a paid MCP tool on this instance")
 	}
 	host := strings.TrimSuffix(strings.TrimSpace(settings.Get("X402_HOST")), "/")
