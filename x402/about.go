@@ -7,12 +7,14 @@ import (
 	"strings"
 
 	"mu/internal/app"
+	"mu/internal/origin"
 	"mu/internal/settings"
+	"mu/x402/payment"
 )
 
 // AboutHandler explains wallet-paid access and points to the configured host.
 func AboutHandler(w http.ResponseWriter, r *http.Request) {
-	body := `<div class="section-stack"><section><h2>Pay per call</h2><p><a href="https://m3o.com">m3o.com</a> provides tools for agents through MCP and the HTTP API. Browse tools and pricing, or manage your account on the host.</p><p>Use public services from your own agent with x402 payments. You do not need a Micro account for public paid tools. Private account data still requires authorization.</p></section><section><h2>How it works</h2><ol><li>Choose a tool from the catalogue and call it through MCP or the HTTP API.</li><li>A paid call returns HTTP 402 with payment requirements.</li><li>Your x402-compatible client signs the payment and retries the request.</li></ol><p>Free public tools do not require payment. An ordinary MCP client needs x402 payment support to use this flow.</p></section>`
+	body := `<div class="section-stack"><section><h2>Pay per call with USDC</h2><p>Use public tools from your own agent without a Micro account. Private account data still requires authorisation.</p><p>Send a request without payment to see the price. Your x402 client can then sign the payment and repeat the request. Free tools need no payment.</p></section>`
 	host := strings.TrimSpace(settings.Get("X402_HOST"))
 	if host != "" {
 		if !strings.Contains(host, "://") {
@@ -20,7 +22,17 @@ func AboutHandler(w http.ResponseWriter, r *http.Request) {
 		}
 		if u, err := url.Parse(host); err == nil && u.Host != "" && (u.Scheme == "https" || u.Scheme == "http") {
 			base := html.EscapeString(strings.TrimRight(u.Scheme+"://"+u.Host, "/"))
-			body += `<section><h2>Connect</h2><p><a href="` + base + `">Open the x402 host</a></p><p>MCP endpoint: <code>` + base + `/mcp</code></p><p>HTTP API: <code>` + base + `/api/v1/</code></p><p><a href="` + base + `/tools">Host catalogue</a></p></section>`
+			body += `<section><h2>Connect your agent</h2><p><a href="` + base + `/SKILL.md">Agent skill</a> · <a href="` + base + `/tools">Tool catalogue</a></p><p>MCP endpoint: <code>` + base + `/mcp</code></p></section>`
+			if payment.Enabled() && origin.Self() != "" && origin.Self() != u.Scheme+"://"+u.Host {
+				list := endpointList(u.Scheme + "://" + u.Host)
+				if len(list) > 0 {
+					body += `<section><h2>Paid REST endpoints</h2><p>Choose POST in the <a href="https://agentic.market/validate">Agentic Market validator</a> and paste a URL below. Validation is free. <a href="` + base + `/endpoints">Copy URLs, examples and commands</a>.</p>`
+					for _, e := range list {
+						body += `<details><summary><strong>` + html.EscapeString(e.Name) + `</strong> · ` + e.Price + ` per call</summary><p>` + html.EscapeString(e.Description) + `</p><pre>` + html.EscapeString(e.Example) + `</pre></details><p>POST <code>` + html.EscapeString(e.URL) + `</code></p>`
+					}
+					body += "</section>"
+				}
+			}
 		}
 	} else {
 		body += `<p>A separate x402 host is not configured on this instance.</p>`

@@ -42,3 +42,14 @@ body.x402-site>.page>header{display:flex;flex-wrap:wrap;align-items:center;gap:0
  .x402-site header nav:has(form){width:100%;justify-content:space-between;border-top:1px solid var(--border)}
 }
 .x402-site pre{max-width:100%;overflow:auto}
+.x402-site .x402-explore,.x402-site .rest-line{display:flex;align-items:center;flex-wrap:wrap;gap:12px}
+.x402-site .x402-explore{justify-content:center}
+.x402-site .rest-intro{max-width:74ch;margin-bottom:28px}
+.x402-site .rest-row{padding:20px 0;border-top:1px solid var(--border)}
+.x402-site .rest-line strong{font:600 .8rem monospace;color:#8ce3bf}
+.x402-site .rest-line code{flex:1 1 240px;overflow-wrap:anywhere;white-space:pre-wrap;min-width:0}
+.x402-site .rest-line button{font-size:.85rem;padding:6px 12px}
+.x402-site .rest-line span{font-variant-numeric:tabular-nums}
+.x402-site .rest-row summary{color:var(--accent-color);cursor:pointer;margin-top:10px}
+.x402-site .rest-row h3{font-size:.95rem;margin:18px 0 8px}
+@media(max-width:600px){.x402-site .rest-line code{flex-basis:100%}}

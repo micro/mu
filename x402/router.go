@@ -86,7 +86,7 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/css; charset=utf-8")
 		fmt.Fprint(w, app.Styles()+string(css))
 	case path == "/mu.js" || path == "/favicon.ico":
-		app.Serve(billing.Script).ServeHTTP(w, r)
+		app.Serve(billing.Script, copyEndpointScript).ServeHTTP(w, r)
 	case path == "/session":
 		SessionHandler(w, r)
 	case path == "/signup":
@@ -109,6 +109,16 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 		api.ToolPage(w, r, false)
 	case path == "/api":
 		api.RESTPageHandler(w, r)
+	case path == "/endpoints" || path == "/SKILL.md":
+		if r.Method != "GET" && r.Method != "HEAD" {
+			app.MethodNotAllowed(w, r)
+			return
+		}
+		if path == "/SKILL.md" {
+			skillHandler(w, r)
+		} else {
+			endpointsHandler(w, r)
+		}
 	case path == "/llms.txt":
 		discoveryHandler(w, r)
 	case path == "/oauth/authorize":
@@ -183,6 +193,7 @@ func discoveryHandler(w http.ResponseWriter, r *http.Request) {
 	fmt.Fprintf(w, "# %s\n\nTools for agents\n\n- MCP: %s/mcp\n- Tools: %s/tools\n- API: %s/api/v1/\n\n%s\n", x402Name(), base, base, base, hostPaymentDescription())
 	if payment.Enabled() && origin.IsX402Host(r) && origin.Self() != "" && base != origin.Self() {
 		if paths := gateway.PaidRESTPaths(); len(paths) > 0 {
+			fmt.Fprintf(w, "Endpoints: %s/endpoints\nAgent skill: %s/SKILL.md\n", base, base)
 			fmt.Fprintln(w, "\nPaid REST tools (JSON POST). Read PAYMENT-REQUIRED on HTTP 402 for pricing and Bazaar request and response examples.")
 			for _, path := range paths {
 				fmt.Fprintf(w, "- POST %s%s\n", base, path)

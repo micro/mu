@@ -11,6 +11,7 @@ import (
 func DevelopersHandler(w http.ResponseWriter, r *http.Request) {
 	base := html.EscapeString(strings.TrimRight(origin.URL(r), "/"))
 	body := `<p class="text-secondary">Build on your personal space: add apps, connect an assistant through MCP, or use the APIs from your own software.</p>
+<p><a href="/x402">Browse x402 REST endpoints</a> to pay per call with USDC instead of using a Micro account.</p>
 <div class="card-grid">
 <article class="record-card"><h2><a href="#build-apps">Build apps</a></h2><p>Create a useful interface, connect it to services and share it with a link.</p></article>
 <article class="record-card"><h2><a href="#connect">Connect assistants</a></h2><p>Use the CLI, HTTP API or MCP from your own applications and agents.</p></article>

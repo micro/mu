@@ -22,11 +22,13 @@ func IsHost(r *http.Request) bool { return origin.IsX402Host(r) }
 func indexHandler(w http.ResponseWriter, r *http.Request) {
 	w.Header().Add("Vary", "Accept")
 	if strings.Contains(r.Header.Get("Accept"), "text/html") {
+		links := ""
 		tagline, connect := "One catalogue. Connect your agent.", "Discover tools and call them with a service token."
 		if x402.Enabled() {
 			tagline, connect = "One catalogue. Pay per call with x402.", "Discover tools, send a request and pay for priced calls with x402."
+			links = `<a class="btn" href="/endpoints">REST endpoints</a><a href="/SKILL.md">Agent skill</a>`
 		}
-		body := `<section class="x402-hero"><h1>Tools for agents</h1><p>Search the web, check the weather, follow markets and more.<br>` + tagline + `</p></section>` + featuredToolsHTML() + `<div class="x402-explore"><a class="btn" href="/tools">Explore tools</a></div><section class="x402-connect"><h2>Ready for your agent</h2><p>Connect through <a href="/mcp">MCP</a> or use the <a href="/api">HTTP API</a>. ` + connect + `</p><p><a href="/pricing">View pricing</a></p></section>`
+		body := `<section class="x402-hero"><h1>Tools for agents</h1><p>Search the web, check the weather, follow markets and more.<br>` + tagline + `</p></section>` + featuredToolsHTML() + `<div class="x402-explore"><a class="btn" href="/tools">Explore tools</a>` + links + `</div><section class="x402-connect"><h2>Ready for your agent</h2><p>Connect through <a href="/mcp">MCP</a> or use the <a href="/api">HTTP API</a>. ` + connect + `</p><p><a href="/pricing">View pricing</a></p></section>`
 		app.Respond(w, r, app.Response{Title: "Tools for agents", HTML: body})
 		return
 	}
