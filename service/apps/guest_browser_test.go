@@ -64,3 +64,36 @@ func TestUnlistPublishChecks(t *testing.T) {
 		}
 	}
 }
+
+func TestGuestAppLinkBrowser(t *testing.T) {
+	chrome := os.Getenv("CHROME_PATH")
+	if chrome == "" || testing.Short() {
+		t.Skip("requires CHROME_PATH")
+	}
+	t.Setenv("HOME", t.TempDir())
+	a := deviceFixture(t)
+	a.HTML = `<!doctype html><html><head></head><body><script>
+ (async()=>{
+ const link=await mu.apps.resolve('learning-companion',{app:mu.apps.params.app,raw:'0'});
+ if(link.url==='/apps/learning-companion?mu.app=demo&mu.raw=0' &&
+    typeof mu.apps.list==='function' && !mu.apps.params.other &&
+    !await mu.apps.resolve('missing-target')){
+   parent.postMessage('link-ready','*')
+ }
+ })()
+ </script></body></html>`
+	srv := httptest.NewServer(http.HandlerFunc(Handler))
+	defer srv.Close()
+	alloc, stop := chromedp.NewExecAllocator(context.Background(), append(chromedp.DefaultExecAllocatorOptions[:], chromedp.ExecPath(chrome), chromedp.NoSandbox)...)
+	defer stop()
+	ctx, closeBrowser := chromedp.NewContext(alloc)
+	defer closeBrowser()
+	ctx, cancel := context.WithTimeout(ctx, 12*time.Second)
+	defer cancel()
+	if err := chromedp.Run(ctx, chromedp.ActionFunc(func(ctx context.Context) error {
+		_, err := page.AddScriptToEvaluateOnNewDocument(`if(window===top)addEventListener('message',e=>{if(e.data==='link-ready')window.ready=true})`).Do(ctx)
+		return err
+	}), chromedp.Navigate(srv.URL+"/apps/"+a.Slug+"?mu.app=demo&other=hidden"), chromedp.Poll("window.ready===true", nil)); err != nil {
+		t.Fatal(err)
+	}
+}
