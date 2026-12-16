@@ -37,6 +37,7 @@ type catalogEntry struct {
 	Requirements string   `json:"requirements"`
 
 	PriorFingerprints []string `json:"prior_fingerprints,omitempty"`
+	SupersededBy      string   `json:"superseded_by,omitempty"`
 }
 type catalogSnapshot struct {
 	URL     string         `json:"url"`
@@ -107,6 +108,19 @@ func parseCatalog(body []byte, source string) ([]catalogEntry, error) {
 		}
 		e.SHA256 = strings.ToLower(e.SHA256)
 		seen[e.Slug] = true
+	}
+	for _, e := range entries {
+		if e.SupersededBy == "" {
+			continue
+		}
+		if e.SupersededBy == e.Slug || !seen[e.SupersededBy] {
+			return nil, fmt.Errorf("invalid catalogue replacement")
+		}
+		for _, target := range entries {
+			if target.Slug == e.SupersededBy && target.SupersededBy != "" {
+				return nil, fmt.Errorf("catalogue replacement must be current")
+			}
+		}
 	}
 	return entries, nil
 }
@@ -236,7 +250,7 @@ func serveCatalog(w http.ResponseWriter, r *http.Request, fetch catalogFetch) {
 				break
 			}
 		}
-		if selected == nil || selected.SHA256 != r.PostFormValue("sha256") {
+		if selected == nil || selected.SupersededBy != "" || selected.SHA256 != r.PostFormValue("sha256") {
 			app.Error(w, r, http.StatusConflict, "The catalogue changed. Reload it before installing.")
 			return
 		}
@@ -289,6 +303,9 @@ func serveCatalog(w http.ResponseWriter, r *http.Request, fetch catalogFetch) {
 	if len(snapshot.Entries) > 0 {
 		b.WriteString(`<div class="card-grid app-directory-grid">`)
 		for _, e := range snapshot.Entries {
+			if e.SupersededBy != "" {
+				continue
+			}
 			fmt.Fprintf(&b, `<article class="record-card app-directory-card"><div class="directory-heading"><img class="directory-icon" width="32" height="32" alt="" src="data:image/svg+xml;base64,%s"><h2 class="m-0">%s</h2></div>%s`, base64.StdEncoding.EncodeToString([]byte(e.Icon)), html.EscapeString(e.Name), appDescription(e.Description))
 			if e.Requirements != "" {
 				fmt.Fprintf(&b, `<p class="text-muted">%s</p>`, html.EscapeString(e.Requirements))

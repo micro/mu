@@ -247,3 +247,29 @@ func TestCatalogRefreshDoesNotBlockReaders(t *testing.T) {
 	close(release)
 	awaitCatalog(context.Background())
 }
+
+func TestCatalogueReplacementValidation(t *testing.T) {
+	old, _ := catalogTestData(t, "old-app")
+	newApp, _ := catalogTestData(t, "new-app")
+	third, _ := catalogTestData(t, "third-app")
+	parse := func(entries ...catalogEntry) error {
+		body, _ := json.Marshal(entries)
+		_, err := parseCatalog(body, defaultCatalogURL)
+		return err
+	}
+	old.SupersededBy = newApp.Slug
+	if err := parse(old, newApp, third); err != nil {
+		t.Fatal(err)
+	}
+	if err := parse(old, third); err == nil {
+		t.Fatal("missing replacement accepted")
+	}
+	newApp.SupersededBy = third.Slug
+	if err := parse(old, newApp, third); err == nil {
+		t.Fatal("replacement chain accepted")
+	}
+	old.SupersededBy = old.Slug
+	if err := parse(old, newApp, third); err == nil {
+		t.Fatal("self replacement accepted")
+	}
+}

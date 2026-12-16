@@ -62,7 +62,13 @@ func matchesXYZSource(a *App, spec CreateRequest) bool {
 // installation is public. Local edits or a withdrawn canonical app make the
 // distinct copy discoverable again. Caller holds mutex.
 func duplicateXYZLocked(a *App) bool {
-	if !isManagedXYZ(a) || a.Slug == a.Installation.Slug || a.paid() || !a.Public {
+	if !isManagedXYZ(a) || a.paid() || !a.Public {
+		return false
+	}
+	if supersededXYZLocked(a) {
+		return true
+	}
+	if a.Slug == a.Installation.Slug {
 		return false
 	}
 	canonical := apps[a.Installation.Slug]
@@ -72,6 +78,81 @@ func duplicateXYZLocked(a *App) bool {
 		canonical.Installation.Fingerprint == a.Installation.Fingerprint &&
 		appFingerprint(canonical) == canonical.Installation.Fingerprint &&
 		appFingerprint(a) == a.Installation.Fingerprint
+}
+
+// Retired catalogue apps are omitted from discovery only when a verified,
+// unmodified public replacement is installed. Direct links and storage survive.
+func supersededXYZLocked(a *App) bool {
+	i := a.Installation
+	if i.SupersededBy == "" || i.ReplacementSHA == "" || a.Unlisted || a.Official || a.offersItems() || appFingerprint(a) != i.Fingerprint {
+		return false
+	}
+	for _, target := range apps {
+		if target == a || !isManagedXYZ(target) || target.Installation.Slug != i.SupersededBy ||
+			target.Installation.SHA256 != i.ReplacementSHA || target.Installation.SupersededBy != "" ||
+			!target.Public || target.Unlisted || target.Official || target.paid() || target.offersItems() ||
+			auth.IsBanned(target.AuthorID) || flag.IsHidden("app", target.Slug) {
+			continue
+		}
+		if appFingerprint(target) == target.Installation.Fingerprint {
+			return true
+		}
+	}
+	return false
+}
+
+// IsDirectoryDuplicate excludes automatic discovery tiles, but not explicit
+// pins or direct links to previously installed packages.
+func IsDirectoryDuplicate(slug string) bool {
+	mutex.RLock()
+	defer mutex.RUnlock()
+	a := apps[slug]
+	return a != nil && duplicateXYZLocked(a)
+}
+
+// Only the trusted built-in catalogue can retire managed public installations.
+// Save the reviewed replacement checksum, not merely a matching app name.
+func markXYZSupersessions(snapshot catalogSnapshot) error {
+	if snapshot.URL != defaultCatalogURL {
+		return nil
+	}
+	entries := make(map[string]catalogEntry)
+	for _, e := range snapshot.Entries {
+		entries[e.Slug] = e
+	}
+	mutex.Lock()
+	changed := make(map[*App]*Installation)
+	for _, a := range apps {
+		if !isManagedXYZ(a) {
+			continue
+		}
+		e := entries[a.Installation.Slug]
+		target := entries[e.SupersededBy]
+		replacement, sha := "", ""
+		if e.SupersededBy != "" && target.Slug == e.SupersededBy && target.SupersededBy == "" && xyzPackage(target.Package) {
+			replacement, sha = target.Slug, target.SHA256
+		}
+		if a.Installation.SupersededBy != replacement || a.Installation.ReplacementSHA != sha {
+			changed[a] = a.Installation
+			next := *a.Installation
+			next.SupersededBy, next.ReplacementSHA = replacement, sha
+			a.Installation = &next
+		}
+	}
+	if len(changed) == 0 {
+		mutex.Unlock()
+		return nil
+	}
+	if err := saveLocked(); err != nil {
+		for a, original := range changed {
+			a.Installation = original
+		}
+		mutex.Unlock()
+		return err
+	}
+	mutex.Unlock()
+	event.Publish(event.Event{Type: "apps_updated"})
+	return nil
 }
 
 // PublicXYZSlug resolves the installed catalogue identity even when a local
@@ -130,6 +211,15 @@ func syncXYZApps(ctx context.Context, snapshot catalogSnapshot, fetch catalogFet
 		}
 		if !xyzPackage(entry.Package) {
 			continue
+		}
+		if entry.SupersededBy != "" && !existing[entry.Slug] {
+			mutex.RLock()
+			local := apps[entry.Slug]
+			legacy := legacyXYZCandidate(local)
+			mutex.RUnlock()
+			if !legacy {
+				continue
+			}
 		}
 		if existing[entry.Slug] {
 			mutex.RLock()
