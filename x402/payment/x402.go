@@ -254,6 +254,15 @@ func BuildPaymentRequirements(operation, resource string) []PaymentRequirements 
 	return requirementsAtCost(operation, resource, quota.OperationCost(operation))
 }
 
+type appPriceKey struct{}
+
+// AppPassRequest uses the price from the server-side listing. This payment
+// settles in the app handler before issuing a pass, never in a second writer.
+func AppPassRequest(r *http.Request, credits int) *http.Request {
+	ctx := context.WithValue(r.Context(), appPriceKey{}, credits)
+	return r.WithContext(context.WithValue(ctx, X402SettleKey, (*SettleHolder)(nil)))
+}
+
 type hostMinimumKey struct{}
 
 // WithHostMinimum marks a public service call without changing account credit prices.
@@ -261,6 +270,9 @@ func WithHostMinimum(r *http.Request) *http.Request {
 	return r.WithContext(context.WithValue(r.Context(), hostMinimumKey{}, true))
 }
 func requestRequirements(r *http.Request, operation, resource string) []PaymentRequirements {
+	if cost, ok := r.Context().Value(appPriceKey{}).(int); ok && operation == "app_access" {
+		return requirementsAtCost(operation, resource, cost)
+	}
 	if origin.IsX402Host(r) && r.Context().Value(hostMinimumKey{}) == true {
 		return requirementsAtCost(operation, resource, 1)
 	}
@@ -297,6 +309,9 @@ func requirementsAtCost(operation, resource string, cost int) []PaymentRequireme
 // Build both the challenge and facilitator metadata from the same public
 // route. Never use the caller's resource URL or input examples for discovery.
 func discovery(r *http.Request, operation, resource string) (map[string]any, map[string]any) {
+	if operation == "app_access" {
+		return map[string]any{"url": resource, "description": "One hour of browser access to this app", "mimeType": "text/html"}, nil
+	}
 	description := ""
 	var extensions map[string]any
 	transport := "http"

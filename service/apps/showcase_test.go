@@ -91,8 +91,10 @@ func TestLaunchShowcase(t *testing.T) {
 	old := apps
 	apps = map[string]*App{}
 	defer func() { apps = old }()
-	for slug := range launchApps {
-		addXYZApp(catalogEntry{Slug: slug}, CreateRequest{Name: slug})
+	t.Setenv(xyzSyncSetting, "on")
+	launchApps := []string{"kanban", "test-app", "another", "fourth", "fifth"}
+	for _, slug := range launchApps {
+		addXYZApp(catalogEntry{Slug: slug, Placements: []string{"featured"}}, CreateRequest{Name: slug})
 	}
 	apps["local"] = &App{ID: "local", Slug: "local", Public: true, AuthorID: "ann", PublicSlug: "planner"}
 	seed := func() {

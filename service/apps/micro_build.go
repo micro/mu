@@ -114,7 +114,8 @@ func handleMicroGenerate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	j, err := submitBuild(description, acc.ID, r.PostFormValue("request_key"))
+	c := buildConnections{Method: r.PostFormValue("app_method"), Agent: r.PostFormValue("app_agent") == "micro"}
+	j, err := submitConnectedBuild(description, acc.ID, r.PostFormValue("request_key"), c)
 	if err != nil {
 		app.Error(w, r, http.StatusBadRequest, err.Error())
 		return
@@ -132,13 +133,15 @@ func BuildForm(r *http.Request, acc *auth.Account) string {
 	if quota.Charging() && !acc.Admin && !acc.Agent {
 		actions = buildActions(quota.OperationCost(quota.OpAppBuild), quota.Available(acc.ID))
 	}
+	var connections buildConnections
 	description := ""
 	if id := r.URL.Query().Get("retry"); id != "" && r.URL.Path == "/studio" {
 		if j, err := readBuild(id, acc.ID); err == nil && j.State == "failed" {
 			description = htmlpkg.EscapeString(j.Prompt)
+			connections = j.Connections
 		}
 	}
-	body := `<p>Your app starts private. Try it before you share it.</p><form method="POST" action="/apps/generate" class="form record-editor">` + app.CSRFField(auth.CSRFToken(r)) + `<input type="hidden" name="request_key" value="` + uuid.New().String() + `"><label class="field-label">What should the app do?<textarea name="description" rows="5" required maxlength="8000" placeholder="A number bonds game for my six-year-old, with spoken hints and a choice of difficulty">` + description + `</textarea></label>` + actions + `</form><a href="/developers#build-apps">Build with another assistant</a>`
+	body := `<p>Your app starts private. Try it before you share it.</p><form method="POST" action="/apps/generate" class="form record-editor">` + app.CSRFField(auth.CSRFToken(r)) + `<input type="hidden" name="request_key" value="` + uuid.New().String() + `"><label class="field-label">What should the app do?<textarea name="description" rows="5" required maxlength="8000" placeholder="A number bonds game for my six-year-old, with spoken hints and a choice of difficulty">` + description + `</textarea></label>` + connectionFields(connections) + actions + `</form><a href="/developers#build-apps">Build with another assistant</a>`
 	if acc.Admin {
 		body += `<p><a href="/apps/new">New app from HTML</a></p>`
 	}

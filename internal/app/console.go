@@ -82,7 +82,7 @@ func shellHTML(title, body string, acc *auth.Account, returnTo ...string) string
 			publicPage = true
 		}
 	}
-	if publicPage || strings.Contains(body, `class="landing-introduction"`) {
+	if (publicPage && !publicAppHub) || strings.Contains(body, `class="landing-introduction"`) {
 		pageClass += " public-page"
 	}
 	if publicAppHub && acc == nil {

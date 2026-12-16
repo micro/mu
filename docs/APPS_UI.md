@@ -63,3 +63,22 @@ values. Never pass secrets or use them to authorise an action. Keys start with
 a lowercase letter and use lowercase letters, digits and underscores (32
 characters maximum). Values are strings up to 256 characters, with a combined
 encoded query limit of 1024 characters.
+
+## Studio composition
+
+In **Build an app**, expand **Connect a service or agent**. Select a registered
+public read and optionally Ask Micro. Studio includes the method's generated
+request and result types in the build instructions and retains the selections
+on retry. The generated app uses the existing sandbox bridge, with user approval
+for agent calls. Test the generated controls in preview before publishing.
+Publishing shares the UI only. Services and agents retain their own access
+rules and deployment lifecycle. No new API routes are generated.
+
+## Save a file
+
+On a user click, call `await mu.saveFile('result.png', blob)`. The host
+displays the filename and size for confirmation. The result is false on
+cancellation. File bytes stay in the browser. Prepare the Blob before the
+click. The maximum is 32 MiB. Use a simple filename and one of pdf, txt,
+json, csv, png, jpg, webp, wav, ics, vtt, srt or md. This grants no filesystem
+access to the app.

@@ -17,6 +17,7 @@ import (
 	"mu/internal/service"
 	"mu/service/apps"
 	"mu/studio"
+	"mu/x402"
 )
 
 func TestLandingCanvasBrowser(t *testing.T) {
@@ -46,8 +47,10 @@ func TestLandingCanvasBrowser(t *testing.T) {
 	}
 	auth.SetAccountForTest(&auth.Account{ID: "asim", Approved: true})
 	defer auth.RemoveAccountForTest("asim")
-	if _, err := apps.CreateApp("asim", "Pattern Play", "pattern-play", "", "kids", "<button>Choose a pattern</button>", "", 0, true); err != nil {
+	if fixture, err := apps.CreateApp("asim", "Pattern Play", "pattern-play", "", "kids", "<button>Choose a pattern</button>", "", 0, true); err != nil {
 		t.Fatal(err)
+	} else {
+		fixture.Installation = &apps.Installation{Managed: true, Placements: []string{"kids-feature"}}
 	}
 	if _, err := apps.CreateApp("asim", "Draw", "kids-draw", "", "kids", "<p>Draw</p>", "", 0, true); err != nil {
 		t.Fatal(err)
@@ -67,6 +70,8 @@ func TestLandingCanvasBrowser(t *testing.T) {
 			apps.Handler(w, r)
 		case "/studio":
 			studio.Handler(w, r)
+		case "/x402":
+			x402.AboutHandler(w, r)
 		case "/pricing":
 			r.Host = "micro.mu"
 			PricingHandler(w, r)
@@ -184,9 +189,20 @@ func TestLandingCanvasBrowser(t *testing.T) {
 			); err != nil {
 				t.Fatalf("guest field focus at %dpx: %v", width, err)
 			}
+			var homeWidth, walletWidth, appsWidth int
+			const hubWidth = `document.querySelector('.public-app-hub').offsetWidth`
+			if err := chromedp.Run(ctx,
+				chromedp.Evaluate(hubWidth, &homeWidth),
+				chromedp.Click(`.page-menu a[href="/x402"]`, chromedp.ByQuery),
+				chromedp.WaitVisible(`.wallet-guide h1`, chromedp.ByQuery),
+				chromedp.Evaluate(hubWidth, &walletWidth),
+			); err != nil || walletWidth != homeWidth {
+				t.Fatalf("Home %dpx, x402 %dpx: %v", homeWidth, walletWidth, err)
+			}
 			if err := chromedp.Run(ctx,
 				chromedp.Click(`.page-menu a[href="/apps"]`, chromedp.ByQuery),
 				chromedp.WaitVisible(`.page-menu a[href="/apps"][aria-current="page"]`, chromedp.ByQuery),
+				chromedp.Evaluate(hubWidth, &appsWidth),
 				chromedp.WaitVisible(`.app-directory-form [data-app-sort]`, chromedp.ByQuery),
 				chromedp.Poll(`!!document.querySelector('main > .public-app-hub:first-child > .page-menu:first-child + .guest-welcome h1') && document.querySelectorAll('main h1').length === 1 && document.documentElement.scrollWidth <= innerWidth && document.querySelector('.page-menu').scrollWidth <= document.querySelector('.page-menu').clientWidth`, nil, chromedp.WithPollingTimeout(3*time.Second)),
 				chromedp.Click(`.page-menu a[href="/agents"]`, chromedp.ByQuery),
@@ -228,6 +244,9 @@ func TestLandingCanvasBrowser(t *testing.T) {
                 })()`, nil),
 			); err != nil {
 				t.Fatalf("public Studio and pricing at %dpx: %v", width, err)
+			}
+			if appsWidth != homeWidth {
+				t.Fatalf("Home %dpx, Apps %dpx", homeWidth, appsWidth)
 			}
 
 			if err := chromedp.Run(ctx,

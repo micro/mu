@@ -129,7 +129,7 @@ func TestKidsHome(t *testing.T) {
 func TestKidsCatalogue(t *testing.T) {
 	public := []*apps.App{
 		{AuthorID: auth.OperatorID, Public: true, Tags: "kids", Slug: "maths"},
-		{AuthorID: "asim", Public: true, Tags: "kids", Slug: "pattern-play"},
+		{AuthorID: "asim", Public: true, Tags: "kids", Slug: "pattern-play", Installation: &apps.Installation{Managed: true, Placements: []string{"kids-feature"}}},
 		{AuthorID: "other", Public: true, Tags: "kids", Slug: "untrusted"},
 		{AuthorID: "asim", Public: true, Slug: "adult"},
 		{AuthorID: "asim", Public: true, Tags: "kids", Slug: "paid", Price: 5},

@@ -183,3 +183,20 @@ Each new personal agent gets a separate Base address. Open **Wallet** to see the
 Hosted agents and their issued credentials select the wallet by the roster ID. Renaming an agent or rotating its token preserves the address. Reusing a deleted agent’s name creates a different address. The owner can back up the old key under Wallet. The per-call and account-wide daily spending limits still apply.
 
 For a separate personal wallet, use `wallet_address` with `{"name":"research"}`. Names are case-insensitive and may contain up to 48 letters, digits, underscores or hyphens. Use the same name with `wallet_balance` and, after explicit approval, `wallet_call`. Without a name the personal account uses its original wallet. Agents must omit the name and cannot select another wallet.
+
+## Browser wallet access
+
+The operator may offer one-hour access to their own public hourly apps on the
+primary HTTPS host. Set the standard x402 payment configuration, the public
+origin and a separate random environment secret `MU_APP_PASS_KEY` (at least
+32 bytes, shared across replicas). Rotating the key invalidates active passes.
+The rate uses the existing credits-to-atomic conversion. The operator receives
+settlement. Third-party, unlisted and one-time Stripe listings are excluded.
+
+An x402-aware browser client requests the canonical app URL with
+`?access=x402` and Accept: text/html. Check the 402 price before signing.
+Retry that same GET with the payment signature. Keep the secure HTTP-only
+cookie in the browser for the shell and sandbox document. The pass expires
+after one hour and grants no identity, service credits or automatic renewal.
+The app may still require sign-in for personal features. Do not retry an
+uncertain settlement automatically. Standard links keep the existing paywall.

@@ -186,6 +186,7 @@ const appShimJS = `<script>
       search:function(o){return ask('places.search',{body:o})},
       nearby:function(o){return ask('places.nearby',{body:o})},
     },
+    saveFile:function(name,blob){return ask('files.save',{name:name,blob:blob})},
     apps:{
       resolve:function(slug,params){return ask('apps.resolve',{slug:slug,params:params})},
       open:function(slug,params){return ask('apps.open',{slug:slug,params:params})},
@@ -410,7 +411,7 @@ func appBridgeJS(slug string, owner ...string) string {
   var MEDIA_OWNER=` + jsString(mediaOwner) + `;
   var frame=document.getElementById('app-frame');
   var j='application/json';
-  var agentAllowed=false;
+  var agentAllowed=false, savingFile=false;
   var agentRequests=new Set();
   var accessGeneration=0;
   var pageCSRF=csrf();
@@ -499,6 +500,28 @@ func appBridgeJS(slug string, owner ...string) string {
     var requestConnection=connection,requestCSRF=csrf(),requestGeneration=accessGeneration;
 
     var op=String(m.op||''), args=m.args||{};
+    if(op==='files.save'){
+      try{
+        var formats={pdf:'application/pdf',txt:'text/plain',json:'application/json',csv:'text/csv',png:'image/png',jpg:'image/jpeg',webp:'image/webp',wav:'audio/wav',ics:'text/calendar',vtt:'text/vtt',srt:'text/plain',md:'text/plain'};
+        var name=args.name, file=args.blob;
+        var ext=typeof name==='string'&&name.match(/^[a-zA-Z0-9][a-zA-Z0-9_ -]{0,76}[.]([a-z0-9]{2,4})$/);
+        if(!ext||!Object.hasOwn(formats,ext[1])||!(file instanceof Blob)||file.size>32*1024*1024)
+          throw Error('Choose a supported file up to 32 MiB.');
+        if(!navigator.userActivation?.isActive||savingFile)throw Error('Press Save to download one file at a time.');
+        savingFile=true;
+        try{
+          var allow=await requestPermission(m.id,'Save '+name+'?',SLUG+' wants to download a file to this device.',file.size+' bytes','Save file');
+          if(!allow||connection!==requestConnection||accessGeneration!==requestGeneration){reply(target,m.id,false,null);return;}
+          var localFile=URL.createObjectURL(new Blob([file],{type:formats[ext[1]]}));
+          var download=document.createElement('a');
+          download.download=name;download.href=localFile;
+          download.click();
+          setTimeout(function(){URL.revokeObjectURL(localFile)},60000);
+          reply(target,m.id,true,null);
+        }finally{savingFile=false}
+      }catch(err){reply(target,m.id,null,err.message)}
+      return;
+    }
     if(op==='apps.resolve'||op==='apps.open'){
       try{
         var opening=op==='apps.open';

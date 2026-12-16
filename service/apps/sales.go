@@ -6,6 +6,7 @@ import (
 	"mu/internal/app"
 	"mu/internal/auth"
 	"mu/internal/market"
+	"mu/x402/payment"
 	"net/http"
 	"strconv"
 	"strings"
@@ -112,6 +113,9 @@ func paywall(w http.ResponseWriter, r *http.Request, a *App) bool {
 	}
 	if access(a, buyer) {
 		return false
+	}
+	if allowed, handled := walletAccess(w, r, a, payment.VerifyAndSettle); allowed || handled {
+		return handled
 	}
 	if r.URL.Query().Has("raw") || r.URL.Query().Has("widget") {
 		http.Error(w, "Purchase required", 402)

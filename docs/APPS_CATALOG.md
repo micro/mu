@@ -1,9 +1,17 @@
 # App catalogue
 
-Open **Apps** to use the Micro XYZ catalogue. Mu syncs the built-in XYZ
-catalogue in the background at startup and checks for changes hourly. Apps are
-shared on the instance; a signed-in user's saved app data is private to their
-account. **Build an app** opens the app builder.
+A self-hosted Mu instance starts without automatically installing XYZ apps. Local
+apps, Studio and service calls work without a catalogue. To install the shared
+collection and check hourly for updates, set `XYZ_AUTO_UPDATES=on`. This is
+the default only when the configured public origin is https://micro.mu.
+Existing installations keep their data when sync is disabled. A self-hosted
+operator who wants to keep receiving automatic updates must opt in.
+
+Managed entries can supply a `placements` array. The supported values are
+`home` (starter suggestions), `kids-feature` (preferred eligible Kids activity),
+`featured` (initial board entries) and `studio-board` (optional directory link).
+Missing placements fall back to local content. Public free apps with their own
+stable local slug can offer device installation. No particular app is required.
 
 The server operator can pause automatic XYZ updates in **Admin → App updates**
 or set `XYZ_AUTO_UPDATES=off` in the server environment. Pausing leaves the
