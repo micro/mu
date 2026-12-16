@@ -185,7 +185,7 @@ func TestHostedWorkspaceEntryPoints(t *testing.T) {
 					t.Errorf("guest Home is missing %s", control)
 				}
 			}
-			if !strings.Contains(body, `Make a shopping list`) || !strings.Contains(body, "Preview the Feed") || !strings.Contains(body, "plan the next two hours") ||
+			if !strings.Contains(body, `Make a shopping list`) || !strings.Contains(body, "Preview the Feed") || !strings.Contains(body, "Plan my morning.") || !strings.Contains(body, `id="guest-feed-intro-title">Your daily Feed`) || !strings.Contains(body, `href="/blog">AI-generated blog posts and news digests`) ||
 				strings.Contains(body, "/apps/hub-paid-fixture") || strings.Contains(body, "/apps/hub-private-fixture") {
 				t.Fatal("public app hub must show free public apps only")
 			}
