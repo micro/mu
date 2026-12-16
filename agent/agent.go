@@ -69,6 +69,7 @@ type QueryMessage struct {
 }
 
 type QueryOpts struct {
+	walletAgent       string       // server-resolved roster identity
 	PaidSession       string       // Internal authorisation propagated by Ask.
 	Definition        *model.Model // Optional composed model; run restrictions still apply.
 	anonymousTools    bool         // Public voice: tools must not inherit the payer's account or profile.
@@ -818,6 +819,9 @@ func handleQuery(w http.ResponseWriter, r *http.Request) {
 	nopts.Context = req.Context
 	nopts.Extra = reading
 	if ua := resolveAgent(accountID, req.Agent); ua != nil && !guest {
+		if ua.OwnerAccountID == accountID {
+			nopts.walletAgent = ua.ID
+		}
 		nopts.System = namedSystem(ua.Name, ua.SystemPrompt)
 		nopts.Tools = ua.Tools
 		nopts.Model = ua.Model

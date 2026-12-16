@@ -126,6 +126,9 @@ func filterServices(all, allow []string) []string {
 // For a run with no account the identity is empty, which clears any inherited account instead
 // of borrowing the previous caller's.
 func injectAccount(accountID string, restricted ...bool) gmai.ToolWrapper {
+	return injectPrincipal(accountID, "", restricted...)
+}
+func injectPrincipal(accountID, walletAgent string, restricted ...bool) gmai.ToolWrapper {
 	return func(next gmai.ToolHandler) gmai.ToolHandler {
 		return func(ctx context.Context, call gmai.ToolCall) gmai.ToolResult {
 			ctx = model.WithoutModelTracking(ctx)
@@ -136,6 +139,9 @@ func injectAccount(accountID string, restricted ...bool) gmai.ToolWrapper {
 			// the account is: a handler that needs to know cannot be given a
 			// field the caller could set. See service.InAgentRun.
 			ctx = service.WithAgentRun(service.WithAccount(ctx, accountID))
+			if walletAgent != "" {
+				ctx = service.WithWalletAgent(ctx, walletAgent)
+			}
 			if len(restricted) > 0 && restricted[0] {
 				ctx = service.WithRestrictedCaller(ctx)
 			}
@@ -379,7 +385,7 @@ func buildNativeAgent(accountID, prompt string, opts QueryOpts, wrappers ...gmai
 	if opts.anonymousTools {
 		toolAccount = ""
 	}
-	toolWrappers := append([]gmai.ToolWrapper{acceptToolNamesWeAdvertise(), groupToolGuard(accountID, opts.GroupActor), blockDestructiveTools(), injectAccount(toolAccount, len(opts.Tools) > 0 || composedModel(opts).Services != nil || opts.Public), dedupeNativeToolCalls(), limitNativeSearches(searchLimit()), retainEvidence(accountID, opts)}, wrappers...)
+	toolWrappers := append([]gmai.ToolWrapper{acceptToolNamesWeAdvertise(), groupToolGuard(accountID, opts.GroupActor), blockDestructiveTools(), injectPrincipal(toolAccount, opts.walletAgent, len(opts.Tools) > 0 || composedModel(opts).Services != nil || opts.Public), dedupeNativeToolCalls(), limitNativeSearches(searchLimit()), retainEvidence(accountID, opts)}, wrappers...)
 	if opts.Stream.wants() {
 		toolWrappers = append([]gmai.ToolWrapper{streamToolReporter(opts.Stream)}, toolWrappers...)
 	}

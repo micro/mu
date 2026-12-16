@@ -112,5 +112,5 @@ function cwFallback(a,done){var t=document.createElement('textarea');t.value=a;t
 </script>`,
 		html.EscapeString(human), unreadable, net,
 		html.EscapeString(bw.Address), html.EscapeString(bw.Address),
-		html.EscapeString(payURI), net, paymentForm)
+		html.EscapeString(payURI), net, paymentForm) + addressCards(accountID)
 }

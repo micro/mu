@@ -88,7 +88,12 @@ func ExportHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	bw, err := EnsureFor(acc.ID)
+	var bw *BaseWallet
+	if key := r.PostForm.Get("wallet"); key != "" {
+		bw = For(subPrefix(acc.ID) + key)
+	} else {
+		bw, err = EnsureFor(acc.ID)
+	}
 	if err != nil || bw == nil || bw.PrivateKey == "" {
 		app.Respond(w, r, app.Response{Title: "Export key", Description: "Take a copy of your private key", HTML: exportForm(r, "Your wallet could not be opened, so there is no key to show.")})
 		return
@@ -122,6 +127,9 @@ func exportForm(r *http.Request, errMsg string) string {
 	}
 	b.WriteString(`<form class="form" method="POST" action="/wallet/export" autocomplete="off">`)
 	b.WriteString(`<input type="hidden" name="_csrf" value="` + html.EscapeString(auth.CSRFToken(r)) + `">`)
+	if key := r.FormValue("wallet"); key != "" {
+		b.WriteString(`<p>Wallet <code>` + html.EscapeString(key) + `</code></p><input type="hidden" name="wallet" value="` + html.EscapeString(key) + `">`)
+	}
 	b.WriteString(`<p><label class="text-sm">Confirm your password</label><br>`)
 	b.WriteString(`<input type="password" name="password" required autocomplete="current-password" ` +
 		`class="form-input w-320"></p>`)

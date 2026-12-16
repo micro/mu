@@ -349,6 +349,7 @@ func Ask(r AskRequest) (Answer, error) {
 	} else if r.Agent != "" {
 		// Resolve before opening a conversation. A missing specialist must
 		// never be replaced by the unrestricted default.
+		opts.walletAgent = chosen.walletAgent
 		opts.System, opts.Tools, opts.Model = chosen.System, chosen.Tools, chosen.Model
 	}
 	if strings.TrimSpace(r.System) != "" {

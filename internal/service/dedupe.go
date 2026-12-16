@@ -93,6 +93,9 @@ var (
 // requests, and collapsing them would charge one of them nothing and hand it
 // the other's answer.
 func dedupeKey(ctx context.Context, account, operation string, body interface{}) (key string, explicit bool) {
+	if agent := WalletAgent(ctx); agent != "" {
+		account += "\x00agent:" + agent
+	}
 	if id := RequestFrom(ctx); id != "" {
 		return account + "\x00" + operation + "\x00id:" + id, true
 	}

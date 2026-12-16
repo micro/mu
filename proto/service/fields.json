@@ -4951,6 +4951,12 @@
       "type": "int64"
     }
   },
+  "wallet.AddressRequest": {
+    "name": {
+      "number": 1,
+      "type": "string"
+    }
+  },
   "wallet.AddressResponse": {
     "address": {
       "number": 1,
@@ -4962,6 +4968,12 @@
     },
     "text": {
       "number": 3,
+      "type": "string"
+    }
+  },
+  "wallet.BalanceRequest": {
+    "name": {
+      "number": 1,
       "type": "string"
     }
   },
@@ -4991,6 +5003,10 @@
     "max_cents": {
       "number": 3,
       "type": "int64"
+    },
+    "name": {
+      "number": 5,
+      "type": "string"
     },
     "tool": {
       "number": 1,

@@ -94,7 +94,10 @@ func spendAccount(ctx context.Context) (string, *BaseWallet, error) {
 	if err != nil || api.IsWalletIdentity(id) {
 		return "", nil, errors.New("sign in to use your Micro wallet")
 	}
-	bw := For(id)
+	bw, err := selectWallet(ctx, id, "", false)
+	if err != nil {
+		return "", nil, err
+	}
 	if bw == nil {
 		return "", nil, errors.New("set up wallet_address first")
 	}
