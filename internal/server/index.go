@@ -78,14 +78,14 @@ func publicHubHTML(kids bool) string {
 <div class="guest-intro-grid">
 <section class="guest-welcome" aria-labelledby="guest-home-title">
 <h1 id="guest-home-title">Plan your day in one place.</h1>
-<p>Micro brings your inbox and calendar together. Ask its AI assistant to help you plan around meetings, deadlines and messages that need a reply.</p>
+<p>Micro is a personal workspace for your email, calendar and apps. When plans change, ask your AI assistant what to tackle first.</p>
 <div class="form-actions"><a class="btn" href="/signup">Get started</a></div>
 </section>
 <section class="launcher-section guest-assistant" aria-labelledby="guest-assistant-title">
 <h2 id="guest-assistant-title">Try Micro without signing up</h2>
 <div class="public-demo">
 <form action="/" method="post" data-demo-form>
-<textarea name="prompt" rows="1" maxlength="1000" aria-label="Ask Micro" aria-describedby="guest-demo-caption" placeholder="Ask Micro a question" required>It’s 9 am. I have a meeting at 11, a report to finish and three emails to answer. Help me plan the next two hours.</textarea>
+<textarea name="prompt" rows="1" maxlength="1000" aria-label="Ask Micro" aria-describedby="guest-demo-caption" placeholder="Ask Micro a question" required>It’s 9 am. My meeting moved to 11. I need an hour to finish the report and must send it 30 minutes before the meeting. Help me plan the next two hours, including time to answer three emails.</textarea>
 <button type="submit">Ask</button>
 </form>
 <p class="demo-caption" id="guest-demo-caption">Edit this example or ask your own question. This demo can’t see your inbox or calendar.</p>
@@ -95,12 +95,12 @@ func publicHubHTML(kids bool) string {
 </section>
 </div>
 <section class="home-story">
-<div><h2>What changed since yesterday?</h2>
-<p>A meeting moves. Someone asks for a report before the call. Home puts your inbox beside your calendar so you can spot the change before you leave.</p>
+<div><h2>The meeting moved. Can the emails wait?</h2>
+<p>On Home, check the new meeting time alongside the message asking for your report. Give Micro those details and it can help you fit the work into the time you have.</p>
 <p>Sign up free to keep your conversations and pin the apps you use. AI and paid tools use <a href="/pricing">credits</a>.</p></div>
-<section class="day-example"><h3>Example morning</h3>
-<dl><dt>Inbox</dt><dd><strong>Can we meet at 11 instead?</strong><br>Please send the report before the call.</dd>
-<dt>Calendar</dt><dd><strong>11:00 am</strong><br>Project review</dd></dl></section>
+<section class="day-example"><h3>One way to plan the morning</h3>
+<dl><dt>9:00</dt><dd><strong>Finish the report</strong><br>Keep the first hour free of email.</dd>
+<dt>10:00</dt><dd>Review and send the report by 10:30.</dd><dt>10:30</dt><dd>Answer the three emails. Leave five minutes to join the call.</dd><dt>11:00</dt><dd>Project review</dd></dl></section>
 </section>
 <section class="home-story">
 <div><h2>Keep the tools you use close by</h2>
