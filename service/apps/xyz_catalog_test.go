@@ -4,6 +4,8 @@ import (
 	"context"
 	"crypto/sha256"
 	"fmt"
+
+	"mu/internal/service"
 	"net/http/httptest"
 	"strings"
 	"testing"
@@ -207,6 +209,10 @@ func TestXYZSupersessionPreservesOldApp(t *testing.T) {
 	mutex.Unlock()
 	if !IsDirectoryDuplicate(oldSlug) || IsDirectoryDuplicate(newSlug) || GetApp(oldSlug).ID != "retired-id" {
 		t.Fatal("expected only the replacement in discovery, with the original link intact")
+	}
+	var discovered AppSearchResponse
+	if err := (Server{}).Search(service.WithAccount(context.Background(), "catalogue-discovery-user"), &AppSearchRequest{Query: "app"}, &discovered); err != nil || strings.Contains(discovered.Text, oldSlug) {
+		t.Fatal("conversation search must omit retired apps", discovered.Text, err)
 	}
 	for _, a := range Public() {
 		if a.Slug == oldSlug {
