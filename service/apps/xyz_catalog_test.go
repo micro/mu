@@ -4,6 +4,8 @@ import (
 	"context"
 	"crypto/sha256"
 	"fmt"
+	"net/http/httptest"
+	"strings"
 	"testing"
 )
 
@@ -27,7 +29,7 @@ func TestXYZSyncKeepsExistingAppsAndSharesCatalog(t *testing.T) {
 	makeEntry := func(slug, content, version string) (catalogEntry, []byte) {
 		payload := fmt.Appendf(nil, `{"slug":%q,"name":"Test App","html":%q}`, slug, content)
 		return catalogEntry{Slug: slug, Name: "Test App", Version: version, Package: "https://raw.githubusercontent.com/micro/xyz/main/packages/" + slug + ".json",
-			SHA256: fmt.Sprintf("%x", sha256.Sum256(payload))}, payload
+			SHA256:  fmt.Sprintf("%x", sha256.Sum256(payload))}, payload
 	}
 	privateEntry, privatePayload := makeEntry(occupied, "<p>Catalogue copy</p>", "1")
 	publicEntry, publicPayload := makeEntry(public, published.HTML, "1")
@@ -70,5 +72,105 @@ func TestXYZSyncKeepsExistingAppsAndSharesCatalog(t *testing.T) {
 	updateInstalledApps(ctx, snapshot, fetch)
 	if a := GetApp(public); a.ID != published.ID || a.HTML != "<p>New version</p>" {
 		t.Fatal("update replaced the app identity or did not apply")
+	}
+}
+
+func TestCatalogueSourceFingerprint(t *testing.T) {
+	a := &App{Name: "A", Description: "é", HTML: "<p>✓</p>"}
+	if got := catalogueSourceFingerprint(a); got != "a0d3fc42790f49cd4394cb118d2acc79b1e5bab49605f9232a9ec505f01a7df0" {
+		t.Fatalf("source fingerprint: %s", got)
+	}
+}
+
+func TestXYZReconcilesVerifiedOlderPublicCopy(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	t.Setenv(xyzSyncSetting, "on")
+	const slug = "xyz-reconcile-fixture"
+	const duplicate = "xyz-" + slug
+	local := &App{ID: "old-id", Slug: slug, Name: "Reconcile", HTML: "<p>Older version</p>", AuthorID: "alice", Public: true, Installs: 42}
+	payload := fmt.Appendf(nil, `{"slug":%q,"name":"Reconcile","html":"<p>Latest version</p>"}`, slug)
+	entry := catalogEntry{Slug: slug, Name: "Reconcile", Version: "2",
+		Package: "https://raw.githubusercontent.com/micro/xyz/main/packages/" + slug + ".json",
+		SHA256: fmt.Sprintf("%x", sha256.Sum256(payload))}
+	snapshot := catalogSnapshot{URL: defaultCatalogURL, Entries: []catalogEntry{entry}}
+	fetch := func(_ context.Context, _ string, _ int64) ([]byte, error) {
+		return payload, nil
+	}
+	mutex.Lock()
+	apps[slug] = local
+	mutex.Unlock()
+	t.Cleanup(func() {
+		mutex.Lock()
+		delete(apps, slug)
+		delete(apps, duplicate)
+		mutex.Unlock()
+	})
+	ctx := context.Background()
+	if failures := syncXYZApps(ctx, snapshot, fetch); failures != 0 {
+		t.Fatal(failures)
+	}
+	copy := GetApp(duplicate)
+	if copy == nil || !copy.Public || local.Installation != nil {
+		t.Fatal("unverified app was adopted")
+	}
+	copyID := copy.ID
+	// Two real app records exist from an earlier release of Mu.
+	entry.PriorFingerprints = []string{catalogueSourceFingerprint(local)}
+	snapshot.Entries[0] = entry
+	for range 2 {
+		if failures := syncXYZApps(ctx, snapshot, fetch); failures != 0 {
+			t.Fatal(failures)
+		}
+	}
+	if a := GetApp(slug); a.ID != "old-id" || a.AuthorID != "alice" || a.Installs != 42 || !isManagedXYZ(a) || a.HTML != "<p>Latest version</p>" {
+		t.Fatal("canonical identity or update lost")
+	}
+	if len(local.Versions) != 2 || local.Versions[0].HTML != "<p>Older version</p>" {
+		t.Fatal("original version not retained")
+	}
+	if a := GetApp(duplicate); a == nil || a.ID != copyID || !a.Public {
+		t.Fatal("existing copy's link or storage identity was lost")
+	}
+	if PublicXYZSlug(slug) != slug {
+		t.Fatal("catalogue must resolve to the canonical slug")
+	}
+	for _, list := range [][]*App{Public(), SearchApps("Reconcile"), ByAuthor(copy.AuthorID)} {
+		for _, a := range list {
+			if a.Slug == duplicate {
+				t.Fatal("duplicate remains discoverable")
+			}
+		}
+	}
+	rr := httptest.NewRecorder()
+	req := httptest.NewRequest("GET", "/apps", nil)
+	req.Header.Set("Accept", "application/json")
+	handleList(rr, req)
+	if rr.Code != 200 || !strings.Contains(rr.Body.String(), `"slug":"`+slug+`"`) || strings.Contains(rr.Body.String(), `"slug":"`+duplicate+`"`) {
+		t.Fatal("directory JSON did not omit the duplicate")
+	}
+	mutex.Lock()
+	local.HTML = "<p>Older version</p>"
+	latestFingerprint := local.Installation.Fingerprint
+	local.Installation.Fingerprint = appFingerprint(local)
+	hidden := duplicateXYZLocked(copy)
+	local.Installation.Fingerprint = latestFingerprint
+	mutex.Unlock()
+	if hidden {
+		t.Fatal("different installed versions must remain discoverable")
+	}
+	mutex.Lock()
+	local.HTML = "<p>Local edit</p>"
+	hidden = duplicateXYZLocked(copy)
+	mutex.Unlock()
+	if hidden {
+		t.Fatal("distinct local edit must not suppress a separate managed copy")
+	}
+	mutex.Lock()
+	local.HTML = "<p>Latest version</p>"
+	local.Public = false
+	hidden = duplicateXYZLocked(copy)
+	mutex.Unlock()
+	if hidden {
+		t.Fatal("withdrawn original must not suppress the public copy")
 	}
 }

@@ -2,7 +2,9 @@ package apps
 
 import (
 	"context"
+	"crypto/sha256"
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 
@@ -11,9 +13,9 @@ import (
 	"mu/internal/app"
 	"mu/internal/auth"
 	"mu/internal/event"
+	"mu/internal/flag"
 	"mu/internal/origin"
 	"mu/internal/settings"
-	"slices"
 )
 
 const xyzSyncSetting = "XYZ_AUTO_UPDATES"
@@ -31,6 +33,45 @@ func xyzSyncEnabled() bool {
 
 func isManagedXYZ(a *App) bool {
 	return a.Installation != nil && a.Installation.Managed && a.Installation.Catalog == defaultCatalogURL
+}
+
+// catalogueSourceFingerprint is also computed by XYZ's package generator.
+// Lengths are UTF-8 byte lengths; all five installed fields must match.
+func catalogueSourceFingerprint(a *App) string {
+	h := sha256.New()
+	for _, s := range []string{a.Name, a.Description, a.Tags, a.HTML, a.Icon} {
+		fmt.Fprintf(h, "%d:%s", len(s), s)
+	}
+	return fmt.Sprintf("%x", h.Sum(nil))
+}
+
+// Do not adopt paid, private, otherwise linked, or structurally edited apps.
+func legacyXYZCandidate(a *App) bool {
+	return a != nil && a.Public && !a.Unlisted && !a.Official && !a.paid() && !a.offersItems() &&
+		a.ForkedFrom == "" && a.Mode == "" && a.Spec == nil && a.Config == nil && len(a.Blocks) == 0 &&
+		a.Installation == nil && !auth.IsBanned(a.AuthorID) && !flag.IsHidden("app", a.Slug)
+}
+
+func matchesXYZSource(a *App, spec CreateRequest) bool {
+	return a.HTML == spec.HTML && a.Name == spec.Name && a.Description == spec.Description &&
+		a.Tags == spec.Tags && a.Icon == spec.Icon
+}
+
+// A managed copy can remain in use at its own slug, with its own per-user
+// storage and pins. Only discovery omits it while an equivalent canonical
+// installation is public. Local edits or a withdrawn canonical app make the
+// distinct copy discoverable again. Caller holds mutex.
+func duplicateXYZLocked(a *App) bool {
+	if !isManagedXYZ(a) || a.Slug == a.Installation.Slug || a.paid() || !a.Public {
+		return false
+	}
+	canonical := apps[a.Installation.Slug]
+	return canonical != nil && isManagedXYZ(canonical) && canonical.Installation.Slug == a.Installation.Slug &&
+		canonical.Public && !canonical.Unlisted && !canonical.Official && !canonical.paid() &&
+		!auth.IsBanned(canonical.AuthorID) && !flag.IsHidden("app", canonical.Slug) &&
+		canonical.Installation.Fingerprint == a.Installation.Fingerprint &&
+		appFingerprint(canonical) == canonical.Installation.Fingerprint &&
+		appFingerprint(a) == a.Installation.Fingerprint
 }
 
 // PublicXYZSlug resolves the installed catalogue identity even when a local
@@ -64,9 +105,13 @@ func syncXYZApps(ctx context.Context, snapshot catalogSnapshot, fetch catalogFet
 	changed := false
 	mutex.Lock()
 	existing := make(map[string]bool)
+	matching := make(map[string]bool)
 	for _, a := range apps {
 		if isManagedXYZ(a) {
 			existing[a.Installation.Slug] = true
+			if local := apps[a.Installation.Slug]; legacyXYZCandidate(local) && appFingerprint(a) == a.Installation.Fingerprint && appFingerprint(local) == a.Installation.Fingerprint {
+				matching[a.Installation.Slug] = true
+			}
 			if next := roles[a.Installation.Slug]; !slices.Equal(next, a.Installation.Placements) {
 				copy := *a.Installation
 				copy.Placements = next
@@ -83,8 +128,17 @@ func syncXYZApps(ctx context.Context, snapshot catalogSnapshot, fetch catalogFet
 		if ctx.Err() != nil || !xyzSyncEnabled() {
 			return
 		}
-		if existing[entry.Slug] || !xyzPackage(entry.Package) {
+		if !xyzPackage(entry.Package) {
 			continue
+		}
+		if existing[entry.Slug] {
+			mutex.RLock()
+			local := apps[entry.Slug]
+			reconcile := legacyXYZCandidate(local) && (matching[entry.Slug] || slices.Contains(entry.PriorFingerprints, catalogueSourceFingerprint(local)))
+			mutex.RUnlock()
+			if !reconcile {
+				continue
+			}
 		}
 		spec, err := downloadUpdate(ctx, entry, fetch)
 		if err != nil {
@@ -92,7 +146,10 @@ func syncXYZApps(ctx context.Context, snapshot catalogSnapshot, fetch catalogFet
 			app.Log("apps", "Could not sync XYZ app %s: %v", entry.Slug, err)
 			continue
 		}
-		addXYZApp(entry, spec)
+		if err := addXYZApp(entry, spec); err != nil {
+			failures++
+			app.Log("apps", "Could not reconcile XYZ app %s: %v", entry.Slug, err)
+		}
 	}
 	if err := runShowcase(ctx, "seed", "", false, nil); err != nil {
 		failures++
@@ -102,29 +159,42 @@ func syncXYZApps(ctx context.Context, snapshot catalogSnapshot, fetch catalogFet
 }
 
 // addXYZApp leaves existing apps and their storage at their original slugs.
-func addXYZApp(entry catalogEntry, spec CreateRequest) {
+func addXYZApp(entry catalogEntry, spec CreateRequest) error {
 	mutex.Lock()
 	if !xyzSyncEnabled() {
 		mutex.Unlock()
-		return
+		return nil
+	}
+	slug := entry.Slug
+	// Reconcile before the managed-install check: older implementations could
+	// already have created an xyz-prefixed copy. Verify the current package or
+	// an exact historical fingerprint, then update the original in place.
+	if a := apps[slug]; legacyXYZCandidate(a) && (matchesXYZSource(a, spec) || slices.Contains(entry.PriorFingerprints, catalogueSourceFingerprint(a))) {
+		old := *a
+		if !matchesXYZSource(a, spec) {
+			snapshotVersion(a, "Before catalogue reconciliation")
+			a.Name, a.Description, a.Tags, a.HTML, a.Icon = spec.Name, spec.Description, spec.Tags, spec.HTML, spec.Icon
+			a.UpdatedAt = time.Now()
+			snapshotVersion(a, "XYZ "+entry.Version)
+		}
+		a.Installation = &Installation{Placements: entry.Placements, Catalog: defaultCatalogURL, Slug: entry.Slug, Version: entry.Version,
+			SHA256: entry.SHA256, Fingerprint: appFingerprint(a), Auto: true, Managed: true}
+		if err := saveLocked(); err != nil {
+			*a = old
+			mutex.Unlock()
+			return err
+		}
+		mutex.Unlock()
+		event.Publish(event.Event{Type: "apps_updated"})
+		return nil
 	}
 	for _, a := range apps {
 		if isManagedXYZ(a) && a.Installation.Slug == entry.Slug {
 			mutex.Unlock()
-			return
+			return nil
 		}
 	}
-	slug := entry.Slug
 	if a := apps[slug]; a != nil || aliasTarget(slug) != nil {
-		// Link an identical, public, untracked copy in place. Keep its
-		// owner, slug, storage and pins. Later local edits pause syncing.
-		if a != nil && a.Public && !a.Official && !a.paid() && a.HTML == spec.HTML && a.Name == spec.Name && a.Description == spec.Description && a.Tags == spec.Tags && a.Icon == spec.Icon && a.Mode == "" && a.Spec == nil && a.Installation == nil {
-			a.Installation = &Installation{Placements: entry.Placements, Catalog: defaultCatalogURL, Slug: entry.Slug, Version: entry.Version,
-				SHA256: entry.SHA256, Fingerprint: appFingerprint(a), Auto: true, Managed: true}
-			mutex.Unlock()
-			save()
-			return
-		}
 		base := "xyz-" + slug
 		if len(base) > 46 {
 			base = strings.TrimRight(base[:46], "-")
@@ -144,7 +214,12 @@ func addXYZApp(entry catalogEntry, spec CreateRequest) {
 		SHA256: entry.SHA256, Fingerprint: appFingerprint(a), Auto: true, Managed: true}
 	snapshotVersion(a, "XYZ "+entry.Version)
 	apps[slug] = a
+	if err := saveLocked(); err != nil {
+		delete(apps, slug)
+		mutex.Unlock()
+		return err
+	}
 	mutex.Unlock()
-	save()
 	event.Publish(event.Event{Type: "apps_updated"})
+	return nil
 }

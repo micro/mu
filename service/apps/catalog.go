@@ -35,6 +35,8 @@ type catalogEntry struct {
 	SHA256       string   `json:"sha256"`
 	Version      string   `json:"version"`
 	Requirements string   `json:"requirements"`
+
+	PriorFingerprints []string `json:"prior_fingerprints,omitempty"`
 }
 type catalogSnapshot struct {
 	URL     string         `json:"url"`
@@ -95,6 +97,13 @@ func parseCatalog(body []byte, source string) ([]catalogEntry, error) {
 		e.Package = base.ResolveReference(ref).String()
 		if _, err := catalogURL(e.Package); err != nil {
 			return nil, err
+		}
+		for j, fingerprint := range e.PriorFingerprints {
+			digest, err := hex.DecodeString(fingerprint)
+			if err != nil || len(digest) != 32 {
+				return nil, fmt.Errorf("invalid historical package fingerprint")
+			}
+			e.PriorFingerprints[j] = strings.ToLower(fingerprint)
 		}
 		e.SHA256 = strings.ToLower(e.SHA256)
 		seen[e.Slug] = true
