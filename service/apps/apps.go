@@ -96,7 +96,8 @@ type App struct {
 	// older releases and never from a request, because it
 	// is the difference between "we wrote this" and "somebody did", and a flag
 	// a user can set says nothing.
-	Official bool `json:"official,omitempty"`
+	Official bool             `json:"official,omitempty"`
+	Feedback *FeedbackRequest `json:"feedback,omitempty"`
 	// Order is where an official app sits in the directory, low first. Zero for
 	// everything else, which is sorted by its own rules underneath.
 	Cents      int       `json:"price_usd_cents,omitempty"`
@@ -1230,6 +1231,11 @@ func handleApp(w http.ResponseWriter, r *http.Request, slug string) {
 			head = `<link rel="canonical" href="/apps/` + htmlpkg.EscapeString(shareSlug(slug)) + `">`
 			actions = `<button class="btn btn-quiet" type="button" id="device-share">Share</button>`
 		}
+		mutex.RLock()
+		if a.Feedback != nil && visibleOnBoard(a) {
+			actions = `<a href="/studio?view=feedback&amp;project=` + htmlpkg.EscapeString(a.Feedback.ID) + `">Feedback</a>` + actions
+		}
+		mutex.RUnlock()
 		control = appNavigation(r, slug, owner, a.Name, actions)
 	}
 	if owner != "" {
@@ -1365,6 +1371,9 @@ func handleUpdate(w http.ResponseWriter, r *http.Request, slug string) {
 		if p > 0 {
 			a.Unlisted = false
 		}
+	}
+	if !a.Public || a.paid() {
+		a.Feedback = nil
 	}
 	if changed {
 		snapshotVersion(a, "")
@@ -1760,6 +1769,9 @@ func UpdateApp(slug, name, description, tags, html, icon string, price int) (*Ap
 		if price > 0 {
 			a.Unlisted = false
 		}
+	}
+	if !a.Public || a.paid() {
+		a.Feedback = nil
 	}
 	if changed {
 		snapshotVersion(a, "")

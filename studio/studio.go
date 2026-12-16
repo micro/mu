@@ -18,6 +18,10 @@ import (
 
 func Handler(w http.ResponseWriter, r *http.Request) {
 	_, acc, err := auth.RequireSession(r)
+	if r.URL.Query().Get("view") == "feedback" {
+		feedback(w, r)
+		return
+	}
 	if err != nil {
 		if r.Method == http.MethodGet && !r.URL.Query().Has("view") && !r.URL.Query().Has("retry") {
 			app.Respond(w, r, app.Response{Title: "Micro Studio", BodyClass: "studio-page", HTML: app.PublicHub("Studio", introduction(r))})
@@ -115,7 +119,7 @@ func showcaseCard(slug string, items []apps.StudioTile) string {
 	for _, item := range items {
 		b.WriteString(`<a class="launcher-tile" href="/apps/` + html.EscapeString(url.PathEscape(item.Slug)) + `"><img src="/apps/` + html.EscapeString(url.PathEscape(item.IconSlug)) + `/icon.svg" alt="" width="44" height="44" loading="lazy"><span>` + html.EscapeString(item.Name) + `</span></a>`)
 	}
-	b.WriteString(`</div>`)
+	b.WriteString(`</div><p><a href="/studio?view=feedback">Try projects and give feedback</a></p>`)
 	if slug != "" {
 		b.WriteString(`<p>Enter a free public app in Showcase to reach new people through the weekly leaderboard.</p>`)
 	}
@@ -139,6 +143,7 @@ func tabs(active string) string {
 		{Key: "create", Label: "Create", URL: "/studio"},
 		{Key: "builds", Label: "My builds", URL: "/studio?view=builds"},
 		{Key: "apps", Label: "My apps", URL: "/studio?view=apps"},
+		{Key: "feedback", Label: "Feedback", URL: feedbackURL},
 		{Key: "sales", Label: "Sales", URL: "/studio?view=sales"},
 	}, false)
 }
@@ -184,7 +189,11 @@ func myApps(items []apps.SavedApp) string {
 	}
 	for _, item := range items {
 		link := "/apps/" + html.EscapeString(url.PathEscape(item.Slug))
-		b.WriteString(`<div class="list-row"><div class="grow"><a class="record-title" href="` + link + `">` + html.EscapeString(item.Name) + `</a>` + apps.ListingLabels(item.Visibility, item.Pricing) + `<div class="text-muted text-sm">Updated ` + app.TimeAgo(item.Updated) + `</div></div><div class="form-actions"><a href="` + link + `/edit">Edit</a><a href="` + link + `/versions">Versions</a><a href="` + link + `/share">Publish</a></div></div>`)
+		feedbackLink := ""
+		if item.Visibility == "Public" && strings.HasPrefix(item.Pricing, "Free") {
+			feedbackLink = `<a href="/studio?view=feedback&amp;app=` + html.EscapeString(url.QueryEscape(item.Slug)) + `">Feedback</a>`
+		}
+		b.WriteString(`<div class="list-row"><div class="grow"><a class="record-title" href="` + link + `">` + html.EscapeString(item.Name) + `</a>` + apps.ListingLabels(item.Visibility, item.Pricing) + `<div class="text-muted text-sm">Updated ` + app.TimeAgo(item.Updated) + `</div></div><div class="form-actions"><a href="` + link + `/edit">Edit</a><a href="` + link + `/versions">Versions</a><a href="` + link + `/share">Publish</a>` + feedbackLink + `</div></div>`)
 	}
 	b.WriteString(`</section>`)
 	return b.String()

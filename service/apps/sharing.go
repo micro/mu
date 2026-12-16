@@ -174,6 +174,9 @@ func publish(owner, slug, visibility string, cents, credits int) error {
 		return fmt.Errorf("unlisted sharing requires a free app")
 	}
 	a.Public, a.Unlisted = visibility == "public", visibility == "unlisted"
+	if !a.Public || a.paid() {
+		a.Feedback = nil
+	}
 	assignPublicSlug(a)
 	a.UpdatedAt = time.Now()
 	if err := saveLocked(); err != nil {
