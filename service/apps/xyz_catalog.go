@@ -11,17 +11,21 @@ import (
 	"mu/internal/app"
 	"mu/internal/auth"
 	"mu/internal/event"
+	"mu/internal/origin"
 	"mu/internal/settings"
+	"slices"
 )
 
 const xyzSyncSetting = "XYZ_AUTO_UPDATES"
 
 func xyzSyncEnabled() bool {
 	switch strings.ToLower(strings.TrimSpace(settings.Get(xyzSyncSetting))) {
+	case "on", "true", "1":
+		return true
 	case "off", "false", "0":
 		return false
 	default:
-		return true
+		return strings.EqualFold(origin.Self(), "https://micro.mu")
 	}
 }
 
@@ -52,14 +56,29 @@ func syncXYZApps(ctx context.Context, snapshot catalogSnapshot, fetch catalogFet
 	if snapshot.URL != defaultCatalogURL {
 		return
 	}
-	mutex.RLock()
+	// Curated placement can change without a new HTML package.
+	roles := map[string][]string{}
+	for _, entry := range snapshot.Entries {
+		roles[entry.Slug] = entry.Placements
+	}
+	changed := false
+	mutex.Lock()
 	existing := make(map[string]bool)
 	for _, a := range apps {
 		if isManagedXYZ(a) {
 			existing[a.Installation.Slug] = true
+			if next := roles[a.Installation.Slug]; !slices.Equal(next, a.Installation.Placements) {
+				copy := *a.Installation
+				copy.Placements = next
+				a.Installation = &copy
+				changed = true
+			}
 		}
 	}
-	mutex.RUnlock()
+	mutex.Unlock()
+	if changed {
+		save()
+	}
 	for _, entry := range snapshot.Entries {
 		if ctx.Err() != nil || !xyzSyncEnabled() {
 			return
@@ -100,7 +119,7 @@ func addXYZApp(entry catalogEntry, spec CreateRequest) {
 		// Link an identical, public, untracked copy in place. Keep its
 		// owner, slug, storage and pins. Later local edits pause syncing.
 		if a != nil && a.Public && !a.Official && !a.paid() && a.HTML == spec.HTML && a.Name == spec.Name && a.Description == spec.Description && a.Tags == spec.Tags && a.Icon == spec.Icon && a.Mode == "" && a.Spec == nil && a.Installation == nil {
-			a.Installation = &Installation{Catalog: defaultCatalogURL, Slug: entry.Slug, Version: entry.Version,
+			a.Installation = &Installation{Placements: entry.Placements, Catalog: defaultCatalogURL, Slug: entry.Slug, Version: entry.Version,
 				SHA256: entry.SHA256, Fingerprint: appFingerprint(a), Auto: true, Managed: true}
 			mutex.Unlock()
 			save()
@@ -121,7 +140,7 @@ func addXYZApp(entry catalogEntry, spec CreateRequest) {
 		AuthorID: auth.OperatorID, Author: "Micro", Icon: spec.Icon, HTML: spec.HTML,
 		Tags: spec.Tags, Public: true, CreatedAt: now, UpdatedAt: now,
 	}
-	a.Installation = &Installation{Catalog: defaultCatalogURL, Slug: entry.Slug, Version: entry.Version,
+	a.Installation = &Installation{Placements: entry.Placements, Catalog: defaultCatalogURL, Slug: entry.Slug, Version: entry.Version,
 		SHA256: entry.SHA256, Fingerprint: appFingerprint(a), Auto: true, Managed: true}
 	snapshotVersion(a, "XYZ "+entry.Version)
 	apps[slug] = a

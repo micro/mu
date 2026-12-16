@@ -75,7 +75,7 @@ func KidsHTML(public []*apps.App, signedIn bool) string {
 	var learning, explore strings.Builder
 	var featured *apps.App
 	for _, record := range kidsCatalogue(public, signedIn) {
-		if featured == nil || record.Slug == "pattern-play" {
+		if featured == nil || record.Placed("kids-feature") {
 			featured = record
 		}
 		switch strings.SplitN(record.Slug, "-", 2)[0] {

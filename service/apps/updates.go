@@ -21,13 +21,14 @@ import (
 // Installation belongs to the installed copy, never to a downloaded package.
 // Fingerprint detects local edits before an automatic update can overwrite them.
 type Installation struct {
-	Catalog     string `json:"catalog"`
-	Slug        string `json:"slug"`
-	Version     string `json:"version"`
-	SHA256      string `json:"sha256"`
-	Fingerprint string `json:"fingerprint"`
-	Auto        bool   `json:"auto"`
-	Managed     bool   `json:"managed,omitempty"`
+	Placements  []string `json:"placements,omitempty"`
+	Catalog     string   `json:"catalog"`
+	Slug        string   `json:"slug"`
+	Version     string   `json:"version"`
+	SHA256      string   `json:"sha256"`
+	Fingerprint string   `json:"fingerprint"`
+	Auto        bool     `json:"auto"`
+	Managed     bool     `json:"managed,omitempty"`
 }
 
 func appFingerprint(a *App) string {
@@ -47,7 +48,7 @@ func installedCopy(a *App) App {
 func recordInstallation(slug, source string, entry catalogEntry) {
 	mutex.Lock()
 	if a := apps[slug]; a != nil {
-		a.Installation = &Installation{Catalog: source, Slug: entry.Slug, Version: entry.Version, SHA256: entry.SHA256, Fingerprint: appFingerprint(a)}
+		a.Installation = &Installation{Placements: entry.Placements, Catalog: source, Slug: entry.Slug, Version: entry.Version, SHA256: entry.SHA256, Fingerprint: appFingerprint(a)}
 	}
 	mutex.Unlock()
 	save()
@@ -100,7 +101,7 @@ func applyCatalogUpdate(slug, owner, expected, source string, entry catalogEntry
 	a.Blocks = nil
 	a.Spec = nil
 	a.UpdatedAt = time.Now()
-	a.Installation = &Installation{Catalog: source, Slug: entry.Slug, Version: entry.Version, SHA256: entry.SHA256, Auto: auto, Managed: old != nil && old.Managed, Fingerprint: appFingerprint(a)}
+	a.Installation = &Installation{Placements: entry.Placements, Catalog: source, Slug: entry.Slug, Version: entry.Version, SHA256: entry.SHA256, Auto: auto, Managed: old != nil && old.Managed, Fingerprint: appFingerprint(a)}
 	snapshotVersion(a, "Catalogue "+entry.Version)
 	mutex.Unlock()
 	save()
@@ -216,7 +217,7 @@ func serveUpdates(w http.ResponseWriter, r *http.Request, fetch catalogFetch) {
 		return
 	}
 	var b strings.Builder
-	b.WriteString(`<section class="record-card"><h2>XYZ catalogue</h2><p>Mu adds and updates its built-in catalogue in the background. Pausing keeps the versions currently available on this server.</p>`)
+	b.WriteString(`<section class="record-card"><h2>XYZ catalogue</h2><p>When enabled, Mu installs public apps and updates them in the background. Pausing keeps the versions currently available on this server.</p>`)
 	if settings.Source(xyzSyncSetting) == "env" {
 		b.WriteString(`<p>Updates are controlled by the server environment.</p>`)
 	} else {

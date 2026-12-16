@@ -28,22 +28,23 @@ import (
 // One durable record owns the request, candidate and final app. A process restart
 // never changes the ID or resets the paid-attempt budget.
 type BuildJob struct {
-	Thread      string    `json:"thread,omitempty"`
-	Delivered   bool      `json:"delivered,omitempty"` // Legacy delivery marker.
-	EventStored bool      `json:"event_stored,omitempty"`
-	ID          string    `json:"id"`
-	Account     string    `json:"account"`
-	Prompt      string    `json:"prompt"`
-	Key         string    `json:"key"`
-	State       string    `json:"state"`
-	Attempts    int       `json:"attempts"`
-	Recoveries  int       `json:"recoveries"`
-	Created     time.Time `json:"created"`
-	Updated     time.Time `json:"updated"`
-	Error       string    `json:"error,omitempty"`
-	Question    string    `json:"question"`
-	Candidate   *written  `json:"candidate,omitempty"`
-	App         *App      `json:"app,omitempty"`
+	Connections buildConnections `json:"connections,omitempty"`
+	Thread      string           `json:"thread,omitempty"`
+	Delivered   bool             `json:"delivered,omitempty"` // Legacy delivery marker.
+	EventStored bool             `json:"event_stored,omitempty"`
+	ID          string           `json:"id"`
+	Account     string           `json:"account"`
+	Prompt      string           `json:"prompt"`
+	Key         string           `json:"key"`
+	State       string           `json:"state"`
+	Attempts    int              `json:"attempts"`
+	Recoveries  int              `json:"recoveries"`
+	Created     time.Time        `json:"created"`
+	Updated     time.Time        `json:"updated"`
+	Error       string           `json:"error,omitempty"`
+	Question    string           `json:"question"`
+	Candidate   *written         `json:"candidate,omitempty"`
+	App         *App             `json:"app,omitempty"`
 }
 
 var buildMu sync.Mutex
@@ -115,6 +116,12 @@ func loadBuilds() {
 	}()
 }
 func submitBuild(prompt, account, key string, source ...string) (*BuildJob, error) {
+	return submitConnectedBuild(prompt, account, key, buildConnections{}, source...)
+}
+func submitConnectedBuild(prompt, account, key string, c buildConnections, source ...string) (*BuildJob, error) {
+	if _, err := c.instructions(); err != nil {
+		return nil, err
+	}
 	sourceThread := ""
 	if len(source) > 0 {
 		sourceThread = source[0]
@@ -138,7 +145,7 @@ func submitBuild(prompt, account, key string, source ...string) (*BuildJob, erro
 	active, total := 0, 0
 	for _, j := range buildJobs {
 		if j.Account == account && j.Key == key {
-			if j.Prompt != prompt || j.Thread != sourceThread {
+			if j.Prompt != prompt || j.Thread != sourceThread || j.Connections != c {
 				return nil, fmt.Errorf("request key already belongs to another build")
 			}
 			copy := *j
@@ -154,7 +161,7 @@ func submitBuild(prompt, account, key string, source ...string) (*BuildJob, erro
 	if active >= 2 || total >= 32 {
 		return nil, fmt.Errorf("build queue is full; wait for an existing build")
 	}
-	j := &BuildJob{Thread: sourceThread, ID: uuid.New().String(), Account: account, Prompt: prompt, Key: key, State: "queued", Created: time.Now(), Question: "Build this app: " + prompt}
+	j := &BuildJob{Connections: c, Thread: sourceThread, ID: uuid.New().String(), Account: account, Prompt: prompt, Key: key, State: "queued", Created: time.Now(), Question: "Build this app: " + prompt}
 	if err := storeBuild(j); err != nil {
 		return nil, err
 	}
@@ -209,6 +216,12 @@ func runNextBuild() {
 		if !checkpointBuild(&j) {
 			return
 		}
+		if _, err := j.Connections.instructions(); err != nil {
+			j.State = "failed"
+			j.Error = err.Error()
+			checkpointBuild(&j)
+			return
+		}
 		raw, err := model.AskHTMLApp(j.Account, buildPrompt(&j))
 		if err != nil {
 			buildFailure(&j, err)
@@ -260,6 +273,8 @@ func repairBuild(j *BuildJob, problems []string) {
 
 func buildPrompt(j *BuildJob) *model.Prompt {
 	p := &model.Prompt{System: buildSystem, Question: j.Question, Caller: "app-build", MaxTokens: buildTokens}
+	extra, _ := j.Connections.instructions()
+	p.System += extra
 	if j.Error == retryEmpty {
 		p.MaxTokens *= 2
 		p.Question += "\nReturn a compact, working single HTML document now. Preserve the requested interaction. Prioritise playable controls and a complete scene over extra features."

@@ -57,15 +57,17 @@ func workspace(owner, prompt string) string {
 		add(apps.GetApp(a.Slug), false)
 	}
 	if count == 0 && err == nil && shortcutErr == nil {
-		// Offer a small set of everyday tools if they are already public on
-		// this instance. Opening them requires no install or account changes.
-		family := []string{"shopping-list", "meal-planner", "learning-companion", "quiet-time"}
-		public := make(map[string]*apps.App)
-		for _, record := range apps.Public() {
-			public[record.Slug] = record
-		}
-		for _, slug := range family {
-			add(public[slug], false)
+		// Prefer curated apps, then fall back to the local public directory.
+		public := apps.Public()
+		for _, curated := range []bool{true, false} {
+			for _, record := range public {
+				if count >= 4 {
+					break
+				}
+				if record.Placed("home") == curated && !record.Unlisted {
+					add(record, false)
+				}
+			}
 		}
 	}
 

@@ -25,15 +25,16 @@ import (
 const defaultCatalogURL = "https://raw.githubusercontent.com/micro/xyz/main/catalog.json"
 
 type catalogEntry struct {
-	Slug         string `json:"slug"`
-	Name         string `json:"name"`
-	Description  string `json:"description"`
-	Tags         string `json:"tags"`
-	Icon         string `json:"icon"`
-	Package      string `json:"package"`
-	SHA256       string `json:"sha256"`
-	Version      string `json:"version"`
-	Requirements string `json:"requirements"`
+	Placements   []string `json:"placements,omitempty"`
+	Slug         string   `json:"slug"`
+	Name         string   `json:"name"`
+	Description  string   `json:"description"`
+	Tags         string   `json:"tags"`
+	Icon         string   `json:"icon"`
+	Package      string   `json:"package"`
+	SHA256       string   `json:"sha256"`
+	Version      string   `json:"version"`
+	Requirements string   `json:"requirements"`
 }
 type catalogSnapshot struct {
 	URL     string         `json:"url"`
