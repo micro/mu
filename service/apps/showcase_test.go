@@ -40,15 +40,15 @@ func TestShowcase(t *testing.T) {
 	call("ann", "submit", "paid", false, false)
 	call("ben", "submit", "planner", false, false)
 	call("ann", "submit", "planner", false, true)
-	call("ann", "submit", "second", false, false)
+	call("ann", "submit", "second", false, true)
 	call("ben", "submit", "other", false, true)
 	call("", "vote", "planner", false, false)
 	call("ann", "vote", "planner", false, false)
 	call("ben", "vote", "planner", false, true)
 	call("ben", "vote", "planner", false, true)
-	call("ann", "submit", "planner", false, true)
+	call("ann", "submit", "planner", false, false)
 	call("", "", "", false, true)
-	if len(page.Items) != 2 || page.Items[0].Slug != "planner" || page.Items[0].Votes != 1 {
+	if len(page.Items) != 3 || page.Items[0].Slug != "planner" || page.Items[0].Votes != 1 {
 		t.Fatal(page)
 	}
 	call("ben", "vote", "planner", true, true)
@@ -59,7 +59,7 @@ func TestShowcase(t *testing.T) {
 	apps["build-one"].Public = false
 	mutex.Unlock()
 	call("", "", "", false, true)
-	if len(page.Items) != 1 || page.Items[0].Slug != "other" {
+	if len(page.Items) != 2 || page.Items[0].Slug == "planner" || page.Items[1].Slug == "planner" {
 		t.Fatal(page)
 	}
 }
@@ -156,16 +156,41 @@ func TestShowcaseExternal(t *testing.T) {
 		check("ann", "submit", s, false, false)
 	}
 	check("ann", "submit", link, false, true)
-	check("ann", "submit", "https://other.example/", false, false)
+	check("ann", "submit", "https://www.gamewish.co/games/wishlight", false, true)
+	check("ann", "submit", "https://WWW.gamewish.co/games/wishlight/?utm_source=test#top", false, false)
+	check("ann", "submit", "https://other.example/", false, true)
+	check("ann", "submit", "https://fourth.example/", false, false)
 	check("ben", "submit", link, false, false)
 	check("ann", "vote", link, false, false)
 	check("ben", "vote", link, false, true)
 	check("ben", "vote", link, false, true)
-	if len(page.Items) != 1 || page.Items[0].Slug != link || page.Items[0].Name != "Lighthouse" || page.Items[0].Votes != 1 {
+	if len(page.Items) != 3 || page.Items[0].Slug != link || page.Items[0].Name != "Lighthouse" || page.Items[0].Votes != 1 {
 		t.Fatal(page)
 	}
 	check("ben", "vote", link, true, true)
 	if page.Items[0].Votes != 0 {
 		t.Fatal(page)
+	}
+}
+
+func TestShowcaseDailyLimit(t *testing.T) {
+	now := time.Date(2026, 12, 15, 23, 59, 59, 0, time.UTC)
+	b := showcaseBoard{Entries: map[string]*showcaseRecord{"owner": {AppID: "legacy", Submitted: now.Unix(), Voters: map[string]bool{"vote": true}}}}
+	for _, key := range []string{"app/second", "link/third"} {
+		if err := b.add("owner", key, &showcaseRecord{}, now); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := b.add("owner", "app/fourth", &showcaseRecord{}, now); err == nil || !strings.Contains(err.Error(), "midnight UTC") {
+		t.Fatal(err)
+	}
+	if err := b.add("other", "app/fourth", &showcaseRecord{}, now); err != nil {
+		t.Fatal(err)
+	}
+	if err := b.add("owner", "app/fifth", &showcaseRecord{}, now.Add(time.Second)); err != nil {
+		t.Fatal(err)
+	}
+	if !b.Entries["owner"].Voters["vote"] || len(b.Entries) != 5 {
+		t.Fatal(b)
 	}
 }

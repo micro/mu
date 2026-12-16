@@ -3,6 +3,9 @@
   var permissionGrants=new Set();
   var permissionPanel=document.getElementById('app-permission');
   var showcaseEntry=document.getElementById('showcase-entry');
+  var showcaseError=document.getElementById('showcase-error');
+  var allowButton=document.getElementById('app-permission-allow');
+  var cancelButton=document.getElementById('app-permission-cancel');
   function showPermission(){
     if(activePermission||!permissionQueue.length)return;
     activePermission=permissionQueue.shift();
@@ -14,6 +17,9 @@
     document.getElementById('app-permission-allow').textContent=activePermission.allow||'Allow request';
     document.getElementById('app-permission-details').hidden=!!activePermission.showcase;
     document.getElementById('showcase-field').hidden=!activePermission.showcase;
+    showcaseError.hidden=true;
+    showcaseError.textContent='';
+    allowButton.disabled=false;
     permissionPanel.hidden=false;
     if(activePermission.showcase){
       showcaseEntry.value='';
@@ -23,9 +29,11 @@
     }
     document.getElementById('app-permission-cancel').focus();
   }
-  function finishPermission(allowed){
+  async function finishPermission(allowed){
     if(!activePermission)return;
     if(allowed&&activePermission.showcase){
+      var pending=activePermission;
+      if(pending.sending)return;
       var value=showcaseEntry.value.trim();
       var valid=/^[a-z0-9][a-z0-9-]{1,48}[a-z0-9]$/;
       allowed=valid.test(value)?value:'';
@@ -42,6 +50,36 @@
         showcaseEntry.reportValidity();
         return;
       }
+      pending.sending=true;
+      allowButton.disabled=true;
+      cancelButton.disabled=true;
+      allowButton.textContent='Submitting…';
+      showcaseEntry.readOnly=true;
+      showcaseError.hidden=true;
+      try{
+        allowed=await pending.showcase(allowed);
+      }catch(err){
+        if(activePermission!==pending)return;
+        showcaseError.textContent=err.message||'Could not submit this app.';
+        showcaseError.hidden=false;
+        showcaseEntry.focus();
+        return;
+      }finally{
+        if(activePermission===pending){
+          pending.sending=false;
+          allowButton.disabled=false;
+          cancelButton.disabled=false;
+          allowButton.textContent=pending.allow;
+          showcaseEntry.readOnly=false;
+        }
+      }
+      if(activePermission!==pending)return;
+    }
+    if(activePermission.showcase){
+      cancelButton.disabled=false;
+      showcaseEntry.readOnly=false;
+      showcaseError.hidden=true;
+      allowButton.disabled=false;
     }
     if(activePermission.showcase)showcaseEntry.value='';
     var item=activePermission;activePermission=null;permissionPanel.hidden=true;
@@ -72,6 +110,6 @@
   if(permissionPanel){
     document.getElementById('app-permission-allow').addEventListener('click',function(){finishPermission(true)});
     document.getElementById('app-permission-cancel').addEventListener('click',function(){finishPermission(false)});
-    permissionPanel.addEventListener('keydown',function(e){if(e.key==='Escape'){e.preventDefault();finishPermission(false)}});
+    permissionPanel.addEventListener('keydown',function(e){if(e.key==='Escape'&&!cancelButton.disabled){e.preventDefault();finishPermission(false)}});
   }
   window.addEventListener('pagehide',function(){cancelPermissions()});

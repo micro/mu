@@ -105,3 +105,26 @@ if(process.env.APP_BRIDGE_FIXTURE){
   s.get('app-permission-cancel').click();
  });
 }
+
+if(process.env.APP_BRIDGE_FIXTURE){
+ test('Showcase keeps a rejected URL editable and submits only on another click',async()=>{
+  const s=setup(true),port=s.connect();
+  let attempts=0;
+  s.context.fetch=async()=>++attempts===1
+    ?{ok:false,json:async()=>({error:'This link is already in this week’s Showcase.'})}
+    :{ok:true,json:async()=>({week:'2026-W51'})};
+  port.onmessage({data:{mu:'call',id:20,op:'showcase.submit'}});
+  const field=s.get('showcase-entry'),submit=s.get('app-permission-allow');
+  field.value='https://www.gamewish.co/games/wishlight';
+  submit.click();submit.click();await tick();
+  assert.equal(attempts,1);
+  assert.equal(s.get('app-permission').hidden,false);
+  assert.match(s.get('showcase-error').textContent,/already/);
+  assert.equal(field.value,'https://www.gamewish.co/games/wishlight');
+  assert.equal(field.readOnly,false);
+  field.value='another-app';submit.click();await tick();
+  assert.equal(attempts,2);
+  assert.equal(s.get('app-permission').hidden,true);
+  assert.equal(s.sent.at(-1).result.week,'2026-W51');
+ });
+}

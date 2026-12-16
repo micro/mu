@@ -51,6 +51,27 @@ type showcaseBoard struct {
 
 var showcaseMu sync.Mutex
 
+const showcaseDailyLimit = 3
+
+// Older boards keyed the only entry by the weekly owner hash. Keep reading
+// those records in place, including their existing votes and timestamps.
+func (b *showcaseBoard) add(owner, key string, entry *showcaseRecord, now time.Time) error {
+	start := now.UTC().Truncate(24 * time.Hour).Unix()
+	count := 0
+	for k, record := range b.Entries {
+		if (k == owner || strings.HasPrefix(k, owner+"/")) && record.Submitted >= start {
+			count++
+		}
+	}
+	if count >= showcaseDailyLimit {
+		return fmt.Errorf("You’ve submitted %d apps today. You can submit again at midnight UTC.", showcaseDailyLimit)
+	}
+	entry.Submitted = now.Unix()
+	entry.Voters = map[string]bool{}
+	b.Entries[owner+"/"+key] = entry
+	return nil
+}
+
 func showcaseWeek(now time.Time) string {
 	y, w := now.UTC().ISOWeek()
 	return fmt.Sprintf("%04d-W%02d", y, w)
@@ -109,7 +130,11 @@ func runShowcase(ctx context.Context, action, slug string, remove bool, rsp *Sho
 		if launchApp(a) {
 			return "launch/" + a.ID
 		}
-		return identity(a.AuthorID)
+		owner := identity(a.AuthorID)
+		if legacy := board.Entries[owner]; legacy != nil && legacy.AppID == a.ID {
+			return owner
+		}
+		return owner + "/app/" + a.ID
 	}
 	if action == "seed" {
 		if board.Seeded {
@@ -149,11 +174,11 @@ func runShowcase(ctx context.Context, action, slug string, remove bool, rsp *Sho
 				if caller != a.AuthorID {
 					return errors.New("only the creator can submit this app")
 				}
-				if entry != nil && entry.AppID != a.ID {
-					return errors.New("you have already submitted an app this week")
+				if entry != nil {
+					return errors.New("This app is already in this week’s Showcase.")
 				}
-				if entry == nil {
-					board.Entries[owner] = &showcaseRecord{AppID: a.ID, Submitted: now.Unix(), Voters: map[string]bool{}}
+				if err := board.add(identity(caller), "app/"+a.ID, &showcaseRecord{AppID: a.ID}, now); err != nil {
+					return err
 				}
 			} else {
 				if caller == a.AuthorID {

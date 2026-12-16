@@ -521,10 +521,24 @@ func appBridgeJS(slug string, owner ...string) string {
     if(op==='showcase.submit'){
       // Only the host can collect and approve this public entry. Discard
       // all iframe arguments, including service names and prefilled URLs.
-      var entry=await requestPermission(m.id,'Submit to Showcase','Your link will be public in this week’s Showcase. You can submit one app per week.','','Submit app','',true);
-      if(!entry){reply(target,m.id,null,'Submission cancelled');return;}
-      op='sdk:service';
-      args={service:'apps',method:'Submit',args:{slug:entry}};
+      function currentEntry(){return connection===requestConnection&&csrf()===requestCSRF&&accessGeneration===requestGeneration}
+      var result=await requestPermission(m.id,'Submit to Showcase','Your link will be public this week. Submit up to three apps a day. The limit resets at midnight UTC.','','Submit app','',async function(entry){
+        if(!currentEntry())throw new Error('Sign-in changed. Reload Showcase.');
+        var response=await fetch('/apps/'+encodeURIComponent(SLUG)+'/sdk/service',{
+          method:'POST',headers:{'Content-Type':j,'Accept':j,'X-CSRF-Token':requestCSRF},
+          body:JSON.stringify({service:'apps',method:'Submit',args:{slug:entry},anonymous:false})});
+        var value=await response.json();
+        if(!response.ok){
+          var reason=value.error&&value.error.message||value.error||'Could not submit this app.';
+          // RPC errors can arrive as a JSON string inside the error field.
+          try{var rpc=JSON.parse(reason);reason=rpc.detail||rpc.message||reason;}catch{}
+          throw new Error(reason);
+        }
+        return value;
+      });
+      if(!currentEntry()){reply(target,m.id,null,'Permission changed');return;}
+      reply(target,m.id,result||null,result?null:'Submission cancelled');
+      return;
     }else if(personal&&!(agentOp&&agentAllowed)){
       var detail=JSON.stringify(args);
       if(detail.length>16000){reply(target,m.id,null,'Request too large to review');return;}
@@ -622,7 +636,7 @@ func sandboxPage(slug, title, owner, homeControl, head string) string {
 	b.WriteString(`</head><body class="app-frame-page">`)
 	b.WriteString(homeControl)
 	b.WriteString(`<div id="app-agent-access" class="access-notice section-actions" hidden><span>App permissions allowed for this page.</span><button id="app-agent-revoke" class="btn btn-quiet" type="button">Revoke access</button></div>`)
-	b.WriteString(`<section id="app-permission" class="app-permission" role="region" aria-labelledby="app-permission-title" hidden><h2 id="app-permission-title"></h2><p id="app-permission-body"></p><label hidden id="showcase-field">App link or Micro slug<input id="showcase-entry" placeholder="https://example.com/my-app" maxlength="512" autocomplete="off" autocapitalize="none" spellcheck="false" style="display:block;width:100%;box-sizing:border-box;margin:8px 0"></label><details id="app-permission-details"><summary>Request details</summary><pre id="app-permission-detail"></pre></details><div class="form-actions"><button id="app-permission-allow" type="button">Allow request</button><button id="app-permission-cancel" type="button">Cancel</button></div></section>`)
+	b.WriteString(`<section id="app-permission" class="app-permission" role="region" aria-labelledby="app-permission-title" hidden><h2 id="app-permission-title"></h2><p id="app-permission-body"></p><label hidden id="showcase-field">App link or Micro slug<input id="showcase-entry" placeholder="https://example.com/my-app" maxlength="512" autocomplete="off" autocapitalize="none" spellcheck="false" style="display:block;width:100%;box-sizing:border-box;margin:8px 0"></label><p id="showcase-error" role="alert" hidden></p><details id="app-permission-details"><summary>Request details</summary><pre id="app-permission-detail"></pre></details><div class="form-actions"><button id="app-permission-allow" type="button">Allow request</button><button id="app-permission-cancel" type="button">Cancel</button></div></section>`)
 	// The app itself, not /run. That word is retired — see embed.go — and the
 	// document is at the app's own address with raw=1.
 	b.WriteString(`<iframe id="app-frame" data-src="/apps/` + html.EscapeString(slug) +
