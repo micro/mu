@@ -28,10 +28,10 @@ type briefSource struct {
 // Fetch a fixed set of read-only sources before the single included model call.
 // In particular, a scheduled brief must not depend on someone having opened Home
 // recently to warm its in-memory calendar cache.
-func morningFacts(ctx context.Context, owner string, schedule *events.Event, now time.Time) (string, string) {
+func morningFacts(ctx context.Context, owner string, schedule *events.Event, now time.Time) (string, string, BriefContent) {
 	acc, err := auth.GetAccount(owner)
 	if err != nil {
-		return "Account unavailable.", ""
+		return "Account unavailable.", "", BriefContent{}
 	}
 	loc, err := time.LoadLocation(schedule.Zone)
 	if err != nil {
@@ -71,7 +71,11 @@ func morningFacts(ctx context.Context, owner string, schedule *events.Event, now
 	havePlace := strings.TrimSpace(acc.Place) != "" || acc.Lat != 0 || acc.Lon != 0
 	if havePlace && (acc.Lat != 0 || acc.Lon != 0) {
 		jobs = append(jobs, lookup{"Weather", func() briefSource {
-			return briefSource{Name: "Weather — saved location; use the provider's dated rows", Text: weather.ForecastText(ctx, acc.Lat, acc.Lon), URL: origin.Self() + "/weather"}
+			forecast, err := weather.FetchWeather(ctx, acc.Lat, acc.Lon)
+			if err != nil || forecast == nil {
+				return briefSource{Name: "Weather"}
+			}
+			return briefSource{Name: "Weather", Text: briefForecast(forecast.DailyItems, now, acc.Place)}
 		}})
 	}
 	results := make(chan briefSource, len(jobs))
@@ -95,6 +99,7 @@ func morningFacts(ctx context.Context, owner string, schedule *events.Event, now
 		keys = append(keys, k)
 	}
 	sort.Strings(keys)
+	var fallback BriefContent
 	reflection := ""
 	for _, k := range keys {
 		src := sections[k]
@@ -102,15 +107,49 @@ func morningFacts(ctx context.Context, owner string, schedule *events.Event, now
 			reflection = src.Text
 			continue
 		}
+		if k == "Weather" {
+			if src.Text != "" {
+				fallback.Weather = []BriefItem{{Text: src.Text}}
+			}
+			continue
+		}
+		if strings.HasPrefix(k, "Calendar") && !strings.HasPrefix(src.Text, "No calendar entries") {
+			for _, line := range strings.Split(src.Text, "\n") {
+				fallback.Day = append(fallback.Day, BriefItem{Text: line})
+			}
+		}
 		appendBriefSource(&b, src)
 	}
 	appendBriefSource(&b, briefSource{Name: "Relevant outstanding work", Text: briefWork(tasks.List(owner, ""), now, end), URL: origin.Self() + "/work"})
 	if BriefWorldNews(schedule) {
-		appendBriefSource(&b, briefSource{Name: "News published in the last 24 hours", Text: briefNews(news.GetFeed(), now)})
+		stories, items := briefNews(news.GetFeed(), now)
+		fallback.Headlines = items
+		appendBriefSource(&b, briefSource{Name: "News published in the last 24 hours", Text: stories})
 	}
 	b.WriteString("\nOnly the sources supplied above are available. Missing calendar entries cannot establish availability. No inbox messages have been evaluated for whether a reply is owed.\n")
-	return b.String(), reflection
+	return b.String(), reflection, fallback
 }
+func briefForecast(days []weather.DailyItem, now time.Time, place string) string {
+	for _, d := range days {
+		if d.Date.Format("2006-01-02") != now.Format("2006-01-02") {
+			continue
+		}
+		var parts []string
+		for _, part := range []string{place, d.Description, fmt.Sprintf("%.0f–%.0f°C", d.MinTempC, d.MaxTempC)} {
+			if strings.TrimSpace(part) != "" {
+				parts = append(parts, part)
+			}
+		}
+		if d.RainMM > 0 {
+			parts = append(parts, fmt.Sprintf("%g mm rain", d.RainMM))
+		} else if d.WillRain {
+			parts = append(parts, "rain expected")
+		}
+		return strings.Join(parts, " · ")
+	}
+	return ""
+}
+
 func appendBriefSource(b *strings.Builder, src briefSource) {
 	if strings.TrimSpace(src.Text) == "" {
 		return
@@ -200,7 +239,8 @@ func briefWork(items []*tasks.Task, now, end time.Time) string {
 	}
 	return strings.Join(lines, "\n")
 }
-func briefNews(posts []*news.Post, now time.Time) string {
+func briefNews(posts []*news.Post, now time.Time) (string, []BriefItem) {
+	var items []BriefItem
 	recent := make([]*news.Post, 0, len(posts))
 	for _, p := range posts {
 		if p == nil || !hasPublicationDate(p.Published) || p.PostedAt.IsZero() || p.PostedAt.Before(now.Add(-24*time.Hour)) || p.PostedAt.After(now) || strings.TrimSpace(p.Title) == "" {
@@ -232,11 +272,12 @@ func briefNews(posts []*news.Post, now time.Time) string {
 			continue
 		}
 		lines = append(lines, line)
+		items = append(items, BriefItem{Text: p.Title, URL: p.URL})
 		if len(lines) == 8 {
 			break
 		}
 	}
-	return strings.Join(lines, "\n")
+	return strings.Join(lines, "\n"), items
 }
 
 // PostedAt can be the ingestion time when RSS omitted or malformed its date.
@@ -279,5 +320,17 @@ func morningReminder(d *prayer.ReminderData, date string) string {
 	if d == nil || d.Date != date || strings.TrimSpace(d.Verse) == "" {
 		return ""
 	}
-	return "> " + strings.ReplaceAll(strings.TrimSpace(d.Verse), "\n", "\n> ") + "\n\n[Read the daily reminder](" + origin.Self() + "/prayer?date=" + date + ")"
+	return "## [Daily verse](" + origin.Self() + "/prayer?date=" + date + ")\n\n> " + strings.ReplaceAll(strings.TrimSpace(d.Verse), "\n", "\n> ")
+}
+
+// Keep the facts already fetched for this run if the summary cannot be used.
+func resolveMorningBrief(ctx context.Context, content BriefContent, err error, fallback BriefContent, reflection string) (BriefContent, error) {
+	if err == nil {
+		content.Weather = fallback.Weather
+		return content, nil
+	}
+	if ctx.Err() != nil || (len(fallback.Day)+len(fallback.Weather)+len(fallback.Markets)+len(fallback.Headlines) == 0 && reflection == "") {
+		return BriefContent{}, err
+	}
+	return fallback, nil
 }

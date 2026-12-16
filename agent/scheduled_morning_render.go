@@ -68,12 +68,13 @@ func renderMorningBrief(c BriefContent, name string, e *events.Event, now time.T
 		greeting = "Good morning, " + briefText(name) + "."
 	}
 	var b strings.Builder
-	fmt.Fprintf(&b, "%s\n\nIt’s %s.\n", greeting, now.In(loc).Format("Monday, 2 January 2006"))
+	fmt.Fprintf(&b, "%s\n\nIt’s %s.", greeting, now.In(loc).Format("Monday, 2 January 2006"))
 	if len(c.Weather) > 0 {
 		if text := briefText(c.Weather[0].Text); text != "" {
-			fmt.Fprintf(&b, "\n%s\n", text)
+			fmt.Fprintf(&b, "  \n%s", text)
 		}
 	}
+	b.WriteString("\n")
 	seenSources := map[string]bool{}
 	section := func(title string, items []BriefItem, limit int, fallback string) {
 		count := 0
@@ -95,7 +96,7 @@ func renderMorningBrief(c BriefContent, name string, e *events.Event, now time.T
 				}
 			}
 			u, err := url.Parse(item.URL)
-			if err == nil && u.Hostname() != "" && (u.Scheme == "https" || u.Scheme == "http") && !strings.ContainsAny(item.URL, "\n\r<>") && !seenSources[u.String()] {
+			if (title == "Headlines" || item.Title != "") && err == nil && u.Hostname() != "" && (u.Scheme == "https" || u.Scheme == "http") && !strings.ContainsAny(item.URL, "\n\r<>") && !seenSources[u.String()] {
 				seenSources[u.String()] = true
 				label = "[" + label + "](<" + u.String() + ">)"
 			}
@@ -113,8 +114,9 @@ func renderMorningBrief(c BriefContent, name string, e *events.Event, now time.T
 			b.WriteString(fallback + "\n")
 		}
 	}
-	b.WriteString("\n## Brief\n")
-	start := b.Len()
+	if strings.TrimSpace(c.Overview) != "" || (plan && len(c.Priorities) > 0 && strings.TrimSpace(c.Priorities[0].Text) != "") {
+		b.WriteString("\n## Brief\n")
+	}
 	if overview := briefText(c.Overview); overview != "" {
 		fmt.Fprintf(&b, "\n%s\n", overview)
 	}
@@ -122,9 +124,6 @@ func renderMorningBrief(c BriefContent, name string, e *events.Event, now time.T
 		if text := briefText(c.Priorities[0].Text); text != "" {
 			fmt.Fprintf(&b, "\n**One small step** — %s\n", text)
 		}
-	}
-	if b.Len() == start {
-		b.WriteString("\nNo summary was available today.\n")
 	}
 	section("Upcoming", c.Day, 8, "No calendar items were available. This may not include all your commitments.")
 	if BriefWorldNews(e) {
@@ -139,12 +138,11 @@ func renderMorningBrief(c BriefContent, name string, e *events.Event, now time.T
 		if title == "" {
 			title = heading
 		}
-		fmt.Fprintf(&b, "\n## %s\n\n", heading)
+		fmt.Fprintf(&b, "\n## %s · [%s](<%s>)\n\n", heading, title, item.URL)
 		if u, err := url.Parse(item.Preview); err == nil && !strings.ContainsAny(item.Preview, "\n\r<>") &&
 			((u.Host != "" && (u.Scheme == "https" || u.Scheme == "http")) || (strings.HasPrefix(item.Preview, "/") && !strings.HasPrefix(item.Preview, "//"))) {
-			fmt.Fprintf(&b, "[![%s](<%s>)](<%s>) ", title, u.String(), item.URL)
+			fmt.Fprintf(&b, "[![%s](<%s>)](<%s>)\n", title, u.String(), item.URL)
 		}
-		fmt.Fprintf(&b, "[%s](<%s>)\n", title, item.URL)
 	}
 	card("Blog", c.feed.post)
 	card("Image", c.feed.image)

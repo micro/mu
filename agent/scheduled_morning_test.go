@@ -1,9 +1,11 @@
 package agent
 
 import (
+	"context"
 	"mu/service/events"
 	"mu/service/news"
 	"mu/service/tasks"
+	"mu/service/weather"
 	"strings"
 	"testing"
 	"time"
@@ -30,8 +32,36 @@ func TestBriefWorkOmitsOldBlockers(t *testing.T) {
 func TestBriefNewsRequiresDatedLinkedRecentSources(t *testing.T) {
 	now := time.Now()
 	valid := &news.Post{Title: "Recent", URL: "https://example.com/recent", PostedAt: now.Add(-time.Hour), Published: now.Add(-time.Hour).Format(time.RFC3339)}
-	text := briefNews([]*news.Post{valid, valid, {Title: "Old", URL: "https://example.com/old", PostedAt: now.Add(-48 * time.Hour), Published: now.Add(-48 * time.Hour).Format(time.RFC3339)}, {Title: "Undated", URL: "https://example.com/undated", PostedAt: now}}, now)
+	text, _ := briefNews([]*news.Post{valid, valid, {Title: "Old", URL: "https://example.com/old", PostedAt: now.Add(-48 * time.Hour), Published: now.Add(-48 * time.Hour).Format(time.RFC3339)}, {Title: "Undated", URL: "https://example.com/undated", PostedAt: now}}, now)
 	if strings.Count(text, valid.URL) != 1 || strings.Contains(text, "Old") || strings.Contains(text, "Undated") {
 		t.Fatal(text)
+	}
+}
+
+func TestMorningBriefProviderWeatherAndRecovery(t *testing.T) {
+	now := time.Date(2026, 12, 16, 7, 0, 0, 0, time.UTC)
+	days := []weather.DailyItem{{Date: now, Description: "Cloudy", MinTempC: 4, MaxTempC: 9}}
+	line := briefForecast(days, now, "London")
+	if line != "London · Cloudy · 4–9°C" || briefForecast(days, now.AddDate(0, 0, 1), "London") != "" {
+		t.Fatal(line)
+	}
+	facts := BriefContent{Weather: []BriefItem{{Text: line}}, Day: []BriefItem{{Text: "09:00 Breakfast"}}}
+	for _, raw := range []string{`{"overview":"Today.","weather":"Invented"}`, `{"day":`} {
+		c, err := parseBriefContent(raw, nil)
+		c, err = resolveMorningBrief(context.Background(), c, err, facts, "")
+		if err != nil {
+			t.Fatal(err)
+		}
+		got := renderMorningBrief(c, "Asim", &events.Event{Zone: "UTC"}, now, "", false)
+		if !strings.Contains(got, "16 December 2026.  \n"+line) || strings.Contains(got, "Invented") {
+			t.Fatal(got)
+		}
+		if strings.Contains(raw, "overview") {
+			if !strings.Contains(got, "Today.") {
+				t.Fatal(got)
+			}
+		} else if !strings.Contains(got, "Breakfast") || strings.Contains(got, "## Brief") {
+			t.Fatal(got)
+		}
 	}
 }
