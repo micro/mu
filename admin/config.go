@@ -126,17 +126,13 @@ var settingGroups = []settingGroup{
 		Vars: []string{
 			"BACKUP_S3",
 		}}, {Name: "Payments",
-		Does:  "Taking money: a card through Stripe, or per-request from an agent over x402.",
+		Does:  "Taking card payments and managing subscriptions through Stripe.",
 		Needs: nil,
 		Vars: []string{
 			"STRIPE_SECRET_KEY",
 			"STRIPE_WEBHOOK_SECRET",
 			"SUBSCRIPTION_CENTS",
 			"SUBSCRIPTION_CREDITS",
-			"X402_PAY_TO",
-			"X402_NETWORK",
-			"X402_VERSION",
-			"X402_SERVERS",
 		}},
 	// The node this instance reads balances from. BASE_RPC_URL was readable by
 	// the code and settable nowhere, so the only way to point it at Base was an
@@ -482,7 +478,11 @@ func ConfigHandler(w http.ResponseWriter, r *http.Request) {
 	b.WriteString(`<form class="form" method="POST" action="/admin/config">`)
 
 	for _, group := range settingGroups {
-		b.WriteString(`<div class="card">`)
+		if group.Name == "x402" {
+			b.WriteString(`<div class="card" id="x402">`)
+		} else {
+			b.WriteString(`<div class="card">`)
+		}
 		b.WriteString(fmt.Sprintf(`<h3>%s</h3>`, html.EscapeString(group.Name)))
 
 		// What this is for, before the values that configure it. A name and a

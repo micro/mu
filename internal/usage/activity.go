@@ -7,27 +7,30 @@ import (
 
 // Activity contains operational metadata only, never arguments, bodies or secrets.
 type Activity struct {
-	Tool          string    `json:"tool,omitempty"`
-	ReferrerHost  string    `json:"referrer_host,omitempty"`
-	BazaarStatus  string    `json:"bazaar_status,omitempty"`
-	Price         string    `json:"price,omitempty"`
-	PaymentMethod string    `json:"payment_method,omitempty"`
-	AmountAtomic  string    `json:"amount_atomic,omitempty"`
-	Asset         string    `json:"asset,omitempty"`
-	Network       string    `json:"network,omitempty"`
-	Transaction   string    `json:"transaction,omitempty"`
-	At            time.Time `json:"at"`
-	Surface       string    `json:"surface"`
-	Operation     string    `json:"operation"`
-	Account       string    `json:"account"`
-	Host          string    `json:"host,omitempty"`
-	IP            string    `json:"ip,omitempty"`
-	UserAgent     string    `json:"user_agent,omitempty"`
-	Path          string    `json:"path,omitempty"`
-	TokenID       string    `json:"token_id,omitempty"`
-	Outcome       string    `json:"outcome"`
-	Status        int       `json:"status,omitempty"`
-	DurationMS    int64     `json:"duration_ms,omitempty"`
+	Tool            string    `json:"tool,omitempty"`
+	DiscoverySource string    `json:"discovery_source,omitempty"`
+	DiscoveryVia    string    `json:"discovery_via,omitempty"`
+	DiscoveryMethod string    `json:"discovery_method,omitempty"`
+	ReferrerHost    string    `json:"referrer_host,omitempty"`
+	BazaarStatus    string    `json:"bazaar_status,omitempty"`
+	Price           string    `json:"price,omitempty"`
+	PaymentMethod   string    `json:"payment_method,omitempty"`
+	AmountAtomic    string    `json:"amount_atomic,omitempty"`
+	Asset           string    `json:"asset,omitempty"`
+	Network         string    `json:"network,omitempty"`
+	Transaction     string    `json:"transaction,omitempty"`
+	At              time.Time `json:"at"`
+	Surface         string    `json:"surface"`
+	Operation       string    `json:"operation"`
+	Account         string    `json:"account"`
+	Host            string    `json:"host,omitempty"`
+	IP              string    `json:"ip,omitempty"`
+	UserAgent       string    `json:"user_agent,omitempty"`
+	Path            string    `json:"path,omitempty"`
+	TokenID         string    `json:"token_id,omitempty"`
+	Outcome         string    `json:"outcome"`
+	Status          int       `json:"status,omitempty"`
+	DurationMS      int64     `json:"duration_ms,omitempty"`
 }
 
 const maxActivity = 5000
@@ -55,6 +58,15 @@ func RecordActivity(a Activity) {
 	}
 	if len(a.ReferrerHost) > 255 {
 		a.ReferrerHost = a.ReferrerHost[:255]
+	}
+	if len(a.DiscoverySource) > 253 {
+		a.DiscoverySource = a.DiscoverySource[:253]
+	}
+	if len(a.DiscoveryVia) > 1024 {
+		a.DiscoveryVia = a.DiscoveryVia[:1024]
+	}
+	if len(a.DiscoveryMethod) > 32 {
+		a.DiscoveryMethod = a.DiscoveryMethod[:32]
 	}
 	if len(a.Price) > 512 {
 		a.Price = a.Price[:512]

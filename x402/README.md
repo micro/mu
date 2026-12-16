@@ -34,3 +34,22 @@ browser session and mutations require CSRF validation.
 
 Direct x402 wallet payments still work without signing in. They settle per call;
 requests authenticated with a service token use the shared credit balance.
+
+## Optional discovery attribution
+
+On the dedicated x402 host, a payment challenge advertises optional discovery
+metadata in the `M3O-Discovery` response header and, for v2, in the
+`m3o-discovery` extension (`info` and `schema`). Clients may send
+`M3O-Discovery-Source: agentic.market` and
+`M3O-Discovery-Via: router.example, client.example` on the first call and paid
+retry, or append `source` and `via` to the extension's `info` when echoing it
+into the paid v2 payload. Only report public hostnames actually known and safe
+to share. Do not send full URLs, private hostnames, identifiers, or secrets.
+Unknown values can be omitted; no metadata is required. The original source and
+up to four ordered intermediaries are caller-reported, separate from the
+HTTP Referer, Bazaar registration, payment chain and transaction. Mu ignores
+invalid reports, prefers the explicit headers, and removes the extension before
+contacting the facilitator. It never modifies pricing, signature validation or
+funds flow based on attribution. Admin x402 groups receipts by reported source
+(or separately labelled HTTP referrer when no source is reported); detailed
+stages, receipts and CSV include the source and trail. Old entries remain valid.

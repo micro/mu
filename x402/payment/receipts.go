@@ -18,12 +18,13 @@ import (
 // Receipt is an incoming settlement, independent of the rolling usage log.
 // Never persist the signed payload, request arguments, headers or query string.
 type Receipt struct {
-	Recorded                               time.Time
-	Kind, Host, Path, Operation            string
-	Tool, ReferrerHost, BazaarStatus       string
-	Network, Transaction, Payer, Recipient string
-	Asset, Symbol, Atomic                  string
-	Decimals                               int
+	Recorded                                       time.Time
+	Kind, Host, Path, Operation                    string
+	Tool, ReferrerHost, BazaarStatus               string
+	DiscoverySource, DiscoveryVia, DiscoveryMethod string
+	Network, Transaction, Payer, Recipient         string
+	Asset, Symbol, Atomic                          string
+	Decimals                                       int
 }
 
 func openReceipts() (*sql.DB, error) {
@@ -58,6 +59,9 @@ func RecordSettlement(req *PaymentRequirements, r Receipt) {
 	recordSettlement(req, r, usage.Activity{})
 }
 func recordSettlement(req *PaymentRequirements, r Receipt, meta usage.Activity) {
+	if meta.DiscoveryMethod != "" {
+		r.DiscoverySource, r.DiscoveryVia, r.DiscoveryMethod = meta.DiscoverySource, meta.DiscoveryVia, meta.DiscoveryMethod
+	}
 	r.Recorded = time.Now().UTC()
 	r.Network = NormalizeNetwork(req.Network)
 	r.Transaction = strings.TrimSpace(r.Transaction)
@@ -80,6 +84,7 @@ func recordSettlement(req *PaymentRequirements, r Receipt, meta usage.Activity) 
 		meta.Surface, meta.PaymentMethod, meta.Outcome = "payment", "x402", "ok"
 		meta.Host, meta.Path, meta.Operation, meta.Tool = r.Host, r.Path, r.Operation, r.Tool
 		meta.Account, meta.ReferrerHost, meta.BazaarStatus = r.Payer, r.ReferrerHost, r.BazaarStatus
+		meta.DiscoverySource, meta.DiscoveryVia, meta.DiscoveryMethod = r.DiscoverySource, r.DiscoveryVia, r.DiscoveryMethod
 		meta.Transaction, meta.AmountAtomic, meta.Asset, meta.Network = r.Transaction, r.Atomic, r.Asset, r.Network
 		meta.Price = priceLabel(*req)
 		usage.RecordActivity(meta)
