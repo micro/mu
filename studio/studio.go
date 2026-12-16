@@ -79,7 +79,7 @@ func introduction(r *http.Request) string {
 	title := "Create and publish apps."
 	offer := "Publish for free and share a link, or keep the app private."
 	if market.Enabled() {
-		title = "Build an app. Sell it on Micro."
+		title = "Build, publish and sell apps."
 		offer = "Share it for free, sell it for a one-time price or charge credits for individual actions."
 	}
 	slug, tiles := apps.StudioPreview(r.Context())
@@ -123,11 +123,12 @@ func showcaseCard(slug string, items []apps.StudioTile) string {
 }
 
 func showcase() string {
-	link := "/apps?q=Meal+Planner"
-	label := "Find Meal Planner"
+	link := ""
+	label := "Open Meal Planner"
 	if slug := apps.PublicXYZSlug("meal-planner"); slug != "" {
 		link = "/apps/" + url.PathEscape(slug)
-		label = "Open Meal Planner"
+	} else {
+		return ""
 	}
 	return `<section class="record-card"><h2>See how Meal Planner works</h2>
 <p>Plan a week by hand for free. Choose <strong>Help me plan</strong> to ask Micro for meal ideas based on your budget and the meals you’ve already added. Review the suggestions before saving. AI suggestions require sign-in and may use credits.</p>
