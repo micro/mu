@@ -12,6 +12,7 @@ import (
 
 	"mu/internal/app"
 	"mu/internal/auth"
+	"mu/internal/market"
 	"mu/service/mail"
 )
 
@@ -79,6 +80,9 @@ func MailHandler(w http.ResponseWriter, r *http.Request) {
 	var b strings.Builder
 	b.WriteString(`<div class="page-stack"><p class="text-muted">Shared mail for the instance’s administrators.</p><details class="disclosure"><summary>Addresses and access</summary><p>Sign in with your own administrator account. The built-in admin identity cannot sign in or be deleted.</p>`)
 	b.WriteString(`<p class="text-muted text-sm">Mail to admin, support, postmaster, abuse and security reaches this inbox. Tags such as admin+dmarc categorise messages. Existing inbound-mail filters still apply. No automatic agent replies.</p></details>`)
+	if market.PlatformEnabled() {
+		b.WriteString(`<div class="form-actions"><a href="/studio?view=queue">Studio requests</a></div>`)
+	}
 	if selected != nil {
 		b.WriteString(`<a href="/admin/mail">All operator mail</a><h2>` + html.EscapeString(selected.Subject) + `</h2><div class="metadata-row"><span>` + html.EscapeString(selected.From) + `</span><time>` + selected.CreatedAt.Format("2 Jan 2006 15:04 MST") + `</time><span>` + html.EscapeString(selected.Tag) + `</span></div>`)
 		if !selected.Read {

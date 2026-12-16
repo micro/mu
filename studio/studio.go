@@ -17,6 +17,10 @@ import (
 )
 
 func Handler(w http.ResponseWriter, r *http.Request) {
+	if view := r.URL.Query().Get("view"); view == "request" || view == "queue" {
+		requests(w, r, view)
+		return
+	}
 	_, acc, err := auth.RequireSession(r)
 	if err != nil {
 		if r.Method == http.MethodGet && !r.URL.Query().Has("view") && !r.URL.Query().Has("retry") {
@@ -61,6 +65,7 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	body := tabs("create") + `<div class="page-stack studio-create">
+` + requestCard(r, acc.Admin) + `
 <section class="record-card"><h2>Build an app</h2>` + apps.BuildForm(r, acc) + `</section>
 ` + showcase() + `
 <section class="record-card"><h2>Create an agent</h2>
@@ -86,7 +91,7 @@ func introduction(r *http.Request) string {
 	return `<section class="guest-welcome" aria-labelledby="guest-studio-title">
 <h1 id="guest-studio-title">` + title + `</h1>
 <p>Micro Studio turns a description into a web app. Try it in your browser, ask for changes and publish it for others to use.</p>
-<div class="form-actions"><a class="btn" href="/signup?redirect=%2Fstudio">Get started</a><a href="/pricing">Pricing</a></div>
+<div class="form-actions"><a class="btn" href="/signup?redirect=%2Fstudio">Get started</a>` + requestLink(r) + `<a href="/pricing">Pricing</a></div>
 </section>
 <div class="guest-discover studio-story mb-4">
 <section class="record-card"><h2>1. Describe your idea</h2>

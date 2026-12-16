@@ -78,6 +78,12 @@ func database(path string) (*sql.DB, error) {
 CREATE TABLE IF NOT EXISTS orders(id TEXT PRIMARY KEY, app TEXT NOT NULL, owner TEXT NOT NULL, buyer TEXT NOT NULL, title TEXT NOT NULL, snapshot TEXT NOT NULL, account TEXT NOT NULL, amount INTEGER NOT NULL, session TEXT UNIQUE, intent TEXT, status TEXT NOT NULL, created INTEGER NOT NULL, paid INTEGER);
 CREATE UNIQUE INDEX IF NOT EXISTS active ON orders(app,owner,buyer) WHERE status IN ('pending','paid');
 CREATE INDEX IF NOT EXISTS history ON orders(owner,paid);
+CREATE TABLE IF NOT EXISTS commissions(
+ id TEXT PRIMARY KEY, buyer TEXT NOT NULL, email TEXT NOT NULL, brief TEXT NOT NULL,
+ amount INTEGER NOT NULL, catalogue INTEGER NOT NULL, created INTEGER NOT NULL,
+ session TEXT UNIQUE, intent TEXT UNIQUE, paid INTEGER, stage TEXT NOT NULL DEFAULT 'pending',
+ delivery TEXT NOT NULL DEFAULT '', feedback TEXT NOT NULL DEFAULT '');
+CREATE INDEX IF NOT EXISTS commission_queue ON commissions(stage,paid);
 CREATE TABLE IF NOT EXISTS revoked(account TEXT,intent TEXT,PRIMARY KEY(account,intent));`)
 	if err != nil {
 		db.Close()
@@ -302,6 +308,11 @@ func Revoke(acct, intent string) error {
 	if _, e = tx.Exec("UPDATE orders SET status='revoked' WHERE account=? AND intent=?", acct, intent); e != nil {
 		return e
 	}
+	if acct == platform {
+		if _, e = tx.Exec("UPDATE commissions SET stage='revoked' WHERE intent=?", intent); e != nil {
+			return e
+		}
+	}
 	return tx.Commit()
 }
 
@@ -352,6 +363,16 @@ func PlatformEvent(kind string, raw []byte) (bool, error) {
 		}
 		if e := json.Unmarshal(raw, &s); e != nil {
 			return true, e
+		}
+		if id := s.Metadata["mu_studio"]; id != "" {
+			if id != s.Reference {
+				return true, errors.New("studio reference mismatch")
+			}
+			var checkout session
+			if err := json.Unmarshal(raw, &checkout); err != nil {
+				return true, err
+			}
+			return true, settleCommission(checkout)
 		}
 		if s.Metadata["mu_app"] == "" {
 			return false, nil

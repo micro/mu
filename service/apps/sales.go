@@ -203,6 +203,11 @@ func Original(w http.ResponseWriter, r *http.Request, buyer string) {
 		http.NotFound(w, r)
 		return
 	}
+	StandalonePreview(w, doc)
+}
+
+// StandalonePreview isolates a standalone document from the account and SDK.
+func StandalonePreview(w http.ResponseWriter, doc string) {
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.Header().Set("Content-Security-Policy", strings.Replace(sandboxCSP, "sandbox allow-scripts allow-forms allow-popups allow-modals", "sandbox allow-scripts", 1))
 	w.Header().Set("Referrer-Policy", "no-referrer")

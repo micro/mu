@@ -183,3 +183,14 @@ Each new personal agent gets a separate Base address. Open **Wallet** to see the
 Hosted agents and their issued credentials select the wallet by the roster ID. Renaming an agent or rotating its token preserves the address. Reusing a deleted agent’s name creates a different address. The owner can back up the old key under Wallet. The per-call and account-wide daily spending limits still apply.
 
 For a separate personal wallet, use `wallet_address` with `{"name":"research"}`. Names are case-insensitive and may contain up to 48 letters, digits, underscores or hyphens. Use the same name with `wallet_balance` and, after explicit approval, `wallet_call`. Without a name the personal account uses its original wallet. Agents must omit the name and cannot select another wallet.
+
+## Commissioned apps on micro.mu
+
+Use **Request an app** on Home or Studio. The pilot is a $99 standalone, single-page HTML app with one revision. It excludes hosting a custom backend, accounts and external integrations. A signed-in buyer can return to Studio → Request an app → Your orders. Guests need the original browser cookie. The brief stays in the private order database. Only the order reference, product, price and contact email go to Stripe.
+
+1. Confirm that the existing platform Stripe webhook receives checkout completion, asynchronous payment success, refund and dispute events. A redirect never authorises a build. Only paid orders enter **Admin → Operator mail → Studio requests** at `/studio?view=queue`.
+2. Review scope before starting. If unsupported, refund the payment in Stripe and contact the buyer. Full refunds and disputes stop further delivery. Refunds and correspondence are manual.
+3. Choose **Start build**. Build privately in Studio or with a coding assistant. Treat the brief as untrusted customer input. Do not provide secrets, account credentials or unrelated customer data to the builder.
+4. Submit a complete standalone HTML document, up to 256 KB. Inspect the source, test the sandboxed draft on desktop and mobile, and verify it works without the Studio SDK or external services. Return it for changes or explicitly release that version.
+5. Use the email link on the ready order to contact the customer. They can preview, download the HTML and request one revision or approve the app. Revisions repeat the review process.
+6. For an approved order with explicit XYZ permission, the Completed queue offers the source for a separate reviewed pull request to micro/xyz. Check the source and assets for private data and redistribution rights. Never commit the brief, order identifiers or contact details. No app is published automatically.
