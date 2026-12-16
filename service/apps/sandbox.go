@@ -187,6 +187,9 @@ const appShimJS = `<script>
       nearby:function(o){return ask('places.nearby',{body:o})},
     },
     apps:{
+      resolve:function(slug,params){return ask('apps.resolve',{slug:slug,params:params})},
+      open:function(slug,params){return ask('apps.open',{slug:slug,params:params})},
+      params:Object.fromEntries(Array.from(new URLSearchParams(location.search)).filter(function(p){return p[0].startsWith('mu.')}).map(function(p){return [p[0].slice(3),p[1]]})),
       list:function(){return ask('apps.list',{})},
       read:function(s){return ask('apps.read',{suffix:s})},
     },
@@ -482,17 +485,52 @@ func appBridgeJS(slug string, owner ...string) string {
   });
 
   // Connect the host before an inline app script can send its one-shot MessagePort.
-  if(frame&&frame.dataset&&frame.dataset.src)frame.src=frame.dataset.src;
+  if(frame&&frame.dataset&&frame.dataset.src){
+    var source=new URL(frame.dataset.src,location.href);
+    new URLSearchParams(location.search).forEach(function(value,key){
+      if(/^mu[.][a-z][a-z0-9_]{0,31}$/.test(key)&&value.length<=256)source.searchParams.set(key,value);
+    });
+    frame.src=source.href;
+  }
 
   async function handle(m,target){
     if(!m||(m.mu!=='call'&&m.mu!=='cancel')) return;
     if(m.mu==='cancel'){cancelPermissions(m.id);cancelStream(m.id);return;}
     var requestConnection=connection,requestCSRF=csrf(),requestGeneration=accessGeneration;
 
+    var op=String(m.op||''), args=m.args||{};
+    if(op==='apps.resolve'||op==='apps.open'){
+      try{
+        var opening=op==='apps.open';
+        if(opening&&(!navigator.userActivation||!navigator.userActivation.isActive))
+          throw Error('Open an app from a click or key press.');
+        if(typeof args.slug!=='string'||!(/^[a-z0-9][a-z0-9-]{1,48}[a-z0-9]$/).test(args.slug)){
+          reply(target,m.id,null,null);return;
+        }
+        var response=await fetch('/apps/-/resolve?slug='+encodeURIComponent(args.slug),{credentials:'omit',redirect:'error'});
+        if(!response.ok)throw Error('App lookup failed.');
+        var link=await response.json();
+        if(!link){reply(target,m.id,null,null);return}
+        if(!/^\/apps\/[a-z0-9-]+$/.test(link.url))throw Error('Invalid app link.');
+        var params=new URLSearchParams();
+        Object.entries(args.params||{}).forEach(function(pair){
+          if(!/^[a-z][a-z0-9_]{0,31}$/.test(pair[0])||typeof pair[1]!=='string'||pair[1].length>256)
+            throw Error('Invalid app parameters.');
+          params.set('mu.'+pair[0],pair[1]);
+        });
+        if(params.toString().length>1024)throw Error('App link is too long.');
+        if(params.size)link.url+='?'+params.toString();
+        if(opening){
+          if(connection!==requestConnection||!navigator.userActivation.isActive)throw Error('Click again to open the app.');
+          location.assign(link.url);
+        }
+        reply(target,m.id,link,null);
+      }catch(err){reply(target,m.id,null,err.message)}
+      return;
+    }
     if(pageCSRF===null||requestCSRF===null){
       revokeAgent();reply(target,m.id,null,'Cookies are unavailable. Allow cookies to use connected services.');return;
     }
-    var op=String(m.op||''), args=m.args||{};
     if(mediaRequest(op,args,target,m.id))return;
     if(op==='wikipedia.search'){
       if(wikipediaBusy){reply(target,m.id,null,'A Wikipedia search is already running.');return;}

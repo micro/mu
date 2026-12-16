@@ -379,6 +379,8 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 		deviceAsset(w, r, slug, strings.TrimPrefix(path, "/"+slug+"/"))
 	case isHomeShortcutPath(path, slug):
 		handleHomeShortcut(w, r, slug)
+	case path == "/-/resolve":
+		resolveHandler(w, r)
 	case path == "/-/catalog":
 		catalogHandler(w, r)
 	case path == "/-/updates":

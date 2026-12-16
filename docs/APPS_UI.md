@@ -36,3 +36,30 @@ AppArgs to restrict the arguments a hosted app may supply. Destructive methods
 remain blocked. The trusted host prompts once per read method per open page,
 and again for every write. Revoking access stops subsequent reads and discards
 pending responses. It cannot recall data already received by an app.
+
+## Optional app links
+
+Use the sandbox SDK to discover a free, public app on the same Mu server.
+A lookup does not start, install or buy an app. Private, unlisted, paid and
+missing destinations all return `null`. Detect the SDK on older hosts.
+
+```js
+const params = {app: 'weekend-planner'}
+const link = await window.mu?.apps?.resolve('feedback', params)
+if (link) {
+  button.hidden = false
+  button.onclick = async () => {
+    if (!await mu.apps.open('feedback', params)) button.hidden = true
+  }
+}
+```
+
+Resolution returns the canonical `{slug, url}`. Open rechecks the destination
+and navigates in the current tab from a user gesture. Back returns to the
+previous app. Handle failed lookups without blocking the rest of your app.
+The receiving app reads `mu.apps.params.app` from
+`/apps/feedback?mu.app=weekend-planner`. These are untrusted, shareable URL
+values. Never pass secrets or use them to authorise an action. Keys start with
+a lowercase letter and use lowercase letters, digits and underscores (32
+characters maximum). Values are strings up to 256 characters, with a combined
+encoded query limit of 1024 characters.
