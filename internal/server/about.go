@@ -19,9 +19,19 @@ func AboutHandler(w http.ResponseWriter, r *http.Request) {
 		app.Respond(w, r, app.Response{
 			Title:       "About",
 			Description: "A personal workspace for apps, AI assistants, email and calendars.",
-			HTML: `<div class="public-app-hub"><p>Mu brings your apps, email and calendar together in a personal workspace. Micro is your built-in AI assistant.</p>
-<p>Ask Micro what’s coming up today, create an agent for a specific task or build an app to share with others.</p>
-<p>Micro XYZ Ltd runs micro.mu using <a href="https://github.com/micro/mu">Mu</a>, the open-source software you can also run on your own server.</p><p><a href="/">Back to Home</a></p></div>`,
+			HTML: `<div class="public-app-hub"><article class="record-card">
+<h2>A personal workspace for everyday life</h2>
+<p>Mu brings your apps, email and calendar together. Micro is the AI assistant built into your workspace.</p>
+<h3>Start your day</h3>
+<p>Open <a href="/">Home</a> to see what’s coming up, check your inbox and pick up where you left off in your favourite apps. Your Feed brings together updates like the weather, headlines and videos.</p>
+<h3>Ask Micro for help</h3>
+<p>Ask “What’s on my calendar tomorrow?” or “Remind me to put the bins out on Wednesday.” You can also create an agent with its own instructions and tools for a particular job.</p>
+<h3>Use an app or make your own</h3>
+<p>Explore <a href="/apps">Apps</a> for tools, games and learning activities. In <a href="/studio">Studio</a>, describe what you need, like a maths game to practise number bonds. Try it, refine it and keep it private or share it with others.</p>
+<h3>Choose where to run Mu</h3>
+<p>Micro XYZ Ltd runs micro.mu. You can use this hosted service or <a href="/install">run Mu on your own server</a>. The <a href="https://github.com/micro/mu">source code is on GitHub</a>.</p>
+<p><a href="/pricing">View pricing</a> · <a href="/">Back to Home</a></p>
+</article></div>`,
 		})
 		return
 	}

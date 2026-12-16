@@ -34,7 +34,7 @@ func PricingHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	description := "Start with a free personal workspace. Add credits for AI assistance, paid tools and app creation, or choose a monthly plan for regular use and personalised updates."
-	b.WriteString(`<div class="public-app-hub">` + app.Column() + `<section class="guest-welcome"><h1>Pay for the AI you use</h1><p>` + description + `</p></section>`)
+	b.WriteString(`<div class="public-app-hub">` + app.Column() + `<section class="guest-welcome pricing-intro"><h1>Pay for the AI you use</h1><p>` + description + `</p></section>`)
 	messageCost := quota.OperationCost(quota.OpAgentRun)
 	_, _, sessionErr := auth.RequireSession(r)
 	buildCost := quota.OperationCost(quota.OpAppBuild)
