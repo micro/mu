@@ -106,9 +106,9 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 	case path == "/tools" || path == "/services":
 		toolsHandler(w, r)
 	case strings.HasPrefix(path, "/tools/"):
-		api.ToolPage(w, r, false)
+		api.DeveloperToolPage(w, r, func(t api.Tool) string { return demo(r, t.Name) }, paymentGuide())
 	case path == "/api":
-		api.RESTPageHandler(w, r)
+		api.RESTReference(w, r, demo(r, ""))
 	case path == "/endpoints" || path == "/SKILL.md":
 		if r.Method != "GET" && r.Method != "HEAD" {
 			app.MethodNotAllowed(w, r)
@@ -185,7 +185,7 @@ func toolsHandler(w http.ResponseWriter, r *http.Request) {
 		discoveryHandler(w, r)
 		return
 	}
-	app.Respond(w, r, app.Response{Title: "Tools", HTML: `<div class="section-stack">` + connectionHTML(r) + api.ToolsHTML(r, func(t api.Tool) string { return cataloguePrice(t) }) + `</div>`})
+	app.Respond(w, r, app.Response{Title: "Tools", HTML: `<div class="section-stack">` + stats() + api.ToolsHTML(r, cataloguePrice) + connectionHTML(r) + `</div>`})
 }
 func discoveryHandler(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "text/plain; charset=utf-8")

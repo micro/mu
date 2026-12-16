@@ -14,11 +14,9 @@ import (
 	"github.com/chromedp/chromedp"
 	"mu/agent"
 	"mu/internal/auth"
-	"mu/internal/market"
 	"mu/internal/service"
 	"mu/service/apps"
 	"mu/studio"
-	"mu/x402/billing"
 )
 
 func TestLandingCanvasBrowser(t *testing.T) {
@@ -33,9 +31,6 @@ func TestLandingCanvasBrowser(t *testing.T) {
 		}
 	}
 	t.Setenv("HOME", t.TempDir())
-	oldStripe := market.Stripe
-	defer func() { market.Stripe = oldStripe }()
-	billing.RegisterMarket()
 	t.Setenv("STRIPE_SECRET_KEY", "test-only")
 	t.Setenv("STRIPE_WEBHOOK_SECRET", "test-only")
 	const owner = auth.OperatorID
@@ -71,7 +66,6 @@ func TestLandingCanvasBrowser(t *testing.T) {
 		case "/apps":
 			apps.Handler(w, r)
 		case "/studio":
-			r.Host = "micro.mu"
 			studio.Handler(w, r)
 		case "/pricing":
 			r.Host = "micro.mu"
@@ -139,7 +133,7 @@ func TestLandingCanvasBrowser(t *testing.T) {
 					return appIcon?.naturalWidth > 0 &&
 						!!document.querySelector('.public-app-hub a[href="/apps?pricing=free"]') &&
 						!!document.querySelector('header a[href="/login"]') &&
-      !!document.querySelector('.guest-welcome a[href="/studio?view=request"]') &&
+      document.querySelectorAll('.guest-welcome a').length===1 &&
       !!document.querySelector('.guest-welcome a.btn[href="/signup"]') &&
       [...document.querySelectorAll('.public-app-hub>.page-menu a')].map(a=>a.textContent).join(' ')==='Home Kids Apps Agents Studio' &&
 						document.documentElement.scrollWidth <= innerWidth &&
@@ -200,10 +194,6 @@ func TestLandingCanvasBrowser(t *testing.T) {
                   !!document.querySelector('.guest-welcome a[href="/signup?redirect=%2Fagents"]') &&
                   document.documentElement.scrollWidth <= innerWidth`, nil, chromedp.WithPollingTimeout(3*time.Second)),
 				chromedp.Click(`.page-menu a[href="/studio"]`, chromedp.ByQuery),
-				chromedp.Click(`.guest-welcome a[href="/studio?view=request"]`, chromedp.ByQuery),
-				chromedp.WaitVisible(`textarea[name="brief"]`, chromedp.ByQuery),
-				chromedp.Poll(`document.documentElement.scrollWidth <= innerWidth && document.querySelector('input[type="email"]').required && !document.querySelector('input[name="catalogue"]').checked`, nil, chromedp.WithPollingTimeout(3*time.Second)),
-				chromedp.Navigate(server.URL+"/studio"),
 				chromedp.WaitVisible("#guest-studio-title", chromedp.ByQuery),
 				chromedp.Click(`.studio-rhyme input[value="3"]`, chromedp.ByQuery),
 				chromedp.WaitVisible(`.studio-rhyme [aria-live] span:last-child`, chromedp.ByQuery),

@@ -79,7 +79,7 @@ func publicHubHTML(kids bool) string {
 <section class="guest-welcome" aria-labelledby="guest-home-title">
 <h1 id="guest-home-title">Your personal workspace.</h1>
 <p>Keep your favourite apps, messages and calendar together on Home. Follow what interests you in your Feed, ask Micro for help or create your own apps in Studio.</p>
-<div class="form-actions"><a class="btn" href="/signup">Get started</a><a class="btn btn-secondary" href="/studio?view=request">Request an app</a></div>
+<div class="form-actions"><a class="btn" href="/signup">Get started</a></div>
 </section>
 <section class="launcher-section guest-assistant" aria-labelledby="guest-assistant-title">
 <h2 id="guest-assistant-title">Ask Micro</h2>

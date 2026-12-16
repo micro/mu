@@ -246,6 +246,7 @@ func Load() {
 				if a.AuthorID == auth.OperatorID && a.Author == "Micro XYZ" && isManagedXYZ(a) {
 					a.Author = "Micro"
 				}
+				unlistPublishChecks(a)
 				apps[a.Slug] = a
 			}
 			// Allocate only after every existing slug has been reserved.
@@ -1201,10 +1202,13 @@ func handleApp(w http.ResponseWriter, r *http.Request, slug string) {
 		// localStorage answers synchronously, so what it answers with has to be
 		// in the document before anything can ask. injectSDK puts each block
 		// straight after <head>, so the last one injected ends up first.
-		rawHTML = injectSDK(rawHTML, appShimJS+namedShim()+learningShim()+themeShim(a))
-		if _, acc := auth.TrySession(r); acc != nil {
-			rawHTML = injectSDK(rawHTML, appSeedJS(a.Slug, acc.ID))
+		sdk := appShimJS
+		if _, acc := auth.TrySession(r); acc == nil {
+			sdk += guestStoreJS
+		} else {
+			sdk = appSeedJS(a.Slug, acc.ID) + sdk
 		}
+		rawHTML = injectSDK(rawHTML, sdk+namedShim()+learningShim()+themeShim(a))
 		rawHTML = injectSDK(rawHTML, `<meta name="viewport" content="width=device-width, initial-scale=1">`)
 		w.Write([]byte(rawHTML))
 		return

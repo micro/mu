@@ -59,7 +59,18 @@ func TestPaidDirectoryAndSkill(t *testing.T) {
 			t.Fatal("missing Micro listing", e.Name)
 		}
 	}
+	const detail = "/tools/weather_forecast"
+	for _, want := range []string{url, "weather_forecast", "51.5074", "tools/call", "PAYMENT-SIGNATURE", "$0.01 / call", "More from Weather"} {
+		if !strings.Contains(get(detail), want) {
+			t.Errorf("weather example missing %s", want)
+		}
+	}
 	t.Setenv("X402_PAY_TO", "")
+	for _, path := range []string{"/", "/api", detail} {
+		if strings.Contains(get(path), "example-pay") {
+			t.Errorf("disabled payment demo on %s", path)
+		}
+	}
 	for _, path := range []string{"/endpoints", "/SKILL.md"} {
 		if strings.Contains(get(path), url) {
 			t.Fatal("advertised disabled payment", path)

@@ -344,6 +344,21 @@ const appShimJS = `<script>
 })();
 </script>`
 
+// Guests have no account store. Keep values local to the sandbox document,
+// including in raw Kids embeds that have no parent SDK bridge.
+const guestStoreJS = `<script>
+(function(){
+  const values=new Map();
+  mu.store={
+    temporary:true,
+    async get(k){return values.get(String(k))},
+    async set(k,v){values.set(String(k),structuredClone(v))},
+    async del(k){values.delete(String(k))},
+    async keys(){return Array.from(values.keys())}
+  };
+})();
+</script>`
+
 // appSeedJS carries this app's saved values into the document.
 //
 // localStorage is synchronous and the bridge is not, and no amount of cleverness
@@ -411,7 +426,12 @@ func appBridgeJS(slug string, owner ...string) string {
   ` + appPermissionsJS + `
   ` + appAgentStreamJS + `
 
-  function csrf(){var m=document.cookie.match(/(?:^|; )csrf_token=([^;]+)/);return m?decodeURIComponent(m[1]):'';}
+  function csrf(){
+    // Privacy settings may deny cookie reads. Still launch the sandbox, but
+    // never interpret an unreadable session as an unchanged empty token.
+    try{var m=document.cookie.match(/(?:^|; )csrf_token=([^;]+)/);return m?decodeURIComponent(m[1]):'';}
+    catch(e){return null;}
+  }
 
   function reply(win,id,result,error){
     win.postMessage({mu:'reply',id:id,result:result,error:error}, '*');
@@ -469,6 +489,9 @@ func appBridgeJS(slug string, owner ...string) string {
     if(m.mu==='cancel'){cancelPermissions(m.id);cancelStream(m.id);return;}
     var requestConnection=connection,requestCSRF=csrf(),requestGeneration=accessGeneration;
 
+    if(pageCSRF===null||requestCSRF===null){
+      revokeAgent();reply(target,m.id,null,'Cookies are unavailable. Allow cookies to use connected services.');return;
+    }
     var op=String(m.op||''), args=m.args||{};
     if(mediaRequest(op,args,target,m.id))return;
     if(op==='wikipedia.search'){
