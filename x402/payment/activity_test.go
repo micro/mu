@@ -1,6 +1,7 @@
 package payment
 
 import (
+	"encoding/base64"
 	"mu/internal/usage"
 	"net/http"
 	"net/http/httptest"
@@ -47,5 +48,17 @@ func TestOnlySuccessfulInboundSettlementRecordsPayment(t *testing.T) {
 	}
 	if count() != before+1 {
 		t.Fatal("outbound payment recorded as inbound")
+	}
+}
+
+func TestBazaarStatus(t *testing.T) {
+	for _, s := range []string{"processing", "rejected", "success"} {
+		h := base64.StdEncoding.EncodeToString([]byte(`{"bazaar":{"status":"` + s + `"}}`))
+		if got := bazaarStatus(h); got != s {
+			t.Fatal(got)
+		}
+	}
+	if bazaarStatus("") != "missing" || bazaarStatus("%%%") != "invalid" || bazaarStatus("e30=") != "unknown" {
+		t.Fatal("unexpected diagnostic")
 	}
 }

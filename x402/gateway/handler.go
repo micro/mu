@@ -62,6 +62,9 @@ func Handler(next http.Handler) http.Handler {
 			}
 			tool := api.RequestTool(r.URL.Path, body)
 
+			if r.URL.Path == "/mcp" {
+				r = x402.WithMCPTool(r, tool)
+			}
 			if tool == publishName {
 				publishRequest(w, r, next)
 				return
