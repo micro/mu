@@ -222,8 +222,8 @@ func x402Summary(events []usage.Activity, totals receiptTotals, now time.Time) s
 	usage.Stat(&b, "Challenges", counts["challenge"])
 	usage.Stat(&b, "Verified", counts["verified"])
 	usage.Stat(&b, "Settlement events", counts["ok"])
-	usage.Stat(&b, "Rejected / failed", counts["verification rejected"]+counts["settlement failed"]+counts["work failed; not charged"])
-	b.WriteString(`</div><p class="text-muted">Recent stages, not unique requests. Up to 5,000 x402 events over 14 days. Verified is not paid. Bazaar registration is catalogue feedback, not evidence that a buyer came from Agentic Market.</p>`)
+	usage.Stat(&b, "Rejected / failed", counts["verification rejected"]+counts["settlement unconfirmed"]+counts["work failed; not charged"])
+	b.WriteString(`</div><p class="text-muted">Recent stages, not unique requests. Up to 5,000 x402 events over 14 days. Verified is not paid. An unconfirmed settlement needs reconciliation before retrying. Bazaar registration is catalogue feedback, not evidence that a buyer came from Agentic Market.</p>`)
 	fmt.Fprintf(&b, `<h2>Recorded receipts</h2><p><strong>%d settlements</strong> (latest 1,000 at most)</p>`, totals.count)
 	for _, a := range totals.amounts {
 		fmt.Fprintf(&b, `<p class="addr">%s</p>`, esc(a))

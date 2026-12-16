@@ -63,7 +63,7 @@ func spendCard() string {
 
 	for _, su := range summary.ByService {
 		sb.WriteString(fmt.Sprintf(`<tr><td>%s</td><td>%d</td><td>$%.4f</td></tr>`,
-			su.Service, su.Calls, su.CostCents/100))
+			html.EscapeString(su.Service), su.Calls, su.CostCents/100))
 	}
 
 	sb.WriteString(`</tbody></table></div>`)
@@ -77,7 +77,7 @@ func spendCard() string {
 	for _, r := range summary.RecentCalls {
 		detail := formatDetail(r)
 		sb.WriteString(fmt.Sprintf(`<tr><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>$%.4f</td></tr>`,
-			r.Timestamp.Format("15:04:05"), r.Service, r.Caller, detail, r.CostCents/100))
+			r.Timestamp.Format("15:04:05"), html.EscapeString(r.Service), html.EscapeString(r.Caller), html.EscapeString(detail), r.CostCents/100))
 	}
 
 	sb.WriteString(`</tbody></table></div>`)

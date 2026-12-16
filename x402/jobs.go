@@ -123,12 +123,8 @@ func (j job) serve(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Payment verification failed", 402)
 		return
 	}
-	attempted := false
-	status := j.finish(w, r.Context(), body.Input, v.Payer(), func() (*payment.SettleResponse, error) {
-		attempted = true
-		return v.Settle()
-	}, j.RunWalletJob)
-	if status >= 400 && !attempted {
+	status := j.finish(w, r.Context(), body.Input, v.Payer(), v.Settle, j.RunWalletJob)
+	if status >= 400 {
 		v.RecordUncharged(status)
 	}
 }

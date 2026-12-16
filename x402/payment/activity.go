@@ -48,6 +48,9 @@ func (v *Verified) paymentActivity() usage.Activity {
 // RecordUncharged records a verified request whose work failed before any
 // attempt to settle. It does not alter payment state or retry settlement.
 func (v *Verified) RecordUncharged(status int) {
+	if v.settlementAttempted.Load() {
+		return
+	}
 	recordStage(v.paymentActivity(), "work failed; not charged", []PaymentRequirements{*v.req}, status)
 }
 

@@ -1,6 +1,7 @@
 package admin
 
 import (
+	"mu/internal/app"
 	"mu/internal/auth"
 	"mu/internal/usage"
 	"mu/x402/payment"
@@ -71,5 +72,14 @@ func TestX402AdminOverviewAndSourceFilter(t *testing.T) {
 				}
 			}
 		}
+	}
+}
+
+func TestSpendEscapesProviderMetadata(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	app.RecordUsage("<script>", "<b>", 1, map[string]any{"value": "<img>"})
+	body := spendCard()
+	if strings.Contains(body, "<script>") || strings.Contains(body, "<img>") || !strings.Contains(body, "&lt;img&gt;") {
+		t.Fatal("provider metadata not escaped")
 	}
 }

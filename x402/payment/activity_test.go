@@ -45,6 +45,22 @@ func TestOnlySuccessfulInboundSettlementRecordsPayment(t *testing.T) {
 	if _, err := v.Settle(); err == nil || count() != before || len(receipts()) != 0 {
 		t.Fatal("failed settlement recorded")
 	}
+	v.RecordUncharged(502) // publication can fail after the facilitator call
+	for _, a := range usage.PaymentActivities() {
+		if a.Host == "audit.example" && a.Outcome == "work failed; not charged" {
+			t.Fatal("attempted settlement described as uncharged")
+		}
+	}
+	if events := usage.PaymentActivities(); len(events) == 0 || events[0].Outcome != "settlement unconfirmed" {
+		t.Fatal("unconfirmed settlement missing")
+	}
+	// A new verified request that never attempts settlement can be safely
+	// classified as uncharged.
+	untouched := &Verified{host: "audit-uncharged.example", req: v.req}
+	untouched.RecordUncharged(502)
+	if events := usage.PaymentActivities(); len(events) == 0 || events[0].Outcome != "work failed; not charged" {
+		t.Fatal("uncharged work failure missing")
+	}
 	success = true
 	if _, err := v.Settle(); err != nil {
 		t.Fatal(err)

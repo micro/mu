@@ -33,6 +33,7 @@ import (
 	"os"
 	"strconv"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	"mu/internal/app"
@@ -404,6 +405,7 @@ func VerifyAndSettle(r *http.Request, operation, resource string) (*SettleRespon
 type Verified struct {
 	host, path, operation string
 	activity              usage.Activity
+	settlementAttempted   atomic.Bool
 	payload               map[string]any
 	req                   *PaymentRequirements
 }
@@ -474,10 +476,11 @@ func (v *Verified) Settle() (*SettleResponse, error) {
 	if v == nil {
 		return nil, fmt.Errorf("nothing verified to settle")
 	}
+	v.settlementAttempted.Store(true)
 	settled, err := settleVerified(v.payload, v.req)
 	meta := v.paymentActivity()
 	if err != nil {
-		recordStage(meta, "settlement failed", []PaymentRequirements{*v.req}, 0)
+		recordStage(meta, "settlement unconfirmed", []PaymentRequirements{*v.req}, 0)
 	} else {
 		meta.Account = firstNonEmpty(settled.Payer, v.Payer())
 		meta.BazaarStatus = bazaarStatus(settled.ExtensionResponses)
