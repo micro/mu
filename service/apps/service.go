@@ -3,8 +3,11 @@ package apps
 import (
 	"context"
 	"fmt"
+	"sort"
 	"strings"
 
+	"mu/internal/auth"
+	"mu/internal/flag"
 	"mu/internal/quota"
 	"mu/internal/result"
 	"mu/internal/service"
@@ -73,29 +76,67 @@ type AppSearchResponse struct {
 // Search searches the apps directory for small, useful tools.
 // @example {"query": "tracker"}
 func (Server) Search(ctx context.Context, req *AppSearchRequest, rsp *AppSearchResponse) error {
-	results := []*App{}
+	owner := service.AccountFrom(ctx)
+	if owner == "" {
+		return fmt.Errorf("authentication required to search apps")
+	}
 	query := strings.ToLower(strings.TrimSpace(req.Query))
-	for _, a := range OwnedBy(service.AccountFrom(ctx)) {
-		if strings.Contains(strings.ToLower(a.Name+" "+a.Description+" "+a.Tags), query) {
-			results = append(results, a)
-		}
+	tag := strings.TrimSpace(req.Tag)
+	words := strings.Fields(strings.NewReplacer("-", " ", "_", " ").Replace(query))
+	normalize := func(s string) string {
+		return strings.ToLower(strings.NewReplacer("-", " ", "_", " ").Replace(s))
 	}
-
-	// A tag narrows the result rather than being a second kind of search: an
-	// empty query with a tag lists everything carrying it, which is what
-	// "show me the trackers" means.
-	if tag := strings.ToLower(strings.TrimSpace(req.Tag)); tag != "" {
-		var kept []*App
-		for _, a := range results {
-			for _, t := range strings.Split(a.Tags, ",") {
-				if strings.ToLower(strings.TrimSpace(t)) == tag {
-					kept = append(kept, a)
-					break
-				}
-			}
-		}
-		results = kept
+	type match struct {
+		a     *App
+		score int
 	}
+	var matches []match
+	// Public() and the directory use the same managed-catalogue retirement
+	// rules. Private and unlisted apps remain discoverable only by their owner.
+	mutex.RLock()
+	for _, a := range apps {
+		if a.Official || ((!a.Public || a.Unlisted) && a.AuthorID != owner) || duplicateXYZLocked(a) ||
+			auth.IsBanned(a.AuthorID) || flag.IsHidden("app", a.Slug) || (tag != "" && !hasTag(a.Tags, tag)) {
+			continue
+		}
+		name := normalize(a.Name + " " + a.Slug)
+		all := normalize(a.Name + " " + a.Slug + " " + a.Description + " " + a.Tags)
+		nameMatches, allMatch := true, true
+		for _, word := range words {
+			nameMatches = nameMatches && strings.Contains(name, word)
+			allMatch = allMatch && strings.Contains(all, word)
+		}
+		if !allMatch {
+			continue
+		}
+		score := 0
+		if query != "" && (normalize(a.Name) == normalize(query) || normalize(a.Slug) == normalize(query)) {
+			score += 100
+		} else if nameMatches {
+			score += 20
+		}
+		if a.AuthorID == owner {
+			score += 2
+		}
+		if !a.paid() {
+			score++
+		}
+		matches = append(matches, match{a, score})
+	}
+	sort.Slice(matches, func(i, j int) bool {
+		if matches[i].score != matches[j].score {
+			return matches[i].score > matches[j].score
+		}
+		return matches[i].a.Slug < matches[j].a.Slug
+	})
+	if len(matches) > 12 {
+		matches = matches[:12]
+	}
+	results := make([]App, 0, len(matches))
+	for _, m := range matches {
+		results = append(results, *m.a)
+	}
+	mutex.RUnlock()
 
 	if len(results) == 0 {
 		what := req.Query
@@ -107,7 +148,15 @@ func (Server) Search(ctx context.Context, req *AppSearchRequest, rsp *AppSearchR
 	}
 	var b strings.Builder
 	for _, a := range results {
-		b.WriteString("- " + a.Name + " (" + a.Slug + "): " + a.Description + "\n")
+		visibility := "public"
+		if !a.Public || a.Unlisted {
+			visibility = "yours"
+		}
+		price := "free; can embed"
+		if a.paid() {
+			price = "paid; open its link to review price"
+		}
+		b.WriteString("- " + a.Name + " (" + a.Slug + "; " + visibility + "; " + price + "): " + a.Description + "\n")
 	}
 	rsp.Text = b.String()
 	return nil
@@ -177,7 +226,7 @@ var Spec = service.Spec{
 		"Build": {Writes: true, Doc: "Queue a durable app build and immediately return its ID and status URL. Use BuildStatus to retrieve progress and the completed app. Reuse request_key on retries. Builds survive server restarts",
 			Cost: quota.OpAppBuild, Needs: service.Caller},
 		"Read":   {Doc: "Read an app or build status by slug, including source HTML for apps you own", Needs: service.Caller},
-		"Search": {Doc: "Find your saved private micro apps by name, description or tag", Needs: service.Caller},
+		"Search": {Doc: "Find suitable existing public apps and your own private apps by name, slug, description or tag. Reuse a matching free app with apps_embed before building a new widget.", Needs: service.Caller},
 
 		// Where an app comes from. Implemented in authoring.go.
 		"Publish": {Writes: true, Needs: service.Caller, Cost: quota.OpAppPublish, Doc: "Publish self-contained HTML as a public web app on the x402 host. Pay once with a wallet and receive a public URL. With a Micro account use apps_create for free instead. Only publish content you have permission to share."},
