@@ -2,6 +2,7 @@ package server
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
@@ -126,7 +127,32 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 		case "/events":
 			events.Handler(w, r)
 		case "/agent", "/agent/micro":
-			agent.ConsoleHandler(w, r)
+			if r.Method == http.MethodPost {
+				// A deterministic accepted request: no provider or payment call
+				// is needed to exercise browser navigation and recovery.
+				var req struct {
+					Prompt    string
+					ContextID string `json:"context_id"`
+					MessageID string `json:"message_id"`
+				}
+				if json.NewDecoder(r.Body).Decode(&req) != nil || req.Prompt == "" || req.ContextID != "" || req.MessageID == "" {
+					http.Error(w, "Expected independent quick ask", http.StatusBadRequest)
+					return
+				}
+				t := thread.Open(owner, thread.WebClient, req.MessageID)
+				thread.Name(owner, t.ID, req.Prompt)
+				thread.Add(thread.Message{Account: owner, Thread: t.ID, Role: thread.RolePerson, Text: req.Prompt})
+				w.Header().Set("Content-Type", "application/json")
+				w.WriteHeader(http.StatusAccepted)
+				json.NewEncoder(w).Encode(map[string]string{"thread": t.ID, "title": req.Prompt})
+			} else {
+				agent.ConsoleHandler(w, r)
+			}
+		case "/agent/pending":
+			q := r.URL.Query()
+			q.Del("message")
+			r.URL.RawQuery = q.Encode()
+			agent.PendingHandler(w, r)
 		default:
 			if strings.HasPrefix(r.URL.Path, "/apps/") {
 				apps.Handler(w, r)
@@ -157,7 +183,7 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 		}
 	}
 	for _, width := range []int64{320, 390, 768, 1440} {
-		for _, route := range []string{"/@" + owner, "/apps", "/home", "/home?view=kids", "/studio", "/studio?view=builds", build.URL, "/home?view=feed&edit=1", "/account", "/services", "/agents", "/inbox", "/mail", "/mail?view=settings", "/events?view=settings", "/docs", "/files", "/agent/micro?new=1", "/admin/x402", "/admin/config#x402", "/admin/log?tab=x402", "/admin/activity?surface=x402", "/admin/traffic"} {
+		for _, route := range []string{"/@" + owner, "/apps", "/home", "/home?ask=" + chat.ID, "/home?view=kids", "/studio", "/studio?view=builds", build.URL, "/home?view=feed&edit=1", "/account", "/services", "/agents", "/inbox", "/mail", "/mail?view=settings", "/events?view=settings", "/docs", "/files", "/agent/micro?new=1", "/admin/x402", "/admin/config#x402", "/admin/log?tab=x402", "/admin/activity?surface=x402", "/admin/traffic"} {
 			if err := chromedp.Run(ctx, emulation.SetDeviceMetricsOverride(width, 900, 1, width < 600), chromedp.Navigate(srv.URL+route), chromedp.WaitVisible("main", chromedp.ByQuery)); err != nil {
 				t.Fatal(err)
 			}
@@ -172,6 +198,23 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 				}
 			}
 			check()
+			if route == "/home?ask="+chat.ID {
+				var ok bool
+				if err := chromedp.Run(ctx, chromedp.Evaluate(`(() => {
+					const log=document.querySelector('#responses'), c=document.querySelector('.composer');
+					return log.textContent.includes('Help me plan') && c.getBoundingClientRect().top-log.getBoundingClientRect().bottom>=12 &&
+						!!document.querySelector('.home-ask-heading a[href="/agent?view=chats"]') &&
+						!document.querySelector('[data-home-open-chat]').hidden && !!document.querySelector('#home-apps');
+				})()`, &ok)); err != nil || !ok {
+					t.Fatalf("Home quick ask layout at %dpx: %t (%v)", width, ok, err)
+				}
+			}
+			if route == "/agents" {
+				var ok bool
+				if err := chromedp.Run(ctx, chromedp.Evaluate(`!!document.querySelector('main a[href="/agent?view=chats"]')`, &ok)); err != nil || !ok {
+					t.Fatalf("Agents lacks direct All chats link at %dpx", width)
+				}
+			}
 			if route == "/admin/x402" || route == "/admin/config#x402" {
 				var ok bool
 				expr := `document.querySelector('main').textContent.includes('agentic.market (reported)') && !!document.querySelector('a[href="/admin/config#x402"]')`
@@ -351,5 +394,51 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 		t.Fatalf("Home cards should all fit at 1280x720: %+v (%v)", layout, err)
 	}
 	capture("workspace-1280-compact-home")
+
+	// An accepted quick question is addressable and survives a reload while
+	// pending. A subsequent question replaces its preview but creates another
+	// saved conversation; only Continue in chat takes you into the same thread.
+	var first, second string
+	if err := chromedp.Run(ctx,
+		emulation.SetDeviceMetricsOverride(390, 900, 1, true),
+		chromedp.Navigate(srv.URL+"/home"),
+		chromedp.SendKeys("#command-input", "First quick question", chromedp.ByQuery),
+		chromedp.Click("#send", chromedp.ByQuery),
+		chromedp.WaitVisible("[data-home-open-chat]", chromedp.ByQuery),
+		chromedp.Evaluate(`new URLSearchParams(location.search).get('ask')`, &first),
+		chromedp.Reload(),
+		chromedp.WaitVisible("#responses .answer", chromedp.ByQuery),
+	); err != nil || first == "" {
+		t.Fatalf("pending Home question did not survive reload: %v", err)
+	}
+	if got := thread.Get(owner, first); got == nil {
+		t.Fatal("first chat missing")
+	}
+	var resumed bool
+	if err := chromedp.Run(ctx, chromedp.Evaluate(`document.querySelector('#responses').textContent.includes('First quick question') && document.querySelector('#send').disabled`, &resumed)); err != nil || !resumed {
+		t.Fatalf("pending Home question not restored: %t %v", resumed, err)
+	}
+	thread.Add(thread.Message{Account: owner, Thread: first, Role: thread.RoleAgent, Text: "**First answer**"})
+	if err := chromedp.Run(ctx,
+		chromedp.WaitVisible("#responses strong", chromedp.ByQuery),
+		chromedp.WaitEnabled("#send", chromedp.ByQuery),
+		chromedp.SendKeys("#command-input", "Second quick question", chromedp.ByQuery),
+		chromedp.Click("#send", chromedp.ByQuery),
+		chromedp.WaitVisible("[data-home-open-chat]", chromedp.ByQuery),
+		chromedp.Evaluate(`new URLSearchParams(location.search).get('ask')`, &second),
+	); err != nil || second == "" || first == second {
+		t.Fatalf("second Home question did not start fresh: first %s, second %s, %v", first, second, err)
+	}
+	var clean bool
+	if err := chromedp.Run(ctx, chromedp.Evaluate(`!document.querySelector('#responses').textContent.includes('First quick question') && document.querySelector('#responses').textContent.includes('Second quick question')`, &clean)); err != nil || !clean {
+		t.Fatalf("Home carried over an old answer: %t %v", clean, err)
+	}
+	if err := chromedp.Run(ctx, chromedp.Click("[data-home-open-chat]", chromedp.ByQuery), chromedp.WaitVisible(".assistant-toolbar", chromedp.ByQuery)); err != nil {
+		t.Fatal(err)
+	}
+	var location string
+	if err := chromedp.Run(ctx, chromedp.Location(&location)); err != nil || !strings.HasSuffix(location, "/agent/micro?session="+second) {
+		t.Fatalf("Continue in chat did not open full conversation: %s %v", location, err)
+	}
 
 }

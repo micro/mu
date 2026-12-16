@@ -1,6 +1,7 @@
 package home
 
 import (
+	"mu/agent"
 	"mu/internal/auth"
 	"mu/internal/thread"
 	"mu/service/apps"
@@ -178,5 +179,53 @@ func TestGuestKidsDuplicateTitles(t *testing.T) {
 	}
 	if strings.Count(KidsHTML(public, true), `class="launcher-tile"`) != 4 {
 		t.Fatal("signed-in installs should remain available")
+	}
+}
+
+func TestQuickAskRestoresOnlyOwnedMicroConversation(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	const owner = "home-quick-ask"
+	auth.SetAccountForTest(&auth.Account{ID: owner, Approved: true, Admin: true})
+	defer auth.RemoveAccountForTest(owner)
+	sess, err := auth.CreateSession(owner)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer auth.EndSession(sess.Token)
+	request := func(path string) *httptest.ResponseRecorder {
+		r := httptest.NewRequest("GET", path, nil)
+		r.AddCookie(&http.Cookie{Name: "session", Value: sess.Token})
+		w := httptest.NewRecorder()
+		Handler(w, r)
+		return w
+	}
+	chat := thread.Open(owner, thread.WebClient, "quick-ask")
+	thread.SetAgent(owner, chat.ID, agent.DefaultPlatformAgent)
+	thread.Add(thread.Message{Account: owner, Thread: chat.ID, Role: thread.RolePerson, Text: "Plan a rail trip"})
+	active := "/home?ask=" + chat.ID
+	w := request(active)
+	body := w.Body.String()
+	for _, expected := range []string{`data-home-workspace`, `data-thread="` + chat.ID + `"`, `data-pending="true"`, `Plan a rail trip`, `href="/agent?view=chats"`, `href="/agent/micro?session=` + chat.ID + `"`, `Continue in chat`, `Ask a new question`} {
+		if w.Code != 200 || !strings.Contains(body, expected) {
+			t.Fatalf("missing %s on resumed Home (%d)", expected, w.Code)
+		}
+	}
+	thread.Add(thread.Message{Account: owner, Thread: chat.ID, Role: thread.RoleAgent, Text: "**Train times**"})
+	w = request(active)
+	if w.Code != 200 || !strings.Contains(w.Body.String(), `data-pending="false"`) || !strings.Contains(w.Body.String(), "<strong>Train times</strong>") {
+		t.Fatal("completed answer did not survive reload or retain markdown")
+	}
+	w = request("/home")
+	if w.Code != 200 || !strings.Contains(w.Body.String(), `data-thread=""`) || strings.Contains(w.Body.String(), "Plan a rail trip") {
+		t.Fatal("plain Home should be an empty quick ask")
+	}
+	foreign := thread.Open("home-quick-foreign", thread.WebClient, "foreign")
+	mail := thread.Open(owner, "mail", "private-mail")
+	specialist := thread.Open(owner, thread.WebClient, "specialist")
+	thread.SetAgent(owner, specialist.ID, "other-agent")
+	for _, id := range []string{foreign.ID, mail.ID, specialist.ID, "missing"} {
+		if w := request("/home?ask=" + id); w.Code != 404 {
+			t.Fatalf("unexpected conversation at Home: %s, %d", id, w.Code)
+		}
 	}
 }
