@@ -29,7 +29,7 @@ func TestXYZSyncKeepsExistingAppsAndSharesCatalog(t *testing.T) {
 	makeEntry := func(slug, content, version string) (catalogEntry, []byte) {
 		payload := fmt.Appendf(nil, `{"slug":%q,"name":"Test App","html":%q}`, slug, content)
 		return catalogEntry{Slug: slug, Name: "Test App", Version: version, Package: "https://raw.githubusercontent.com/micro/xyz/main/packages/" + slug + ".json",
-			SHA256: fmt.Sprintf("%x", sha256.Sum256(payload))}, payload
+			SHA256:  fmt.Sprintf("%x", sha256.Sum256(payload))}, payload
 	}
 	privateEntry, privatePayload := makeEntry(occupied, "<p>Catalogue copy</p>", "1")
 	publicEntry, publicPayload := makeEntry(public, published.HTML, "1")
