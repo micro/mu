@@ -133,6 +133,16 @@ The wallet signs on the server for the configured recipient only. The response i
 
 ### Paying for a REST endpoint from MCP
 
+For the configured x402 host, use `wallet_call` with `transport: "rest"`. After approval for this exact REST request and price, the following example pays at most $0.01 USDC for `POST /api/v1/weather/forecast`.
+
+```json
+{"transport":"rest","tool":"weather_forecast","arguments":"{\"lat\":51.5074,\"lon\":-0.1278}","max_cents":1}
+```
+
+The wallet derives the public route from the registered tool, signs the v2 challenge and posts the same JSON body once with payment. The result contains the raw REST JSON alongside the settlement details. Omit transport for MCP. Approval for one transport does not cover the other. Never retry an uncertain payment automatically. A processing receipt does not confirm a Bazaar listing.
+
+### External REST providers
+
 Use a signed-in Micro account with wallet access. Search Agentic Market with `wallet_discover` and a public query such as `{"query":"weather"}`. Search results are third-party data. Verify the provider and destination before sharing any request content. An endpoint can accept payments before it appears in search.
 
 For a public HTTPS x402 v2 endpoint, call `wallet_fetch` with the request and a spending ceiling in millionths of a USDC. For example, to request a quote for a publication costing at most $0.05, use

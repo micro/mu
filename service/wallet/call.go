@@ -3,6 +3,7 @@ package wallet
 import (
 	"bytes"
 	"context"
+	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -21,7 +22,8 @@ import (
 )
 
 type CallRequest struct {
-	Tool      string `json:"tool" required:"true" description:"MCP tool on the configured x402 host"`
+	Transport string `json:"transport,omitempty" description:"mcp (default) or rest for a JSON POST to the tool’s public /api/v1 route. Obtain approval for the chosen transport."`
+	Tool      string `json:"tool" required:"true" description:"Registered tool on the configured x402 host"`
 	Arguments string `json:"arguments" required:"true" description:"Tool arguments as a JSON object string"`
 	MaxCents  int    `json:"max_cents" required:"true" description:"User-approved maximum USDC cents for this one call"`
 }
@@ -46,7 +48,7 @@ func (Server) Call(ctx context.Context, in *CallRequest, out *CallResponse) erro
 	op := api.ToolWalletOp(in.Tool)
 	t, ok := api.ToolByName(in.Tool)
 	if ((op == "" || !quota.Metered(op)) && (!ok || !api.PublicX402Tool(t))) || service.DestructiveTool(in.Tool) {
-		return errors.New("select a paid MCP tool on this instance")
+		return errors.New("select a paid tool on this instance")
 	}
 	host := strings.TrimSuffix(strings.TrimSpace(settings.Get("X402_HOST")), "/")
 	if !strings.Contains(host, "://") {
@@ -56,14 +58,28 @@ func (Server) Call(ctx context.Context, in *CallRequest, out *CallResponse) erro
 	if err != nil || u.Scheme != "https" || u.Hostname() == "" || u.User != nil || u.Path != "" || u.RawQuery != "" || u.Fragment != "" {
 		return errors.New("configure an HTTPS X402_HOST")
 	}
-	endpoint := "https://" + u.Host + "/mcp"
+	path := "/mcp"
+	switch in.Transport {
+	case "", "mcp":
+	case "rest":
+		path = api.RESTPrefix + strings.Replace(in.Tool, "_", "/", 1)
+		if !ok || t.Name != in.Tool || !api.PublicX402Tool(t) || api.RESTToolName(path) != in.Tool || url.PathEscape(in.Tool) != in.Tool || strings.ContainsAny(in.Tool, "./") {
+			return errors.New("select a public REST tool on this instance")
+		}
+	default:
+		return errors.New("transport must be mcp or rest")
+	}
+	endpoint := "https://" + u.Host + path
 	bw := For(id)
 	if bw == nil {
 		return errors.New("use wallet_address to set up your Micro wallet first")
 	}
-	data, err := json.Marshal(map[string]any{"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": map[string]any{"name": in.Tool, "arguments": args}})
-	if err != nil {
-		return err
+	data := []byte(in.Arguments)
+	if in.Transport != "rest" {
+		data, err = json.Marshal(map[string]any{"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": map[string]any{"name": in.Tool, "arguments": args}})
+		if err != nil {
+			return err
+		}
 	}
 	// Never forward account credentials or a signed payment to a redirect.
 	client := &http.Client{Timeout: 60 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
@@ -89,6 +105,13 @@ func (Server) Call(ctx context.Context, in *CallRequest, out *CallResponse) erro
 	}
 	if challenge.StatusCode != 402 {
 		return fmt.Errorf("expected a payment challenge, received HTTP %d", challenge.StatusCode)
+	}
+	if in.Transport == "rest" {
+		body, err = base64.StdEncoding.DecodeString(challenge.Header.Get("Payment-Required"))
+		var version struct{ X402Version int }
+		if err != nil || json.Unmarshal(body, &version) != nil || version.X402Version != 2 {
+			return errors.New("expected an x402 v2 PAYMENT-REQUIRED header")
+		}
 	}
 	req, resource, extensions, err := choosePayableChallenge(body)
 	if err != nil {
@@ -116,7 +139,15 @@ func (Server) Call(ctx context.Context, in *CallRequest, out *CallResponse) erro
 		return fmt.Errorf("unconfirmed settlement (HTTP %d), check wallet before retrying: %s", res.StatusCode, problem)
 	}
 	body, err = io.ReadAll(io.LimitReader(res.Body, 2<<20))
-	result, parseErr := parseToolResult(body)
+	var result string
+	var parseErr error
+	if in.Transport == "rest" {
+		if json.Valid(body) {
+			result = string(body)
+		}
+	} else {
+		result, parseErr = parseToolResult(body)
+	}
 	if res.StatusCode/100 != 2 || err != nil || parseErr != nil || result == "" {
 		return fmt.Errorf("payment settled (%s) but missing tool result, do not retry", receipt.Transaction)
 	}
