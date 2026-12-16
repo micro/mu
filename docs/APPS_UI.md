@@ -73,3 +73,12 @@ on retry. The generated app uses the existing sandbox bridge, with user approval
 for agent calls. Test the generated controls in preview before publishing.
 Publishing shares the UI only. Services and agents retain their own access
 rules and deployment lifecycle. No new API routes are generated.
+
+## Save a file
+
+On a user click, call `await mu.saveFile('result.png', blob)`. The host
+displays the filename and size for confirmation. The result is false on
+cancellation. File bytes stay in the browser. Prepare the Blob before the
+click. The maximum is 32 MiB. Use a simple filename and one of pdf, txt,
+json, csv, png, jpg, webp, wav, ics, vtt, srt or md. This grants no filesystem
+access to the app.

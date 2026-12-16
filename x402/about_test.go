@@ -7,11 +7,12 @@ import (
 )
 
 func TestPublicPaymentGuide(t *testing.T) {
+	t.Setenv("MU_DOMAIN", "workspace.example.org")
 	t.Setenv("X402_HOST", "payments.example.org")
 	w := httptest.NewRecorder()
 	AboutHandler(w, httptest.NewRequest("GET", "/x402", nil))
 	body := w.Body.String()
-	for _, want := range []string{`href="/x402" aria-current="page"`, "Pay per call with x402", "HTTP 402", "https://payments.example.org/mcp", "/SKILL.md"} {
+	for _, want := range []string{`href="/x402" aria-current="page"`, "Pay per call with x402", "HTTP 402", "https://payments.example.org/mcp", "https://workspace.example.org/mcp", "for wallet payments", "Use your Micro account", "/SKILL.md"} {
 		if !strings.Contains(body, want) {
 			t.Errorf("missing %s", want)
 		}

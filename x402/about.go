@@ -32,10 +32,25 @@ func AboutHandler(w http.ResponseWriter, r *http.Request) {
 		if !strings.Contains(host, "://") {
 			host = "https://" + host
 		}
-		if u, err := url.Parse(host); err == nil && u.Host != "" && (u.Scheme == "https" || u.Scheme == "http") {
+		if u, err := url.Parse(host); err == nil && u.Host != "" && u.User == nil && (u.Scheme == "https" || u.Scheme == "http") {
 			connected = true
 			base := html.EscapeString(strings.TrimRight(u.Scheme+"://"+u.Host, "/"))
-			body += `<section id="connect"><h2>Connect your agent</h2><p>Use the skill for setup instructions or connect your client to the MCP endpoint.</p><p><a href="` + base + `/SKILL.md">Agent skill</a> · <a href="` + base + `/tools">Tool catalogue</a></p><p>MCP endpoint: <code>` + base + `/mcp</code></p></section>`
+			primary := origin.Self()
+			if primary == "" {
+				primary = app.BaseURL(r)
+			}
+			body += `<section id="connect"><h2>Connect your agent</h2>`
+			if !strings.EqualFold(primary, u.Scheme+"://"+u.Host) {
+				body += `<p>Micro uses <strong>` + html.EscapeString(u.Host) + `</strong> for wallet payments. Choose the MCP endpoint that matches how you want to pay.</p>
+ <div class="grid grid-2">
+ <div class="record-card"><h3>Pay per call with USDC</h3><p>Use an x402 client and a wallet to call public tools.</p><code>` + base + `/mcp</code>
+ <p><a href="` + base + `/SKILL.md">Set up x402</a> · <a href="` + base + `/tools">Browse tools</a></p></div>
+ <div class="record-card"><h3>Use your Micro account</h3><p>Connect with your account to use credits and access the services you authorise.</p><code>` + html.EscapeString(primary) + `/mcp</code>
+ <p><a href="/developers#connect">Connect your account</a></p></div></div>`
+			} else {
+				body += `<p>Connect your x402 client to <code>` + base + `/mcp</code> to pay for public tools with a wallet.</p><a href="` + base + `/SKILL.md">Set up x402</a>`
+			}
+			body += "</section>"
 			if payment.Enabled() && origin.Self() != "" && origin.Self() != u.Scheme+"://"+u.Host {
 				list := endpointList(u.Scheme + "://" + u.Host)
 				if len(list) > 0 {
@@ -51,6 +66,6 @@ func AboutHandler(w http.ResponseWriter, r *http.Request) {
 	if !connected {
 		body += `<section id="connect"><h2>Connect your agent</h2><p>This server has no x402 host configured. You can still use the Micro API with an account.</p></section>`
 	}
-	body += `<div class="form-actions"><a href="/api">API reference</a><a href="/developers">Use your Micro account</a></div></div>`
+	body += `<div class="form-actions"><a href="/api">API reference</a><a href="/developers">Developer guide</a></div></div>`
 	app.Respond(w, r, app.Response{Title: "x402", Description: "Service access with wallet payments", HTML: app.PublicHub("x402", body)})
 }
