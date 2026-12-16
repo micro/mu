@@ -298,7 +298,7 @@ func Preview() string {
 	// Show 3 most recent public apps
 	var public []*App
 	for _, a := range apps {
-		if a.Public {
+		if a.Public && !duplicateXYZLocked(a) {
 			public = append(public, a)
 		}
 	}
@@ -541,7 +541,7 @@ func handleList(w http.ResponseWriter, r *http.Request) {
 	mutex.RLock()
 	var list []*App
 	for _, a := range apps {
-		if author != "" && (a.AuthorID != author || !a.Public) {
+		if duplicateXYZLocked(a) || author != "" && (a.AuthorID != author || !a.Public) {
 			continue
 		}
 		if !a.Official && (a.Public || (owner != "" && a.AuthorID == owner)) {
@@ -1812,7 +1812,7 @@ func Public() []*App {
 
 	var list []*App
 	for _, a := range apps {
-		if !a.Public || a.Official {
+		if !a.Public || a.Official || duplicateXYZLocked(a) {
 			continue
 		}
 		// Hide apps from banned users and flagged apps.
@@ -1832,7 +1832,7 @@ func ByAuthor(authorID string) []*App {
 
 	var list []*App
 	for _, a := range apps {
-		if a.AuthorID == authorID && a.Public {
+		if a.AuthorID == authorID && a.Public && !duplicateXYZLocked(a) {
 			list = append(list, a)
 		}
 	}
@@ -1870,7 +1870,7 @@ func SearchApps(query string) []*App {
 
 	var results []*App
 	for _, a := range apps {
-		if !a.Public || a.Official {
+		if !a.Public || a.Official || duplicateXYZLocked(a) {
 			continue
 		}
 		if strings.Contains(strings.ToLower(a.Name), query) ||
