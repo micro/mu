@@ -78,7 +78,7 @@ func receiptAmount(r payment.Receipt) string {
 
 func writeReceipt(b *strings.Builder, r payment.Receipt) {
 	esc := html.EscapeString
-	fmt.Fprintf(b, `<section class="record-card" style="overflow-wrap:anywhere"><h2>%s · %s</h2><p>%s · Settled · %s</p>`, esc(receiptAmount(r)), esc(r.Operation), r.Recorded.UTC().Format("2006-01-02 15:04:05"), esc(r.Kind))
+	fmt.Fprintf(b, `<section class="record-card"><h2>%s · %s</h2><p>%s · Settled · %s</p>`, esc(receiptAmount(r)), esc(r.Operation), r.Recorded.UTC().Format("2006-01-02 15:04:05"), esc(r.Kind))
 	if r.Host != "" || r.Path != "" {
 		fmt.Fprintf(b, "<p>%s</p>", esc(r.Host+r.Path))
 	}
