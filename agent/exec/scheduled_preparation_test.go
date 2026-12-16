@@ -112,3 +112,43 @@ func TestPreparedEmptyResultDoesNotClaimDelivery(t *testing.T) {
 		t.Fatalf("%+v", result)
 	}
 }
+
+func TestBriefRecovery(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	for _, tc := range []struct {
+		state, answer, failure string
+		generate, deliver      int
+	}{
+		{"done", "", "format failed", 1, 1},
+		{"delivery_failed", "brief", "mail failed", 0, 1},
+		{"done", "brief", "", 0, 0},
+		{"canceled", "", "format failed", 0, 0},
+	} {
+		r := request{RetryBrief: true, Account: "owner", ID: "morning", Revision: "8", Due: time.Now().Add(-time.Minute), EventID: "recovered"}
+		key, _ := preparationKey(r)
+		b, _ := json.Marshal(preparedResult{State: tc.state, Answer: tc.answer, Failure: tc.failure})
+		if err := persist.Write(key, b); err != nil {
+			t.Fatal(err)
+		}
+		generated, sent := 0, 0
+		prepare := func(string, string, string, time.Time) (bool, string, error) { generated++; return true, "brief", nil }
+		send := func(_ request, body string, err error) error {
+			sent++
+			if body != "brief" || err != nil {
+				t.Fatal(body, err)
+			}
+			return nil
+		}
+		for _, enabled := range []bool{false, true, true} {
+			if err := consumePreparedWith(r, prepare, func(string, string, string) bool { return enabled }, send); err != nil {
+				t.Fatal(err)
+			}
+			if !enabled && generated+sent != 0 {
+				t.Fatal("retried changed schedule")
+			}
+		}
+		if generated != tc.generate || sent != tc.deliver {
+			t.Fatal(tc, generated, sent)
+		}
+	}
+}

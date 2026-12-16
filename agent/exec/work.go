@@ -26,6 +26,7 @@ import (
 // Load subscribes to the work agents are asked to do.
 func Load() {
 	go retryDeliveries()
+	go retryMorningBriefs()
 	for _, topic := range []string{event.TaskStarted, event.ScheduleDue, event.ScheduleAdvance} {
 		go func(topic string) {
 			for {
@@ -39,17 +40,18 @@ func Load() {
 
 // request is one piece of work, off the bus.
 type request struct {
-	Builtin   bool // Built-in schedules execute even without a custom prompt.
-	Preparing bool
-	Prepared  bool
-	EventID   string
-	Revision  string
-	Due       time.Time
-	Account   string
-	Kind      string
-	ID        string
-	Title     string
-	Prompt    string
+	RetryBrief bool
+	Builtin    bool // Built-in schedules execute even without a custom prompt.
+	Preparing  bool
+	Prepared   bool
+	EventID    string
+	Revision   string
+	Due        time.Time
+	Account    string
+	Kind       string
+	ID         string
+	Title      string
+	Prompt     string
 	// Thread is the conversation it came out of, empty when nobody asked for
 	// it in one. See answered.
 	Thread string
