@@ -293,6 +293,21 @@ func renderMarkdown(md []byte, trusted, noImages bool, extra parser.Extensions, 
 	if !trusted {
 		htmlFlags |= html.SkipHTML | html.Safelink
 		stripUnsafeImages(doc)
+		if base != "" && !noImages {
+			var blocked []ast.Node
+			ast.WalkFunc(doc, func(n ast.Node, entering bool) ast.WalkStatus {
+				if img, ok := n.(*ast.Image); ok && entering {
+					src := string(img.Destination)
+					if !strings.HasPrefix(src, base) || !briefPreviewPath.MatchString(strings.TrimPrefix(src, base)) {
+						blocked = append(blocked, img)
+					}
+				}
+				return ast.GoToNext
+			})
+			for _, node := range blocked {
+				ast.RemoveFromTree(node)
+			}
+		}
 	}
 	opts := html.RendererOptions{Flags: htmlFlags, AbsolutePrefix: base}
 	renderer := html.NewRenderer(opts)
@@ -528,15 +543,52 @@ func escapeMeta(s string) string {
 	return htmlpkg.EscapeString(s)
 }
 
-func RenderString(v string) string {
-	body := string(Render([]byte(v)))
-	// Stored brief messages travel as Markdown through conversations and mail.
-	// Match the fixed outline so older editions get the same media bounds.
-	if strings.HasPrefix(v, "Good morning") && (strings.Contains(v, "\n## Brief\n") || strings.Contains(v, "\n\nIt’s ")) && strings.Contains(v, "\n## Upcoming\n") {
-		body = strings.ReplaceAll(body, `<img `, `<img width="168" style="width:168px;max-width:100%;height:auto;max-height:128px;object-fit:contain" `)
-		return `<div class="morning-brief" style="white-space:normal">` + body + `</div>`
+var briefPreviewPath = regexp.MustCompile(`^/(images/daily/[0-9]{4}-[0-9]{2}-[0-9]{2}(\?size=thumb)?|video/thumb\?id=[a-zA-Z0-9_-]+)$`)
+var oldBriefCard = regexp.MustCompile(`(?m)^## (Blog|Image|Video) · (\[.*)$`)
+var oldVerse = regexp.MustCompile(`(?m)^## \[Daily verse\]\([^\n]+\)$`)
+
+func briefLayout(v string) bool {
+	return strings.HasPrefix(v, "Good morning") && (strings.Contains(v, "\n## Brief\n") || strings.Contains(v, "\n\nIt’s ")) && strings.Contains(v, "\n## Upcoming\n")
+}
+
+func briefMarkup(v string) string {
+	// Existing inbox messages still carry the old linked headings.
+	v = oldBriefCard.ReplaceAllString(v, "## $1\n\n$2")
+	v = oldVerse.ReplaceAllString(v, "## Daily verse")
+	v = strings.Replace(v, "\n---\n[Manage your brief", "\n[Manage your brief", 1)
+	if i := strings.Index(v, "\n\nIt’s "); i >= 0 {
+		v = v[:i] + strings.Replace(v[i:], ".  \n", ".\n\n", 1)
 	}
-	return body
+	return v
+}
+
+func styleBrief(body string) string {
+	body = strings.ReplaceAll(body, `<img `, `<img width="440" style="display:block;width:100%;max-width:440px;height:auto;border:0;border-radius:8px" `)
+	return `<div class="morning-brief" style="white-space:normal">` + body + `</div>`
+}
+
+func RenderString(v string) string {
+	if briefLayout(v) {
+		return styleBrief(string(Render([]byte(briefMarkup(v)))))
+	}
+	return string(Render([]byte(v)))
+}
+
+// RenderBriefMail is for the agent's own dated brief only. Ordinary Markdown
+// mail still suppresses every image, including external tracking pixels.
+func RenderBriefMail(v, base string) string {
+	if base == "" || !briefLayout(v) {
+		return string(RenderMail([]byte(v), base))
+	}
+	body := styleBrief(string(renderMarkdown([]byte(briefMarkup(v)), false, false, 0, base)))
+	return strings.NewReplacer(
+		`<div class="morning-brief" style="`, `<div class="morning-brief" style="font:16px/1.55 Arial,sans-serif;max-width:620px;overflow-wrap:anywhere;`,
+		`<h2`, `<h2 style="font-size:16px;line-height:1.4;font-weight:600;margin:22px 0 6px;padding:0;border:0"`,
+		`<a `, `<a style="color:inherit;font-size:inherit;text-decoration:underline" `,
+		`<blockquote>`, `<blockquote style="margin:8px 0;padding:0;border:0">`,
+		`<p>`, `<p style="margin:8px 0">`,
+		`<ul>`, `<ul style="margin:6px 0;padding-left:20px">`,
+		`<li>`, `<li style="margin-bottom:6px">`).Replace(body)
 }
 
 func RenderTemplate(title string, desc, text string) string {

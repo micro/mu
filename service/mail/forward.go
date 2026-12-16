@@ -177,7 +177,11 @@ Stop these emails: %s`, text, from, base, stop)
 
 	rendered := html.EscapeString(text)
 	if (m.Tag == "brief" || m.Tag == "scheduled" || m.Tag == "moment") && m.From == "agent@"+ConfiguredDomain() {
-		rendered = app.RenderString(text)
+		if m.Tag == "brief" {
+			rendered = app.RenderBriefMail(text, base)
+		} else {
+			rendered = app.RenderString(text)
+		}
 	}
 	htmlBody = fmt.Sprintf(`<div style="font:14px/1.6 -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;color:#222">
 <div style="white-space:pre-wrap">%s</div>

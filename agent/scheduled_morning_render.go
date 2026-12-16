@@ -71,7 +71,7 @@ func renderMorningBrief(c BriefContent, name string, e *events.Event, now time.T
 	fmt.Fprintf(&b, "%s\n\nIt’s %s.", greeting, now.In(loc).Format("Monday, 2 January 2006"))
 	if len(c.Weather) > 0 {
 		if text := briefText(c.Weather[0].Text); text != "" {
-			fmt.Fprintf(&b, "  \n%s", text)
+			fmt.Fprintf(&b, "\n\n%s", text)
 		}
 	}
 	b.WriteString("\n")
@@ -138,10 +138,10 @@ func renderMorningBrief(c BriefContent, name string, e *events.Event, now time.T
 		if title == "" {
 			title = heading
 		}
-		fmt.Fprintf(&b, "\n## %s · [%s](<%s>)\n\n", heading, title, item.URL)
+		fmt.Fprintf(&b, "\n## %s\n\n[%s](<%s>)\n", heading, title, item.URL)
 		if u, err := url.Parse(item.Preview); err == nil && !strings.ContainsAny(item.Preview, "\n\r<>") &&
 			((u.Host != "" && (u.Scheme == "https" || u.Scheme == "http")) || (strings.HasPrefix(item.Preview, "/") && !strings.HasPrefix(item.Preview, "//"))) {
-			fmt.Fprintf(&b, "[![%s](<%s>)](<%s>)\n", title, u.String(), item.URL)
+			fmt.Fprintf(&b, "\n[![%s](<%s>)](<%s>)\n", title, u.String(), item.URL)
 		}
 	}
 	card("Blog", c.feed.post)
