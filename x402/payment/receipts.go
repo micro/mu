@@ -12,6 +12,7 @@ import (
 	_ "modernc.org/sqlite"
 	"mu/internal/app"
 	"mu/internal/dir"
+	"mu/internal/usage"
 )
 
 // Receipt is an incoming settlement, independent of the rolling usage log.
@@ -19,6 +20,7 @@ import (
 type Receipt struct {
 	Recorded                               time.Time
 	Kind, Host, Path, Operation            string
+	Tool, ReferrerHost, BazaarStatus       string
 	Network, Transaction, Payer, Recipient string
 	Asset, Symbol, Atomic                  string
 	Decimals                               int
@@ -53,6 +55,9 @@ func openReceipts() (*sql.DB, error) {
 // RecordSettlement runs after money has moved. A storage error must never
 // cause a second charge. Keep an operator recovery record on failure.
 func RecordSettlement(req *PaymentRequirements, r Receipt) {
+	recordSettlement(req, r, usage.Activity{})
+}
+func recordSettlement(req *PaymentRequirements, r Receipt, meta usage.Activity) {
 	r.Recorded = time.Now().UTC()
 	r.Network = NormalizeNetwork(req.Network)
 	r.Transaction = strings.TrimSpace(r.Transaction)
@@ -67,20 +72,33 @@ func RecordSettlement(req *PaymentRequirements, r Receipt) {
 		}
 	}
 	data, _ := json.Marshal(r)
-	if err := insertReceipt(r.Network, r.Transaction, data); err != nil {
+	inserted, err := insertReceipt(r.Network, r.Transaction, data)
+	if err != nil {
 		app.Log("x402", "receipt write failed: %v recovery=%s", err, data)
+	}
+	if inserted || err != nil {
+		meta.Surface, meta.PaymentMethod, meta.Outcome = "payment", "x402", "ok"
+		meta.Host, meta.Path, meta.Operation, meta.Tool = r.Host, r.Path, r.Operation, r.Tool
+		meta.Account, meta.ReferrerHost, meta.BazaarStatus = r.Payer, r.ReferrerHost, r.BazaarStatus
+		meta.Transaction, meta.AmountAtomic, meta.Asset, meta.Network = r.Transaction, r.Atomic, r.Asset, r.Network
+		meta.Price = priceLabel(*req)
+		usage.RecordActivity(meta)
 	}
 }
 
-func insertReceipt(network, tx string, data []byte) error {
+func insertReceipt(network, tx string, data []byte) (bool, error) {
 	db, err := openReceipts()
 	if err != nil {
-		return err
+		return false, err
 	}
 	defer db.Close()
 	// A missing facilitator hash is not a shared identity.
-	_, err = db.Exec(`INSERT INTO receipts(network,tx,receipt) VALUES(?,NULLIF(?,''),?) ON CONFLICT(network,tx) DO NOTHING`, network, tx, string(data))
-	return err
+	res, err := db.Exec(`INSERT INTO receipts(network,tx,receipt) VALUES(?,NULLIF(?,''),?) ON CONFLICT(network,tx) DO NOTHING`, network, tx, string(data))
+	if err != nil {
+		return false, err
+	}
+	n, err := res.RowsAffected()
+	return n > 0, err
 }
 
 // WalkReceipts reads newest first. A zero limit streams the complete export.

@@ -2,9 +2,11 @@ package payment
 
 import (
 	"encoding/base64"
+	"encoding/json"
 	"mu/internal/usage"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 )
 
@@ -72,5 +74,48 @@ func TestBazaarStatus(t *testing.T) {
 	}
 	if bazaarStatus("") != "missing" || bazaarStatus("%%%") != "invalid" || bazaarStatus("e30=") != "unknown" {
 		t.Fatal("unexpected diagnostic")
+	}
+}
+
+func TestPaymentStageMetadata(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	t.Setenv("X402_HOST", "audit-stage.example")
+	t.Setenv("X402_PAY_TO", "0x2222222222222222222222222222222222222222")
+	t.Setenv("X402_NETWORK", "eip155:8453")
+	t.Setenv("X402_VERSION", "2")
+	t.Setenv("X402_ASSETS", "USDC,EURC")
+	r := httptest.NewRequest("POST", "https://audit-stage.example/mcp?secret=hidden", nil)
+	r.Header.Set("Referer", "https://agentic.market/example?token=hidden-referrer")
+	r.Header.Set("User-Agent", "example-client/1")
+	r = WithMCPTool(WithHostMinimum(r), "weather_forecast")
+	w := httptest.NewRecorder()
+	if !WritePaymentRequired(w, "weather", "https://audit-stage.example/mcp", r, "") || w.Code != 402 {
+		t.Fatal(w.Code, w.Body.String())
+	}
+	r.Header.Set(HeaderPaymentV2, "invalid-signature-secret")
+	if _, err := Verify(r, "weather", "https://audit-stage.example/mcp"); err == nil {
+		t.Fatal("invalid signature accepted")
+	}
+	events := usage.PaymentActivities()
+	var stage, rejected *usage.Activity
+	for _, a := range events {
+		if a.Host != "audit-stage.example" {
+			continue
+		}
+		switch a.Outcome {
+		case "challenge":
+			stage = &a
+		case "verification rejected":
+			rejected = &a
+		}
+	}
+	if stage == nil || rejected == nil || stage.Tool != "weather_forecast" || stage.Path != "/mcp" || stage.ReferrerHost != "agentic.market" || stage.Price != "0.01 USDC or 0.01 EURC" || rejected.Price != "" {
+		t.Fatalf("events: %+v %+v", stage, rejected)
+	}
+	raw, _ := json.Marshal(events)
+	for _, secret := range []string{"hidden-referrer", "invalid-signature-secret", "?secret="} {
+		if strings.Contains(string(raw), secret) {
+			t.Fatal("request secrets persisted")
+		}
 	}
 }

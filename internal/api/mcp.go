@@ -16,6 +16,7 @@ import (
 
 	"mu/internal/auth"
 	"mu/internal/usage"
+	x402 "mu/x402/payment"
 )
 
 // MCP protocol version
@@ -648,7 +649,9 @@ func ExecuteTool(r *http.Request, name string, args map[string]any) (result stri
 			entry.Path = r.URL.Path
 		}
 		entry.PaymentMethod = "anonymous"
-		if IsWalletIdentity(entry.Account) {
+		if r != nil && r.Context().Value(x402.X402ContextKey) == true {
+			entry.PaymentMethod = "x402"
+		} else if IsWalletIdentity(entry.Account) {
 			entry.PaymentMethod = "wallet"
 		} else if entry.Account != "" && entry.Account != "guest" {
 			entry.PaymentMethod = "account"

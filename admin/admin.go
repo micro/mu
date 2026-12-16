@@ -39,7 +39,7 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 		<a class="section-link" href="/admin/status">Status</a>
 		<a class="section-link" href="/admin/traffic">Usage</a>
 		<a class="section-link" href="/admin/users">Users</a>
-		<a class="section-link" href="/admin/x402">x402 payments</a>
+		<a class="section-link" href="/admin/x402">x402</a>
 	</nav>`
 
 	app.Respond(w, r, app.Response{Title: "Admin", Description: "Admin Dashboard", HTML: content})

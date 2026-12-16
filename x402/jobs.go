@@ -123,16 +123,23 @@ func (j job) serve(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Payment verification failed", 402)
 		return
 	}
-	j.finish(w, r.Context(), body.Input, v.Payer(), v.Settle, j.RunWalletJob)
+	attempted := false
+	status := j.finish(w, r.Context(), body.Input, v.Payer(), func() (*payment.SettleResponse, error) {
+		attempted = true
+		return v.Settle()
+	}, j.RunWalletJob)
+	if status >= 400 && !attempted {
+		v.RecordUncharged(status)
+	}
 }
 
 type runJob func(context.Context, string, string) (agent.CatalogueResult, error)
 
-func (j job) finish(w http.ResponseWriter, ctx context.Context, input, payer string, settle func() (*payment.SettleResponse, error), run runJob) {
+func (j job) finish(w http.ResponseWriter, ctx context.Context, input, payer string, settle func() (*payment.SettleResponse, error), run runJob) int {
 	answer, err := run(ctx, payer, input)
 	if err != nil || strings.TrimSpace(answer.Result) == "" || ctx.Err() != nil {
 		http.Error(w, "Job failed", 502)
-		return
+		return 502
 	}
 	commit := func() (string, string, error) {
 		if ctx.Err() != nil {
@@ -162,15 +169,16 @@ func (j job) finish(w http.ResponseWriter, ctx context.Context, input, payer str
 		err = (apps.Server{}).Publish(grant, &apps.PublishRequest{Name: j.Name, HTML: doc}, &result)
 		if err != nil {
 			http.Error(w, "Publish failed. Check any payment receipt before retrying.", 502)
-			return
+			return 502
 		}
 		answer.Result = result.URL
 	} else if _, _, err = commit(); err != nil {
 		http.Error(w, "Settlement failed", 502)
-		return
+		return 502
 	}
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(answer)
+	return http.StatusOK
 }
 
 func openAPI(w http.ResponseWriter, r *http.Request) {

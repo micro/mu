@@ -8,14 +8,15 @@ package admin
 // An operator seeing a spike wants both at once — the traffic that caused it
 // and the bill it is running up — and had to open two pages to get them.
 //
-// One page, two tabs, the same shape as Logs. Requests first because it is the
-// one that is looked at daily.
+// One overview with the selected request window and provider costs in the
+// same view. The detailed x402 ledger belongs to /admin/x402.
 //
 // The chart is a server-rendered SVG. A page of bars needs no library, no CDN
 // (the CSP would refuse one anyway) and no client-side fetching, and it is the
 // same data whether the operator is on a laptop or a phone.
 
 import (
+	"fmt"
 	"html"
 	"net/http"
 	"net/url"
@@ -39,54 +40,47 @@ func TrafficHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	spend := r.URL.Query().Get("tab") == "spend"
-
-	var sb strings.Builder
-	sb.WriteString(`<div class="page-stack">`)
-	sb.WriteString(trafficTabs(spend))
-	if spend {
-		sb.WriteString(spendCard())
-		// And how the runs behind that spend actually went — see
-		// agentHealthCard, and agent/outcome.go for why this had no reader
-		// until now.
-		sb.WriteString(agentHealthCard())
-		sb.WriteString(`</div>`)
-		app.Respond(w, r, app.Response{Title: "Spend",
-			Description: "What this instance spends on third parties", HTML: sb.String()})
+	if r.URL.Query().Get("tab") == "spend" {
+		// Keep existing bookmarks and links to the old separate spend tab.
+		http.Redirect(w, r, "/admin/traffic#spend", http.StatusSeeOther)
 		return
 	}
-
-	win := usage.WindowFor(r.URL.Query().Get("window"))
-
-	// Headline numbers, so the first thing on the page is the answer to "how
-	// busy is it".
-	sb.WriteString(`<div class="card"><div class="traffic-stats">`)
-	usage.Stat(&sb, "Last hour", usage.TotalOver(usage.Minute, 60))
-	usage.Stat(&sb, "Last 24 hours", usage.TotalOver(usage.Hour, 24))
-	usage.Stat(&sb, "Last 7 days", usage.TotalOver(usage.Hour, 24*7))
-	usage.Stat(&sb, "Last 90 days", usage.TotalOver(usage.Day, 90))
-	sb.WriteString(`</div></div>`)
-
-	// Chart.
-	sb.WriteString(`<div class="card">`)
-	// The window switcher keeps the caller, if there is one — see TabsWith.
-	var keep url.Values
-	if c := strings.TrimSpace(r.URL.Query().Get("caller")); c != "" {
-		keep = url.Values{"caller": {c}}
+	var sb strings.Builder
+	sb.WriteString(`<div class="page-stack">`)
+	window := r.URL.Query().Get("window")
+	if window == "" {
+		window = "day"
 	}
-	sb.WriteString(usage.TabsWith("/admin/traffic", win, keep))
-	sb.WriteString(usage.ChartSVG(usage.Series(win.Res, win.Points), win))
-	sb.WriteString(`</div>`)
-
-	// One caller, if the Callers table was clicked through.
-	//
-	// The whole table listed who was busy and nothing said what any of them
-	// were doing — the two facts were on the same page, one row apart, and
-	// unconnectable. "asim: 400" is a number an operator cannot act on.
+	win := usage.WindowFor(window)
 	who := strings.TrimSpace(r.URL.Query().Get("caller"))
+	var keep url.Values
+	if who != "" {
+		keep = url.Values{"caller": {who}}
+	}
 
-	duration := map[string]time.Duration{"live": 2 * time.Hour, "day": 24 * time.Hour, "week": 7 * 24 * time.Hour, "quarter": 90 * 24 * time.Hour}[win.Slug]
-	sb.WriteString(hostUsageCard(usage.Activities(false), time.Now().Add(-duration), who))
+	sb.WriteString(`<section class="section-stack"><h2>Requests</h2>`)
+	sb.WriteString(usage.TabsWith("/admin/traffic", win, keep))
+	sb.WriteString(`<div class="traffic-stats">`)
+	usage.Stat(&sb, "Calls ("+strings.ToLower(win.Label)+")", usage.TotalOver(win.Res, win.Points))
+	usage.Stat(&sb, "Model calls", usage.ModelsOver(win.Res, win.Points))
+	_, days := app.DailyCosts()
+	today := time.Now().UTC().Format("2006-01-02")
+	var cost float64
+	recorded := false
+	for _, day := range days {
+		if day.Day == today {
+			cost, recorded = day.CostCents, true
+			break
+		}
+	}
+	label := "—"
+	if recorded {
+		label = fmt.Sprintf("$%.4f", cost/100)
+	}
+	fmt.Fprintf(&sb, `<div class="traffic-stat"><span class="traffic-stat-n">%s</span><span class="traffic-stat-l">Estimated provider cost today (UTC)</span></div>`, label)
+	sb.WriteString(`</div><p><a href="/admin/x402">x402 requests and receipts</a></p>`)
+	sb.WriteString(usage.ChartSVG(usage.Series(win.Res, win.Points), win))
+	sb.WriteString(`<p class="text-muted text-sm">Calls and HTTP responses are separate counters; 2xx does not establish application success. Cost is a provider estimate, not an invoice.</p></section>`)
 
 	// Breakdowns over the same window.
 	sb.WriteString(`<div class="traffic-grid">`)
@@ -109,10 +103,6 @@ func TrafficHandler(w http.ResponseWriter, r *http.Request) {
 
 	usage.Table(&sb, "Surface", usage.Top(win.Res, win.Points, usage.BySurface, 10))
 	usage.Table(&sb, "HTTP responses", usage.Top(win.Res, win.Points, usage.ByOutcome, 20))
-	sb.WriteString(`</div><div class="card">`)
-	usage.Stat(&sb, "Model calls (selected window)", usage.ModelsOver(win.Res, win.Points))
-	sb.WriteString(`<p class="text-sm text-muted">HTTP response and model counters start with this update. HTTP counts include rejected requests; tool counts are separate. A 2xx response means HTTP success, not necessarily application success.</p>`)
-
 	sb.WriteString(`</div>`)
 
 	// The drill-down below the grid, not inside it.
@@ -130,24 +120,31 @@ func TrafficHandler(w http.ResponseWriter, r *http.Request) {
 		sb.WriteString(`</div>`)
 	}
 
-	sb.WriteString(`<p class="text-sm text-muted">Counts only — no request is stored. ` +
-		`Minutes are kept for 2 hours, hours for 7 days, days for 90.</p></div>`)
+	duration := map[string]time.Duration{"live": 2 * time.Hour, "day": 24 * time.Hour, "week": 7 * 24 * time.Hour, "quarter": 90 * 24 * time.Hour}[win.Slug]
+	sb.WriteString(`<details class="disclosure"><summary>Host breakdown (recent records)</summary>`)
+	sb.WriteString(hostUsageCard(usage.Activities(false), time.Now().Add(-duration), who))
+	sb.WriteString(`</details><p class="text-sm text-muted">Minutes are kept for 2 hours, hours for 7 days, days for 90. Request activity retains metadata only.</p>`)
+	sb.WriteString(`<section id="spend" class="section-stack"><h2>Provider spend</h2><p class="text-muted">Daily estimates and attributed model usage, independent of the request window above.</p><div class="table-scroll" tabindex="0" role="region" aria-label="Daily provider estimates"><table class="data-table"><thead><tr><th>UTC day</th><th>Calls</th><th>Estimated cost</th></tr></thead><tbody>`)
+	for i, d := range days {
+		if i == 7 {
+			break
+		}
+		fmt.Fprintf(&sb, `<tr><td>%s</td><td>%d</td><td>$%.4f</td></tr>`, html.EscapeString(d.Day), d.Calls, d.CostCents/100)
+	}
+	if len(days) == 0 {
+		sb.WriteString(`<tr><td colspan="3">No provider estimates recorded.</td></tr>`)
+	}
+	sb.WriteString(`</tbody></table></div><details class="disclosure"><summary>Full cost breakdown and recent provider calls</summary>`)
+	sb.WriteString(spendCard())
+	sb.WriteString(`</details><details class="disclosure"><summary>Agent run health</summary>`)
+	sb.WriteString(agentHealthCard())
+	sb.WriteString(`</details></section></div>`)
 
 	app.Respond(w, r, app.Response{Title: "Usage",
 		Description: "What this instance is being asked to do", HTML: sb.String()})
 }
 
-// trafficTabs is the switch between what came in and what it cost.
-func trafficTabs(spend bool) string {
-	// app.PillLink — see the note on the Logs tabs, which had the same
-	// invented class and the same invisible selected state.
-	return `<div class="d-flex gap-2 mb-3">` +
-		app.PillLink("Requests", "/admin/traffic", !spend) +
-		app.PillLink("Spend", "/admin/traffic?tab=spend", spend) +
-		`</div>`
-}
-
-// SpendMoved sends the old address to its tab.
+// SpendMoved retains the old address and takes the operator directly to costs.
 func SpendMoved(w http.ResponseWriter, r *http.Request) {
-	http.Redirect(w, r, "/admin/traffic?tab=spend", http.StatusSeeOther)
+	http.Redirect(w, r, "/admin/traffic#spend", http.StatusSeeOther)
 }

@@ -359,6 +359,7 @@ func WritePaymentRequired(w http.ResponseWriter, operation, resource string, r *
 		raw, _ := json.Marshal(body)
 		w.Header().Set("PAYMENT-REQUIRED", base64.StdEncoding.EncodeToString(raw))
 	}
+	recordStage(requestActivity(r, operation), "challenge", reqs, http.StatusPaymentRequired)
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusPaymentRequired)
 	_ = json.NewEncoder(w).Encode(body)
@@ -402,6 +403,7 @@ func VerifyAndSettle(r *http.Request, operation, resource string) (*SettleRespon
 // there is something to hand back.
 type Verified struct {
 	host, path, operation string
+	activity              usage.Activity
 	payload               map[string]any
 	req                   *PaymentRequirements
 }
@@ -412,7 +414,18 @@ type Verified struct {
 // payment for the wrong thing, an authorization the facilitator will not
 // honour. What is left after this returns is a promise that settling will work,
 // which is what makes it safe to do the work first.
-func Verify(r *http.Request, operation, resource string) (*Verified, error) {
+func Verify(r *http.Request, operation, resource string) (_ *Verified, resultErr error) {
+	meta := requestActivity(r, operation)
+	var matched *PaymentRequirements
+	defer func() {
+		if resultErr != nil && HasPayment(r) {
+			var reqs []PaymentRequirements
+			if matched != nil {
+				reqs = []PaymentRequirements{*matched}
+			}
+			recordStage(meta, "verification rejected", reqs, http.StatusPaymentRequired)
+		}
+	}()
 	hdr := paymentHeader(r)
 	if hdr == "" {
 		return nil, fmt.Errorf("no payment header")
@@ -432,6 +445,7 @@ func Verify(r *http.Request, operation, resource string) (*Verified, error) {
 	if req == nil {
 		return nil, fmt.Errorf("no matching payment requirement for the presented payment")
 	}
+	matched = req
 	if x402Ver() >= 2 && (operation == quota.OpAppPublish || origin.IsX402Host(r)) {
 		url := origin.URL(r) + r.URL.Path
 		info, ext := discovery(r, operation, url)
@@ -445,7 +459,9 @@ func Verify(r *http.Request, operation, resource string) (*Verified, error) {
 		return nil, err
 	}
 
-	v := &Verified{payload: payload, req: req, host: r.Host, path: r.URL.Path, operation: operation}
+	v := &Verified{payload: payload, req: req, host: meta.Host, path: meta.Path, operation: operation, activity: meta}
+	v.activity.Account = v.Payer()
+	recordStage(v.activity, "verified", []PaymentRequirements{*req}, 0)
 	// Hand it to the writer, which settles once it knows the work succeeded.
 	if h, ok := r.Context().Value(X402SettleKey).(*SettleHolder); ok && h != nil {
 		h.Verified = v
@@ -459,9 +475,13 @@ func (v *Verified) Settle() (*SettleResponse, error) {
 		return nil, fmt.Errorf("nothing verified to settle")
 	}
 	settled, err := settleVerified(v.payload, v.req)
-	if err == nil {
-		RecordSettlement(v.req, Receipt{Kind: "Service", Host: v.host, Path: v.path, Operation: v.operation, Payer: firstNonEmpty(settled.Payer, v.Payer()), Transaction: settled.Transaction})
-		usage.RecordActivity(usage.Activity{Surface: "payment", Host: v.host, Path: v.path, Operation: v.operation, Account: settled.Payer, PaymentMethod: "x402", Outcome: "ok", AmountAtomic: v.req.AmountAtomic(), Asset: v.req.Asset, Network: v.req.Network, Transaction: settled.Transaction})
+	meta := v.paymentActivity()
+	if err != nil {
+		recordStage(meta, "settlement failed", []PaymentRequirements{*v.req}, 0)
+	} else {
+		meta.Account = firstNonEmpty(settled.Payer, v.Payer())
+		meta.BazaarStatus = bazaarStatus(settled.ExtensionResponses)
+		recordSettlement(v.req, Receipt{Kind: "Service", Host: v.host, Path: v.path, Operation: v.operation, Payer: meta.Account, Transaction: settled.Transaction, Tool: meta.Tool, ReferrerHost: meta.ReferrerHost, BazaarStatus: meta.BazaarStatus}, meta)
 	}
 	return settled, err
 }
@@ -798,6 +818,9 @@ func (s *settleWriter) finish() {
 	}
 	body := s.body.Bytes()
 
+	if s.holder != nil && s.holder.Verified != nil && s.holder.Resp == nil && !succeeded(s.code, body) {
+		s.holder.Verified.RecordUncharged(s.code)
+	}
 	if s.holder != nil && s.holder.Verified != nil && succeeded(s.code, body) {
 		// Publish settles before saving. A service-level replay must never cause a second settlement.
 		if s.holder.Verified.operation == quota.OpAppPublish && s.holder.Resp == nil {
