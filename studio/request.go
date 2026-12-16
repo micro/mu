@@ -63,7 +63,9 @@ func requests(w http.ResponseWriter, r *http.Request, view string) {
 			limit = 1 << 20
 		}
 		r.Body = http.MaxBytesReader(w, r.Body, limit)
-		if r.ParseForm() != nil || !origin.SameOrigin(r) || !auth.StrictCSRF(r) {
+		// The shell's no-referrer policy gives native POSTs a null Origin.
+		same := origin.SameOrigin(r) || (r.Header.Get("Origin") == "null" && r.Header.Get("Sec-Fetch-Site") == "same-origin")
+		if r.ParseForm() != nil || !same || !auth.StrictCSRF(r) {
 			app.Forbidden(w, r, "Reload Studio and try again.")
 			return
 		}

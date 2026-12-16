@@ -165,6 +165,9 @@ document.addEventListener('submit', function(e) {
   // The capped public demo has its own origin and admission checks.
   if (form.matches('[data-app-chat], .app-directory-form')) return;
   if (form.matches('[data-demo-form]') && new URL(action, location.href).pathname === '/') return;
+  // Guest checkout and review use the order browser cookie, not an account.
+  if (location.pathname === '/studio' && new URLSearchParams(location.search).get('view') === 'request' &&
+      new URL(action, location.href).pathname === '/studio' && !form.querySelector('input[name="_csrf"]')) return;
   // Sign-in and invitation forms must remain usable without a session.
   if (['/setup','/login','/signup','/request-invite','/invite','/forms/submit'].includes(new URL(action, location.href).pathname)) return;
   if (verifiedForms.has(form)) { verifiedForms.delete(form); return; }
