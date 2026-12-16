@@ -324,6 +324,7 @@ func settleCrypto(id string) {
 	if tx == "" {
 		return
 	} // Keep uncertain outcomes recoverable; never ask for another payment.
+	x402.RecordSettlement(&p.Requirement, x402.Receipt{Kind: "Credit top-up", Operation: "external wallet", Payer: p.From, Transaction: tx})
 	p.Transaction = tx
 	if err := saveCrypto(p); err != nil {
 		return

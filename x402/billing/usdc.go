@@ -145,6 +145,7 @@ func convertUSDC(accountID string, credits int) (bool, string, error) {
 	if err != nil {
 		return false, "", fmt.Errorf("the transfer did not go through: %w", err)
 	}
+	x402.RecordSettlement(req, x402.Receipt{Kind: "Credit top-up", Operation: "wallet", Payer: bw.Address, Transaction: res.Transaction})
 	tx := strings.TrimSpace(res.Transaction)
 	if tx == "" {
 		// Settled with no transaction to key on. Refusing to credit is the safe

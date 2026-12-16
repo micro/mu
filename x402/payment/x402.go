@@ -459,7 +459,8 @@ func (v *Verified) Settle() (*SettleResponse, error) {
 		return nil, fmt.Errorf("nothing verified to settle")
 	}
 	settled, err := settleVerified(v.payload, v.req)
-	if err == nil && v.host != "" {
+	if err == nil {
+		RecordSettlement(v.req, Receipt{Kind: "Service", Host: v.host, Path: v.path, Operation: v.operation, Payer: firstNonEmpty(settled.Payer, v.Payer()), Transaction: settled.Transaction})
 		usage.RecordActivity(usage.Activity{Surface: "payment", Host: v.host, Path: v.path, Operation: v.operation, Account: settled.Payer, PaymentMethod: "x402", Outcome: "ok", AmountAtomic: v.req.AmountAtomic(), Asset: v.req.Asset, Network: v.req.Network, Transaction: settled.Transaction})
 	}
 	return settled, err

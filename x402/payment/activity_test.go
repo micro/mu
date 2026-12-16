@@ -9,6 +9,14 @@ import (
 )
 
 func TestOnlySuccessfulInboundSettlementRecordsPayment(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	receipts := func() []Receipt {
+		var rs []Receipt
+		if err := WalkReceipts(0, 10, func(_ int64, r Receipt) error { rs = append(rs, r); return nil }); err != nil {
+			t.Fatal(err)
+		}
+		return rs
+	}
 	success := false
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if success {
@@ -32,7 +40,7 @@ func TestOnlySuccessfulInboundSettlementRecordsPayment(t *testing.T) {
 		return n
 	}
 	before := count()
-	if _, err := v.Settle(); err == nil || count() != before {
+	if _, err := v.Settle(); err == nil || count() != before || len(receipts()) != 0 {
 		t.Fatal("failed settlement recorded")
 	}
 	success = true
@@ -43,10 +51,14 @@ func TestOnlySuccessfulInboundSettlementRecordsPayment(t *testing.T) {
 		t.Fatal("successful settlement missing")
 	}
 	// Outbound settlement uses settleVerified directly and must not look like income.
+	if rs := receipts(); len(rs) != 1 || rs[0].Operation != "search" || rs[0].Transaction != "audit-tx" {
+		t.Fatal(rs)
+	}
+	v.req.Network = "outbound"
 	if _, err := settleVerified(v.payload, v.req); err != nil {
 		t.Fatal(err)
 	}
-	if count() != before+1 {
+	if count() != before+1 || len(receipts()) != 1 {
 		t.Fatal("outbound payment recorded as inbound")
 	}
 }
