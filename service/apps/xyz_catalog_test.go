@@ -149,8 +149,18 @@ func TestXYZReconcilesVerifiedOlderPublicCopy(t *testing.T) {
 		t.Fatal("directory JSON did not omit the duplicate")
 	}
 	mutex.Lock()
-	local.HTML = "<p>Local edit</p>"
+	local.HTML = "<p>Older version</p>"
+	latestFingerprint := local.Installation.Fingerprint
+	local.Installation.Fingerprint = appFingerprint(local)
 	hidden := duplicateXYZLocked(copy)
+	local.Installation.Fingerprint = latestFingerprint
+	mutex.Unlock()
+	if hidden {
+		t.Fatal("different installed versions must remain discoverable")
+	}
+	mutex.Lock()
+	local.HTML = "<p>Local edit</p>"
+	hidden = duplicateXYZLocked(copy)
 	mutex.Unlock()
 	if hidden {
 		t.Fatal("distinct local edit must not suppress a separate managed copy")

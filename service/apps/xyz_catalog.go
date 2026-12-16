@@ -69,6 +69,7 @@ func duplicateXYZLocked(a *App) bool {
 	return canonical != nil && isManagedXYZ(canonical) && canonical.Installation.Slug == a.Installation.Slug &&
 		canonical.Public && !canonical.Unlisted && !canonical.Official && !canonical.paid() &&
 		!auth.IsBanned(canonical.AuthorID) && !flag.IsHidden("app", canonical.Slug) &&
+		canonical.Installation.Fingerprint == a.Installation.Fingerprint &&
 		appFingerprint(canonical) == canonical.Installation.Fingerprint &&
 		appFingerprint(a) == a.Installation.Fingerprint
 }
