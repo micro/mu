@@ -4995,6 +4995,10 @@
     "tool": {
       "number": 1,
       "type": "string"
+    },
+    "transport": {
+      "number": 4,
+      "type": "string"
     }
   },
   "wallet.CallResponse": {

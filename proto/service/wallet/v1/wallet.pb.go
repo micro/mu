@@ -235,7 +235,9 @@ func (x *BalanceResponse) GetText() string {
 
 type CallRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// MCP tool on the configured x402 host
+	// mcp (default) or rest for a JSON POST to the tool’s public /api/v1 route. Obtain approval for the chosen transport.
+	Transport string `protobuf:"bytes,4,opt,name=transport,proto3" json:"transport,omitempty"`
+	// Registered tool on the configured x402 host
 	Tool string `protobuf:"bytes,1,opt,name=tool,proto3" json:"tool,omitempty"`
 	// Tool arguments as a JSON object string
 	Arguments string `protobuf:"bytes,2,opt,name=arguments,proto3" json:"arguments,omitempty"`
@@ -273,6 +275,13 @@ func (x *CallRequest) ProtoReflect() protoreflect.Message {
 // Deprecated: Use CallRequest.ProtoReflect.Descriptor instead.
 func (*CallRequest) Descriptor() ([]byte, []int) {
 	return file_service_wallet_v1_wallet_proto_rawDescGZIP(), []int{4}
+}
+
+func (x *CallRequest) GetTransport() string {
+	if x != nil {
+		return x.Transport
+	}
+	return ""
 }
 
 func (x *CallRequest) GetTool() string {
@@ -855,8 +864,9 @@ const file_service_wallet_v1_wallet_proto_rawDesc = "" +
 	"\aaddress\x18\x01 \x01(\tR\aaddress\x12\x12\n" +
 	"\x04usdc\x18\x02 \x01(\tR\x04usdc\x12\x18\n" +
 	"\anetwork\x18\x03 \x01(\tR\anetwork\x12\x12\n" +
-	"\x04text\x18\x04 \x01(\tR\x04text\"]\n" +
-	"\vCallRequest\x12\x12\n" +
+	"\x04text\x18\x04 \x01(\tR\x04text\"{\n" +
+	"\vCallRequest\x12\x1c\n" +
+	"\ttransport\x18\x04 \x01(\tR\ttransport\x12\x12\n" +
 	"\x04tool\x18\x01 \x01(\tR\x04tool\x12\x1c\n" +
 	"\targuments\x18\x02 \x01(\tR\targuments\x12\x1c\n" +
 	"\tmax_cents\x18\x03 \x01(\x03R\tmax_cents\"\xbe\x01\n" +

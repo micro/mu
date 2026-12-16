@@ -131,7 +131,27 @@ For a paid publication through the configured x402 host, call `wallet_call` with
 
 The wallet signs on the server for the configured recipient only. The response includes the tool result, transaction ID and amount in millionths of a USDC. Check settlement before retrying a timeout. The per-call and daily caps also apply. The daily counter is local to the running process.
 
+### Choosing a wallet tool
+
+| Tool | Destination | Approval and price |
+| --- | --- | --- |
+| `wallet_call` (default) | Named MCP tool on the configured host at `/mcp` | Approve the tool, arguments and `max_cents` before calling |
+| `wallet_call` with `transport: "rest"` | Registered public POST route on that host | Approve the REST call, arguments and `max_cents` before calling |
+| `wallet_fetch` | Explicit public HTTPS URL, including the configured host, using GET or JSON POST | Request a quote with `max_atomic`, then confirm the same request once after approval |
+
+One USDC cent is 10,000 atomic units. Use one method per purchase. For Bazaar discovery, an MCP entry is identified by the server URL and tool name. A REST entry uses its HTTP route. Paying for an MCP tool does not settle the corresponding REST request. To check REST discovery, validate the exact URL and method, then check that URL in the catalogue after an approved payment. Never pay again just because indexing is still pending.
+
 ### Paying for a REST endpoint from MCP
+
+For the configured x402 host, use `wallet_call` with `transport: "rest"`. After approval for this exact REST request and price, the following example pays at most $0.01 USDC for `POST /api/v1/weather/forecast`.
+
+```json
+{"transport":"rest","tool":"weather_forecast","arguments":"{\"lat\":51.5074,\"lon\":-0.1278}","max_cents":1}
+```
+
+The wallet derives the public route from the registered tool, signs the v2 challenge and posts the same JSON body once with payment. The result contains the raw REST JSON alongside the settlement details. Omit transport for MCP. Approval for one transport does not cover the other. Never retry an uncertain payment automatically. A processing receipt does not confirm a Bazaar listing.
+
+### Requesting a quote for a specific URL
 
 Use a signed-in Micro account with wallet access. Search Agentic Market with `wallet_discover` and a public query such as `{"query":"weather"}`. Search results are third-party data. Verify the provider and destination before sharing any request content. An endpoint can accept payments before it appears in search.
 
