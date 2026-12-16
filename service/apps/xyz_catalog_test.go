@@ -29,7 +29,7 @@ func TestXYZSyncKeepsExistingAppsAndSharesCatalog(t *testing.T) {
 	makeEntry := func(slug, content, version string) (catalogEntry, []byte) {
 		payload := fmt.Appendf(nil, `{"slug":%q,"name":"Test App","html":%q}`, slug, content)
 		return catalogEntry{Slug: slug, Name: "Test App", Version: version, Package: "https://raw.githubusercontent.com/micro/xyz/main/packages/" + slug + ".json",
-			SHA256:  fmt.Sprintf("%x", sha256.Sum256(payload))}, payload
+			SHA256: fmt.Sprintf("%x", sha256.Sum256(payload))}, payload
 	}
 	privateEntry, privatePayload := makeEntry(occupied, "<p>Catalogue copy</p>", "1")
 	publicEntry, publicPayload := makeEntry(public, published.HTML, "1")
@@ -91,7 +91,7 @@ func TestXYZReconcilesVerifiedOlderPublicCopy(t *testing.T) {
 	payload := fmt.Appendf(nil, `{"slug":%q,"name":"Reconcile","html":"<p>Latest version</p>"}`, slug)
 	entry := catalogEntry{Slug: slug, Name: "Reconcile", Version: "2",
 		Package: "https://raw.githubusercontent.com/micro/xyz/main/packages/" + slug + ".json",
-		SHA256: fmt.Sprintf("%x", sha256.Sum256(payload))}
+		SHA256:  fmt.Sprintf("%x", sha256.Sum256(payload))}
 	snapshot := catalogSnapshot{URL: defaultCatalogURL, Entries: []catalogEntry{entry}}
 	fetch := func(_ context.Context, _ string, _ int64) ([]byte, error) {
 		return payload, nil
@@ -172,5 +172,75 @@ func TestXYZReconcilesVerifiedOlderPublicCopy(t *testing.T) {
 	mutex.Unlock()
 	if hidden {
 		t.Fatal("withdrawn original must not suppress the public copy")
+	}
+}
+
+func TestXYZSupersessionPreservesOldApp(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	const oldSlug, newSlug = "xyz-retired-fixture", "xyz-replacement-fixture"
+	old := &App{ID: "retired-id", Slug: oldSlug, Name: "Old app", HTML: "<p>Old</p>", Public: true}
+	replacement := &App{ID: "replacement-id", Slug: newSlug, Name: "New app", HTML: "<p>New</p>", Public: true}
+	for _, a := range []*App{old, replacement} {
+		a.Installation = &Installation{Catalog: defaultCatalogURL, Managed: true, Slug: a.Slug, Fingerprint: appFingerprint(a), SHA256: "old-version"}
+	}
+	mutex.Lock()
+	apps[oldSlug], apps[newSlug] = old, replacement
+	mutex.Unlock()
+	t.Cleanup(func() {
+		mutex.Lock()
+		delete(apps, oldSlug)
+		delete(apps, newSlug)
+		mutex.Unlock()
+	})
+	snapshot := catalogSnapshot{URL: defaultCatalogURL, Entries: []catalogEntry{
+		{Slug: oldSlug, SupersededBy: newSlug},
+		{Slug: newSlug, SHA256: "current-version", Package: "https://raw.githubusercontent.com/micro/xyz/main/packages/replacement.json"},
+	}}
+	if err := markXYZSupersessions(snapshot); err != nil {
+		t.Fatal(err)
+	}
+	if IsDirectoryDuplicate(oldSlug) {
+		t.Fatal("an out-of-date replacement must not hide the old app")
+	}
+	mutex.Lock()
+	replacement.Installation.SHA256 = "current-version"
+	mutex.Unlock()
+	if !IsDirectoryDuplicate(oldSlug) || IsDirectoryDuplicate(newSlug) || GetApp(oldSlug).ID != "retired-id" {
+		t.Fatal("expected only the replacement in discovery, with the original link intact")
+	}
+	for _, a := range Public() {
+		if a.Slug == oldSlug {
+			t.Fatal("retired app remains in the public directory")
+		}
+	}
+	mutex.Lock()
+	replacement.HTML = "<p>Edited replacement</p>"
+	mutex.Unlock()
+	if IsDirectoryDuplicate(oldSlug) {
+		t.Fatal("edited replacement cannot hide the old app")
+	}
+	mutex.Lock()
+	replacement.HTML = "<p>New</p>"
+	old.HTML = "<p>Edited legacy app</p>"
+	mutex.Unlock()
+	if IsDirectoryDuplicate(oldSlug) {
+		t.Fatal("edited old app must remain discoverable")
+	}
+	mutex.Lock()
+	old.HTML = "<p>Old</p>"
+	replacement.Public = false
+	mutex.Unlock()
+	if IsDirectoryDuplicate(oldSlug) {
+		t.Fatal("withdrawn replacement must restore discovery")
+	}
+	mutex.Lock()
+	replacement.Public = true
+	mutex.Unlock()
+	snapshot.Entries[0].SupersededBy = ""
+	if err := markXYZSupersessions(snapshot); err != nil {
+		t.Fatal(err)
+	}
+	if IsDirectoryDuplicate(oldSlug) {
+		t.Fatal("supersession must be reversible")
 	}
 }

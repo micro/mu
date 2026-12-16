@@ -34,7 +34,7 @@ func workspace(owner, prompt string) string {
 	count := 0
 	seen := make(map[string]bool)
 	add := func(record *apps.App, shortcut bool) {
-		if record == nil || record.Price > 0 || record.Cents > 0 || seen[record.Slug] {
+		if record == nil || record.Price > 0 || record.Cents > 0 || seen[record.Slug] || !shortcut && apps.IsDirectoryDuplicate(record.Slug) {
 			return
 		}
 		seen[record.Slug] = true

@@ -21,14 +21,16 @@ import (
 // Installation belongs to the installed copy, never to a downloaded package.
 // Fingerprint detects local edits before an automatic update can overwrite them.
 type Installation struct {
-	Placements  []string `json:"placements,omitempty"`
-	Catalog     string   `json:"catalog"`
-	Slug        string   `json:"slug"`
-	Version     string   `json:"version"`
-	SHA256      string   `json:"sha256"`
-	Fingerprint string   `json:"fingerprint"`
-	Auto        bool     `json:"auto"`
-	Managed     bool     `json:"managed,omitempty"`
+	Placements     []string `json:"placements,omitempty"`
+	Catalog        string   `json:"catalog"`
+	Slug           string   `json:"slug"`
+	Version        string   `json:"version"`
+	SHA256         string   `json:"sha256"`
+	Fingerprint    string   `json:"fingerprint"`
+	Auto           bool     `json:"auto"`
+	Managed        bool     `json:"managed,omitempty"`
+	SupersededBy   string   `json:"superseded_by,omitempty"`
+	ReplacementSHA string   `json:"replacement_sha,omitempty"`
 }
 
 func appFingerprint(a *App) string {
@@ -365,6 +367,12 @@ func syncUpdates(fetch catalogFetch) {
 		failures = syncXYZApps(ctx, snapshot, fetch)
 	}
 	failures += updateInstalledApps(ctx, snapshot, fetch)
+	if xyzSyncEnabled() && snapshot.URL == defaultCatalogURL {
+		if err := markXYZSupersessions(snapshot); err != nil {
+			failures++
+			app.Log("apps", "Could not save catalogue replacements: %v", err)
+		}
+	}
 	switch {
 	case ctx.Err() != nil:
 		setUpdateStatus("Sync timed out. Some apps may still need updates.")
