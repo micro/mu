@@ -12,6 +12,7 @@ import (
 
 	"mu/agent"
 	"mu/internal/app"
+	"mu/internal/auth"
 	"mu/internal/model"
 	"mu/internal/persist"
 	"mu/service/mail"
@@ -23,11 +24,13 @@ import (
 var scheduledLocks [64]sync.Mutex
 
 type preparedResult struct {
-	MessageID string    `json:"message_id,omitempty"`
-	State     string    `json:"state"`
-	Answer    string    `json:"answer,omitempty"`
-	Failure   string    `json:"failure,omitempty"`
-	ReadyAt   time.Time `json:"ready_at,omitempty"`
+	Retries    int       `json:"brief_retries,omitempty"`
+	RetryAfter time.Time `json:"brief_retry_after,omitempty"`
+	MessageID  string    `json:"message_id,omitempty"`
+	State      string    `json:"state"`
+	Answer     string    `json:"answer,omitempty"`
+	Failure    string    `json:"failure,omitempty"`
+	ReadyAt    time.Time `json:"ready_at,omitempty"`
 }
 
 func preparationKey(r request) (string, byte) {
@@ -65,6 +68,44 @@ func consumePreparedWith(r request, prepare func(string, string, string, time.Ti
 			return err
 		}
 		return syncTask()
+	}
+	if r.RetryBrief {
+		// Old runs can be "done" with an error because the failure notice was delivered.
+		failed := result.Failure != "" && (result.State == "done" || result.State == "delivery_failed" || result.State == "ready")
+		resume := result.State == "ready" && result.Retries > 0 && result.Answer != "" && result.Failure == ""
+		if (!failed && !resume) || !current(r.Account, r.ID, r.Revision) {
+			return nil
+		}
+		if !resume {
+			if result.Retries >= 3 || time.Now().Before(result.RetryAfter) {
+				return nil
+			}
+			result.Retries++
+			result.RetryAfter = time.Now().Add(time.Duration(result.Retries) * 5 * time.Minute)
+			if err := save(); err != nil {
+				return err
+			}
+			if strings.TrimSpace(result.Answer) == "" {
+				_, answer, err := prepare(r.Account, r.ID, r.Revision, r.Due)
+				if err != nil || strings.TrimSpace(answer) == "" {
+					return err
+				}
+				result.Answer = answer
+			} else if result.State == "delivery_failed" {
+				// Reuse the original ID if mail was stored before the sender returned an error.
+				suffix := "@" + mail.ConfiguredDomain() + ">"
+				if strings.HasPrefix(result.MessageID, "<schedule-") && strings.HasSuffix(result.MessageID, suffix) {
+					r.EventID = strings.TrimSuffix(strings.TrimPrefix(result.MessageID, "<schedule-"), suffix)
+				}
+			}
+			result.State, result.Failure = "ready", ""
+			result.MessageID = "<schedule-" + r.EventID + "@" + mail.ConfiguredDomain() + ">"
+			if err := save(); err != nil {
+				return err
+			}
+		} else {
+			r.EventID = strings.TrimSuffix(strings.TrimPrefix(result.MessageID, "<schedule-"), "@"+mail.ConfiguredDomain()+">")
+		}
 	}
 	if !current(r.Account, r.ID, r.Revision) {
 		if result.State == "" {
@@ -141,4 +182,37 @@ func consumePreparedWith(r request, prepare func(string, string, string, time.Ti
 	}
 	result.State = "done"
 	return save()
+}
+
+// Recover persisted failures on startup and during the day, including across releases.
+// Keep this independent from ordinary task delivery, which must not wait on a model.
+func retryMorningBriefs() {
+	for {
+		for _, acc := range auth.AllAccounts() {
+			if acc == nil || acc.Banned {
+				continue
+			}
+			e := agent.Brief(acc.ID)
+			if e == nil || e.Paused || e.LastBrief.IsZero() {
+				continue
+			}
+			due := e.LastBrief
+			now := time.Now()
+			loc, err := time.LoadLocation(e.Zone)
+			if err != nil {
+				loc = time.UTC
+			}
+			if now.Before(due.Add(time.Minute)) || now.In(loc).YearDay() != due.In(loc).YearDay() || now.Sub(due) > 12*time.Hour {
+				continue
+			}
+			r := request{Account: acc.ID, ID: e.ID, Revision: fmt.Sprint(e.Sequence), Title: e.Title, Due: due, RetryBrief: true}
+			key, _ := preparationKey(r)
+			// Use a separate stable ID from any failure notice already in the inbox.
+			r.EventID = "brief-" + strings.TrimSuffix(strings.TrimPrefix(key, "work/prepared/"), ".json")
+			if err := consumePreparedWith(r, agent.RetryMorningBrief, agent.ScheduledCurrent, deliver); err != nil {
+				app.Log("work", "brief recovery %s: %v", e.ID, err)
+			}
+		}
+		time.Sleep(5 * time.Minute)
+	}
 }

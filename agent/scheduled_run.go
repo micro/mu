@@ -73,17 +73,7 @@ func RunScheduled(owner, id, revision string, due time.Time) (handled bool, answ
 		}
 		answer, err = eveningDigest(schedule, at)
 	} else {
-		marketItems := briefMarketItems(markets.AllPriceData(), time.Now())
-		facts, reflection, fallback := morningFacts(ctx, owner, schedule, at)
-		var content BriefContent
-		content, err = IncludedBrief(ctx, owner, facts, marketItems)
-		fallback.Markets = marketItems
-		content, err = resolveMorningBrief(ctx, content, err, fallback, reflection)
-		if err == nil {
-			content.feed = loadMorningFeed(owner)
-			answer = renderMorningBrief(content, acc.Name, schedule, at, reflection, auth.Plan(owner) == "pro" && schedule.Plan)
-		}
-
+		answer, err = generateMorningBrief(ctx, owner, acc.Name, schedule, at)
 	}
 	return true, answer, err
 }
@@ -141,4 +131,33 @@ func reserveScheduled(source *events.Event, due, now time.Time) (bool, error) {
 		return nil
 	})
 	return allowed, err
+}
+
+// RetryMorningBrief regenerates only an already reserved occurrence. Never move the daily clock.
+func RetryMorningBrief(owner, id, revision string, due time.Time) (bool, string, error) {
+	e := Brief(owner)
+	if e == nil || e.ID != id || !e.LastBrief.Equal(due) || !ScheduledCurrent(owner, id, revision) {
+		return true, "", nil
+	}
+	acc, err := auth.GetAccount(owner)
+	if err != nil {
+		return true, "", err
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
+	defer cancel()
+	answer, err := generateMorningBrief(ctx, owner, acc.Name, e, due)
+	return true, answer, err
+}
+
+func generateMorningBrief(ctx context.Context, owner, name string, schedule *events.Event, at time.Time) (string, error) {
+	marketItems := briefMarketItems(markets.AllPriceData(), time.Now())
+	facts, reflection, fallback := morningFacts(ctx, owner, schedule, at)
+	content, err := IncludedBrief(ctx, owner, facts, marketItems)
+	fallback.Markets = marketItems
+	content, err = resolveMorningBrief(ctx, content, err, fallback, reflection)
+	if err == nil {
+		content.feed = loadMorningFeed(owner)
+		return renderMorningBrief(content, name, schedule, at, reflection, auth.Plan(owner) == "pro" && schedule.Plan), nil
+	}
+	return "", err
 }
