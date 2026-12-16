@@ -22,6 +22,7 @@ import (
 )
 
 type CallRequest struct {
+	Name      string `json:"name,omitempty" description:"Optional named wallet, only with explicit approval. Omit for an agent's bound wallet or the personal default."`
 	Transport string `json:"transport,omitempty" description:"mcp (default) or rest for a JSON POST to the tool’s public /api/v1 route. Obtain approval for the chosen transport."`
 	Tool      string `json:"tool" required:"true" description:"Registered tool on the configured x402 host"`
 	Arguments string `json:"arguments" required:"true" description:"Tool arguments as a JSON object string"`
@@ -70,7 +71,10 @@ func (Server) Call(ctx context.Context, in *CallRequest, out *CallResponse) erro
 		return errors.New("transport must be mcp or rest")
 	}
 	endpoint := "https://" + u.Host + path
-	bw := For(id)
+	bw, err := selectWallet(ctx, id, in.Name, false)
+	if err != nil {
+		return err
+	}
 	if bw == nil {
 		return errors.New("use wallet_address to set up your Micro wallet first")
 	}

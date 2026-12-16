@@ -8,12 +8,29 @@ import (
 	"mu/agent"
 	"mu/internal/api"
 	"mu/internal/auth"
+	"mu/internal/service"
 )
+
+// Agent credentials are matched by token ID, never by display name.
+// Refuse an orphaned agent credential instead of falling back to the owner.
+func bindWalletAgent(r *http.Request, tok *auth.Token) *http.Request {
+	if tok == nil || !strings.HasPrefix(tok.Name, "agent: ") {
+		return r
+	}
+	for _, a := range agent.Agents(tok.Account) {
+		if a.TokenID != "" && a.TokenID == tok.ID && a.ID != "" {
+			return r.WithContext(service.WithWalletAgent(r.Context(), a.ID))
+		}
+	}
+	return r.WithContext(service.WithWalletAgent(r.Context(), "!unresolved"))
+}
 
 // Every PAT uses a permission-aware endpoint. Browser pages cannot preserve
 // read/write grants, even when a token has no service restriction.
 func scopedRequestAllowed(r *http.Request) bool {
-	token := auth.TokenFromRequest(api.CredentialRequest(r))
+	return allowedForToken(r, auth.TokenFromRequest(api.CredentialRequest(r)))
+}
+func allowedForToken(r *http.Request, token *auth.Token) bool {
 	if token == nil {
 		return true
 	}

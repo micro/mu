@@ -195,6 +195,10 @@ func (a *Agent) Unscoped() bool { return len(a.Services) == 0 }
 // instance is: nobody is selling anything there, so nobody is limited.
 var AgentAllowance func(accountID string) int
 
+// PrepareWallet provisions a fresh address after the roster entry is durable.
+// A key-store outage must not orphan the agent or its newly issued credential.
+var PrepareWallet func(owner, id string)
+
 // agentAllowance is how many this account may keep, or 0 for no limit.
 func agentAllowance(owner string) int {
 	if AgentAllowance == nil {
@@ -316,6 +320,9 @@ func CreateAgent(owner, name, kind, prompt, description string, services []strin
 			_ = auth.DeleteToken(a.TokenID, owner)
 		}
 		return nil, "", fmt.Errorf("could not reserve agent name: %w", err)
+	}
+	if PrepareWallet != nil {
+		PrepareWallet(owner, a.ID)
 	}
 	return a, secret, nil
 }

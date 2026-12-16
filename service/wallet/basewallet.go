@@ -236,7 +236,8 @@ func For(accountID string) *BaseWallet {
 // The address is derived from the key rather than replaced. Minting a fresh
 // wallet would be the easy repair and the wrong one: the old key may hold real
 // USDC, and issuing a new address strands it silently.
-func EnsureFor(accountID string) (*BaseWallet, error) {
+func EnsureFor(accountID string) (*BaseWallet, error) { return ensureKey(accountID, "") }
+func ensureKey(accountID, limitedPrefix string) (*BaseWallet, error) {
 	loadWallets()
 	walletMu.Lock()
 	defer walletMu.Unlock()
@@ -246,7 +247,10 @@ func EnsureFor(accountID string) (*BaseWallet, error) {
 		}
 		if addr, ok := AddressFromPrivateKeyHex(w.PrivateKey); ok {
 			w.Address = addr
-			saveWallets() //nolint:errcheck
+			if err := saveWallets(); err != nil {
+				w.Address = ""
+				return nil, err
+			}
 			app.Log("wallet", "repaired the address on %s's wallet from its key", accountID)
 			return copyOf(w), nil
 		}
@@ -254,13 +258,33 @@ func EnsureFor(accountID string) (*BaseWallet, error) {
 		// which is safe precisely because there is no key to strand.
 		app.Log("wallet", "%s had a wallet record with no address and no usable key; minting", accountID)
 	}
+	if limitedPrefix != "" {
+		// Names are user input. Bound growth of the shared key file under its lock.
+		count := 0
+		for k := range userWallets {
+			if strings.HasPrefix(k, limitedPrefix) {
+				count++
+			}
+		}
+		if count >= 100 {
+			return nil, fmt.Errorf("this account already has 100 named wallets")
+		}
+	}
 	priv, addr, err := GenerateKeypair()
 	if err != nil {
 		return nil, fmt.Errorf("generate keypair: %w", err)
 	}
 	w := &BaseWallet{Address: addr, PrivateKey: priv}
+	previous := userWallets[accountID]
 	userWallets[accountID] = w
-	saveWallets() //nolint:errcheck
+	if err := saveWallets(); err != nil {
+		if previous != nil {
+			userWallets[accountID] = previous
+		} else {
+			delete(userWallets, accountID)
+		}
+		return nil, err
+	}
 	return copyOf(w), nil
 }
 
@@ -275,11 +299,19 @@ func DeleteBaseWallet(accountID string) {
 	loadWallets()
 	walletMu.Lock()
 	defer walletMu.Unlock()
-	if _, ok := userWallets[accountID]; ok {
-		delete(userWallets, accountID)
-		// One fewer is the point of this function, so the guard is told to
-		// expect it. Two fewer still is not.
-		saveWalletsAllowing(1) //nolint:errcheck
+	removed := map[string]*BaseWallet{}
+	for k, bw := range userWallets {
+		if k == accountID || strings.HasPrefix(k, subPrefix(accountID)) {
+			removed[k] = bw
+			delete(userWallets, k)
+		}
+	}
+	if len(removed) > 0 {
+		if err := saveWalletsAllowing(len(usable(removed))); err != nil {
+			for k, bw := range removed {
+				userWallets[k] = bw
+			}
+		}
 	}
 }
 

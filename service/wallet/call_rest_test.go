@@ -13,7 +13,12 @@ import (
 )
 
 func TestWalletRESTCall(t *testing.T) {
-	ctx, _ := setupWallet(t)
+	ctx, personal := setupWallet(t)
+	ctx = service.WithWalletAgent(ctx, "forecast-agent")
+	var agent AddressResponse
+	if err := (Server{}).Address(ctx, &AddressRequest{}, &agent); err != nil || agent.Address == personal.Address {
+		t.Fatal("agent address", err)
+	}
 	t.Setenv("X402_HOST", "m3o.test")
 	t.Setenv("X402_PAY_TO", merchant)
 	if _, ok := service.SpecFor("weather"); !ok {
@@ -42,6 +47,9 @@ func TestWalletRESTCall(t *testing.T) {
 		}
 		signed++
 		raw, _ := base64.StdEncoding.DecodeString(sig)
+		if !strings.Contains(strings.ToLower(string(raw)), strings.ToLower(agent.Address)) || strings.Contains(strings.ToLower(string(raw)), strings.ToLower(personal.Address)) {
+			t.Fatal("wrong signing wallet")
+		}
 		if !strings.Contains(string(raw), endpoint) || !strings.Contains(string(raw), `"bazaar"`) {
 			t.Fatal("missing discovery context")
 		}

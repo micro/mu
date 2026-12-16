@@ -383,6 +383,18 @@ func wireHooks() {
 		inbox.DefaultAgentName = a.Name
 	}
 
+	agent.PrepareWallet = func(owner, id string) {
+		if err := wallet.PrepareAgent(owner, id); err != nil {
+			app.Log("wallet", "agent address unavailable, retry when opened: %v", err)
+		}
+	}
+	wallet.AgentNames = func(owner string) map[string]string {
+		names := map[string]string{}
+		for _, a := range agent.Agents(owner) {
+			names[a.ID] = a.Name
+		}
+		return names
+	}
 	inbox.Agents = func(owner string) []inbox.Agent {
 		var out []inbox.Agent
 		for _, a := range agent.Agents(owner) {

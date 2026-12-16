@@ -110,6 +110,19 @@ func InAgentRun(ctx context.Context) bool {
 	return ok && v == "1"
 }
 
+// WithWalletAgent binds the server-resolved roster ID, never a tool argument.
+// A credential that no longer resolves must not use the personal wallet.
+func WithWalletAgent(ctx context.Context, id string) context.Context {
+	return metadata.Set(ctx, "Mu-Wallet-Agent", id)
+}
+func WalletAgent(ctx context.Context) string {
+	if ctx == nil {
+		return ""
+	}
+	id, _ := metadata.Get(ctx, "Mu-Wallet-Agent")
+	return id
+}
+
 // WithSourceThread carries server-resolved note provenance across a tool call.
 func WithSourceThread(ctx context.Context, id string) context.Context {
 	if id == "" {

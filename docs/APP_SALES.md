@@ -175,3 +175,11 @@ For a public HTTPS x402 v2 endpoint, call `wallet_fetch` with the request and a 
 Use `wallet_send` only for an intentional transfer. It cannot unlock a paid HTTP endpoint. Supply `recipient` (the full Base address) and `amount_atomic` (a decimal string, e.g. `"100000"` for $0.10). Show the recipient, amount and ETH fee terms. The wallet must also hold ETH on Base. With explicit approval, repeat the same arguments with the returned `quote`. A `broadcast` result means submission to the node. Check the transaction receipt before treating it as final.
 
 Each account can have one pending send or fetch quote, valid for five minutes on the issuing server. A new quote replaces the previous one. The MCP client must collect human approval. Anyone with wallet write access can perform both calls. Use the narrowest available token scope. Quotes and the daily spending counter are local to the process. Both operations share the existing USDC spending caps with `wallet_call`.
+
+### Funding agents separately
+
+Each new personal agent gets a separate Base address. Open **Wallet** to see the addresses, including those of older agents, or ask the agent to call `wallet_address` with `{}`. Send only USDC on Base to the intended address. An agent needs wallet service access and payment approval to use that balance. Creating an agent transfers no funds and grants no extra permissions.
+
+Hosted agents and their issued credentials select the wallet by the roster ID. Renaming an agent or rotating its token preserves the address. Reusing a deleted agent’s name creates a different address. The owner can back up the old key under Wallet. The per-call and account-wide daily spending limits still apply.
+
+For a separate personal wallet, use `wallet_address` with `{"name":"research"}`. Names are case-insensitive and may contain up to 48 letters, digits, underscores or hyphens. Use the same name with `wallet_balance` and, after explicit approval, `wallet_call`. Without a name the personal account uses its original wallet. Agents must omit the name and cannot select another wallet.

@@ -81,7 +81,9 @@ func serve(addr string, initialize func()) {
 				app.Error(w, r, http.StatusForbidden, "This form could not be verified. Reopen the page and try again.")
 				return
 			}
-			if !scopedRequestAllowed(r) {
+			credential := auth.TokenFromRequest(api.CredentialRequest(r))
+			r = bindWalletAgent(r, credential)
+			if !allowedForToken(r, credential) {
 				http.Error(w, "This token cannot access this route; use its permitted product or service endpoints", http.StatusForbidden)
 				return
 			}

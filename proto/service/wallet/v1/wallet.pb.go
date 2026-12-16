@@ -27,7 +27,9 @@ const (
 )
 
 type AddressRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Optional wallet name. An agent always uses its own address.
+	Name          string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -60,6 +62,13 @@ func (x *AddressRequest) ProtoReflect() protoreflect.Message {
 // Deprecated: Use AddressRequest.ProtoReflect.Descriptor instead.
 func (*AddressRequest) Descriptor() ([]byte, []int) {
 	return file_service_wallet_v1_wallet_proto_rawDescGZIP(), []int{0}
+}
+
+func (x *AddressRequest) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
 }
 
 type AddressResponse struct {
@@ -126,7 +135,9 @@ func (x *AddressResponse) GetText() string {
 }
 
 type BalanceRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Optional wallet name. An agent always uses its own address.
+	Name          string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -159,6 +170,13 @@ func (x *BalanceRequest) ProtoReflect() protoreflect.Message {
 // Deprecated: Use BalanceRequest.ProtoReflect.Descriptor instead.
 func (*BalanceRequest) Descriptor() ([]byte, []int) {
 	return file_service_wallet_v1_wallet_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *BalanceRequest) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
 }
 
 type BalanceResponse struct {
@@ -235,6 +253,8 @@ func (x *BalanceResponse) GetText() string {
 
 type CallRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
+	// Optional named wallet, only with explicit approval. Omit for an agent's bound wallet or the personal default.
+	Name string `protobuf:"bytes,5,opt,name=name,proto3" json:"name,omitempty"`
 	// mcp (default) or rest for a JSON POST to the tool’s public /api/v1 route. Obtain approval for the chosen transport.
 	Transport string `protobuf:"bytes,4,opt,name=transport,proto3" json:"transport,omitempty"`
 	// Registered tool on the configured x402 host
@@ -275,6 +295,13 @@ func (x *CallRequest) ProtoReflect() protoreflect.Message {
 // Deprecated: Use CallRequest.ProtoReflect.Descriptor instead.
 func (*CallRequest) Descriptor() ([]byte, []int) {
 	return file_service_wallet_v1_wallet_proto_rawDescGZIP(), []int{4}
+}
+
+func (x *CallRequest) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
 }
 
 func (x *CallRequest) GetTransport() string {
@@ -853,19 +880,22 @@ var File_service_wallet_v1_wallet_proto protoreflect.FileDescriptor
 
 const file_service_wallet_v1_wallet_proto_rawDesc = "" +
 	"\n" +
-	"\x1eservice/wallet/v1/wallet.proto\x12\x14mu.service.wallet.v1\"\x10\n" +
-	"\x0eAddressRequest\"Y\n" +
+	"\x1eservice/wallet/v1/wallet.proto\x12\x14mu.service.wallet.v1\"$\n" +
+	"\x0eAddressRequest\x12\x12\n" +
+	"\x04name\x18\x01 \x01(\tR\x04name\"Y\n" +
 	"\x0fAddressResponse\x12\x18\n" +
 	"\aaddress\x18\x01 \x01(\tR\aaddress\x12\x18\n" +
 	"\anetwork\x18\x02 \x01(\tR\anetwork\x12\x12\n" +
-	"\x04text\x18\x03 \x01(\tR\x04text\"\x10\n" +
-	"\x0eBalanceRequest\"m\n" +
+	"\x04text\x18\x03 \x01(\tR\x04text\"$\n" +
+	"\x0eBalanceRequest\x12\x12\n" +
+	"\x04name\x18\x01 \x01(\tR\x04name\"m\n" +
 	"\x0fBalanceResponse\x12\x18\n" +
 	"\aaddress\x18\x01 \x01(\tR\aaddress\x12\x12\n" +
 	"\x04usdc\x18\x02 \x01(\tR\x04usdc\x12\x18\n" +
 	"\anetwork\x18\x03 \x01(\tR\anetwork\x12\x12\n" +
-	"\x04text\x18\x04 \x01(\tR\x04text\"{\n" +
-	"\vCallRequest\x12\x1c\n" +
+	"\x04text\x18\x04 \x01(\tR\x04text\"\x8f\x01\n" +
+	"\vCallRequest\x12\x12\n" +
+	"\x04name\x18\x05 \x01(\tR\x04name\x12\x1c\n" +
 	"\ttransport\x18\x04 \x01(\tR\ttransport\x12\x12\n" +
 	"\x04tool\x18\x01 \x01(\tR\x04tool\x12\x1c\n" +
 	"\targuments\x18\x02 \x01(\tR\targuments\x12\x1c\n" +
