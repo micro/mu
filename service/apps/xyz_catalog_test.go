@@ -211,7 +211,7 @@ func TestXYZSupersessionPreservesOldApp(t *testing.T) {
 		t.Fatal("expected only the replacement in discovery, with the original link intact")
 	}
 	var discovered AppSearchResponse
-	if err := (Server{}).Search(service.WithAccount(context.Background(), "catalogue-discovery-user"), &AppSearchRequest{Query: "app"}, &discovered); err != nil || strings.Contains(discovered.Text, oldSlug) {
+	if err := (Server{}).Search(service.WithAccount(context.Background(), "catalogue-discovery-user"), &AppSearchRequest{Query: "Old app"}, &discovered); err != nil || strings.Contains(discovered.Text, oldSlug) || !strings.Contains(discovered.Text, newSlug) {
 		t.Fatal("conversation search must omit retired apps", discovered.Text, err)
 	}
 	for _, a := range Public() {

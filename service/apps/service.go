@@ -94,6 +94,14 @@ func (Server) Search(ctx context.Context, req *AppSearchRequest, rsp *AppSearchR
 	// Public() and the directory use the same managed-catalogue retirement
 	// rules. Private and unlisted apps remain discoverable only by their owner.
 	mutex.RLock()
+	aliases := make(map[string][]string)
+	for _, a := range apps {
+		if a.Public && !a.paid() && isManagedXYZ(a) && !auth.IsBanned(a.AuthorID) && !flag.IsHidden("app", a.Slug) {
+			if target := supersededXYZReplacementLocked(a); target != nil {
+				aliases[target.Slug] = append(aliases[target.Slug], normalize(a.Name+" "+a.Slug))
+			}
+		}
+	}
 	for _, a := range apps {
 		if a.Official || ((!a.Public || a.Unlisted) && a.AuthorID != owner) || duplicateXYZLocked(a) ||
 			auth.IsBanned(a.AuthorID) || flag.IsHidden("app", a.Slug) || (tag != "" && !hasTag(a.Tags, tag)) {
@@ -106,12 +114,24 @@ func (Server) Search(ctx context.Context, req *AppSearchRequest, rsp *AppSearchR
 			nameMatches = nameMatches && strings.Contains(name, word)
 			allMatch = allMatch && strings.Contains(all, word)
 		}
-		if !allMatch {
+		aliasMatch := false
+		if len(words) > 0 {
+			for _, alias := range aliases[a.Slug] {
+				matched := true
+				for _, word := range words {
+					matched = matched && strings.Contains(alias, word)
+				}
+				aliasMatch = aliasMatch || matched
+			}
+		}
+		if !allMatch && !aliasMatch {
 			continue
 		}
 		score := 0
 		if query != "" && (normalize(a.Name) == normalize(query) || normalize(a.Slug) == normalize(query)) {
 			score += 100
+		} else if aliasMatch {
+			score += 50
 		} else if nameMatches {
 			score += 20
 		}

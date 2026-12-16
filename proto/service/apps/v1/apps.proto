@@ -35,7 +35,7 @@ service Apps {
   rpc Read(AppReadRequest) returns (AppReadResponse);
   // Restore a saved version of your app immediately, including public copies. Confirm the change with the owner first. Disables automatic catalogue updates
   rpc Restore(RestoreRequest) returns (RestoreResponse);
-  // Find your saved private micro apps by name, description or tag
+  // Find suitable existing public apps and your own private apps by name, slug, description or tag. Reuse a matching free app with apps_embed before building a new widget.
   rpc Search(AppSearchRequest) returns (AppSearchResponse);
   // Set an owned app to private, unlisted or public. Shares the app, not account data or credits. Returns its link and your public Apps page
   rpc Share(ShareRequest) returns (ShareResponse);
