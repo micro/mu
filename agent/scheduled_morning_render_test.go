@@ -105,7 +105,7 @@ func TestMorningFeedOrder(t *testing.T) {
 		t.Fatal(got)
 	}
 	html := app.RenderString(got)
-	if !strings.Contains(html, `class="morning-brief"`) || strings.Count(html, `<img width="168"`) != 2 {
+	if !strings.Contains(html, `class="morning-brief"`) || strings.Count(html, `<img width="440"`) != 2 {
 		t.Fatal(html)
 	}
 	if strings.Contains(app.RenderString("Good morning."), "morning-brief") {
@@ -120,7 +120,7 @@ func TestMorningReminderQuotesDatedVerse(t *testing.T) {
 	const date = "2026-10-19"
 	d := &prayer.ReminderData{Date: date, Message: "Exact daily reflection.", Verse: "A long verse", Hadith: "A long hadith", Name: "A long name"}
 	result := morningReminder(d, date)
-	if !strings.Contains(result, d.Verse) || !strings.Contains(result, "/prayer?date="+date+")") {
+	if !strings.Contains(result, d.Verse) || !strings.HasPrefix(result, "## Daily verse\n") || strings.Contains(result, "http") {
 		t.Fatal(result)
 	}
 	for _, unwanted := range []string{d.Message, d.Hadith, d.Name} {

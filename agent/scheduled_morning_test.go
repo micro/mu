@@ -41,8 +41,8 @@ func TestBriefNewsRequiresDatedLinkedRecentSources(t *testing.T) {
 func TestMorningBriefProviderWeatherAndRecovery(t *testing.T) {
 	now := time.Date(2026, 12, 16, 7, 0, 0, 0, time.UTC)
 	days := []weather.DailyItem{{Date: now, Description: "Cloudy", MinTempC: 4, MaxTempC: 9}}
-	line := briefForecast(days, now, "London")
-	if line != "London · Cloudy · 4–9°C" || briefForecast(days, now.AddDate(0, 0, 1), "London") != "" {
+	line := briefForecast(&weather.WeatherForecast{DailyItems: days}, now, "London")
+	if line != "London — Cloudy, with a low of 4°C and a high of 9°C." || briefForecast(&weather.WeatherForecast{DailyItems: days}, now.AddDate(0, 0, 1), "London") != "" {
 		t.Fatal(line)
 	}
 	facts := BriefContent{Weather: []BriefItem{{Text: line}}, Day: []BriefItem{{Text: "09:00 Breakfast"}}}
@@ -53,7 +53,7 @@ func TestMorningBriefProviderWeatherAndRecovery(t *testing.T) {
 			t.Fatal(err)
 		}
 		got := renderMorningBrief(c, "Asim", &events.Event{Zone: "UTC"}, now, "", false)
-		if !strings.Contains(got, "16 December 2026.  \n"+line) || strings.Contains(got, "Invented") {
+		if !strings.Contains(got, "16 December 2026.\n\n"+line) || strings.Contains(got, "Invented") {
 			t.Fatal(got)
 		}
 		if strings.Contains(raw, "overview") {
@@ -63,5 +63,13 @@ func TestMorningBriefProviderWeatherAndRecovery(t *testing.T) {
 		} else if !strings.Contains(got, "Breakfast") || strings.Contains(got, "## Brief") {
 			t.Fatal(got)
 		}
+	}
+}
+
+func TestMorningForecastReadsNaturally(t *testing.T) {
+	now := time.Date(2026, 12, 16, 7, 0, 0, 0, time.UTC)
+	f := &weather.WeatherForecast{ObservedAt: now, Current: &weather.CurrentConditions{TempC: 11.9, Description: "Cloudy"}, DailyItems: []weather.DailyItem{{Date: now, Description: "Rain", MaxTempC: 12.7, MinTempC: 3.5, RainChance: 40, RainMM: 1.49}}}
+	if got := briefForecast(f, now, "Hampton"); got != "Cloudy and 12°C in Hampton this morning. Today’s high is 13°C. There’s a 40% chance of rain." {
+		t.Fatal(got)
 	}
 }

@@ -75,7 +75,7 @@ func morningFacts(ctx context.Context, owner string, schedule *events.Event, now
 			if err != nil || forecast == nil {
 				return briefSource{Name: "Weather"}
 			}
-			return briefSource{Name: "Weather", Text: briefForecast(forecast.DailyItems, now, acc.Place)}
+			return briefSource{Name: "Weather", Text: briefForecast(forecast, now, acc.Place)}
 		}})
 	}
 	results := make(chan briefSource, len(jobs))
@@ -129,23 +129,35 @@ func morningFacts(ctx context.Context, owner string, schedule *events.Event, now
 	b.WriteString("\nOnly the sources supplied above are available. Missing calendar entries cannot establish availability. No inbox messages have been evaluated for whether a reply is owed.\n")
 	return b.String(), reflection, fallback
 }
-func briefForecast(days []weather.DailyItem, now time.Time, place string) string {
-	for _, d := range days {
+func briefForecast(forecast *weather.WeatherForecast, now time.Time, place string) string {
+	for _, d := range forecast.DailyItems {
 		if d.Date.Format("2006-01-02") != now.Format("2006-01-02") {
 			continue
 		}
-		var parts []string
-		for _, part := range []string{place, d.Description, fmt.Sprintf("%.0f–%.0f°C", d.MinTempC, d.MaxTempC)} {
-			if strings.TrimSpace(part) != "" {
-				parts = append(parts, part)
+		var line string
+		if c := forecast.Current; c != nil && strings.TrimSpace(c.Description) != "" && forecast.ObservedAt.In(now.Location()).Format("2006-01-02") == now.Format("2006-01-02") {
+			line = fmt.Sprintf("%s and %.0f°C", c.Description, c.TempC)
+			if place != "" {
+				line += " in " + place
 			}
+			line += fmt.Sprintf(" this morning. Today’s high is %.0f°C.", d.MaxTempC)
+		} else {
+			if place != "" {
+				line = place + " — "
+			}
+			if d.Description != "" {
+				line += d.Description + ", with a "
+			} else {
+				line += "A "
+			}
+			line += fmt.Sprintf("low of %.0f°C and a high of %.0f°C.", d.MinTempC, d.MaxTempC)
 		}
-		if d.RainMM > 0 {
-			parts = append(parts, fmt.Sprintf("%g mm rain", d.RainMM))
-		} else if d.WillRain {
-			parts = append(parts, "rain expected")
+		if d.RainChance > 0 {
+			line += fmt.Sprintf(" There’s a %d%% chance of rain.", d.RainChance)
+		} else if (d.WillRain || d.RainMM > 0) && !strings.Contains(strings.ToLower(d.Description), "rain") {
+			line += " Rain is expected."
 		}
-		return strings.Join(parts, " · ")
+		return line
 	}
 	return ""
 }
@@ -314,13 +326,11 @@ func briefMarketItems(prices map[string]markets.PriceData, now time.Time) []Brie
 }
 
 // The verse is the publisher's text, independent of model synthesis.
-// Its dated link keeps the verse, hadith and name available without lengthening
-// the email or sending the reader to an unrelated hourly reflection.
 func morningReminder(d *prayer.ReminderData, date string) string {
 	if d == nil || d.Date != date || strings.TrimSpace(d.Verse) == "" {
 		return ""
 	}
-	return "## [Daily verse](" + origin.Self() + "/prayer?date=" + date + ")\n\n> " + strings.ReplaceAll(strings.TrimSpace(d.Verse), "\n", "\n> ")
+	return "## Daily verse\n\n> " + strings.ReplaceAll(strings.TrimSpace(d.Verse), "\n", "\n> ")
 }
 
 // Keep the facts already fetched for this run if the summary cannot be used.

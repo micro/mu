@@ -2035,15 +2035,13 @@ details:not(.account-menu):not(.action-menu):not(.collection-disclosure){margin-
 .morning-brief>:first-child{margin-top:0;font-weight:600}
 .morning-brief>:last-child{margin-bottom:0}
 .morning-brief p{margin:6px 0}
-.morning-brief h2{font-weight:600;font-size:1.08rem;margin:20px 0 8px;padding-top:14px;border-top:1px solid var(--border)}
+.morning-brief h2{font-weight:600;font-size:1em;margin:22px 0 8px;padding:0;border:0}
 .morning-brief ul{margin:0;padding-left:1.2em}
 .morning-brief li+li{margin-top:8px}
-.morning-brief a{text-decoration:underline;text-underline-offset:3px}
-.morning-brief blockquote{margin:24px 0 8px;border-left:3px solid var(--border);padding:4px 14px}
-.morning-brief p:has(img){display:flex;align-items:center;gap:12px;flex-wrap:wrap}
-.morning-brief p:has(img) a:has(img){flex:0 1 40%;max-width:168px}
-.morning-brief p:has(img) a:last-child:not(:first-child){flex:1 1 100px}
-.morning-brief img{display:block;border-radius:8px;object-fit:contain;margin:0}
+.morning-brief a{color:inherit;text-decoration:underline;text-underline-offset:3px}
+.morning-brief blockquote{margin:8px 0;padding:0;border:0}
+.morning-brief p:has(img){margin:10px 0 16px}
+.morning-brief img{display:block;border-radius:8px;margin:0}
 
 .studio-story{align-items:stretch}
 .studio-story>.record-card{min-width:0;margin:0;overflow-wrap:anywhere}

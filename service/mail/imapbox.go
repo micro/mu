@@ -701,6 +701,9 @@ func imapTextBody(m *Message) (string, string) {
 
 // clientBody formats stored reports and generated mail for email clients.
 func clientBody(m *Message) string {
+	if m.Markdown && m.Tag == "brief" && m.FromID == "agent@"+ConfiguredDomain() {
+		return app.RenderBriefMail(m.Body, origin.Self())
+	}
 	if m.Markdown {
 		return string(app.RenderMail([]byte(m.Body), origin.Self()))
 	}
