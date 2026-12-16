@@ -77,30 +77,47 @@ func publicHubHTML(kids bool) string {
 	return app.PublicHub("Home", `
 <div class="guest-intro-grid">
 <section class="guest-welcome" aria-labelledby="guest-home-title">
-<h1 id="guest-home-title">Your personal workspace.</h1>
-<p>Keep your favourite apps, messages and calendar together on Home. Follow what interests you in your Feed, ask Micro for help or create your own apps in Studio.</p>
+<h1 id="guest-home-title">Your personal AI workspace</h1>
+<p>Micro brings your email, calendar and everyday tools together. Ask Micro to plan your morning, find an app for a daily task or build your own in Studio.</p>
 <div class="form-actions"><a class="btn" href="/signup">Get started</a></div>
 </section>
 <section class="launcher-section guest-assistant" aria-labelledby="guest-assistant-title">
-<h2 id="guest-assistant-title">Ask Micro</h2>
+<h2 id="guest-assistant-title">Try Micro without signing up</h2>
 <div class="public-demo">
 <form action="/" method="post" data-demo-form>
-<textarea name="prompt" rows="1" maxlength="1000" aria-label="Ask Micro" aria-describedby="guest-demo-caption" placeholder="What can I make with eggs and rice?" required></textarea>
+<textarea name="prompt" rows="1" maxlength="1000" aria-label="Ask Micro" aria-describedby="guest-demo-caption" placeholder="Ask Micro a question" required>It’s 9 am. My meeting moved to 11. I need an hour to finish the report and must send it 30 minutes before the meeting. Help me plan the next two hours, including time to answer three emails.</textarea>
 <button type="submit">Ask</button>
 </form>
-<p class="demo-caption" id="guest-demo-caption">Sign in to keep your conversations and use your connected tools.</p>
+<p class="demo-caption" id="guest-demo-caption">Edit this example or ask your own question. This demo can’t see your inbox or calendar.</p>
 <p data-demo-status role="status"></p>
 <div data-demo-responses aria-live="polite"></div>
 </div>
 </section>
 </div>
-<div class="guest-home-grid">
-<section class="launcher-section guest-apps" aria-labelledby="guest-apps-title">
-<div class="guest-apps-heading"><h2 id="guest-apps-title">Try an app</h2><a href="/apps?pricing=free">All free apps</a></div>
-`+body+`</section>
-`+guestNewsHTML()+`
-</div>
-`+guestDiscoverCards())
+<section class="home-story">
+<div><h2>Too many places to check?</h2>
+<p>Start with a morning brief of upcoming appointments and news you follow. If a meeting moves, check your inbox and calendar on Home, then ask Micro to help you rearrange your morning.</p>
+<p>Sign up free to keep your conversations and pin the apps you use. AI and paid tools use <a href="/pricing">credits</a>.</p></div>
+<section class="day-example"><h3>One way to plan the morning</h3>
+<dl><dt>9:00</dt><dd><strong>Finish the report</strong><br>Keep the first hour free of email.</dd>
+<dt>10:00</dt><dd>Review and send the report by 10:30.</dd><dt>10:30</dt><dd>Answer the three emails. Leave five minutes to join the call.</dd><dt>11:00</dt><dd>Project review</dd></dl></section>
+</section>
+<section class="home-story">
+<div><h2>Need a tool for a daily task?</h2>
+<p>Open a free app in your browser. Pin it to Home so you can find it again without searching for the link.</p>
+<a href="/apps?pricing=free">See all free apps</a></div>
+<div class="guest-apps">`+body+`</div>
+</section>
+<section class="home-story">
+<div><h2>Can’t find quite the right app?</h2>
+<p>Describe what you need in Studio. Test a private draft, ask for changes and share a link when it’s ready. You can offer your app for free or charge for access.</p>
+<a href="/studio">Try the reading game in Studio</a></div>
+<blockquote>“Make a reading game for my six-year-old. Give her three words and ask which one rhymes with cat.”</blockquote>
+</section>
+<section class="home-feed"><h2>What happened while you were busy?</h2>
+<p>Your Feed brings news, videos and market updates together.</p>
+<details><summary>Preview the Feed</summary>`+guestNewsHTML()+guestDiscoverCards()+`</details></section>
+`)
 }
 
 func guestDiscoverCards() string {

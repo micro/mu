@@ -12,24 +12,27 @@ import (
 	"mu/service/apps"
 )
 
-// PublicTiles limits the guest launcher to free catalogue apps.
+// PublicTiles leads with specific activities from the free catalogue.
 func PublicTiles(public []*apps.App) string {
 	var tiles strings.Builder
-	shown := 0
-	for _, record := range public {
-		if !catalogueApp(record) {
-			continue
-		}
-		writeTile(&tiles, record)
-		shown++
-		if shown == 20 {
+	for _, example := range []struct{ name, task string }{
+		{"Shopping List", "Make a shopping list"},
+		{"Reading Practice", "Read a story together"},
+		{"Meal Planner", "Plan this week’s meals"},
+	} {
+		for _, record := range public {
+			if !catalogueApp(record) || record.Name != example.name {
+				continue
+			}
+			slug := html.EscapeString(url.PathEscape(record.Slug))
+			fmt.Fprintf(&tiles, `<a href="/apps/%s" class="launcher-tile"><img src="/apps/%s/icon.svg" width="40" height="40" alt=""><span>%s</span></a>`, slug, slug, example.task)
 			break
 		}
 	}
-	if shown == 0 {
-		return `<p class="text-muted">No public apps are available yet.</p>`
+	if tiles.Len() == 0 {
+		return `<a href="/?view=kids">Try a learning activity with your child</a>`
 	}
-	return `<div class="launcher-grid">` + tiles.String() + `</div>`
+	return `<div class="home-activities">` + tiles.String() + `</div>`
 }
 
 func catalogueApp(record *apps.App) bool {

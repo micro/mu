@@ -199,7 +199,7 @@ func appDirectory(w http.ResponseWriter, r *http.Request, list []*App, viewer *a
 	}
 	body := b.String()
 	if viewer == nil {
-		body = app.PublicHub("Apps", `<section class="guest-welcome mb-4"><h1>Explore apps.</h1><p>Find a game, learn something new or get work done. Try free apps right in your browser.</p></section>`+body)
+		body = app.PublicHub("Apps", `<section class="guest-welcome mb-4"><h1>Discover what people have built.</h1><p>Find a game, learn something new or get work done. Try free apps right in your browser.</p></section>`+body)
 	}
 	app.Respond(w, r, app.Response{Title: "Apps", Description: "Your tools and activities", HTML: body})
 }

@@ -147,7 +147,11 @@ func TestHostedWorkspaceEntryPoints(t *testing.T) {
 	}{
 		{"hub-free-fixture", "", 0, true}, {"hub-paid-fixture", "kids", 5, true}, {"hub-private-fixture", "kids", 0, false}, {"hub-kids-fixture", "kids", 0, true},
 	} {
-		if _, err := apps.CreateApp(owner, fixture.slug, fixture.slug, "", fixture.tags, "<p>App</p>", "", fixture.price, fixture.public); err != nil {
+		name := fixture.slug
+		if fixture.slug == "hub-free-fixture" {
+			name = "Shopping List"
+		}
+		if _, err := apps.CreateApp(owner, name, fixture.slug, "", fixture.tags, "<p>App</p>", "", fixture.price, fixture.public); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -176,12 +180,12 @@ func TestHostedWorkspaceEntryPoints(t *testing.T) {
 				!strings.Contains(body, `href="/studio"`) || !strings.Contains(body, `href="/pricing"`) || strings.Contains(body, `landing-introduction`) {
 				t.Fatal("public app hub is missing app or sign-in navigation")
 			}
-			for _, control := range []string{`data-demo-form`, `action="/news"`, `id="guest-blog"`, `id="guest-video"`, `id="guest-markets"`, `id="guest-home-title">Your personal workspace.`, `href="/signup"`} {
+			for _, control := range []string{`data-demo-form`, `action="/news"`, `id="guest-blog"`, `id="guest-video"`, `id="guest-markets"`, `id="guest-home-title">Your personal AI workspace`, `morning brief`, `href="/studio">Try the reading game in Studio`, `charge for access`, `href="/signup"`} {
 				if !strings.Contains(body, control) {
 					t.Errorf("guest Home is missing %s", control)
 				}
 			}
-			if !strings.Contains(body, `href="/apps/hub-free-fixture"`) ||
+			if !strings.Contains(body, `Make a shopping list`) || !strings.Contains(body, "Preview the Feed") || !strings.Contains(body, "plan the next two hours") ||
 				strings.Contains(body, "/apps/hub-paid-fixture") || strings.Contains(body, "/apps/hub-private-fixture") {
 				t.Fatal("public app hub must show free public apps only")
 			}

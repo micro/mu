@@ -2075,3 +2075,26 @@ details:not(.account-menu):not(.action-menu):not(.collection-disclosure){margin-
 .app-listing-head .app-labels{justify-content:flex-end;min-width:0}
 .app-listing-head .app-label{text-align:right;overflow-wrap:anywhere}
 .app-listing-head+h2{overflow-wrap:anywhere}
+
+/* Hosted visitor walkthrough */
+.public-app-hub:has(.home-story) .guest-intro-grid{gap:clamp(20px,5vw,68px);margin-block:clamp(24px,6vw,76px)}
+.public-app-hub:has(.home-story) .guest-assistant{background:var(--surface,#fff);padding:clamp(16px,2vw,28px);border-radius:16px}
+.public-app-hub:has(.home-story) .guest-assistant form{display:grid;grid-template-columns:minmax(0,1fr);padding:10px;background:var(--page-bg,#faf7ef)}
+.public-app-hub:has(.home-story) .guest-assistant textarea{width:100%}
+.public-app-hub:has(.home-story) .guest-assistant button{justify-self:end}
+.home-story{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:clamp(20px,5vw,68px);align-items:center}
+.home-story,.home-feed{border-top:1px solid var(--border);padding-block:clamp(28px,4vw,56px)}
+.home-story h2,.home-feed h2{font-size:clamp(1.45rem,2.6vw,2rem);letter-spacing:-.025em;line-height:1.15;margin:0 0 12px}
+.home-story p,.home-feed>p{font-size:1.04rem;line-height:1.55;color:var(--text-secondary);margin:0 0 14px}
+.home-story a,.home-feed summary{font-weight:600;color:var(--text-primary);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.day-example,.home-story blockquote,.home-activities{margin:0;background:var(--surface,#fff);padding:clamp(16px,2vw,28px);border-radius:16px}
+.day-example h3{font-size:1rem;margin:0}
+.day-example dl{margin:0;display:grid;grid-template-columns:auto 1fr;align-items:baseline;gap:16px;margin-top:16px}
+.day-example dt{font-size:.85rem;color:var(--text-secondary)}
+.day-example dd{margin:0;line-height:1.5}
+.home-story blockquote{background:#e2efdd;color:#183f30;font-size:clamp(1.15rem,2vw,1.45rem);line-height:1.42;border:none}
+.home-activities .launcher-tile{display:flex;flex-direction:row;gap:14px;align-items:center;text-align:left;justify-content:flex-start;min-width:0;padding:10px 0;text-decoration:none;font-size:1rem}
+.home-activities .launcher-tile+.launcher-tile{border-top:1px solid var(--border)}
+.home-activities .launcher-tile span{white-space:normal}
+.home-feed summary{padding-block:10px}
+@media(max-width:760px){.home-story{grid-template-columns:minmax(0,1fr)}}

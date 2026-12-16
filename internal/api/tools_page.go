@@ -71,11 +71,7 @@ func ToolsPageHandler(w http.ResponseWriter, r *http.Request) {
 	// are standing on, and nothing on either page said so.
 	var b strings.Builder
 	if services {
-		// No lead sentence. It said what a service is, which is a thing read
-		// once by somebody new and read past on every visit after that — and
-		// this is a catalogue somebody comes to in order to reach one of the
-		// things in it. The grid says what it is by being a grid of them.
-		b.WriteString(`<p class="text-muted">Open a service directly, or ask Micro to use it for you. Pin services to add shortcuts to Home.</p>`)
+		b.WriteString(`<p class="text-muted">Apps and agents use services to get things done. Open one directly or ask Micro to use it for you. Pin services to add shortcuts to Home.</p>`)
 		b.WriteString(serviceGrid(r))
 	} else {
 		b.WriteString(`<p class="lens-lead">What an agent can call. Your agents here reach all ` +
@@ -98,7 +94,7 @@ func ToolsPageHandler(w http.ResponseWriter, r *http.Request) {
 
 	title, desc := "Tools", "Every tool an agent can call on this instance, with what each one costs"
 	if services {
-		title, desc = "Services", "Everything this instance runs, and what each one is"
+		title, desc = "Services", "Tools for apps and agents"
 	}
 	app.Respond(w, r, app.Response{Title: title, Description: desc, HTML: b.String()})
 }

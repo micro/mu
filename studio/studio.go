@@ -62,7 +62,6 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 	}
 	body := tabs("create") + `<div class="page-stack studio-create">
 <section class="record-card"><h2>Build an app</h2>` + apps.BuildForm(r, acc) + `</section>
-` + showcase() + `
 <section class="record-card"><h2>Create an agent</h2>
 <p>Give your agent instructions and choose the services it can use.</p>
 <div class="form-actions"><a class="btn" href="/agent/new">New agent</a><a href="/services">Explore services</a></div></section>
@@ -79,7 +78,7 @@ func introduction(r *http.Request) string {
 	title := "Create and publish apps."
 	offer := "Publish for free and share a link, or keep the app private."
 	if market.Enabled() {
-		title = "Build an app. Sell it on Micro."
+		title = "Build, publish and sell apps."
 		offer = "Share it for free, sell it for a one-time price or charge credits for individual actions."
 	}
 	slug, tiles := apps.StudioPreview(r.Context())
@@ -120,18 +119,6 @@ func showcaseCard(slug string, items []apps.StudioTile) string {
 		b.WriteString(`<p>Enter a free public app in Showcase to reach new people through the weekly leaderboard.</p>`)
 	}
 	return b.String() + `</section>`
-}
-
-func showcase() string {
-	link := "/apps?q=Meal+Planner"
-	label := "Find Meal Planner"
-	if slug := apps.PublicXYZSlug("meal-planner"); slug != "" {
-		link = "/apps/" + url.PathEscape(slug)
-		label = "Open Meal Planner"
-	}
-	return `<section class="record-card"><h2>See how Meal Planner works</h2>
-<p>Plan a week by hand for free. Choose <strong>Help me plan</strong> to ask Micro for meal ideas based on your budget and the meals you’ve already added. Review the suggestions before saving. AI suggestions require sign-in and may use credits.</p>
-<div class="form-actions"><a class="btn" href="` + html.EscapeString(link) + `">` + label + `</a></div></section>`
 }
 
 func tabs(active string) string {
