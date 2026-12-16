@@ -71,7 +71,7 @@ func RunScheduled(owner, id, revision string, due time.Time) (handled bool, answ
 		if auth.Plan(owner) != "pro" {
 			return true, "", nil
 		}
-		answer, err = eveningDigest(schedule, at)
+		answer, err = eveningDigest(ctx, schedule, at, acc.Name)
 	} else {
 		answer, err = generateMorningBrief(ctx, owner, acc.Name, schedule, at)
 	}

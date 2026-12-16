@@ -1,24 +1,81 @@
 package agent
 
 import (
-	"golang.org/x/net/html"
-	"mu/internal/app"
-	"mu/internal/auth"
-	"mu/internal/origin"
-	"mu/service/blog"
-	"mu/service/events"
+	"context"
+	"fmt"
 	"net/url"
 	"sort"
 	"strings"
 	"time"
 	"unicode"
+
+	"golang.org/x/net/html"
+
+	"mu/internal/app"
+	"mu/internal/auth"
+	"mu/internal/origin"
+	"mu/service/blog"
+	"mu/service/events"
 )
 
-func eveningDigest(e *events.Event, at time.Time) (string, error) {
-	if zone, err := time.LoadLocation(e.Zone); err == nil {
-		at = at.In(zone)
+func eveningDigest(ctx context.Context, e *events.Event, at time.Time, name string) (string, error) {
+	zone, err := time.LoadLocation(e.Zone)
+	if err != nil {
+		zone = time.UTC
 	}
-	return renderEveningDigest(blog.PostsByAuthorID(auth.MicroID, "Micro"), e.Prompt, at)
+	at = at.In(zone)
+	tomorrow := time.Date(at.Year(), at.Month(), at.Day()+1, 0, 0, 0, 0, zone)
+	end := tomorrow.AddDate(0, 0, 1)
+
+	// Read connected calendars afresh, independently of the Home page cache.
+	// If the provider is slow, the digest still delivers local calendar entries.
+	local := eveningOccurrences(events.Upcoming(e.Owner), tomorrow, end)
+	fetchCtx, cancel := context.WithTimeout(ctx, 25*time.Second)
+	defer cancel()
+	result := make(chan []events.External, 1)
+	go func() {
+		result <- events.ExternalEvents(e.Owner, tomorrow, end, 30)
+	}()
+	var external []events.External
+	select {
+	case external = <-result:
+	case <-fetchCtx.Done():
+	}
+	agenda := briefAgendaLines(local, external, tomorrow, end, true)
+	return renderEveningDigest(blog.PostsByAuthorID(auth.MicroID, "Micro"), e.Prompt, at, name, agenda)
+}
+
+// Local recurring events store their next occurrence, which may still be this
+// evening. Project tomorrow's occurrences without touching the scheduler.
+func eveningOccurrences(upcoming []*events.Event, from, to time.Time) []*events.Event {
+	var result []*events.Event
+	for _, e := range upcoming {
+		if e == nil || e.Kind != "" || e.Prompt != "" || e.Fired || e.Paused {
+			continue
+		}
+		start := e.When
+		if zone, err := time.LoadLocation(e.Zone); e.Zone != "" && err == nil {
+			start = start.In(zone)
+		}
+		if start.Before(from) && !start.Add(e.Length()).After(from) {
+			next, ok := events.NextTime(start, e.Repeat, from.Add(-time.Nanosecond))
+			if !ok {
+				continue
+			}
+			start = next
+		}
+		for count := 0; count < 30 && start.Before(to); count++ {
+			copy := *e
+			copy.When = start
+			result = append(result, &copy)
+			next, ok := events.NextTime(start, e.Repeat, start)
+			if !ok || !next.After(start) {
+				break
+			}
+			start = next
+		}
+	}
+	return result
 }
 
 func digestTag(tags, want string) bool {
@@ -30,8 +87,8 @@ func digestTag(tags, want string) bool {
 	return false
 }
 
-// Delivery reads shared public posts only; it never launches per-reader research.
-func renderEveningDigest(posts []*blog.Post, topic string, at time.Time) (string, error) {
+// Delivery uses the private calendar and shared public posts; it never launches per-reader research.
+func renderEveningDigest(posts []*blog.Post, topic string, at time.Time, name string, agenda []string) (string, error) {
 	posts = append([]*blog.Post(nil), posts...)
 	sort.SliceStable(posts, func(i, j int) bool { return posts[i].CreatedAt.After(posts[j].CreatedAt) })
 	var roundup *blog.Post
@@ -60,6 +117,42 @@ func renderEveningDigest(posts []*blog.Post, topic string, at time.Time) (string
 	}
 	var b strings.Builder
 	b.WriteString(at.Format("Monday, 2 January 2006") + "\n\n")
+	greeting := "Good evening."
+	if name = briefText(name); name != "" {
+		greeting = "Good evening, " + name + "."
+	}
+	b.WriteString(greeting)
+	switch {
+	case len(agenda) == 1:
+		b.WriteString(" There’s one event visible for tomorrow.")
+	case len(agenda) >= 20:
+		b.WriteString(" There are several events visible for tomorrow.")
+	case len(agenda) > 1:
+		fmt.Fprintf(&b, " There are %d events visible for tomorrow.", len(agenda))
+	default:
+		b.WriteString(" Here’s a gentle look ahead to tomorrow.")
+	}
+	if roundup != nil || len(reading) > 0 {
+		b.WriteString(" There’s also a little reading for tonight, if you feel like it.")
+	}
+	b.WriteString("\n\n")
+	b.WriteString("## Tomorrow — " + at.AddDate(0, 0, 1).Format("Monday, 2 January") + "\n\n")
+	if len(agenda) == 0 {
+		b.WriteString("No events are visible in your calendar for tomorrow.\n\n")
+	} else {
+		for i, line := range agenda {
+			if i == 6 {
+				break
+			}
+			b.WriteString("- " + briefText(line) + "\n")
+		}
+		b.WriteString("\n")
+	}
+	calendarLabel := "View calendar"
+	if len(agenda) > 6 {
+		calendarLabel = "View more events"
+	}
+	b.WriteString("[" + calendarLabel + "](" + origin.Self() + "/events)\n\n")
 	if roundup != nil {
 		b.WriteString("## World roundup\n\nPublished " + roundup.CreatedAt.In(at.Location()).Format("Monday 2 January, 15:04 MST") + ".\n\n")
 		count := 0

@@ -43,7 +43,7 @@ func Research(owner string) *events.Event {
 
 func researchHTML(owner, csrf string) string {
 	if auth.Plan(owner) != "pro" {
-		return `<p>The day’s news and blog digests, with links to read more. Private, on a daily or weekly schedule. Available with <a href="/pricing">Pro</a>.</p>`
+		return `<p>A gentle look ahead to tomorrow’s calendar, followed by the day’s blog digests. Private, on a daily or weekly schedule. Available with <a href="/pricing">Pro</a>.</p>`
 	}
 	topic := ""
 	clock, zone, frequency := "20:30", "", "daily"
@@ -88,7 +88,7 @@ func researchHTML(owner, csrf string) string {
 			status = "Disabled"
 		}
 	}
-	return `<div class="page-stack"><p>The day’s news and blog digests. Choose a topic or receive the general roundup.</p><p class="text-muted">` + status + `. No credits are used.</p><form class="form" method="POST" action="/agents?view=scheduled">` + app.CSRFField(csrf) + `<input type="hidden" name="action" value="research-schedule"><label class="field-label">Topic<select name="topic">` + topicOptions + `</select></label><label class="field-label">Frequency<select name="repeat">` + options + `</select></label><label class="field-label">Time<input type="time" name="clock" required value="` + clock + `"></label><label class="field-label">Timezone<input name="zone" data-local-timezone required value="` + html.EscapeString(zone) + `"></label><div class="form-actions">` + controls + `</div></form></div>`
+	return `<div class="page-stack"><p>Tomorrow’s calendar and a little reading for the evening. Choose a blog topic or receive the general roundup.</p><p class="text-muted">` + status + `. No credits are used.</p><form class="form" method="POST" action="/agents?view=scheduled">` + app.CSRFField(csrf) + `<input type="hidden" name="action" value="research-schedule"><label class="field-label">Topic<select name="topic">` + topicOptions + `</select></label><label class="field-label">Frequency<select name="repeat">` + options + `</select></label><label class="field-label">Time<input type="time" name="clock" required value="` + clock + `"></label><label class="field-label">Timezone<input name="zone" data-local-timezone required value="` + html.EscapeString(zone) + `"></label><div class="form-actions">` + controls + `</div></form></div>`
 }
 
 func researchScheduleHandler(w http.ResponseWriter, r *http.Request) {

@@ -180,31 +180,62 @@ func appendBriefSource(b *strings.Builder, src briefSource) {
 	b.WriteString("\nSOURCE DATA: " + string(encoded) + "\n")
 }
 func briefAgenda(local []*events.Event, external []events.External, now, end time.Time) string {
+	lines := briefAgendaLines(local, external, now, end, false)
+	if len(lines) == 0 {
+		return "No calendar entries were returned for this window. This does not establish that the calendar is complete or that the person is free."
+	}
+	return strings.Join(lines, "\n")
+}
+
+// Both daily deliveries use the same calendar source and deduplication.
+// For a single day, times alone are sufficient unless an event began earlier.
+func briefAgendaLines(local []*events.Event, external []events.External, now, end time.Time, compact bool) []string {
 	type item struct {
 		at   time.Time
 		text string
+	}
+	label := func(at time.Time, allDay bool) string {
+		at = at.In(now.Location())
+		if compact && allDay {
+			return "All day"
+		}
+		if allDay {
+			return at.Format("Mon 2 Jan") + " (all day)"
+		}
+		if compact && !at.Before(now) {
+			return at.Format("15:04")
+		}
+		return at.Format("Mon 2 Jan 15:04")
 	}
 	var rows []item
 	for _, e := range local {
 		if e == nil {
 			continue
 		}
-		if e.Kind != "" || e.Prompt != "" || !e.When.Before(end) || e.When.Add(e.Length()).Before(now) {
+		if e.Kind != "" || e.Prompt != "" || e.Paused || e.Fired || !e.When.Before(end) || !e.When.Add(e.Length()).After(now) {
 			continue
 		}
-		rows = append(rows, item{e.When, e.When.In(now.Location()).Format("Mon 2 Jan 15:04") + " — " + e.Title})
+		rows = append(rows, item{e.When, label(e.When, false) + " — " + e.Title})
 	}
 	for _, e := range external {
-		if !e.Start.Before(end) || !e.End.After(now) {
+		start, finish := e.Start, e.End
+		if e.AllDay {
+			// Calendar dates, not midnight instants: a provider may parse
+			// DATE values in its own zone. Preserve their calendar day.
+			start = time.Date(start.Year(), start.Month(), start.Day(), 0, 0, 0, 0, now.Location())
+			finish = time.Date(finish.Year(), finish.Month(), finish.Day(), 0, 0, 0, 0, now.Location())
+		}
+		if !start.Before(end) || !finish.After(now) {
 			continue
 		}
-		label := e.Start.In(now.Location()).Format("Mon 2 Jan 15:04")
-		if e.AllDay {
-			label = e.Start.In(now.Location()).Format("Mon 2 Jan") + " (all day)"
-		}
-		rows = append(rows, item{e.Start, label + " — " + e.Title})
+		rows = append(rows, item{start, label(start, e.AllDay) + " — " + e.Title})
 	}
-	sort.Slice(rows, func(i, j int) bool { return rows[i].at.Before(rows[j].at) })
+	sort.SliceStable(rows, func(i, j int) bool {
+		if rows[i].at.Equal(rows[j].at) {
+			return rows[i].text < rows[j].text
+		}
+		return rows[i].at.Before(rows[j].at)
+	})
 	var lines []string
 	seen := map[string]bool{}
 	for _, r := range rows {
@@ -216,11 +247,9 @@ func briefAgenda(local []*events.Event, external []events.External, now, end tim
 			break
 		}
 	}
-	if len(lines) == 0 {
-		return "No calendar entries were returned for this window. This does not establish that the calendar is complete or that the person is free."
-	}
-	return strings.Join(lines, "\n")
+	return lines
 }
+
 func briefWork(items []*tasks.Task, now, end time.Time) string {
 	var lines []string
 	for _, t := range items {
