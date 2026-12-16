@@ -249,6 +249,25 @@ if (document.readyState === 'loading') {
   setInterval(updateTimestamps, 60000);
 }
 
+// Only Mu's trusted same-origin app shell can declare a size. The
+// sandboxed document inside it remains opaque and cannot resize the host.
+function fitConversationApp(frame) {
+  if (!frame || !frame.matches || !frame.matches('iframe.conversation-app')) return;
+  let size = '';
+  try {
+    const doc = frame.contentDocument;
+    if (doc && doc.location.origin === location.origin &&
+        doc.location.pathname.startsWith('/apps/') &&
+        new URLSearchParams(doc.location.search).get('widget') === '1') {
+      size = doc.querySelector('meta[name="mu-widget-size"]')?.content || '';
+    }
+  } catch (_) {}
+  if (size === 'compact' || size === 'large') frame.dataset.size = size;
+  else delete frame.dataset.size;
+}
+document.addEventListener('load', e => fitConversationApp(e.target), true);
+document.querySelectorAll('iframe.conversation-app').forEach(fitConversationApp);
+
 window.muConfirm=function(message){return Promise.resolve(window.confirm(message));};
 function showToast(message, type = 'info', duration = 4000) {
   const existing = document.getElementById('mu-toast');
