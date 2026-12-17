@@ -1394,6 +1394,38 @@
       "number": 18,
       "type": "google.protobuf.Timestamp"
     },
+    "workflow_calls": {
+      "number": 29,
+      "type": "int64"
+    },
+    "workflow_credits": {
+      "number": 28,
+      "type": "int64"
+    },
+    "workflow_hidden": {
+      "number": 30,
+      "type": "bool"
+    },
+    "workflow_last_run": {
+      "number": 33,
+      "type": "google.protobuf.Timestamp"
+    },
+    "workflow_ref": {
+      "number": 26,
+      "type": "string"
+    },
+    "workflow_revision": {
+      "number": 27,
+      "type": "string"
+    },
+    "workflow_start": {
+      "number": 32,
+      "type": "google.protobuf.Timestamp"
+    },
+    "workflow_state": {
+      "number": 31,
+      "type": "string"
+    },
     "world_news": {
       "number": 9,
       "type": "optional bool"
