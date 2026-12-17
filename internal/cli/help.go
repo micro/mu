@@ -44,6 +44,10 @@ COMMON COMMANDS
 
 MANAGEMENT
   mu setup                       Configure a model and keys for "mu agent"
+  mu backup create FILE.tar.gz   Export a checksummed local instance backup
+  mu backup verify FILE.tar.gz   Verify every file in an exported backup
+  mu backup restore FILE --to DIR
+                                 Restore safely to a new test directory
   mu logout                      Forget the saved token
   mu config get|set|path         Show which instance is being called, or change it
   mu x402                        Paying per call: config, and this machine's key

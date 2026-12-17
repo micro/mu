@@ -297,6 +297,24 @@ disk, so it is greppable and diffable, with two exceptions: the search index is
 SQLite in `~/.mu/data/index.db` (`MU_USE_SQLITE=0` puts it back in JSON), and
 setting `S3_*` moves stored file bytes to an object store (see the [configuration reference](CONFIGURATION.md#object-storage-and-generation-policy)).
 
+Create a portable archive while Mu is stopped, verify it independently, and
+restore it into a new directory before relying on it:
+
+```bash
+mu backup create mu-backup.tar.gz
+mu backup verify mu-backup.tar.gz
+mu backup restore mu-backup.tar.gz --to /srv/mu-restore-test
+```
+
+The archive includes `data/`, the search index, `keys/` and the optional `.env`,
+plus a SHA-256 manifest. It therefore contains credentials and
+encrypted-data keys; keep it private. Restore verifies every entry and refuses
+to write over an existing directory or the live `~/.mu` tree. Point a separate
+test process at the restored tree and sign in before treating the backup as
+proven. The manifest records that process environment outside `~/.mu`, remote
+object-store bytes and the rebuildable `store/` display cache are not embedded;
+preserve the first two separately.
+
 In Docker, `HOME` is `/data`, so this tree is `/data/.mu` on the mounted volume.
 
 One exception, and it is deliberate: under `go test` the tree is a throwaway
