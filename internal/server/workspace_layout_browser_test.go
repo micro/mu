@@ -244,10 +244,11 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 					t.Fatalf("Studio canvas or build updates missing on %s: %v", route, err)
 				}
 			}
-			if route == "/home" || route == "/home?view=kids" || route == "/home?view=feed&edit=1" {
+			if title, ok := map[string]string{"/home": "Home", "/home?view=kids": "Kids", "/home?view=feed&edit=1": "Edit feed"}[route]; ok {
 				var visible bool
-				if err := chromedp.Run(ctx, chromedp.Evaluate(`(()=>{const h=document.querySelector('#page-title');return !!h && h.offsetWidth>0 && h.offsetHeight>0 && h.textContent===(new URLSearchParams(location.search).get('view')==='kids'?'Kids':'Home')})()`, &visible)); err != nil || !visible {
-					t.Fatalf("missing page title at %s (%dpx): %v", route, width, err)
+				expr := fmt.Sprintf(`(()=>{const h=document.querySelector('#page-title');return !!h && h.offsetWidth>0 && h.offsetHeight>0 && h.textContent===%q})()`, title)
+				if err := chromedp.Run(ctx, chromedp.Evaluate(expr, &visible)); err != nil || !visible {
+					t.Fatalf("missing page title %q at %s (%dpx): %v", title, route, width, err)
 				}
 			}
 			capture(fmt.Sprintf("workspace-%d-%s", width, strings.NewReplacer("/", "", "?", "-", "=", "-").Replace(route)))
@@ -290,8 +291,8 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 			if route == "/home" || route == "/services" {
 				var verified bool
 				expression := `(() => {
-					const icons = [...document.querySelectorAll('.runtime-navigation svg')];
-					if (icons.length !== 6 || icons.some(icon => getComputedStyle(icon).color !== getComputedStyle(icon.closest("a")).color)) return false;
+					const icons = [...document.querySelectorAll('.runtime-navigation svg')].filter(icon => icon.closest("a").getClientRects().length);
+					if (icons.length !== (innerWidth <= 700 ? 5 : 7) || icons.some(icon => getComputedStyle(icon).color !== getComputedStyle(icon.closest("a")).color)) return false;
 					const apps = document.querySelector('#home-apps');
 					if (apps) {
 						const upcoming = document.querySelector('#home-events-card');
