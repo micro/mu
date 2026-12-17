@@ -18,68 +18,12 @@ import (
 	"net/http"
 	"strings"
 
-	"mu/internal/app"
 	"mu/internal/thread"
 )
 
 // searchHits is how many messages the scan may return. Threads collapse below
 // this, so it is a ceiling on the work rather than on the answer.
 const searchHits = 200
-
-// searchBox is the field, carrying whatever was typed so a result page shows
-// its own query.
-//
-// # It posts
-//
-// It was a GET, on the argument that a search should be a URL — linkable,
-// reloadable, back-buttonable, which is what somebody comparing two searches
-// does. That argument is right about public search and wrong here, and the
-// difference is what the words are.
-//
-// This box searches somebody's mail. A GET writes what they typed into the URL,
-// and a URL comes to rest in four places: our own request log (which records
-// the path and not the query, so not there), a Referer (no-referrer on every
-// page, so not there), the browser's history — which syncs to an account — and
-// the access log of whatever terminates TLS in front of us. That last one is
-// the one that matters, because a self-hosted install has an nginx or a Caddy in
-// front and both log the full URI by default. So "search my mail for the
-// solicitor's name" was being written in plaintext to /var/log on the owner's
-// own machine, by software we do not control, on a product whose premise is that
-// the data is theirs.
-//
-// The price is that a result page cannot be linked to, and for a search over
-// your own mail that is closer to a feature: back goes to the unsearched inbox,
-// which is where somebody who has finished looking wants to be.
-//
-// See AGENTS.md, "What may travel in a URL".
-func searchBox(box, q, csrf string, filter string) string {
-	// The box is preserved across a search, because a search inside a mailbox
-	// is a narrower question than a search across all of them and the switcher
-	// above has just been used to ask it.
-	action := boxPath(box)
-	if action == "" {
-		action = "/inbox"
-	}
-	if filter != "all" {
-		action += "?filter=" + filter
-	}
-	return `<form class="search-bar" method="POST" action="` + html.EscapeString(action) + `">` +
-		app.CSRFField(csrf) +
-		`<input type="search" name="q" placeholder="Search your inbox" ` +
-		`value="` + html.EscapeString(q) + `" autocomplete="off">` +
-		`<button type="submit">Search</button>` +
-		clearSearch(action, q) +
-		`</form>`
-}
-
-// clearSearch is the way back to the mailbox, offered only when there is
-// something to go back from.
-func clearSearch(action, q string) string {
-	if q == "" {
-		return ""
-	}
-	return `<a class="ib-search-clear" href="` + html.EscapeString(action) + `">Clear</a>`
-}
 
 // found renders the results: the conversations that matched, and the line in
 // each that did.

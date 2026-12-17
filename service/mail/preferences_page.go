@@ -45,11 +45,7 @@ func mailPreferencesSession(w http.ResponseWriter, r *http.Request) (*auth.Accou
 }
 
 func mailPreferencesNav(active string) string {
-	return app.ViewNavigation("Inbox views", active, []app.ViewLink{
-		{Key: "all", Label: "All", URL: "/inbox"}, {Key: "unread", Label: "Unread", URL: "/inbox?filter=unread"},
-		{Key: "saved", Label: "Saved", URL: "/inbox?filter=saved"}, {Key: "sent", Label: "Sent", URL: "/inbox?filter=sent"},
-		{Key: "junk", Label: "Junk", URL: junkURL},
-	}, false)
+	return app.InboxViewNavigation("/inbox", active)
 }
 
 // SettingsHandler manages mail connections and delivery preferences for the signed-in mailbox.
@@ -149,7 +145,8 @@ func JunkHandler(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	if r.Method == http.MethodPost {
+	search := r.Method == http.MethodPost && r.PostForm.Has("q") && r.PostForm.Get("action") == ""
+	if r.Method == http.MethodPost && !search {
 		m := junkMessage(acc.ID, r.PostFormValue("msg_id"))
 		if m == nil {
 			app.NotFound(w, r, "Message not found")
@@ -187,8 +184,12 @@ func JunkHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var b strings.Builder
-	b.WriteString(mailPreferencesNav("junk"))
-	if id := r.URL.Query().Get("id"); id != "" {
+	query := ""
+	if search {
+		query = strings.TrimSpace(r.PostForm.Get("q"))
+	}
+	b.WriteString(app.InboxControls("/inbox", "junk", query, auth.CSRFToken(r), SettingsURL))
+	if id := r.URL.Query().Get("id"); id != "" && !search {
 		m := junkMessage(acc.ID, id)
 		if m == nil {
 			app.NotFound(w, r, "Message not found")
@@ -209,18 +210,44 @@ func JunkHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	mutex.RUnlock()
 	sort.Slice(items, func(i, j int) bool { return items[i].CreatedAt.After(items[j].CreatedAt) })
-	if len(items) == 0 {
-		b.WriteString(`<p class="text-muted">No junk mail.</p>`)
+	if query != "" {
+		needle := strings.ToLower(query)
+		matched := items[:0]
+		for _, m := range items {
+			if strings.Contains(strings.ToLower(decodeMIMEHeader(m.Subject)), needle) ||
+				strings.Contains(strings.ToLower(m.FromID), needle) ||
+				strings.Contains(strings.ToLower(m.Body), needle) {
+				matched = append(matched, m)
+			}
+		}
+		items = matched
 	}
+	if len(items) == 0 {
+		if query == "" {
+			b.WriteString(`<p class="text-muted">No junk mail.</p>`)
+		} else {
+			b.WriteString(`<p class="text-muted">No matching junk mail.</p>`)
+		}
+	}
+	visible := items
 	pager := app.Paginate(r, len(items), 25)
+	if query == "" {
+		visible = items[pager.From:pager.To]
+	} else if len(items) > 200 {
+		visible = items[:200]
+		b.WriteString(`<p class="text-muted">Showing the newest 200 matches. Refine your search for more specific results.</p>`)
+	}
 	b.WriteString(`<div class="collection-list">`)
-	for _, m := range items[pager.From:pager.To] {
+	for _, m := range visible {
 		subject := decodeMIMEHeader(m.Subject)
 		if subject == "" {
 			subject = "(no subject)"
 		}
 		fmt.Fprintf(&b, `<div class="record-card"><a href="%s&id=%s"><strong>%s</strong></a><div class="metadata-row"><span>%s</span><span>%s</span></div><p class="text-sm text-muted">%s</p>%s</div>`, junkURL, url.QueryEscape(m.ID), html.EscapeString(subject), html.EscapeString(m.FromID), app.TimeAgo(m.CreatedAt), html.EscapeString(strings.Join(m.SpamReasons, "; ")), junkActions(r, m))
 	}
-	b.WriteString(`</div>` + pager.Nav(junkURL))
+	b.WriteString(`</div>`)
+	if query == "" {
+		b.WriteString(pager.Nav(junkURL))
+	}
 	app.Respond(w, r, app.Response{Title: "Junk", Description: "Review unfamiliar or filtered mail. Messages here do not trigger your assistant.", HTML: b.String()})
 }

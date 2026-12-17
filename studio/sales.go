@@ -26,7 +26,7 @@ func sales(w http.ResponseWriter, r *http.Request, owner string) {
 		}
 		link, e := market.Connect(r.Context(), owner, app.BaseURL(r))
 		if e != nil || link == "" {
-			app.Error(w, r, 503, "Could not start Stripe setup. Try again from Studio sales.")
+			app.Error(w, r, 503, "Could not start Stripe setup. Try again from Studio Publish.")
 			return
 		}
 		http.Redirect(w, r, link, 303)
@@ -43,17 +43,27 @@ func sales(w http.ResponseWriter, r *http.Request, owner string) {
 		return
 	}
 	var b strings.Builder
-	b.WriteString(tabs("sales") + `<div class="page-stack"><section class="record-card"><h2>App sales</h2>`)
+	b.WriteString(tabs("sales") + appActions("sales") + `<div class="page-stack"><section class="record-card"><h2>Publish apps</h2><p>Choose an app to manage its listing, visibility and pricing.</p>`)
+	var saved apps.CollectionResponse
+	if err := (apps.Server{}).Collection(service.WithAccount(r.Context(), owner), &apps.CollectionRequest{}, &saved); err != nil {
+		b.WriteString(`<p>Your apps are unavailable. Try refreshing this page.</p>`)
+	} else if len(saved.Items) == 0 {
+		b.WriteString(`<p><a href="/studio">Build an app</a> to publish it.</p>`)
+	} else {
+		for _, a := range saved.Items {
+			fmt.Fprintf(&b, `<div class="list-row"><div class="grow"><a href="/apps/%s/share">%s</a><div class="text-muted">%d launches · %d credits earned</div></div>%s<a href="/apps/%s/share">Manage listing</a></div>`, a.Slug, html.EscapeString(a.Name), a.Launches, a.Earnings, apps.ListingLabels(a.Visibility, a.Pricing), a.Slug)
+		}
+	}
+	b.WriteString(`</section><section class="record-card"><h2>Sales and payouts</h2>`)
 	platform := market.PlatformOwner(owner)
 	if platform {
 		fmt.Fprintf(&b, `<p>%d purchases · %s gross before Stripe fees</p>`, report.Count, market.USD(report.Gross))
 	} else {
 		fmt.Fprintf(&b, `<p>%d purchases · %s gross · %s after Micro’s fee, before Stripe fees</p>`, report.Count, market.USD(report.Gross), market.USD(report.Gross-report.Fees))
 	}
-	b.WriteString(`<p>In My apps, choose Publish on an existing app to change who can use it and see available pricing options.</p>`)
 	if platform {
 		if market.PlatformEnabled() {
-			b.WriteString(`<p>This account sells on behalf of Micro. Payments go to Micro’s Stripe account. Stripe processing fees still apply, but Micro doesn’t deduct its usual 10% commission.</p><a href="/studio?view=apps">Go to My apps</a>`)
+			b.WriteString(`<p>This account sells on behalf of Micro. Payments go to Micro’s Stripe account. Stripe processing fees still apply, but Micro doesn’t deduct its usual 10% commission.</p><a href="/studio?view=apps">Go to Apps</a>`)
 		} else {
 			b.WriteString("<p>Configure Stripe Checkout and the billing webhook to accept payments.</p>")
 		}
@@ -65,7 +75,7 @@ func sales(w http.ResponseWriter, r *http.Request, owner string) {
 			label := "Set up payouts with Stripe"
 			if seller != "" {
 				label = "Check payout setup"
-				b.WriteString(`<p><a href="https://dashboard.stripe.com/balance">Manage payouts and refunds in Stripe</a> · <a href="/studio?view=apps">Go to My apps</a></p>`)
+				b.WriteString(`<p><a href="https://dashboard.stripe.com/balance">Manage payouts and refunds in Stripe</a> · <a href="/studio?view=apps">Go to Apps</a></p>`)
 			}
 			b.WriteString(`<p>For card sales, Micro takes 10% and Stripe deducts processing fees from your share. In-app credit payments stay in your Micro balance.</p><form method="post" class="form record-editor">` + app.CSRFField(auth.CSRFToken(r)) + `<button>` + label + `</button></form>`)
 		}
@@ -79,13 +89,7 @@ func sales(w http.ResponseWriter, r *http.Request, owner string) {
 	for _, s := range report.Recent {
 		fmt.Fprintf(&b, `<div class="list-row"><div class="grow"><strong>%s</strong><div class="text-muted">%s · %s</div></div><span>%s</span></div>`, html.EscapeString(s.Title), s.Date.Format("2 Jan 2006"), html.EscapeString(s.Status), market.USD(s.Amount))
 	}
-	b.WriteString(`</section><section class="record-card"><h2>App activity</h2><p>Credits earned from paid items and timed access stay in your Micro balance.</p>`)
-	var saved apps.CollectionResponse
-	if err := (apps.Server{}).Collection(service.WithAccount(r.Context(), owner), &apps.CollectionRequest{}, &saved); err == nil {
-		for _, a := range saved.Items {
-			fmt.Fprintf(&b, `<div class="list-row"><div class="grow"><a href="/apps/%s/share">%s</a><div class="text-muted">%d launches · %d credits earned</div></div>%s</div>`, a.Slug, html.EscapeString(a.Name), a.Launches, a.Earnings, apps.ListingLabels(a.Visibility, a.Pricing))
-		}
-	}
+	b.WriteString(`<p>Credits earned from paid items and timed access stay in your Micro balance.</p>`)
 	b.WriteString("</section></div>")
 	app.Respond(w, r, app.Response{Title: "Studio", BodyClass: "studio-page", HTML: b.String()})
 }

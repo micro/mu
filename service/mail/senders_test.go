@@ -286,3 +286,59 @@ func TestSMTPInboundAllowSources(t *testing.T) {
 		t.Fatal("unauthenticated personal allow bypass")
 	}
 }
+
+func TestJunkSearchRetainsInboxControlsAndIsOwnerScoped(t *testing.T) {
+	const owner = "junk-search-reader"
+	auth.SetAccountForTest(&auth.Account{ID: owner, Approved: true})
+	defer auth.RemoveAccountForTest(owner)
+	sess, err := auth.CreateSession(owner)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer auth.EndSession(sess.Token)
+	fixtures := []*Message{
+		{ID: "junk-search-match", ToID: owner, FromID: "sender@example.test", Subject: "Matching invoice", Body: "Needle Body", Spam: true},
+		{ID: "junk-search-other", ToID: owner, FromID: "sender@example.test", Subject: "Unmatched subject", Body: "Something else", Spam: true},
+		{ID: "junk-search-inbox", ToID: owner, FromID: "sender@example.test", Subject: "Private non-junk", Body: "needle body"},
+		{ID: "junk-search-foreign", ToID: "junk-search-unrelated", FromID: "sender@example.test", Subject: "Private foreign junk", Body: "needle body", Spam: true},
+	}
+	mutex.Lock()
+	for _, m := range fixtures {
+		m.CreatedAt = time.Now()
+		addMessage(m)
+	}
+	mutex.Unlock()
+	request := func(method, query string, csrf bool) *httptest.ResponseRecorder {
+		r := httptest.NewRequest(method, junkURL, strings.NewReader(url.Values{"q": {query}}.Encode()))
+		r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		r.AddCookie(&http.Cookie{Name: "session", Value: sess.Token})
+		if csrf {
+			r.Header.Set("X-CSRF-Token", auth.CSRFToken(r))
+		}
+		w := httptest.NewRecorder()
+		JunkHandler(w, r)
+		return w
+	}
+	get := request("GET", "", false)
+	for _, want := range []string{`href="/inbox/new"`, `href="/agent?view=new-chat"`, `href="/mail?view=settings"`, `action="/inbox?view=junk"`, `method="POST"`, `name="q"`, `href="/inbox?view=junk" aria-current="page"`, "Matching invoice", "Unmatched subject"} {
+		if get.Code != 200 || !strings.Contains(get.Body.String(), want) {
+			t.Fatalf("Junk list missing %s (status %d)", want, get.Code)
+		}
+	}
+	if w := request("POST", "needle", false); w.Code != 403 {
+		t.Fatalf("search without CSRF: %d", w.Code)
+	}
+	w := request("POST", "NEEDLE", true)
+	body := w.Body.String()
+	if w.Code != 200 || !strings.Contains(body, "Matching invoice") || !strings.Contains(body, `value="NEEDLE"`) || !strings.Contains(body, `href="/inbox?view=junk">Clear`) || w.Header().Get("Location") != "" {
+		t.Fatalf("search did not retain private result and controls: %d", w.Code)
+	}
+	for _, avoid := range []string{"Unmatched subject", "Private non-junk", "Private foreign junk"} {
+		if strings.Contains(body, avoid) {
+			t.Fatalf("search exposed %s", avoid)
+		}
+	}
+	if junkMessage(owner, fixtures[0].ID) == nil {
+		t.Fatal("search changed the Junk flag")
+	}
+}

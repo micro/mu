@@ -14,7 +14,7 @@ Use the connected instance and signed-in account. Discover the available tools f
 3. Use `apps_create` with name, description, slug, html and `private: true`. Supply a short lowercase slug with letters, numbers and hyphens. Keep the returned identifier in case of a collision. Use `apps_build` only when the creator explicitly wants Micro to run its own model.
 4. Use `apps_test` for static and supported service checks. Open the saved app in a browser when available, test its main action, resize it, reload it and verify any saved state. Report exactly which checks ran.
 5. After reproducing a problem as the owner, call `apps_diagnostics` with the saved slug. It returns up to 20 recent error categories and rendered-frame positions for this version. Reports expire after an hour or restart. Injected SDK lines shift positions. An empty list cannot prove success. Use `apps_edit` with the slug and changed fields only, then retest.
-6. Return the app link and visibility. The owner can find the app in Studio → My apps. Direct HTML saves do not create generation jobs.
+6. Return the app link and visibility. The owner can find the app in Studio → Apps. Direct HTML saves do not create generation jobs.
 
 ## Example
 
@@ -47,7 +47,7 @@ Inspect the instance's tool schema before using a service. Use the injected `mu.
 
 ## Paid articles and actions
 
-Keep the host app free to open. Ask the creator for the stable item key and whether each reader pays once or for each new request. The creator sets prices and private text in Studio → My apps → Publish → In-app pricing. The Apps MCP create and share tools do not configure items or spend buyer credits.
+Keep the host app free to open. Ask the creator for the stable item key and whether each reader pays once or for each new request. The creator sets prices and private text in Studio → Apps → Publish → In-app pricing. The Apps MCP create and share tools do not configure items or spend buyer credits.
 
 - For an article, call `const page = await mu.pay.open("river")` from a reader's click. Assign `page.text` to `textContent`. Never put paid content in public HTML, prompts, JS or bundled data.
 - For a repeatable action, call `await mu.pay.open("report", requestId)`. Save one unique lowercase ID per action before checkout. Reuse it on retries and deduplicate fulfillment by receipt. Never use a page load, refresh or timer as a purchase trigger.

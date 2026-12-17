@@ -1,11 +1,11 @@
 # Studio app sales pilot
 
-Start in Studio → My apps → Publish. Choose visibility and pricing together. Unlisted links are free. A public listing uses the existing canonical URL. Only sell original work you have the right to distribute.
+Start in Studio → Apps → Publish. Choose visibility and pricing together. Unlisted links are free. A public listing uses the existing canonical URL. Only sell original work you have the right to distribute.
 
 * Free apps open directly.
 * Credit access requires explicit confirmation and lasts one hour. Reloads during that hour use the same ledger entry. The creator gets all credits. Credits stay on Micro.
 * One-time purchases cost $1.00–$99.99 USD. Stripe Checkout takes the card payment on the connected creator account. Micro collects 10%, rounded to the nearest cent. Stripe processing fees are separate. The creator manages real payouts and refunds in Stripe. Studio shows gross sales, platform fees, recent transactions and app activity.
-* A buyer can reopen a paid app under the purchasing account. Studio → My apps also keeps the original HTML as a sandboxed copy without connected services, even if the listing is retired. HTML delivered to a customer can be copied. Never put credentials in it. AI and service usage remain separately metered.
+* A buyer can reopen a paid app under the purchasing account. Studio → Apps also keeps the original HTML as a sandboxed copy without connected services, even if the listing is retired. HTML delivered to a customer can be copied. Never put credentials in it. AI and service usage remain separately metered.
 
 ## Paid items
 
@@ -20,7 +20,7 @@ Choose the smallest thing a reader is buying. A magazine can show its index for 
 
 ### Publish an article
 
-1. In Studio → My apps → Publish, keep the original app free. You can preview it privately. Choose **In-app pricing → Per article or page**.
+1. In Studio → Apps → Publish, keep the original app free. You can preview it privately. Choose **In-app pricing → Per article or page**.
 2. Set the title to **A walk by the river**, key to **river**, and price to **5**. Choose **Once per reader**. Paste the private text in the item editor and save. Only public teasers belong in the app HTML.
 3. Put this button in the hosted app. Open it as the owner to preview without paying. When ready, save **Public** and **Free to open** in Publish. The listing will say **Free with paid items**.
 
