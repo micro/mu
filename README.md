@@ -8,9 +8,7 @@ Build on your terms. **Home** is your personal workspace for using apps, asking 
 
 ![Mu product architecture: Home and Studio share apps, agents, workflows, services and platform capabilities in the Mu runtime.](docs/images/ecosystem.svg)
 
-## What you get
-
-The web interface has five primary destinations, with Kids and Studio also available in the desktop sidebar or mobile account menu.
+## Features
 
 | Area | What you can do |
 | --- | --- |
@@ -19,7 +17,6 @@ The web interface has five primary destinations, with Kids and Studio also avail
 | Agents | Talk to Micro or configure your own agents with the services they can use. |
 | Inbox | Read mail, including connected Gmail, and follow agent conversations. |
 | Services | Use mail, calendar, tasks, docs, files, chat and other capabilities directly. |
-| Kids | Discover activities for learning and play. |
 | Studio | Build, test and publish apps, create focused agents, explore workflow templates and schedules, and request new apps on the built-in Requests board. |
 
 [Explore services](https://micro.mu/services) · [Explore apps](https://micro.mu/apps)
