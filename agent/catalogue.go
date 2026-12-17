@@ -190,7 +190,7 @@ func (s *Specialist) run(ctx context.Context, account, input string, run catalog
 // RunWalletJob is called only after the gateway verifies the payer. This
 // execution is funded by the job price and must not reserve account credits.
 func (s *Specialist) RunWalletJob(ctx context.Context, payer, input string) (CatalogueResult, error) {
-	if payer == "" || s.Kind != "agent" {
+	if payer == "" || (s.Kind != "agent" && (s.Kind != "workflow" || s.Calls < 1 || s.Calls > 2)) {
 		return CatalogueResult{}, errors.New("invalid job")
 	}
 	return s.run(ctx, "x402:"+payer, input, runNative)

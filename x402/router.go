@@ -202,7 +202,7 @@ func discoveryHandler(w http.ResponseWriter, r *http.Request) {
 	if payment.Enabled() && origin.IsX402Host(r) && origin.Self() != "" && base != origin.Self() {
 		fmt.Fprintf(w, "OpenAPI: %s/openapi.json\n", base)
 		for _, j := range jobs() {
-			fmt.Fprintf(w, "- POST %s/jobs/%s — %s\n", base, j.Slug, j.Description)
+			fmt.Fprintf(w, "- POST %s%s — %s\n", base, j.path(), j.description())
 		}
 		if paths := gateway.PaidRESTPaths(); len(paths) > 0 {
 			fmt.Fprintf(w, "Endpoints: %s/endpoints\nAgent skill: %s/SKILL.md\n", base, base)

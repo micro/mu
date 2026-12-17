@@ -73,3 +73,57 @@ func TestWalletResultBoundary(t *testing.T) {
 		}
 	}
 }
+
+func TestPaidWorkflowDiscovery(t *testing.T) {
+	root := t.TempDir()
+	t.Setenv("MU_DOMAIN", "test.example")
+	t.Setenv("X402_HOST", "jobs.example")
+	t.Setenv("X402_PAY_TO", "0x2222222222222222222222222222222222222222")
+	t.Setenv("MU_CATALOGUE_DIR", root)
+	meta := "---\n" + `{"name":"Research","services":[],"description":"Review supplied facts","example":"Example facts"}` + "\n---\n"
+	defs := map[string]string{
+		"agents/research/AGENT.md":       "Review",
+		"workflows/research/WORKFLOW.md": "1. research | Collect\n2. research | Verify",
+		"workflows/long/WORKFLOW.md":     "1. research | Collect\n2. research | Verify\n3. research | Edit",
+		"workflows/publish/WORKFLOW.md":  "1. research | Collect",
+	}
+	for path, body := range defs {
+		i := strings.LastIndex(path, "/")
+		if err := os.MkdirAll(root+"/"+path[:i], 0700); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(root+"/"+path, []byte(meta+body), 0600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	do := func(method, path string) *httptest.ResponseRecorder {
+		w := httptest.NewRecorder()
+		Handler(w, httptest.NewRequest(method, "https://jobs.example"+path, nil))
+		return w
+	}
+	t.Setenv("MU_PAID_JOBS", `{"research":{"cents":15}}`)
+	if w := do("POST", "/jobs/workflow/research"); w.Code != 404 {
+		t.Fatal("unqualified opt-in exposed workflow", w.Code)
+	}
+	t.Setenv("MU_PAID_JOBS", `{"research":{"cents":15},"workflow/research":{"cents":50},"workflow/long":{"cents":100},"workflow/publish":{"cents":100,"publish":true}}`)
+	for _, p := range []string{"/jobs/research", "/jobs/workflow/research"} {
+		w := do("POST", p)
+		if w.Code != 402 || w.Header().Get("Payment-Required") == "" || !strings.Contains(w.Body.String(), "bazaar") {
+			t.Fatal(p, w.Code, w.Body)
+		}
+	}
+	if w := do("POST", "/jobs/workflow/research"); !strings.Contains(w.Body.String(), "500000") {
+		t.Fatal("workflow quote not independent", w.Body)
+	}
+	for _, p := range []string{"/jobs/workflow/long", "/jobs/workflow/publish"} {
+		if w := do("POST", p); w.Code != 404 {
+			t.Fatal(p, w.Code)
+		}
+	}
+	for _, p := range []string{"/openapi.json", "/endpoints", "/SKILL.md", "/llms.txt"} {
+		w := do("GET", p)
+		if w.Code != 200 || !strings.Contains(w.Body.String(), "/jobs/workflow/research") || strings.Contains(w.Body.String(), "/jobs/workflow/long") || strings.Contains(w.Body.String(), "/jobs/workflow/publish") {
+			t.Fatal(p, w.Code, w.Body)
+		}
+	}
+}
