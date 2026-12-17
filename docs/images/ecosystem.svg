@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="922" viewBox="0 0 760 974" role="img" aria-labelledby="title description">
+  <title id="title">Mu product architecture</title>
+  <desc id="description">Home is for using and discovering; Studio is for creating and publishing. Both use apps, agents and workflows, which share services and platform capabilities in the Mu open source runtime.</desc>
+  <style>
+    .frame { fill: #fff; stroke: #e1e1e1; }
+    .card { fill: #f8f8f8; stroke: #e1e1e1; }
+    .panel { fill: #fff; stroke: #e1e1e1; }
+    .band { fill: #f0f0f0; }
+    .base { fill: #ededed; }
+    .label { fill: #141414; font: 600 32px Arial, Helvetica, sans-serif; }
+    .detail { fill: #646464; font: 400 28px Arial, Helvetica, sans-serif; }
+    .item { fill: #141414; font: 600 28px Arial, Helvetica, sans-serif; }
+    .icon { fill: none; color: #141414; stroke: #141414; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+    @media (prefers-color-scheme: dark) {
+      .frame, .panel { fill: #171717; stroke: #3e3e3e; }
+      .card { fill: #202020; stroke: #3e3e3e; }
+      .band { fill: #292929; }
+      .base { fill: #303030; }
+      .label, .item { fill: #f5f5f5; }
+      .detail { fill: #c7c7c7; }
+      .icon { color: #f5f5f5; stroke: #f5f5f5; }
+    }
+  </style>
+  <rect class="frame" x="1.25" y="1.25" width="757.5" height="971.5" rx="34" stroke-width="2.5"/>
+  <g stroke-width="2.5">
+    <rect class="card" x="33" y="33" width="339" height="227" rx="17"/>
+    <rect class="card" x="388" y="33" width="339" height="227" rx="17"/>
+  </g>
+  <g text-anchor="middle">
+    <g class="icon" transform="translate(179 59) scale(1.95)">
+      <path d="M3 10 10.8 2.5a1.8 1.8 0 0 1 2.4 0L21 10v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
+      <path d="M9 22v-8a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v8"/>
+    </g>
+    <g class="icon" transform="translate(534 61) scale(1.95)">
+      <path d="M5 4h14l4 5a1 1 0 0 1-.8 1.6H1.8A1 1 0 0 1 1 9z"/>
+      <path d="M2 14h20M4 18h16"/>
+    </g>
+    <text class="label" x="202.5" y="169">Home</text>
+    <text class="label" x="557.5" y="169">Studio</text>
+    <text class="detail" x="202.5" y="223">Use and discover</text>
+    <text class="detail" x="557.5" y="223">Create and publish</text>
+  </g>
+  <rect class="band" x="33" y="276" width="694" height="141" rx="17"/>
+  <g text-anchor="middle">
+    <g class="icon" transform="translate(211 301) scale(1.5)">
+      <circle cx="6" cy="6" r="3.6"/><circle cx="18" cy="6" r="3.6"/>
+      <circle cx="6" cy="18" r="3.6"/><circle cx="18" cy="18" r="3.6"/>
+    </g>
+    <g class="icon" transform="translate(329 301) scale(1.5)">
+      <rect x="4" y="8" width="16" height="12" rx="4"/>
+      <path d="M12 8V5"/><circle cx="9" cy="13" r=".7" fill="currentColor"/><circle cx="15" cy="13" r=".7" fill="currentColor"/>
+    </g>
+    <g class="icon" transform="translate(481 301) scale(1.5)">
+      <rect x="2" y="2" width="9" height="9" rx="2"/>
+      <rect x="13" y="13" width="9" height="9" rx="2"/>
+      <path d="M6.5 11v4a2.5 2.5 0 0 0 2.5 2.5h4"/>
+    </g>
+    <text class="item" x="229" y="381">Apps</text>
+    <text class="item" x="347" y="381">Agents</text>
+    <text class="item" x="499" y="381">Workflows</text>
+  </g>
+  <rect class="panel" x="33" y="433" width="694" height="194" rx="17" stroke-width="2.5"/>
+  <text class="label" x="380" y="496" text-anchor="middle">Services</text>
+  <text class="detail" x="58" y="550">Mail · Calendar · News · Search · Weather ·</text>
+  <text class="detail" x="58" y="591">Notifications</text>
+  <rect class="panel" x="33" y="643" width="694" height="194" rx="17" stroke-width="2.5"/>
+  <text class="label" x="380" y="706" text-anchor="middle">Platform</text>
+  <text class="detail" x="58" y="760">Identity · Database · Storage · Execution ·</text>
+  <text class="detail" x="58" y="801">Permissions</text>
+  <rect class="base" x="33" y="853" width="694" height="86" rx="17"/>
+  <text class="label" x="380" y="909" text-anchor="middle">Mu</text>
+</svg>
