@@ -309,3 +309,52 @@ func TestXYZRetirementPreservesInstalledApp(t *testing.T) {
 		t.Fatal("retirement not reversible")
 	}
 }
+
+func TestXYZRetirementDoesNotCreateCollisionCopy(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	t.Setenv(xyzSyncSetting, "on")
+	const slug = "retired-collision-fixture"
+	local := &App{ID: "local-retired-collision", Slug: slug, Name: "Local app", HTML: "<p>Local work</p>", Public: true}
+	mutex.Lock()
+	apps[slug] = local
+	mutex.Unlock()
+	t.Cleanup(func() {
+		mutex.Lock()
+		delete(apps, slug)
+		for key, a := range apps {
+			if isManagedXYZ(a) && a.Installation.Slug == slug {
+				delete(apps, key)
+			}
+		}
+		mutex.Unlock()
+	})
+	entry := catalogEntry{Slug: slug, Retired: true, Package: "https://raw.githubusercontent.com/micro/xyz/main/packages/" + slug + ".json"}
+	spec := CreateRequest{Name: "Catalogue app", HTML: "<p>Catalogue package</p>"}
+	if err := addXYZApp(entry, spec); err != nil {
+		t.Fatal(err)
+	}
+	mutex.RLock()
+	untouched := local.Installation == nil && local.HTML == "<p>Local work</p>"
+	collision := false
+	for _, a := range apps {
+		if isManagedXYZ(a) && a.Installation.Slug == slug {
+			collision = true
+		}
+	}
+	mutex.RUnlock()
+	if !untouched || collision {
+		t.Fatal("retirement must not modify an unrelated app or install a collision copy")
+	}
+	mutex.Lock()
+	local.Name, local.HTML = spec.Name, spec.HTML
+	mutex.Unlock()
+	if err := addXYZApp(entry, spec); err != nil {
+		t.Fatal(err)
+	}
+	if err := markXYZSupersessions(catalogSnapshot{URL: defaultCatalogURL, Entries: []catalogEntry{entry}}); err != nil {
+		t.Fatal(err)
+	}
+	if !IsDirectoryDuplicate(slug) || GetApp(slug).ID != "local-retired-collision" {
+		t.Fatal("verified legacy installation should be adopted in place and retired")
+	}
+}

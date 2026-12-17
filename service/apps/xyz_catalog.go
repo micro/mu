@@ -303,6 +303,12 @@ func addXYZApp(entry catalogEntry, spec CreateRequest) error {
 			return nil
 		}
 	}
+	// A retired package may reconcile a verified legacy installation above,
+	// but must never create a new app, including a collision-prefixed copy.
+	if entry.Retired {
+		mutex.Unlock()
+		return nil
+	}
 	if a := apps[slug]; a != nil || aliasTarget(slug) != nil {
 		base := "xyz-" + slug
 		if len(base) > 46 {
