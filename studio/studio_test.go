@@ -98,3 +98,12 @@ func TestShowcaseCard(t *testing.T) {
 		}
 	}
 }
+
+func TestRequestsBoard(t *testing.T) {
+	if body := requestsBoard("xyz-requests"); !strings.Contains(body, `src="/apps/xyz-requests?widget=1"`) || !strings.Contains(body, "no payments") {
+		t.Fatal(body)
+	}
+	if body := requestsBoard(""); strings.Contains(body, "<iframe") || !strings.Contains(body, "/apps/-/catalog") {
+		t.Fatal(body)
+	}
+}

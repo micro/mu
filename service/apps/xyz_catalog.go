@@ -167,7 +167,7 @@ func markXYZSupersessions(snapshot catalogSnapshot) error {
 // app already occupied the original slug.
 func PublicXYZSlug(source string) string {
 	for _, a := range Public() {
-		if isManagedXYZ(a) && a.Installation.Slug == source && !a.paid() {
+		if isManagedXYZ(a) && a.Installation.Slug == source && !a.Unlisted && !a.paid() && !a.offersItems() {
 			return a.Slug
 		}
 	}

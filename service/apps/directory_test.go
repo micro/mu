@@ -121,3 +121,17 @@ func TestDirectoryFilterRedirect(t *testing.T) {
 		t.Fatal("typed search must stay out of URLs")
 	}
 }
+
+func TestDirectoryDimensionSearch(t *testing.T) {
+	list := []*App{{Slug: "deep-field", Name: "Deep Field — 3D Space Explorer", Public: true}, {Slug: "three-d", Name: "3-D Lab", Public: true}, {Slug: "notes", Name: "Notes", Public: true}}
+	for _, q := range []string{"3d", "3D", "3-d", "3 D", " 3D ", "deep-field", "deep field"} {
+		got := directoryApps(list, "", directoryView{query: q})
+		want := 2
+		if strings.HasPrefix(q, "deep") {
+			want = 1
+		}
+		if len(got) != want {
+			t.Errorf("%q: got %d want %d", q, len(got), want)
+		}
+	}
+}

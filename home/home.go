@@ -72,7 +72,7 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 			app.RespondJSON(w, map[string]any{"html": content, "pending": false})
 			return
 		}
-		app.Respond(w, r, app.Response{Title: "Home", HTML: tabs("kids") + content})
+		app.Respond(w, r, app.Response{Title: "Kids", HTML: content})
 		return
 	}
 	view := "overview"
@@ -126,7 +126,6 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 func tabs(active string) string {
 	return app.ViewNavigation("Home views", active, []app.ViewLink{
 		{Key: "overview", Label: "Overview", URL: "/home"},
-		{Key: "kids", Label: "Kids", URL: "/home?view=kids"},
 		{Key: "feed", Label: "Feed", URL: "/home?view=feed"},
 	}, false)
 }

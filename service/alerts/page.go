@@ -62,7 +62,7 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 	auth.SetCSRFCookie(w, r)
 	history := r.URL.Query().Get("view") == "history"
 	var b strings.Builder
-	b.WriteString(`<div class="page-stack"><p class="text-muted">Conditions that need your attention. Acknowledging keeps an alert active; resolving or dismissing removes it from this list.</p><div class="form-actions"><a href="/inbox">Inbox</a><a href="/alerts` + scopeQuery(gid) + `">Active</a><a href="/alerts?view=history&amp;group=` + html.EscapeString(url.QueryEscape(gid)) + `">History</a></div>`)
+	b.WriteString(`<div class="page-stack"><p class="text-muted">Alerts are records raised by services and agents when something needs attention. They do not monitor conditions or send notifications themselves. Acknowledging keeps an alert active; resolving or dismissing removes it from this list.</p><div class="form-actions"><a href="/inbox">Inbox</a><a href="/alerts` + scopeQuery(gid) + `">Active</a><a href="/alerts?view=history&amp;group=` + html.EscapeString(url.QueryEscape(gid)) + `">History</a></div>`)
 	gs, _, err := group.List(acc.ID)
 	if err == nil && len(gs) > 0 {
 		b.WriteString(`<form method="get" action="/alerts" class="form"><label class="field-label">Show alerts for<select name="group"><option value="">Personal</option>`)

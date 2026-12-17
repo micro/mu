@@ -244,6 +244,12 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 					t.Fatalf("Studio canvas or build updates missing on %s: %v", route, err)
 				}
 			}
+			if route == "/home" || route == "/home?view=kids" || route == "/home?view=feed&edit=1" {
+				var visible bool
+				if err := chromedp.Run(ctx, chromedp.Evaluate(`(()=>{const h=document.querySelector('#page-title');return !!h && h.offsetWidth>0 && h.offsetHeight>0 && h.textContent===(new URLSearchParams(location.search).get('view')==='kids'?'Kids':'Home')})()`, &visible)); err != nil || !visible {
+					t.Fatalf("missing page title at %s (%dpx): %v", route, width, err)
+				}
+			}
 			capture(fmt.Sprintf("workspace-%d-%s", width, strings.NewReplacer("/", "", "?", "-", "=", "-").Replace(route)))
 			if route == "/home?view=kids" {
 				var valid bool

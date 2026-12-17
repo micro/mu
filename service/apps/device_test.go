@@ -8,6 +8,8 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+
+	"mu/internal/auth"
 )
 
 func deviceFixture(t *testing.T) *App {
@@ -97,6 +99,30 @@ func TestDeviceApp(t *testing.T) {
 		get(m.Start, 404)
 		if deviceInstall(&copy) != "" {
 			t.Fatal("ineligible app offered for installation")
+		}
+	}
+}
+
+func TestAppOwnerEditHeader(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	a := deviceFixture(t)
+	for _, id := range []string{a.AuthorID, "other-viewer"} {
+		auth.SetAccountForTest(&auth.Account{ID: id, Approved: true})
+		defer auth.RemoveAccountForTest(id)
+		session, err := auth.CreateSession(id)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer auth.EndSession(session.Token)
+		for _, query := range []string{"", "?widget=1", "?raw=1"} {
+			request := httptest.NewRequest("GET", "/apps/"+a.Slug+query, nil)
+			request.AddCookie(&http.Cookie{Name: "session", Value: session.Token})
+			w := httptest.NewRecorder()
+			Handler(w, request)
+			got := strings.Contains(w.Body.String(), `href="/apps/`+a.Slug+`/edit">Edit</a>`)
+			if got != (id == a.AuthorID && query == "") {
+				t.Errorf("%s %s: Edit=%v", id, query, got)
+			}
 		}
 	}
 }

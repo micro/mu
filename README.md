@@ -1,16 +1,14 @@
 # Mu
 
-Mu is a personal AI studio
+Mu is a personal AI studio and self-hosted runtime for apps, agents and services.
 
 ## Overview
 
-Build, use and sell apps on your terms. Mu is an AI studio that lets you build web apps, work with agents and 
-leverage existing services to create feature rich experiences. Self-host or try it on [Micro.mu](https://micro.mu).
-Mu includes a home dashboard, news feed, mail, video and more. Think of it like a personal workspace for everyday.
+Build, use and publish apps on your terms. Mu runs the personal workspace, hosting apps, agents and services together. [Micro.mu](https://micro.mu) is the hosted experience, with Micro as the built-in assistant. [XYZ](https://github.com/micro/xyz) is the open catalogue of apps and other installable packages. Start with everyday tools, then compose richer experiences in Studio.
 
 ## What you get
 
-The web interface has five main areas, available on phones, tablets and computers.
+The web interface has five primary destinations, with Kids and Studio also available in the desktop sidebar or mobile account menu.
 
 | Area | What you can do |
 | --- | --- |
@@ -19,7 +17,8 @@ The web interface has five main areas, available on phones, tablets and computer
 | Agents | Talk to Micro or configure your own agents with the services they can use. |
 | Inbox | Read mail, including connected Gmail, and follow agent conversations. |
 | Services | Use mail, calendar, tasks, docs, files, chat and other capabilities directly. |
-| Studio | A place to build and test your apps before publishing | 
+| Kids | Discover activities for learning and play. |
+| Studio | Build, test and publish apps, manage your builds and request new apps. |
 
 [Explore services](https://micro.mu/services) · [Explore apps](https://micro.mu/apps)
 

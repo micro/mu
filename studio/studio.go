@@ -50,6 +50,10 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 		}
 		app.Respond(w, r, app.Response{Title: "Studio", BodyClass: "studio-page", HTML: tabs("apps") + `<div class="page-stack">` + apps.PurchasedHTML(acc.ID) + body + `</div>`})
 		return
+	case "requests":
+		body := requestsBoard(apps.PublicXYZSlug("requests"))
+		app.Respond(w, r, app.Response{Title: "Studio", BodyClass: "studio-page", HTML: tabs("requests") + body})
+		return
 	case "builds":
 		var history apps.BuildsResponse
 		err := (apps.Server{}).Builds(ctx, &apps.CollectionRequest{}, &history)
@@ -127,7 +131,17 @@ func tabs(active string) string {
 		{Key: "builds", Label: "My builds", URL: "/studio?view=builds"},
 		{Key: "apps", Label: "My apps", URL: "/studio?view=apps"},
 		{Key: "sales", Label: "Sales", URL: "/studio?view=sales"},
+		{Key: "requests", Label: "Requests", URL: "/studio?view=requests"},
 	}, false)
+}
+
+// Reuse the installed XYZ Requests app and its existing public records.
+func requestsBoard(slug string) string {
+	if slug == "" {
+		return `<section class="record-card"><h2>App requests</h2><p>The community Requests board is not available on this instance. An administrator can enable the XYZ catalogue to make it available.</p><a href="/apps/-/catalog">Browse the catalogue</a></section>`
+	}
+	path := "/apps/" + url.PathEscape(slug)
+	return `<section class="section-stack"><div class="section-card-head"><h2>App requests</h2><a href="` + html.EscapeString(path) + `">Open board</a></div><p>Describe an app you need or offer to build one. Requests are public; no payments or orders are taken here.</p><iframe class="embedded-app studio-requests-board" title="App requests" src="` + html.EscapeString(path) + `?widget=1"></iframe></section>`
 }
 
 func buildHistory(items []apps.BuildStatusResponse) string {

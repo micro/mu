@@ -80,12 +80,9 @@ func (Server) Search(ctx context.Context, req *AppSearchRequest, rsp *AppSearchR
 	if owner == "" {
 		return fmt.Errorf("authentication required to search apps")
 	}
-	query := strings.ToLower(strings.TrimSpace(req.Query))
+	query := normalizeAppSearch(req.Query)
 	tag := strings.TrimSpace(req.Tag)
-	words := strings.Fields(strings.NewReplacer("-", " ", "_", " ").Replace(query))
-	normalize := func(s string) string {
-		return strings.ToLower(strings.NewReplacer("-", " ", "_", " ").Replace(s))
-	}
+	words := strings.Fields(query)
 	type match struct {
 		a     *App
 		score int
@@ -98,7 +95,7 @@ func (Server) Search(ctx context.Context, req *AppSearchRequest, rsp *AppSearchR
 	for _, a := range apps {
 		if a.Public && !a.paid() && isManagedXYZ(a) && !auth.IsBanned(a.AuthorID) && !flag.IsHidden("app", a.Slug) {
 			if target := supersededXYZReplacementLocked(a); target != nil {
-				aliases[target.Slug] = append(aliases[target.Slug], normalize(a.Name+" "+a.Slug))
+				aliases[target.Slug] = append(aliases[target.Slug], normalizeAppSearch(a.Name+" "+a.Slug))
 			}
 		}
 	}
@@ -107,8 +104,8 @@ func (Server) Search(ctx context.Context, req *AppSearchRequest, rsp *AppSearchR
 			auth.IsBanned(a.AuthorID) || flag.IsHidden("app", a.Slug) || (tag != "" && !hasTag(a.Tags, tag)) {
 			continue
 		}
-		name := normalize(a.Name + " " + a.Slug)
-		all := normalize(a.Name + " " + a.Slug + " " + a.Description + " " + a.Tags)
+		name := normalizeAppSearch(a.Name + " " + a.Slug)
+		all := normalizeAppSearch(a.Name + " " + a.Slug + " " + a.Description + " " + a.Tags)
 		nameMatches, allMatch := true, true
 		for _, word := range words {
 			nameMatches = nameMatches && strings.Contains(name, word)
@@ -128,7 +125,7 @@ func (Server) Search(ctx context.Context, req *AppSearchRequest, rsp *AppSearchR
 			continue
 		}
 		score := 0
-		if query != "" && (normalize(a.Name) == normalize(query) || normalize(a.Slug) == normalize(query)) {
+		if query != "" && (normalizeAppSearch(a.Name) == query || normalizeAppSearch(a.Slug) == query) {
 			score += 100
 		} else if aliasMatch {
 			score += 50
