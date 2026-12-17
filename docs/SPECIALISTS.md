@@ -1,4 +1,6 @@
-# Portable specialists
+# Agents and workflows
+
+An agent defines a purpose, instructions and a set of permitted services. A workflow defines a reusable process executed by agents. The current catalogue format runs an ordered sequence of agent instructions against supplied input; it is not a general workflow scheduler or visual editor.
 
 Mu works with no catalogue. To install one, set MU_CATALOGUE_DIR to an absolute path containing agents/ and workflows/ and restart the process. This may be a local directory or a reviewed Git checkout. Configure a model that supports public requests (including a local OpenAI-compatible server). The catalogue never supplies credentials or a model. Only install definitions you intend to make discoverable on this server.
 

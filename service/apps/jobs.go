@@ -418,7 +418,7 @@ func buildPage(w http.ResponseWriter, r *http.Request) {
 	}
 	auth.SetCSRFCookie(w, r)
 	title := "Building your app"
-	body := `<section class="record-card studio-progress"><p><a href="/studio?view=builds">Back to My builds</a></p><p>` + html.EscapeString(j.Prompt) + `</p>`
+	body := `<section class="record-card studio-progress"><p><a href="/studio?view=builds">Back to Builds</a></p><p>` + html.EscapeString(j.Prompt) + `</p>`
 	if j.State == "failed" {
 		title = "Build failed"
 		body += `<p>` + html.EscapeString(buildMessage(j)) + `</p><div class="form-actions"><a class="btn" href="/studio?retry=` + html.EscapeString(j.ID) + `">Edit and retry</a></div>`

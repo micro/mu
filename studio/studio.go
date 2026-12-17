@@ -70,7 +70,7 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 		if err != nil {
 			body = `<p>Your apps are unavailable. <a href="/studio?view=apps">Refresh</a></p>`
 		}
-		app.Respond(w, r, app.Response{Title: "Studio", BodyClass: "studio-page", HTML: tabs("apps") + `<div class="page-stack">` + apps.PurchasedHTML(acc.ID) + body + `</div>`})
+		app.Respond(w, r, app.Response{Title: "Studio", BodyClass: "studio-page", HTML: tabs("apps") + appActions("apps") + `<div class="page-stack">` + apps.PurchasedHTML(acc.ID) + body + `</div>`})
 		return
 	case "builds":
 		var history apps.BuildsResponse
@@ -79,11 +79,10 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 		if err != nil {
 			body = `<p>Build history is unavailable. <a href="/studio?view=builds">Refresh</a></p>`
 		}
-		app.Respond(w, r, app.Response{Title: "Studio", BodyClass: "studio-page", HTML: tabs("builds") + body})
+		app.Respond(w, r, app.Response{Title: "Studio", BodyClass: "studio-page", HTML: tabs("builds") + appActions("builds") + body})
 		return
 	}
-	body := tabs("create") + `<div class="page-stack studio-create">
-<div class="section-stack"><p>Create tools and assistants for your workspace, then use them on <a href="/home">Home</a>.</p><div class="form-actions"><a href="/studio?view=agents">Create an agent</a><a href="/studio?view=workflows">Explore workflows</a></div></div>
+	body := tabs("create") + appActions("create") + `<div class="page-stack studio-create">
 <section class="record-card"><h2>Build an app</h2>` + apps.BuildForm(r, acc) + `</section>
 </div>`
 	app.Respond(w, r, app.Response{Title: "Studio", BodyClass: "studio-page", HTML: body})
@@ -140,20 +139,39 @@ func showcaseCard(slug string, items []apps.StudioTile) string {
 }
 
 func tabs(active string) string {
+	switch active {
+	case "create", "builds", "sales":
+		active = "apps"
+	}
 	return app.ViewNavigation("Studio views", active, []app.ViewLink{
-		{Key: "create", Label: "Create", URL: "/studio"},
-		{Key: "apps", Label: "My apps", URL: "/studio?view=apps"},
+		{Key: "apps", Label: "Apps", URL: "/studio?view=apps"},
 		{Key: "agents", Label: "Agents", URL: "/studio?view=agents"},
 		{Key: "workflows", Label: "Workflows", URL: "/studio?view=workflows"},
-		{Key: "builds", Label: "My builds", URL: "/studio?view=builds"},
-		{Key: "sales", Label: "Sales", URL: "/studio?view=sales"},
 		{Key: "requests", Label: "Requests", URL: "/studio?view=requests"},
 	}, false)
 }
 
+// Keep the app lifecycle accessible from every app-management view without
+// making build history and sales peer destinations of agents and workflows.
+func appActions(active string) string {
+	var b strings.Builder
+	b.WriteString(`<nav class="form-actions" aria-label="App management">`)
+	for _, item := range []app.ViewLink{
+		{Key: "create", Label: "New app", URL: "/studio"},
+		{Key: "builds", Label: "Builds", URL: "/studio?view=builds"},
+		{Key: "sales", Label: "Publish", URL: "/studio?view=sales"},
+	} {
+		if item.Key == active {
+			continue
+		}
+		b.WriteString(`<a href="` + html.EscapeString(item.URL) + `">` + html.EscapeString(item.Label) + `</a>`)
+	}
+	return b.String() + `</nav>`
+}
+
 func buildHistory(items []apps.BuildStatusResponse) string {
 	var b strings.Builder
-	b.WriteString(`<section id="builds" class="record-card"><div class="section-card-head"><h2>My builds</h2><a href="/studio?view=builds">Refresh</a></div>`)
+	b.WriteString(`<section id="builds" class="record-card"><div class="section-card-head"><h2>Builds</h2><a href="/studio?view=builds">Refresh</a></div>`)
 	if len(items) == 0 {
 		b.WriteString(`<p>Your builds will appear here. You can leave Studio and come back at any time.</p>`)
 	}
@@ -186,7 +204,7 @@ func buildHistory(items []apps.BuildStatusResponse) string {
 
 func myApps(items []apps.SavedApp) string {
 	var b strings.Builder
-	b.WriteString(`<section class="record-card" id="my-apps"><h2>My apps</h2>`)
+	b.WriteString(`<section class="record-card" id="my-apps"><h2>Apps</h2>`)
 	if len(items) == 0 {
 		b.WriteString(`<p><a href="/studio">Create an app</a> or save one from a connected assistant.</p>`)
 	}

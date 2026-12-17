@@ -44,7 +44,7 @@ func TestStudioUsesPrivateAppBuilder(t *testing.T) {
 	if w.Code != http.StatusOK || strings.Contains(body, `href="/apps/new"`) {
 		t.Fatal("expected a regular user's Studio page")
 	}
-	for _, want := range []string{`action="/apps/generate"`, `name="request_key"`, `name="description"`, `href="/studio?view=agents"`, `href="/studio?view=workflows"`, `href="/studio" aria-current="page"`} {
+	for _, want := range []string{`action="/apps/generate"`, `name="request_key"`, `name="description"`, `href="/studio?view=agents"`, `href="/studio?view=workflows"`, `href="/studio?view=apps" aria-current="page"`} {
 		if !strings.Contains(body, want) {
 			t.Errorf("missing %s", want)
 		}
@@ -58,7 +58,7 @@ func TestStudioUsesPrivateAppBuilder(t *testing.T) {
 	Handler(w, r)
 	body = w.Body.String()
 	if w.Code != http.StatusOK || !strings.Contains(body, `id="builds"`) || strings.Contains(body, `action="/apps/generate"`) || strings.Contains(body, `href="/agent/new"`) {
-		t.Fatal("My builds should show history without creation forms")
+		t.Fatal("Builds should show history without creation forms")
 	}
 }
 
@@ -95,6 +95,29 @@ func TestShowcaseCard(t *testing.T) {
 	for _, want := range []string{"See what others have built", `href="/apps/xyz-showcase"`, `href="/apps/game"`, `src="/apps/build-one/icon.svg"`, "&lt;Game&gt;"} {
 		if !strings.Contains(body, want) {
 			t.Fatalf("missing %s in %s", want, body)
+		}
+	}
+}
+
+func TestStudioNavigationGroupsAppManagement(t *testing.T) {
+	for _, active := range []string{"create", "apps", "builds", "sales"} {
+		nav := tabs(active)
+		for _, label := range []string{">Apps</a>", ">Agents</a>", ">Workflows</a>", ">Requests</a>"} {
+			if !strings.Contains(nav, label) {
+				t.Errorf("missing primary destination %s", label)
+			}
+		}
+		if !strings.Contains(nav, `href="/studio?view=apps" aria-current="page"`) || strings.Contains(nav, "view=builds") || strings.Contains(nav, "view=sales") {
+			t.Errorf("app-management view %s should activate Apps only: %s", active, nav)
+		}
+		actions := appActions(active)
+		if active != "sales" && !strings.Contains(actions, `href="/studio?view=sales">Publish</a>`) {
+			t.Errorf("missing contextual Publish link on %s", active)
+		}
+		for _, item := range []struct{ key, path string }{{"create", "/studio"}, {"builds", "/studio?view=builds"}, {"sales", "/studio?view=sales"}} {
+			if strings.Contains(actions, `href="`+item.path+`"`) == (item.key == active) {
+				t.Errorf("unexpected action %s on %s", item.key, active)
+			}
 		}
 	}
 }

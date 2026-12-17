@@ -70,7 +70,7 @@ func requestsHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	auth.SetCSRFCookie(w, r)
 	var b strings.Builder
-	b.WriteString(`<div class="page-stack"><section class="record-card"><h2>App requests</h2><p>Describe an app you need or offer to build one. Requests and replies are public on this server; your account name is visible. No payments are taken here.</p>`)
+	b.WriteString(`<div class="page-stack"><section class="record-card"><h2>App requests</h2><p>Post an idea for an app you would like someone to build. Your request appears on this public board, where other people on this server can reply or offer to build it. Your account name is visible. Posting does not start a build or take a payment.</p>`)
 	if owner == "" {
 		b.WriteString(`<div class="form-actions"><a class="btn" href="/login?redirect=` + url.QueryEscape(requestsURL) + `">Sign in to request an app</a></div>`)
 	} else if r.URL.Query().Get("request") == "" {

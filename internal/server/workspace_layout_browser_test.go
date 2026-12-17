@@ -188,7 +188,7 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 		}
 	}
 	for _, width := range []int64{320, 390, 768, 1440} {
-		for _, route := range []string{"/@" + owner, "/apps", "/home", "/home?ask=" + chat.ID, "/home?view=kids", "/studio", "/studio?view=builds", "/studio?view=agents", "/studio?view=workflows", "/studio?view=requests", "/studio?view=requests&request=" + request.ID, build.URL, "/home?view=feed&edit=1", "/account", "/services", "/agents", "/inbox", "/mail", "/mail?view=settings", "/events?view=settings", "/docs", "/files", "/agent/micro?new=1", "/admin/x402", "/admin/config#x402", "/admin/log?tab=x402", "/admin/activity?surface=x402", "/admin/traffic"} {
+		for _, route := range []string{"/@" + owner, "/apps", "/home", "/home?ask=" + chat.ID, "/home?view=kids", "/studio", "/studio?view=builds", "/studio?view=sales", "/studio?view=agents", "/studio?view=workflows", "/studio?view=requests", "/studio?view=requests&request=" + request.ID, build.URL, "/home?view=feed&edit=1", "/account", "/services", "/agents", "/inbox", "/inbox?view=junk", "/mail", "/mail?view=settings", "/events?view=settings", "/docs", "/files", "/agent/micro?new=1", "/admin/x402", "/admin/config#x402", "/admin/log?tab=x402", "/admin/activity?surface=x402", "/admin/traffic"} {
 			if err := chromedp.Run(ctx, emulation.SetDeviceMetricsOverride(width, 900, 1, width < 600), chromedp.Navigate(srv.URL+route), chromedp.WaitVisible("main", chromedp.ByQuery)); err != nil {
 				t.Fatal(err)
 			}
@@ -247,6 +247,20 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 					(location.pathname === '/studio' && !location.search ||
 					!!document.querySelector('.studio-updates a[href="/inbox"]') && !!document.querySelector('#push-go') && [...document.querySelectorAll('.studio-updates button, .studio-updates a[href="/account#notifications"]')].some(el=>el.offsetWidth>0))`, &valid)); err != nil || !valid {
 					t.Fatalf("Studio canvas or build updates missing on %s: %v", route, err)
+				}
+			}
+			if route == "/inbox" || route == "/inbox?view=junk" {
+				var ok bool
+				expr := `(()=>{const main=document.querySelector('main'),form=main.querySelector('form.search-bar');return !!form && form.method==='post' && !!form.querySelector('input[name=q]') && ['/inbox/new','/agent?view=new-chat','/mail?view=settings'].every(x=>main.querySelector('a[href="'+x+'"]')) && (location.search!=='?view=junk'||form.getAttribute('action')==='/inbox?view=junk')})()`
+				if err := chromedp.Run(ctx, chromedp.Evaluate(expr, &ok)); err != nil || !ok {
+					t.Fatalf("Inbox controls missing on %s at %dpx: %v", route, width, err)
+				}
+			}
+			if route == "/studio" || route == "/studio?view=apps" || route == "/studio?view=builds" || route == "/studio?view=sales" {
+				var ok bool
+				expr := `(()=>{const main=document.querySelector('main');return [...main.querySelectorAll('nav[aria-label="Studio views"] a')].map(a=>a.textContent).join(' ')==='Apps Agents Workflows Requests' && !!main.querySelector('nav[aria-label="Studio views"] a[href="/studio?view=apps"][aria-current="page"]') && (location.search==='?view=sales'?main.textContent.includes('Publish apps') && main.textContent.includes('Sales and payouts'):!!main.querySelector('a[href="/studio?view=sales"]') && main.querySelector('a[href="/studio?view=sales"]').textContent==='Publish')})()`
+				if err := chromedp.Run(ctx, chromedp.Evaluate(expr, &ok)); err != nil || !ok {
+					t.Fatalf("Studio app management on %s at %dpx: %v", route, width, err)
 				}
 			}
 			if route == "/studio?view=agents" || route == "/studio?view=workflows" {

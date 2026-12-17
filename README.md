@@ -73,8 +73,8 @@ Mu runs as one Go binary, hosting accounts, data and a shared web interface.
   Micro is the default assistant; you can configure others.
 - **Apps** provide focused experiences, such as meal planning, reading practice
   or a focus timer. Create them in Studio or install them from the catalogue.
-- **Workflows** combine reusable specialist steps defined in portable Markdown.
-  Installed templates run through the catalogue API; scheduled agent prompts
+- **Workflows** describe reusable steps for agents to execute, defined in portable Markdown.
+  Installed templates run a fixed sequence of agent instructions; scheduled agent prompts
   and built-in daily routines are separately managed on the Scheduled page.
   Visual workflow authoring and composite projects are future work.
 
@@ -108,7 +108,7 @@ return an x402 payment challenge.
 - [TypeScript](client/typescript) and [Python](client/python) SDKs — call Mu from your software.
 - [Apps SDK](service/apps) — build interfaces hosted within Mu.
 - [Agent integration](docs/AGENT-API.md) — embed or communicate with an agent.
-- [Specialists and workflows](docs/SPECIALISTS.md) — portable agent and workflow templates.
+- [Agents and workflows](docs/SPECIALISTS.md) — portable agent and workflow templates.
 - [Architecture](docs/ARCHITECTURE.md) and [MUCP](docs/MUCP.md) — runtime design and protocol.
 
 ## Contribute

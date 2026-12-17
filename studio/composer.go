@@ -101,19 +101,7 @@ func createAgent(w http.ResponseWriter, r *http.Request) {
 
 func workflowsHTML(owner string) string {
 	var b strings.Builder
-	b.WriteString(`<div class="page-stack"><section class="record-card"><div class="section-card-head"><h2>Schedules</h2><a href="/agents?view=scheduled">Manage</a></div>
-<p>Run an instruction once or on a recurring schedule. Manage Morning Brief, Evening Digest and your own scheduled tasks.</p><div class="form-actions"><a class="btn" href="/agents?view=scheduled&amp;new=1">New scheduled task</a></div>`)
-	for _, item := range events.List(owner) {
-		if item.Kind != "" || item.Prompt == "" || item.Builtin {
-			continue
-		}
-		status := item.LocalTime().Format("Mon 2 Jan, 15:04 MST")
-		if item.Paused {
-			status = "Disabled"
-		}
-		b.WriteString(`<div class="list-row"><div class="grow"><a class="record-title" href="/agents?view=scheduled&amp;event=` + html.EscapeString(url.QueryEscape(item.ID)) + `">` + html.EscapeString(item.Title) + `</a><div class="text-muted text-sm">` + html.EscapeString(status) + `</div></div></div>`)
-	}
-	b.WriteString(`</section><section class="record-card"><h2>Workflow templates</h2><p>Reusable sequences of specialist agents. Installed templates can be run through the catalogue API.</p>`)
+	b.WriteString(`<div class="page-stack"><section class="record-card"><h2>Workflow templates</h2><p>Workflows are reusable instructions executed by agents. These installed templates run a fixed sequence of agent steps on supplied input. Running or editing a template directly in Studio is not yet available.</p>`)
 	catalogue, err := agent.LoadCatalogue()
 	if err != nil {
 		b.WriteString(`<p>Workflow templates are unavailable. Check the catalogue configuration.</p>`)
@@ -126,7 +114,7 @@ func workflowsHTML(owner string) string {
 		}
 		sort.Slice(workflows, func(i, j int) bool { return workflows[i].Slug < workflows[j].Slug })
 		if len(workflows) == 0 {
-			b.WriteString(`<p>No workflow templates are installed. The operator can install portable definitions from XYZ.</p>`)
+			b.WriteString(`<p>No workflow templates are installed. The operator can install agent and workflow definitions from XYZ.</p>`)
 		}
 		for _, item := range workflows {
 			calls := " agent calls"
@@ -140,5 +128,18 @@ func workflowsHTML(owner string) string {
 			b.WriteString(`<div class="list-row"><div class="grow"><strong>` + html.EscapeString(item.Name) + `</strong><p>` + html.EscapeString(item.Description) + `</p><div class="text-muted text-sm">` + strconv.Itoa(item.Calls) + calls + ` · ` + strconv.Itoa(cost) + ` credits (standard quote)</div></div></div>`)
 		}
 	}
-	return b.String() + `<div class="form-actions"><a href="https://github.com/micro/mu/blob/main/docs/SPECIALISTS.md">Workflow documentation</a><a href="/agent/run/catalogue">Catalogue API</a></div></section></div>`
+	b.WriteString(`<div class="form-actions"><a href="https://github.com/micro/mu/blob/main/docs/SPECIALISTS.md">Agent and workflow documentation</a></div></section>`)
+	b.WriteString(`<section class="record-card"><div class="section-card-head"><h2>Schedules</h2><a href="/agents?view=scheduled">Manage</a></div>
+<p>Run an instruction once or on a recurring schedule. Manage Morning Brief, Evening Digest and your own scheduled tasks.</p><div class="form-actions"><a class="btn" href="/agents?view=scheduled&amp;new=1">New scheduled task</a></div>`)
+	for _, item := range events.List(owner) {
+		if item.Kind != "" || item.Prompt == "" || item.Builtin {
+			continue
+		}
+		status := item.LocalTime().Format("Mon 2 Jan, 15:04 MST")
+		if item.Paused {
+			status = "Disabled"
+		}
+		b.WriteString(`<div class="list-row"><div class="grow"><a class="record-title" href="/agents?view=scheduled&amp;event=` + html.EscapeString(url.QueryEscape(item.ID)) + `">` + html.EscapeString(item.Title) + `</a><div class="text-muted text-sm">` + html.EscapeString(status) + `</div></div></div>`)
+	}
+	return b.String() + `</section></div>`
 }

@@ -54,15 +54,7 @@ func priority(w http.ResponseWriter, r *http.Request, owner string, loadGmail fu
 	auth.SetCSRFCookie(w, r)
 	box := strings.Trim(strings.TrimPrefix(r.URL.Path, "/inbox"), "/")
 	var b strings.Builder
-	filters := app.ViewNavigation("Inbox views", messageFilter(r), []app.ViewLink{
-		{Key: "all", Label: "All", URL: r.URL.Path},
-		{Key: "unread", Label: "Unread", URL: r.URL.Path + "?filter=unread"},
-		{Key: "saved", Label: "Saved", URL: r.URL.Path + "?filter=saved"},
-		{Key: "sent", Label: "Sent", URL: r.URL.Path + "?filter=sent"},
-		{Key: "junk", Label: "Junk", URL: "/inbox?view=junk"},
-	}, false)
-	controls := `<div class="form-actions"><a class="btn" href="/inbox/new">New message</a><a class="btn" href="/agent?view=new-chat">New chat</a><a class="btn btn-quiet" href="` + mail.SettingsURL + `">Mail settings</a></div>` + searchBox(box, strings.TrimSpace(r.PostFormValue("q")), auth.CSRFToken(r), messageFilter(r))
-	b.WriteString(app.PageControls(inboxDescription, filters, controls))
+	b.WriteString(app.InboxControls(r.URL.Path, messageFilter(r), strings.TrimSpace(r.PostFormValue("q")), auth.CSRFToken(r), mail.SettingsURL))
 	if r.Method == http.MethodGet {
 		b.WriteString(`<div class="conversation-list" data-inbox-list>`)
 	} else {
