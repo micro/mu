@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"mu/internal/auth"
+	"mu/internal/data"
 	"mu/internal/service"
 )
 
@@ -83,6 +84,7 @@ func TestDeleteManagedXYZRequiresRealAdmin(t *testing.T) {
 }
 
 func TestDeleteRejectsCommerceAndRollsBackPersistenceFailure(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
 	for _, a := range []*App{
 		{ID: "paid-id", Slug: "paid-delete-test", AuthorID: "delete-commerce-owner", Cents: 100},
 		{ID: "wallet-id", Slug: "wallet-delete-test", AuthorID: "x402:publisher"},
@@ -91,6 +93,14 @@ func TestDeleteRejectsCommerceAndRollsBackPersistenceFailure(t *testing.T) {
 		if mayDeleteApp(a.AuthorID, a) {
 			t.Fatalf("protected app was eligible: %s", a.Slug)
 		}
+	}
+	paused := &App{ID: "paused-item-id", Slug: "paused-item-delete-test", AuthorID: "delete-commerce-owner"}
+	putDeleteTestApp(t, paused)
+	if err := data.SaveJSON(itemFile(paused), map[string]paidItem{"report": {Title: "Report", Price: 5, Paused: true}}); err != nil {
+		t.Fatal(err)
+	}
+	if mayDeleteApp(paused.AuthorID, paused) {
+		t.Fatal("paused saved commerce was eligible for deletion")
 	}
 	a := &App{ID: "rollback-id", Slug: "rollback-delete-test", AuthorID: "owner"}
 	putDeleteTestApp(t, a)
@@ -101,7 +111,7 @@ func TestDeleteRejectsCommerceAndRollsBackPersistenceFailure(t *testing.T) {
 
 func TestDeleteEndpointContract(t *testing.T) {
 	ep, ok := Spec.Endpoints["Delete"]
-	if !ok || !ep.Writes || ep.Needs != service.Caller || ep.AppPermission != "" || ep.Cost != "" {
+	if !ok || !ep.Writes || !ep.Destructive || ep.Needs != service.Caller || ep.AppPermission != "" || ep.Cost != "" {
 		t.Fatalf("unsafe delete endpoint: %+v", ep)
 	}
 }

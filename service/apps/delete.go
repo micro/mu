@@ -60,10 +60,14 @@ func deleteServiceApp(account, slug, id string) (*App, error) {
 	if a == nil || a.ID != id {
 		return nil, fmt.Errorf("app identity changed; read it again before deleting")
 	}
-	if !mayDeleteApp(account, a) {
+	if !authorizedToDeleteApp(account, a) {
 		return nil, fmt.Errorf("you cannot delete this app")
 	}
-	if protectedFromServiceDelete(a) {
+	protected, err := protectedFromServiceDelete(a)
+	if err != nil {
+		return nil, fmt.Errorf("verify app commerce before deletion: %w", err)
+	}
+	if protected {
 		return nil, fmt.Errorf("paid, wallet-published and commerce-enabled apps cannot be deleted through this operation")
 	}
 	deleted := *a
@@ -76,18 +80,38 @@ func deleteServiceApp(account, slug, id string) (*App, error) {
 }
 
 func mayDeleteApp(account string, a *App) bool {
+	if !authorizedToDeleteApp(account, a) {
+		return false
+	}
+	protected, err := protectedFromServiceDelete(a)
+	return err == nil && !protected
+}
+
+func authorizedToDeleteApp(account string, a *App) bool {
 	if a == nil || account == "" || account == auth.OperatorID {
 		return false
 	}
 	if a.AuthorID == account {
-		return !protectedFromServiceDelete(a)
+		return true
 	}
 	acc, err := auth.GetAccount(account)
-	return err == nil && acc.Admin && !acc.System && a.AuthorID == auth.OperatorID && isManagedXYZ(a) && !protectedFromServiceDelete(a)
+	return err == nil && acc.Admin && !acc.System && a.AuthorID == auth.OperatorID && isManagedXYZ(a)
 }
 
-func protectedFromServiceDelete(a *App) bool {
-	return a == nil || a.paid() || a.Earnings > 0 || a.offersItems() || strings.HasPrefix(a.AuthorID, "x402:") || strings.HasPrefix(a.ID, "publish-")
+func protectedFromServiceDelete(a *App) (bool, error) {
+	if a == nil || a.paid() || a.Earnings > 0 || strings.HasPrefix(a.AuthorID, "x402:") || strings.HasPrefix(a.ID, "publish-") {
+		return true, nil
+	}
+	// offersItems is only a public-listing hint. It deliberately ignores
+	// private apps and paused items, but deletion must preserve every saved
+	// commerce configuration. Serialize with itemEditor and inspect the store.
+	itemMu.Lock()
+	defer itemMu.Unlock()
+	items, err := loadItems(a)
+	if err != nil {
+		return true, err
+	}
+	return len(items) > 0, nil
 }
 
 // deleteExactApp removes and persists under one lock. If persistence fails the
