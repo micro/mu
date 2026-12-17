@@ -220,7 +220,10 @@ func backupCaveats() string {
 		`because every write is atomic. A snapshot taken mid-flight can still catch ` +
 		`one store updated and a related one not.</li>` +
 		`<li><b>A restore nobody has tried.</b> Nothing here has been restored from. ` +
-		`That is the usual reason backups fail.</li>` +
+		`That is the usual reason backups fail. Stop the server, create an archive ` +
+		`with <code>mu backup create FILE.tar.gz</code>, then use <code>mu backup ` +
+		`restore FILE.tar.gz --to NEW_DIRECTORY</code>. Restore verifies its checksum ` +
+		`manifest and refuses to overwrite an existing or live directory.</li>` +
 		`</ul></div>`
 }
 

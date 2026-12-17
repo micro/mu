@@ -121,6 +121,8 @@ func Run(args []string) int {
 		return runCodex(rest)
 	case "setup":
 		return runSetup(rest)
+	case "backup":
+		return runBackup(rest)
 	case "x402":
 		return runX402(rest, &rc)
 	// Two commands, and the difference between them is worth the sentence:

@@ -23,8 +23,6 @@ package backup
 // nothing else.
 
 import (
-	"archive/tar"
-	"compress/gzip"
 	"crypto/hmac"
 	"crypto/sha256"
 	"encoding/hex"
@@ -32,7 +30,6 @@ import (
 	"io"
 	"net/http"
 	"os"
-	"path/filepath"
 	"strings"
 	"time"
 
@@ -79,7 +76,7 @@ func Push() (string, error) {
 	// directory is not guaranteed to be small, and the machine running this is
 	// the one with the small disk.
 	sum := sha256.New()
-	if err := archive(io.MultiWriter(f, sum)); err != nil {
+	if _, err := CreateArchive(io.MultiWriter(f, sum)); err != nil {
 		return "", err
 	}
 	if err := f.Sync(); err != nil {
@@ -116,64 +113,6 @@ func archiveKey(at time.Time) string {
 		return legacy + "/" + at.Format("2006-01-02") + ".tar.gz"
 	}
 	return DefaultPrefix + "/" + at.Format("2006-01-02") + ".tar.gz"
-}
-
-// archive writes the whole instance as a gzipped tar.
-func archive(w io.Writer) error {
-	gz := gzip.NewWriter(w)
-	tw := tar.NewWriter(gz)
-
-	home := Home()
-	// The index is vacuumed into place first so what goes in the archive is a
-	// consistent database rather than a file caught mid-transaction. This is
-	// the only copy of it that exists anywhere off the disk.
-	if IndexSnapshot != nil {
-		tmp := filepath.Join(os.TempDir(), "mu-index-snapshot.db")
-		if err := IndexSnapshot(tmp); err == nil {
-			addFile(tw, tmp, "data/index.db")
-			os.Remove(tmp)
-		}
-	}
-	for _, dir := range []string{"data", "keys"} {
-		root := filepath.Join(home, dir)
-		filepath.Walk(root, func(path string, info os.FileInfo, err error) error {
-			if err != nil || info.IsDir() {
-				return nil
-			}
-			name := filepath.Base(path)
-			if name == "index.db" || skip(name) {
-				return nil // already added, or not worth carrying
-			}
-			rel, err := filepath.Rel(home, path)
-			if err != nil {
-				return nil
-			}
-			addFile(tw, path, rel)
-			return nil
-		})
-	}
-	if err := tw.Close(); err != nil {
-		return err
-	}
-	return gz.Close()
-}
-
-func addFile(tw *tar.Writer, path, name string) {
-	info, err := os.Stat(path)
-	if err != nil {
-		return
-	}
-	f, err := os.Open(path)
-	if err != nil {
-		return
-	}
-	defer f.Close()
-	if err := tw.WriteHeader(&tar.Header{
-		Name: name, Mode: 0600, Size: info.Size(), ModTime: info.ModTime(),
-	}); err != nil {
-		return
-	}
-	io.Copy(tw, f) //nolint:errcheck
 }
 
 // put uploads with an AWS SigV4 signature.
