@@ -331,34 +331,42 @@ func (x *DeleteResponse) GetStatus() string {
 }
 
 type Event struct {
-	state           protoimpl.MessageState `protogen:"open.v1"`
-	Advance         *Advance               `protobuf:"bytes,1,opt,name=advance,proto3" json:"advance,omitempty"`
-	AdvanceFor      *timestamppb.Timestamp `protobuf:"bytes,2,opt,name=advance_for,proto3" json:"advance_for,omitempty"`
-	AdvanceRevision int64                  `protobuf:"varint,3,opt,name=advance_revision,proto3" json:"advance_revision,omitempty"`
-	ResearchDigest  string                 `protobuf:"bytes,4,opt,name=research_digest,proto3" json:"research_digest,omitempty"`
-	ResearchReport  string                 `protobuf:"bytes,5,opt,name=research_report,proto3" json:"research_report,omitempty"`
-	Plan            bool                   `protobuf:"varint,6,opt,name=plan,proto3" json:"plan,omitempty"`
-	LastBrief       *timestamppb.Timestamp `protobuf:"bytes,7,opt,name=last_brief,proto3" json:"last_brief,omitempty"`
-	MaxCredits      int64                  `protobuf:"varint,8,opt,name=max_credits,proto3" json:"max_credits,omitempty"`
-	WorldNews       *bool                  `protobuf:"varint,9,opt,name=world_news,proto3,oneof" json:"world_news,omitempty"`
-	Builtin         bool                   `protobuf:"varint,10,opt,name=builtin,proto3" json:"builtin,omitempty"`
-	Kind            string                 `protobuf:"bytes,11,opt,name=kind,proto3" json:"kind,omitempty"`
-	Zone            string                 `protobuf:"bytes,12,opt,name=zone,proto3" json:"zone,omitempty"`
-	Paused          bool                   `protobuf:"varint,13,opt,name=paused,proto3" json:"paused,omitempty"`
-	Sequence        int64                  `protobuf:"varint,14,opt,name=sequence,proto3" json:"sequence,omitempty"`
-	Id              string                 `protobuf:"bytes,15,opt,name=id,proto3" json:"id,omitempty"`
-	Owner           string                 `protobuf:"bytes,16,opt,name=owner,proto3" json:"owner,omitempty"`
-	Title           string                 `protobuf:"bytes,17,opt,name=title,proto3" json:"title,omitempty"`
-	When            *timestamppb.Timestamp `protobuf:"bytes,18,opt,name=when,proto3" json:"when,omitempty"`
-	Note            string                 `protobuf:"bytes,19,opt,name=note,proto3" json:"note,omitempty"`
-	Minutes         int64                  `protobuf:"varint,20,opt,name=minutes,proto3" json:"minutes,omitempty"`
-	Repeat          string                 `protobuf:"bytes,21,opt,name=repeat,proto3" json:"repeat,omitempty"`
-	Prompt          string                 `protobuf:"bytes,22,opt,name=prompt,proto3" json:"prompt,omitempty"`
-	Created         *timestamppb.Timestamp `protobuf:"bytes,23,opt,name=created,proto3" json:"created,omitempty"`
-	Fired           bool                   `protobuf:"varint,24,opt,name=fired,proto3" json:"fired,omitempty"`
-	FiredAt         *timestamppb.Timestamp `protobuf:"bytes,25,opt,name=fired_at,proto3" json:"fired_at,omitempty"`
-	unknownFields   protoimpl.UnknownFields
-	sizeCache       protoimpl.SizeCache
+	state            protoimpl.MessageState `protogen:"open.v1"`
+	WorkflowRef      string                 `protobuf:"bytes,26,opt,name=workflow_ref,proto3" json:"workflow_ref,omitempty"`
+	WorkflowRevision string                 `protobuf:"bytes,27,opt,name=workflow_revision,proto3" json:"workflow_revision,omitempty"`
+	WorkflowCredits  int64                  `protobuf:"varint,28,opt,name=workflow_credits,proto3" json:"workflow_credits,omitempty"`
+	WorkflowCalls    int64                  `protobuf:"varint,29,opt,name=workflow_calls,proto3" json:"workflow_calls,omitempty"`
+	WorkflowHidden   bool                   `protobuf:"varint,30,opt,name=workflow_hidden,proto3" json:"workflow_hidden,omitempty"`
+	WorkflowState    string                 `protobuf:"bytes,31,opt,name=workflow_state,proto3" json:"workflow_state,omitempty"`
+	WorkflowStart    *timestamppb.Timestamp `protobuf:"bytes,32,opt,name=workflow_start,proto3" json:"workflow_start,omitempty"`
+	WorkflowLastRun  *timestamppb.Timestamp `protobuf:"bytes,33,opt,name=workflow_last_run,proto3" json:"workflow_last_run,omitempty"`
+	Advance          *Advance               `protobuf:"bytes,1,opt,name=advance,proto3" json:"advance,omitempty"`
+	AdvanceFor       *timestamppb.Timestamp `protobuf:"bytes,2,opt,name=advance_for,proto3" json:"advance_for,omitempty"`
+	AdvanceRevision  int64                  `protobuf:"varint,3,opt,name=advance_revision,proto3" json:"advance_revision,omitempty"`
+	ResearchDigest   string                 `protobuf:"bytes,4,opt,name=research_digest,proto3" json:"research_digest,omitempty"`
+	ResearchReport   string                 `protobuf:"bytes,5,opt,name=research_report,proto3" json:"research_report,omitempty"`
+	Plan             bool                   `protobuf:"varint,6,opt,name=plan,proto3" json:"plan,omitempty"`
+	LastBrief        *timestamppb.Timestamp `protobuf:"bytes,7,opt,name=last_brief,proto3" json:"last_brief,omitempty"`
+	MaxCredits       int64                  `protobuf:"varint,8,opt,name=max_credits,proto3" json:"max_credits,omitempty"`
+	WorldNews        *bool                  `protobuf:"varint,9,opt,name=world_news,proto3,oneof" json:"world_news,omitempty"`
+	Builtin          bool                   `protobuf:"varint,10,opt,name=builtin,proto3" json:"builtin,omitempty"`
+	Kind             string                 `protobuf:"bytes,11,opt,name=kind,proto3" json:"kind,omitempty"`
+	Zone             string                 `protobuf:"bytes,12,opt,name=zone,proto3" json:"zone,omitempty"`
+	Paused           bool                   `protobuf:"varint,13,opt,name=paused,proto3" json:"paused,omitempty"`
+	Sequence         int64                  `protobuf:"varint,14,opt,name=sequence,proto3" json:"sequence,omitempty"`
+	Id               string                 `protobuf:"bytes,15,opt,name=id,proto3" json:"id,omitempty"`
+	Owner            string                 `protobuf:"bytes,16,opt,name=owner,proto3" json:"owner,omitempty"`
+	Title            string                 `protobuf:"bytes,17,opt,name=title,proto3" json:"title,omitempty"`
+	When             *timestamppb.Timestamp `protobuf:"bytes,18,opt,name=when,proto3" json:"when,omitempty"`
+	Note             string                 `protobuf:"bytes,19,opt,name=note,proto3" json:"note,omitempty"`
+	Minutes          int64                  `protobuf:"varint,20,opt,name=minutes,proto3" json:"minutes,omitempty"`
+	Repeat           string                 `protobuf:"bytes,21,opt,name=repeat,proto3" json:"repeat,omitempty"`
+	Prompt           string                 `protobuf:"bytes,22,opt,name=prompt,proto3" json:"prompt,omitempty"`
+	Created          *timestamppb.Timestamp `protobuf:"bytes,23,opt,name=created,proto3" json:"created,omitempty"`
+	Fired            bool                   `protobuf:"varint,24,opt,name=fired,proto3" json:"fired,omitempty"`
+	FiredAt          *timestamppb.Timestamp `protobuf:"bytes,25,opt,name=fired_at,proto3" json:"fired_at,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
 }
 
 func (x *Event) Reset() {
@@ -389,6 +397,62 @@ func (x *Event) ProtoReflect() protoreflect.Message {
 // Deprecated: Use Event.ProtoReflect.Descriptor instead.
 func (*Event) Descriptor() ([]byte, []int) {
 	return file_service_events_v1_events_proto_rawDescGZIP(), []int{5}
+}
+
+func (x *Event) GetWorkflowRef() string {
+	if x != nil {
+		return x.WorkflowRef
+	}
+	return ""
+}
+
+func (x *Event) GetWorkflowRevision() string {
+	if x != nil {
+		return x.WorkflowRevision
+	}
+	return ""
+}
+
+func (x *Event) GetWorkflowCredits() int64 {
+	if x != nil {
+		return x.WorkflowCredits
+	}
+	return 0
+}
+
+func (x *Event) GetWorkflowCalls() int64 {
+	if x != nil {
+		return x.WorkflowCalls
+	}
+	return 0
+}
+
+func (x *Event) GetWorkflowHidden() bool {
+	if x != nil {
+		return x.WorkflowHidden
+	}
+	return false
+}
+
+func (x *Event) GetWorkflowState() string {
+	if x != nil {
+		return x.WorkflowState
+	}
+	return ""
+}
+
+func (x *Event) GetWorkflowStart() *timestamppb.Timestamp {
+	if x != nil {
+		return x.WorkflowStart
+	}
+	return nil
+}
+
+func (x *Event) GetWorkflowLastRun() *timestamppb.Timestamp {
+	if x != nil {
+		return x.WorkflowLastRun
+	}
+	return nil
 }
 
 func (x *Event) GetAdvance() *Advance {
@@ -1271,8 +1335,16 @@ const file_service_events_v1_events_proto_rawDesc = "" +
 	"\rDeleteRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\"(\n" +
 	"\x0eDeleteResponse\x12\x16\n" +
-	"\x06status\x18\x01 \x01(\tR\x06status\"\xe8\x06\n" +
-	"\x05Event\x127\n" +
+	"\x06status\x18\x01 \x01(\tR\x06status\"\xee\t\n" +
+	"\x05Event\x12\"\n" +
+	"\fworkflow_ref\x18\x1a \x01(\tR\fworkflow_ref\x12,\n" +
+	"\x11workflow_revision\x18\x1b \x01(\tR\x11workflow_revision\x12*\n" +
+	"\x10workflow_credits\x18\x1c \x01(\x03R\x10workflow_credits\x12&\n" +
+	"\x0eworkflow_calls\x18\x1d \x01(\x03R\x0eworkflow_calls\x12(\n" +
+	"\x0fworkflow_hidden\x18\x1e \x01(\bR\x0fworkflow_hidden\x12&\n" +
+	"\x0eworkflow_state\x18\x1f \x01(\tR\x0eworkflow_state\x12B\n" +
+	"\x0eworkflow_start\x18  \x01(\v2\x1a.google.protobuf.TimestampR\x0eworkflow_start\x12H\n" +
+	"\x11workflow_last_run\x18! \x01(\v2\x1a.google.protobuf.TimestampR\x11workflow_last_run\x127\n" +
 	"\aadvance\x18\x01 \x01(\v2\x1d.mu.service.events.v1.AdvanceR\aadvance\x12<\n" +
 	"\vadvance_for\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\vadvance_for\x12*\n" +
 	"\x10advance_revision\x18\x03 \x01(\x03R\x10advance_revision\x12(\n" +
@@ -1405,39 +1477,41 @@ var file_service_events_v1_events_proto_goTypes = []any{
 var file_service_events_v1_events_proto_depIdxs = []int32{
 	0,  // 0: mu.service.events.v1.CreateRequest.advance:type_name -> mu.service.events.v1.Advance
 	5,  // 1: mu.service.events.v1.CreateResponse.item:type_name -> mu.service.events.v1.Event
-	0,  // 2: mu.service.events.v1.Event.advance:type_name -> mu.service.events.v1.Advance
-	16, // 3: mu.service.events.v1.Event.advance_for:type_name -> google.protobuf.Timestamp
-	16, // 4: mu.service.events.v1.Event.last_brief:type_name -> google.protobuf.Timestamp
-	16, // 5: mu.service.events.v1.Event.when:type_name -> google.protobuf.Timestamp
-	16, // 6: mu.service.events.v1.Event.created:type_name -> google.protobuf.Timestamp
-	16, // 7: mu.service.events.v1.Event.fired_at:type_name -> google.protobuf.Timestamp
-	16, // 8: mu.service.events.v1.External.start:type_name -> google.protobuf.Timestamp
-	16, // 9: mu.service.events.v1.External.end:type_name -> google.protobuf.Timestamp
-	13, // 10: mu.service.events.v1.FreeResponse.slots:type_name -> mu.service.events.v1.Slot
-	6,  // 11: mu.service.events.v1.ListResponse.external:type_name -> mu.service.events.v1.External
-	5,  // 12: mu.service.events.v1.ListResponse.items:type_name -> mu.service.events.v1.Event
-	5,  // 13: mu.service.events.v1.ReadResponse.item:type_name -> mu.service.events.v1.Event
-	16, // 14: mu.service.events.v1.Slot.start:type_name -> google.protobuf.Timestamp
-	16, // 15: mu.service.events.v1.Slot.end:type_name -> google.protobuf.Timestamp
-	0,  // 16: mu.service.events.v1.UpdateRequest.advance:type_name -> mu.service.events.v1.Advance
-	5,  // 17: mu.service.events.v1.UpdateResponse.item:type_name -> mu.service.events.v1.Event
-	1,  // 18: mu.service.events.v1.Events.Create:input_type -> mu.service.events.v1.CreateRequest
-	3,  // 19: mu.service.events.v1.Events.Delete:input_type -> mu.service.events.v1.DeleteRequest
-	7,  // 20: mu.service.events.v1.Events.Free:input_type -> mu.service.events.v1.FreeRequest
-	9,  // 21: mu.service.events.v1.Events.List:input_type -> mu.service.events.v1.ListRequest
-	11, // 22: mu.service.events.v1.Events.Read:input_type -> mu.service.events.v1.ReadRequest
-	14, // 23: mu.service.events.v1.Events.Update:input_type -> mu.service.events.v1.UpdateRequest
-	2,  // 24: mu.service.events.v1.Events.Create:output_type -> mu.service.events.v1.CreateResponse
-	4,  // 25: mu.service.events.v1.Events.Delete:output_type -> mu.service.events.v1.DeleteResponse
-	8,  // 26: mu.service.events.v1.Events.Free:output_type -> mu.service.events.v1.FreeResponse
-	10, // 27: mu.service.events.v1.Events.List:output_type -> mu.service.events.v1.ListResponse
-	12, // 28: mu.service.events.v1.Events.Read:output_type -> mu.service.events.v1.ReadResponse
-	15, // 29: mu.service.events.v1.Events.Update:output_type -> mu.service.events.v1.UpdateResponse
-	24, // [24:30] is the sub-list for method output_type
-	18, // [18:24] is the sub-list for method input_type
-	18, // [18:18] is the sub-list for extension type_name
-	18, // [18:18] is the sub-list for extension extendee
-	0,  // [0:18] is the sub-list for field type_name
+	16, // 2: mu.service.events.v1.Event.workflow_start:type_name -> google.protobuf.Timestamp
+	16, // 3: mu.service.events.v1.Event.workflow_last_run:type_name -> google.protobuf.Timestamp
+	0,  // 4: mu.service.events.v1.Event.advance:type_name -> mu.service.events.v1.Advance
+	16, // 5: mu.service.events.v1.Event.advance_for:type_name -> google.protobuf.Timestamp
+	16, // 6: mu.service.events.v1.Event.last_brief:type_name -> google.protobuf.Timestamp
+	16, // 7: mu.service.events.v1.Event.when:type_name -> google.protobuf.Timestamp
+	16, // 8: mu.service.events.v1.Event.created:type_name -> google.protobuf.Timestamp
+	16, // 9: mu.service.events.v1.Event.fired_at:type_name -> google.protobuf.Timestamp
+	16, // 10: mu.service.events.v1.External.start:type_name -> google.protobuf.Timestamp
+	16, // 11: mu.service.events.v1.External.end:type_name -> google.protobuf.Timestamp
+	13, // 12: mu.service.events.v1.FreeResponse.slots:type_name -> mu.service.events.v1.Slot
+	6,  // 13: mu.service.events.v1.ListResponse.external:type_name -> mu.service.events.v1.External
+	5,  // 14: mu.service.events.v1.ListResponse.items:type_name -> mu.service.events.v1.Event
+	5,  // 15: mu.service.events.v1.ReadResponse.item:type_name -> mu.service.events.v1.Event
+	16, // 16: mu.service.events.v1.Slot.start:type_name -> google.protobuf.Timestamp
+	16, // 17: mu.service.events.v1.Slot.end:type_name -> google.protobuf.Timestamp
+	0,  // 18: mu.service.events.v1.UpdateRequest.advance:type_name -> mu.service.events.v1.Advance
+	5,  // 19: mu.service.events.v1.UpdateResponse.item:type_name -> mu.service.events.v1.Event
+	1,  // 20: mu.service.events.v1.Events.Create:input_type -> mu.service.events.v1.CreateRequest
+	3,  // 21: mu.service.events.v1.Events.Delete:input_type -> mu.service.events.v1.DeleteRequest
+	7,  // 22: mu.service.events.v1.Events.Free:input_type -> mu.service.events.v1.FreeRequest
+	9,  // 23: mu.service.events.v1.Events.List:input_type -> mu.service.events.v1.ListRequest
+	11, // 24: mu.service.events.v1.Events.Read:input_type -> mu.service.events.v1.ReadRequest
+	14, // 25: mu.service.events.v1.Events.Update:input_type -> mu.service.events.v1.UpdateRequest
+	2,  // 26: mu.service.events.v1.Events.Create:output_type -> mu.service.events.v1.CreateResponse
+	4,  // 27: mu.service.events.v1.Events.Delete:output_type -> mu.service.events.v1.DeleteResponse
+	8,  // 28: mu.service.events.v1.Events.Free:output_type -> mu.service.events.v1.FreeResponse
+	10, // 29: mu.service.events.v1.Events.List:output_type -> mu.service.events.v1.ListResponse
+	12, // 30: mu.service.events.v1.Events.Read:output_type -> mu.service.events.v1.ReadResponse
+	15, // 31: mu.service.events.v1.Events.Update:output_type -> mu.service.events.v1.UpdateResponse
+	26, // [26:32] is the sub-list for method output_type
+	20, // [20:26] is the sub-list for method input_type
+	20, // [20:20] is the sub-list for extension type_name
+	20, // [20:20] is the sub-list for extension extendee
+	0,  // [0:20] is the sub-list for field type_name
 }
 
 func init() { file_service_events_v1_events_proto_init() }

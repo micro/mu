@@ -1,11 +1,13 @@
 package studio
 
 import (
+	"github.com/google/uuid"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
 	"os"
 	"reflect"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -122,7 +124,7 @@ func TestStudioWorkflowsAndSchedules(t *testing.T) {
 	if _, err := events.CreateStanding(other, "Other private schedule", time.Now().Add(time.Hour), "", 30, "daily", "Summarise"); err != nil {
 		t.Fatal(err)
 	}
-	body := workflowsHTML(owner)
+	body := workflowsHTML(owner, "")
 	for _, marker := range []string{"&lt;Brief&gt;", "&lt;My schedule&gt;", "1 agent call", "Workflow templates", "New scheduled task"} {
 		if !strings.Contains(body, marker) {
 			t.Fatalf("missing %q", marker)
@@ -134,7 +136,100 @@ func TestStudioWorkflowsAndSchedules(t *testing.T) {
 		}
 	}
 	t.Setenv("MU_CATALOGUE_DIR", "")
-	if !strings.Contains(workflowsHTML(owner), "No workflow templates are installed") {
+	if !strings.Contains(workflowsHTML(owner, ""), "No workflow templates are installed") {
 		t.Fatal("missing standalone empty state")
+	}
+}
+
+func TestStudioWorkflowAuthoringAndQueue(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	t.Setenv("MU_CATALOGUE_DIR", "")
+	const owner, other = "studio-workflow-owner", "studio-workflow-other"
+	sessions := map[string]string{}
+	for _, id := range []string{owner, other} {
+		auth.SetAccountForTest(&auth.Account{ID: id, Approved: true, Admin: true, Zone: "Europe/London"})
+		defer auth.RemoveAccountForTest(id)
+		defer events.DeleteAll(id)
+		s, err := auth.CreateSession(id)
+		if err != nil {
+			t.Fatal(err)
+		}
+		sessions[id] = s.Token
+		defer auth.EndSession(s.Token)
+	}
+	do := func(method, who, path string, form url.Values, csrf bool) *httptest.ResponseRecorder {
+		r := httptest.NewRequest(method, path, strings.NewReader(form.Encode()))
+		r.AddCookie(&http.Cookie{Name: "session", Value: sessions[who]})
+		if method == "POST" {
+			r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+			if csrf {
+				r.Header.Set("X-CSRF-Token", auth.CSRFToken(r))
+			}
+		}
+		w := httptest.NewRecorder()
+		Handler(w, r)
+		return w
+	}
+	editor := do("GET", owner, workflowURL+"&mode=new", nil, false)
+	for _, want := range []string{"New workflow", "Micro (text only)", `name="step1"`, `name="action" value="save"`, `<div class="editor-page"><nav class="form-actions" aria-label="Back"><a href="/studio?view=workflows">Workflows</a></nav>`} {
+		if editor.Code != 200 || !strings.Contains(editor.Body.String(), want) {
+			t.Fatal("editor missing", want, editor.Code)
+		}
+	}
+	form := url.Values{"action": {"save"}, "name": {"Private <brief>"}, "example": {"Secret note"}, "agent1": {"micro-text"}, "step1": {"Summarise"}}
+	if w := do("POST", owner, workflowURL, form, false); w.Code != 403 {
+		t.Fatal("missing CSRF", w.Code)
+	}
+	created := do("POST", owner, workflowURL, form, true)
+	if created.Code != 303 {
+		t.Fatal(created.Code, created.Body.String())
+	}
+	path := created.Header().Get("Location")
+	edit := do("GET", owner, path+"&mode=edit", nil, false)
+	for _, want := range []string{"Edit workflow", "Private &lt;brief&gt;", "Secret note", `<div class="editor-page"><nav class="form-actions" aria-label="Back"><a href="/studio?view=workflows">Workflows</a></nav>`} {
+		if edit.Code != 200 || !strings.Contains(edit.Body.String(), want) {
+			t.Fatal("edit missing", want, edit.Code)
+		}
+	}
+	detail := do("GET", owner, path, nil, false)
+	for _, want := range []string{"Private &lt;brief&gt;", "Secret note", "Run now", "Schedule workflow", "Europe/London"} {
+		if detail.Code != 200 || !strings.Contains(detail.Body.String(), want) {
+			t.Fatal("detail missing", want, detail.Code)
+		}
+	}
+	if w := do("GET", other, path, nil, false); w.Code != 404 || strings.Contains(w.Body.String(), "Secret note") {
+		t.Fatal("foreign workflow visible", w.Code)
+	}
+	own, _, err := agent.ListWorkflows(owner)
+	if err != nil || len(own) != 1 {
+		t.Fatal(own, err)
+	}
+	_, q, err := agent.QuoteWorkflow(owner, own[0].Ref)
+	if err != nil {
+		t.Fatal(err)
+	}
+	run := url.Values{"action": {"run"}, "workflow": {own[0].Ref}, "input": {"New private input"}, "revision": {q.Revision}, "calls": {strconv.Itoa(q.Calls)}, "credits": {strconv.Itoa(q.Credits)}, "key": {uuid.NewString()}}
+	if w := do("POST", owner, workflowURL, run, true); w.Code != 303 {
+		t.Fatal("run was not queued", w.Code, w.Body.String())
+	}
+	if w := do("POST", owner, workflowURL, run, true); w.Code != 303 || len(events.List(owner)) != 1 {
+		t.Fatal("run was duplicated", w.Code)
+	}
+	body := do("GET", owner, workflowURL, nil, false).Body.String()
+	if !strings.Contains(body, "Runs and schedules") || !strings.Contains(body, "Private &lt;brief&gt;") || strings.Contains(body, "New private input") {
+		t.Fatal("run list missing or leaked input")
+	}
+	id := events.List(owner)[0].ID
+	if w := do("POST", other, workflowURL, url.Values{"action": {"cancel"}, "id": {id}}, true); w.Code != 404 {
+		t.Fatal("foreign cancellation", w.Code)
+	}
+	if w := do("POST", owner, workflowURL, url.Values{"action": {"cancel"}, "id": {id}}, true); w.Code != 303 || !events.List(owner)[0].Paused {
+		t.Fatal("cancel failed", w.Code)
+	}
+	if w := do("POST", owner, workflowURL, url.Values{"action": {"dismiss"}, "id": {id}}, true); w.Code != 303 || !events.List(owner)[0].WorkflowHidden {
+		t.Fatal("dismiss failed", w.Code)
+	}
+	if w := do("POST", owner, workflowURL, run, true); w.Code != 303 || len(events.List(owner)) != 1 || !events.List(owner)[0].WorkflowHidden {
+		t.Fatal("dismissed run replayed", w.Code)
 	}
 }

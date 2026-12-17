@@ -66,6 +66,14 @@ message DeleteResponse {
 }
 
 message Event {
+  string workflow_ref = 26 [json_name = "workflow_ref"];
+  string workflow_revision = 27 [json_name = "workflow_revision"];
+  int64 workflow_credits = 28 [json_name = "workflow_credits"];
+  int64 workflow_calls = 29 [json_name = "workflow_calls"];
+  bool workflow_hidden = 30 [json_name = "workflow_hidden"];
+  string workflow_state = 31 [json_name = "workflow_state"];
+  google.protobuf.Timestamp workflow_start = 32 [json_name = "workflow_start"];
+  google.protobuf.Timestamp workflow_last_run = 33 [json_name = "workflow_last_run"];
   Advance advance = 1 [json_name = "advance"];
   google.protobuf.Timestamp advance_for = 2 [json_name = "advance_for"];
   int64 advance_revision = 3 [json_name = "advance_revision"];
