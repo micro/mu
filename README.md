@@ -1,10 +1,10 @@
 # Mu
 
-Mu is a personal AI studio and self-hosted runtime for apps, agents and services.
+Mu is an open source AI studio and self-hosted runtime for apps, agents and workflows.
 
 ## Overview
 
-Build, use and publish apps on your terms. Mu runs the personal workspace, hosting apps, agents and services together. [Micro.mu](https://micro.mu) is the hosted experience, with Micro as the built-in assistant. [XYZ](https://github.com/micro/xyz) is the open catalogue of apps and other installable packages. Start with everyday tools, then compose richer experiences in Studio.
+Build on your terms. **Home** is your personal workspace for using apps, asking agents and keeping up with your day. **Studio** is the composer for creating and managing what runs in that workspace. Mu hosts apps, agents, workflows and the services they use together. [Micro.mu](https://micro.mu) is the hosted experience, with Micro as the built-in assistant. [XYZ](https://github.com/micro/xyz) is the open catalogue of apps and other installable packages. Start with everyday tools, then compose richer experiences in Studio.
 
 ## What you get
 
@@ -13,12 +13,12 @@ The web interface has five primary destinations, with Kids and Studio also avail
 | Area | What you can do |
 | --- | --- |
 | Home | Check the news, return to recent activity and see an overview of your day. |
-| Apps | Open, create or install focused web tools for everyday activities. |
+| Apps | Discover, open or install focused web tools for everyday activities. |
 | Agents | Talk to Micro or configure your own agents with the services they can use. |
 | Inbox | Read mail, including connected Gmail, and follow agent conversations. |
 | Services | Use mail, calendar, tasks, docs, files, chat and other capabilities directly. |
 | Kids | Discover activities for learning and play. |
-| Studio | Build, test and publish apps, manage your builds and request new apps on the built-in Requests board. |
+| Studio | Build, test and publish apps, create focused agents, explore workflow templates and schedules, and request new apps on the built-in Requests board. |
 
 [Explore services](https://micro.mu/services) · [Explore apps](https://micro.mu/apps)
 
@@ -49,7 +49,11 @@ Mu runs as one Go binary, hosting accounts, data and a shared web interface.
 - **Agents** use instructions and permitted service tools to help with requests.
   Micro is the default assistant; you can configure others.
 - **Apps** provide focused experiences, such as meal planning, reading practice
-  or a focus timer. Create, import or install them from the catalogue in Apps.
+  or a focus timer. Create them in Studio or install them from the catalogue.
+- **Workflows** combine reusable specialist steps defined in portable Markdown.
+  Installed templates run through the catalogue API; scheduled agent prompts
+  and built-in daily routines are separately managed on the Scheduled page.
+  Visual workflow authoring and composite projects are future work.
 
 You do not need to install an app to use the core services. Apps and agents can
 use the services you permit. Publishing an app shares its interface, not your
@@ -78,6 +82,7 @@ connection instructions and `/api` documents service contracts.
 - [TypeScript](client/typescript) and [Python](client/python) SDKs — call Mu from your software.
 - [Apps SDK](service/apps) — build interfaces hosted within Mu.
 - [Agent integration](docs/AGENT-API.md) — embed or communicate with an agent.
+- [Specialists and workflows](docs/SPECIALISTS.md) — portable agent and workflow templates.
 - [Architecture](docs/ARCHITECTURE.md) and [MUCP](docs/MUCP.md) — runtime design and protocol.
 
 ## Contribute

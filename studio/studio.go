@@ -1,4 +1,4 @@
-// Package studio introduces Studio and provides the workspace for creating apps and agents.
+// Package studio provides the composer for apps, agents and workflows.
 package studio
 
 import (
@@ -34,6 +34,10 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 		sales(w, r, acc.ID)
 		return
 	}
+	if r.URL.Query().Get("view") == "agents" && r.URL.Query().Get("new") == "1" && r.Method == http.MethodPost {
+		createAgent(w, r)
+		return
+	}
 	if r.Method != http.MethodGet {
 		app.MethodNotAllowed(w, r)
 		return
@@ -42,6 +46,20 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 	auth.SetCSRFCookie(w, r)
 	ctx := service.WithAccount(r.Context(), acc.ID)
 	switch r.URL.Query().Get("view") {
+	case "agents":
+		if r.URL.Query().Get("new") == "1" {
+			if acc.Admin {
+				http.Redirect(w, r, "/agent/new", http.StatusSeeOther)
+				return
+			}
+			app.Respond(w, r, app.Response{Title: "New agent", BodyClass: "studio-page", HTML: agentEditor(r)})
+			return
+		}
+		app.Respond(w, r, app.Response{Title: "Studio", BodyClass: "studio-page", HTML: tabs("agents") + agentsHTML(acc)})
+		return
+	case "workflows":
+		app.Respond(w, r, app.Response{Title: "Studio", BodyClass: "studio-page", HTML: tabs("workflows") + workflowsHTML(acc.ID)})
+		return
 	case "original":
 		apps.Original(w, r, acc.ID)
 		return
@@ -65,11 +83,8 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	body := tabs("create") + `<div class="page-stack studio-create">
+<div class="section-stack"><p>Create tools and assistants for your workspace, then use them on <a href="/home">Home</a>.</p><div class="form-actions"><a href="/studio?view=agents">Create an agent</a><a href="/studio?view=workflows">Explore workflows</a></div></div>
 <section class="record-card"><h2>Build an app</h2>` + apps.BuildForm(r, acc) + `</section>
-<section class="record-card"><h2>Create an agent</h2>
-<p>Give your agent instructions and choose the services it can use.</p>
-<div class="form-actions"><a class="btn" href="/agent/new">New agent</a><a href="/services">Explore services</a></div></section>
-
 </div>`
 	app.Respond(w, r, app.Response{Title: "Studio", BodyClass: "studio-page", HTML: body})
 }
@@ -79,16 +94,15 @@ func introduction(r *http.Request) string {
 	if quota.Charging() {
 		price = "Each AI build costs " + strconv.Itoa(quota.OperationCost(quota.OpAppBuild)) + " credits. Connected services may cost extra."
 	}
-	title := "Create and publish apps."
+	title := "Create apps and agents."
 	offer := "Publish for free and share a link, or keep the app private."
 	if market.Enabled() {
-		title = "Build, publish and sell apps."
 		offer = "Share it for free, sell it for a one-time price or charge credits for individual actions."
 	}
 	slug, tiles := apps.StudioPreview(r.Context())
 	return `<section class="guest-welcome" aria-labelledby="guest-studio-title">
 <h1 id="guest-studio-title">` + title + `</h1>
-<p>Micro Studio turns a description into a web app. Try it in your browser, ask for changes and publish it for others to use.</p>
+<p>Studio is the composer for your open source AI workspace. Build a web app from a description, create an agent with selected services, or explore scheduled tasks and reusable workflows. Use your creations on Home.</p>
 <div class="form-actions"><a class="btn" href="/signup?redirect=%2Fstudio">Get started</a><a href="/pricing">Pricing</a><a href="/studio?view=requests">Request an app</a></div>
 </section>
 <div class="guest-discover studio-story mb-4">
@@ -128,8 +142,10 @@ func showcaseCard(slug string, items []apps.StudioTile) string {
 func tabs(active string) string {
 	return app.ViewNavigation("Studio views", active, []app.ViewLink{
 		{Key: "create", Label: "Create", URL: "/studio"},
-		{Key: "builds", Label: "My builds", URL: "/studio?view=builds"},
 		{Key: "apps", Label: "My apps", URL: "/studio?view=apps"},
+		{Key: "agents", Label: "Agents", URL: "/studio?view=agents"},
+		{Key: "workflows", Label: "Workflows", URL: "/studio?view=workflows"},
+		{Key: "builds", Label: "My builds", URL: "/studio?view=builds"},
 		{Key: "sales", Label: "Sales", URL: "/studio?view=sales"},
 		{Key: "requests", Label: "Requests", URL: "/studio?view=requests"},
 	}, false)
