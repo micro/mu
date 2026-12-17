@@ -78,8 +78,8 @@ func publicHubHTML(kids bool) string {
 <div class="guest-intro-grid">
 <div class="page-stack">
 <section class="guest-welcome" aria-labelledby="guest-home-title">
-<h1 id="guest-home-title">Your open source AI studio</h1>
-<p>Build apps and agents in Studio. Use them on Home, alongside your inbox, calendar, news and everyday tools. Use Micro here or run Mu on your own server.</p>
+<h1 id="guest-home-title">Your personal AI workspace</h1>
+<p>Use apps, ask Micro for help and keep up with your inbox, calendar and news. Create and share your own apps and agents in Studio.</p>
 <div class="form-actions"><a class="btn" href="/signup">Get started</a><a href="https://github.com/micro/mu">Open source</a></div>
 </section>
 <section class="guest-feed-intro section-stack gap-2" aria-labelledby="guest-feed-intro-title">
@@ -170,8 +170,8 @@ func guestNewsHTML() string {
 // landingHTML introduces the workspace before its implementation details.
 func landingHTML() string {
 	return `<section class="landing-introduction">
-<h1 class="landing-headline">Your open source AI studio.</h1>
-<p class="landing-description">Build apps and agents in Studio. Use them on Home, alongside your inbox, calendar and everyday tools. Mu runs on your own server, with Micro as your built-in assistant.</p>
+<h1 class="landing-headline">Your personal AI workspace.</h1>
+<p class="landing-description">Use apps, ask Micro for help and keep up with your inbox and calendar. Create and share your own apps and agents in Studio. Run Mu on your own server.</p>
 <div class="form-actions"><a class="btn" href="/signup">Get started</a><a href="/studio">Explore Studio</a></div>
 </section>` + landingCanvas() + `
 <section class="landing-section" aria-labelledby="landing-preview-title"><h2 id="landing-preview-title">Home in Mu</h2>
