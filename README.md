@@ -6,6 +6,29 @@ Mu is an open source AI studio and self-hosted runtime for apps, agents and work
 
 Build on your terms. **Home** is your personal workspace for using apps, asking agents and keeping up with your day. **Studio** is the composer for creating and managing what runs in that workspace. Mu hosts apps, agents, workflows and the services they use together. [Micro.mu](https://micro.mu) is the hosted experience, with Micro as the built-in assistant. [XYZ](https://github.com/micro/xyz) is the open catalogue of apps and other installable packages. Start with everyday tools, then compose richer experiences in Studio.
 
+## One ecosystem, not a collection of products
+
+```mermaid
+flowchart TB
+    accTitle: One ecosystem, not a collection of products
+    accDescr: Home is for using apps, agents and workflows; Studio is for creating them. Both share services and platform capabilities in the Mu open source runtime.
+    subgraph Experience["Your space"]
+        direction LR
+        Home["Home<br/>Use and discover"]
+        Studio["Studio<br/>Create and publish"]
+    end
+    subgraph Creations["What you create and use"]
+        direction LR
+        Apps["Apps"]
+        Agents["Agents"]
+        Workflows["Workflows"]
+    end
+    Services["Services<br/>Mail · Calendar · News · Search · Weather · Notifications"]
+    Platform["Platform<br/>Identity · App data · Storage · Execution · Permissions"]
+    Mu["Mu<br/>Open source runtime"]
+    Experience --> Creations --> Services --> Platform --> Mu
+```
+
 ## What you get
 
 The web interface has five primary destinations, with Kids and Studio also available in the desktop sidebar or mobile account menu.
@@ -76,7 +99,10 @@ Maintained app packages live in [micro/xyz](https://github.com/micro/xyz).
 Services are available through HTTP APIs and MCP, with account permissions
 applied to calls. Connect external assistants to `/mcp` using a Services token
 restricted to the capabilities they need. Your server's `/tools` page provides
-connection instructions and `/api` documents service contracts.
+connection instructions and `/api` documents service contracts. [M3O](https://m3o.com)
+is the dedicated, wallet-facing public tool catalogue on the hosted deployment.
+Both hosts use the same runtime; supported metered calls on Micro can also
+return an x402 payment challenge.
 
 - [Developer guide](https://micro.mu/developers) — API usage and client commands.
 - [TypeScript](client/typescript) and [Python](client/python) SDKs — call Mu from your software.

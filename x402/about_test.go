@@ -13,7 +13,7 @@ func TestPublicPaymentGuide(t *testing.T) {
 	w := httptest.NewRecorder()
 	AboutHandler(w, httptest.NewRequest("GET", "/x402", nil))
 	body := w.Body.String()
-	for _, want := range []string{`href="/x402" aria-current="page"`, "Pay per call with x402", "HTTP 402", "https://payments.example.org/mcp", "https://workspace.example.org/mcp", "for wallet payments", "Use your Micro account", `target="_blank"`} {
+	for _, want := range []string{`href="/x402" aria-current="page"`, "Pay per call with x402", "HTTP 402", "https://payments.example.org/mcp", "https://workspace.example.org/mcp", "for wallet payments", "Use your Micro account", "Pay with a wallet", "PAYMENT-REQUIRED", `href="https://payments.example.org/endpoints"`, `href="https://payments.example.org/tools"`, "return an x402 challenge here"} {
 		if !strings.Contains(body, want) {
 			t.Errorf("missing %s", want)
 		}
@@ -29,11 +29,17 @@ func TestGuideModes(t *testing.T) {
 			{"m3o.com", "", "does not accept", "m3o.com"},
 			{"", "test", "same MCP address", "developer site"},
 			{"micro.mu", "test", "same MCP address", "developer site"},
-			{"m3o.com", "test", "M3O is our separate developer site", "same MCP address"},
+			{"m3o.com", "test", "dedicated developer site for wallet payments", "same MCP address"},
 		} {
 			t.Setenv("X402_HOST", tc.host)
 			t.Setenv("X402_PAY_TO", tc.pay)
 			b := workspacePaymentGuide("https://micro.mu", signed)
+			if tc.pay == "" && (strings.Contains(b, "PAYMENT-REQUIRED") || strings.Contains(b, "Pay with a wallet")) {
+				t.Errorf("disabled guide advertised wallet payment instructions")
+			}
+			if tc.pay != "" && (!strings.Contains(b, "return an x402 challenge here") || !strings.Contains(b, "without account credentials") || !strings.Contains(b, "PAYMENT-REQUIRED")) {
+				t.Errorf("enabled guide did not distinguish account credentials from wallet payment")
+			}
 			if !strings.Contains(b, tc.want) || strings.Contains(b, tc.avoid) || strings.Contains(b, `href="/wallet"`) != signed || !strings.Contains(b, "https://micro.mu/mcp") {
 				t.Errorf("unexpected guide for %+v signed in %v", tc, signed)
 			}
