@@ -57,6 +57,7 @@ func TestGuestAppWithoutCookies(t *testing.T) {
 func TestUnlistPublishChecks(t *testing.T) {
 	const canary = "app-07843a56-fc9a-4791-9b1a-76163b2dbc38"
 	const canaryName = "x402 Discovery Canary 2026-12-17"
+	const helloMicro = "app-2aee54fa-d4ff-4feb-b6d0-5e6b4b6de3f8"
 	for _, tc := range []struct {
 		slug, name, id, author string
 		retire                 bool
@@ -65,6 +66,10 @@ func TestUnlistPublishChecks(t *testing.T) {
 		{"app-1adb557a-6a15-4ab8-b2e8-ab6700529a23", "Hello", "publish-test", "x402:example", true},
 		{"app-33f98ff9-c170-449c-9141-cb28b99b4e72", "Hello", "publish-test", "x402:example", true},
 		{canary, canaryName, "publish-test", "x402:example", true},
+		{helloMicro, "Hello Micro", "publish-test", "x402:example", true},
+		{helloMicro, "Different app", "publish-test", "x402:example", false},
+		{"other", "Hello Micro", "publish-test", "x402:example", false},
+		{helloMicro, "Hello Micro", "publish-test", "account-owner", false},
 		{"hello", "Hello", "publish-test", "x402:example", false},
 		{"other", canaryName, "publish-test", "x402:example", false},
 		{canary, "X402 Discovery", "publish-test", "x402:example", false},

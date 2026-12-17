@@ -108,6 +108,8 @@ func unlistPublishChecks(a *App) {
 		name = "Hello"
 	case "app-07843a56-fc9a-4791-9b1a-76163b2dbc38":
 		name = "x402 Discovery Canary 2026-12-17"
+	case "app-2aee54fa-d4ff-4feb-b6d0-5e6b4b6de3f8":
+		name = "Hello Micro"
 	default:
 		return
 	}
