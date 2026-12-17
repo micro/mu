@@ -2,6 +2,7 @@ package agent
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"time"
 
@@ -23,6 +24,19 @@ func RunScheduled(owner, id, revision string, due time.Time) (handled bool, answ
 	}
 	if schedule == nil {
 		return true, "", nil
+	}
+	if schedule.Kind == WorkflowScheduleKind {
+		if schedule.Paused || fmt.Sprint(schedule.Sequence) != revision {
+			return true, "", nil
+		}
+		if err = markWorkflowRunning(schedule, due); err != nil {
+			return true, "", err
+		}
+		answer, err = runWorkflowSchedule(context.Background(), schedule, QueryWithOpts)
+		if errors.Is(err, errWorkflowChanged) {
+			pauseChangedWorkflow(schedule)
+		}
+		return true, answer, err
 	}
 	if schedule.Kind == "group_brief" {
 		g, ok := group.FromScope(owner)

@@ -1,6 +1,6 @@
 # Agents and workflows
 
-An agent defines a purpose, instructions and a set of permitted services. A workflow defines a reusable process executed by agents. The current catalogue format runs an ordered sequence of agent instructions against supplied input; it is not a general workflow scheduler or visual editor.
+An agent defines a purpose, instructions and a set of permitted services. A workflow defines a reusable process executed by agents. The current catalogue format runs an ordered sequence of agent instructions against supplied input; Studio supports authoring and scheduling these bounded sequences.
 
 Mu works with no catalogue. To install one, set MU_CATALOGUE_DIR to an absolute path containing agents/ and workflows/ and restart the process. This may be a local directory or a reviewed Git checkout. Configure a model that supports public requests (including a local OpenAI-compatible server). The catalogue never supplies credentials or a model. Only install definitions you intend to make discoverable on this server.
 
@@ -26,6 +26,24 @@ Use a lowercase slug for each directory. Front matter is a JSON object delimited
     2. editor | Check the rewrite against the original and return the final version.
 
 Services must be available in the runtime's public guest scope. An empty list disables tools. Unavailable dependencies hide a task. Requests have no private tools, saved conversation, account profile or creator credentials. Input can still leave the device and may reach a model and public search providers. Never put secrets in catalogue files. A workflow has one to five sequential instructions. Each receives the original input and previous output. No shell, loops, nested workflows or automatic publication. Runs stop at a failed step. Completed calls can consume credits. The run budget is 50 seconds times the number of steps. Results include completed slugs. No durable resume.
+
+## Studio workflows
+
+Create a workflow in Studio → Workflows without a catalogue, or customize an installed
+template into your own private copy. Select Micro (text only), an installed agent, or
+one of your hosted agents with an explicit public-only service scope. Private-service,
+unrestricted, app-specific and paid-session agents cannot be selected. Workflows use
+supplied input and public tools only; they do not inherit private mail, calendars or chats.
+
+Save one to five ordered instructions. Run now or schedule once, daily, weekdays or
+weekly in your account timezone. Recurrence reuses the supplied input. Studio shows the
+standard credit quote; public tool calls may add charges. Runs are queued using Mu's
+existing durable scheduler, with results delivered to Inbox. If the definition, agent
+scope, selected agent model or standard price changes, an outdated run stops and a
+recurring schedule is paused. Cancel future occurrences or dismiss completed runs from
+Studio. Completed steps can incur credits even if a subsequent step fails. Private
+definitions cannot yet be published or exported; built-in daily briefs still use their
+existing separate scheduler.
 
 ## Calling from an app
 

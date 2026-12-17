@@ -30,6 +30,10 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 		app.RedirectToLogin(w, r)
 		return
 	}
+	if r.URL.Query().Get("view") == "workflows" {
+		workflowPage(w, r, acc)
+		return
+	}
 	if r.URL.Query().Get("view") == "sales" {
 		sales(w, r, acc.ID)
 		return
@@ -56,9 +60,6 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		app.Respond(w, r, app.Response{Title: "Studio", BodyClass: "studio-page", HTML: tabs("agents") + agentsHTML(acc)})
-		return
-	case "workflows":
-		app.Respond(w, r, app.Response{Title: "Studio", BodyClass: "studio-page", HTML: tabs("workflows") + workflowsHTML(acc.ID)})
 		return
 	case "original":
 		apps.Original(w, r, acc.ID)

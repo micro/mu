@@ -383,7 +383,9 @@ func retryDeliveries() {
 // A failure is delivered too, for the reason in the package comment: silence is
 // indistinguishable from an instruction nobody kept.
 func deliver(r request, answer string, err error) error {
-	return agent.DeliverScheduled(agent.ScheduledResult{Account: r.Account, ID: r.ID, EventID: r.EventID, Title: r.Title, Agent: r.Agent, Due: r.Due}, answer, err)
+	deliveryErr := agent.DeliverScheduled(agent.ScheduledResult{Account: r.Account, ID: r.ID, EventID: r.EventID, Title: r.Title, Agent: r.Agent, Due: r.Due}, answer, err)
+	agent.RecordWorkflowDelivery(r.Account, r.ID, r.Revision, r.Due, err, deliveryErr)
+	return deliveryErr
 }
 
 var activeRuns sync.Map // account:schedule -> active

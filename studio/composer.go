@@ -13,7 +13,6 @@ import (
 	"mu/internal/api"
 	"mu/internal/app"
 	"mu/internal/auth"
-	"mu/internal/quota"
 	"mu/service/events"
 )
 
@@ -99,38 +98,75 @@ func createAgent(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, "/studio?view=agents", http.StatusSeeOther)
 }
 
-func workflowsHTML(owner string) string {
+func workflowsHTML(owner, token string) string {
 	var b strings.Builder
-	b.WriteString(`<div class="page-stack"><section class="record-card"><h2>Workflow templates</h2><p>Workflows are reusable instructions executed by agents. These installed templates run a fixed sequence of agent steps on supplied input. Running or editing a template directly in Studio is not yet available.</p>`)
-	catalogue, err := agent.LoadCatalogue()
+	b.WriteString(`<div class="page-stack"><section class="record-card section-stack"><div class="section-card-head"><h2>Workflows</h2><a class="btn" href="/studio?view=workflows&amp;mode=new">New workflow</a></div><p>Save a sequence of instructions for agents to execute. Run it on demand or schedule it, and receive the result in Inbox.</p>`)
+	own, templates, err := agent.ListWorkflows(owner)
 	if err != nil {
-		b.WriteString(`<p>Workflow templates are unavailable. Check the catalogue configuration.</p>`)
-	} else {
-		var workflows []*agent.Specialist
-		for _, item := range catalogue {
-			if item.Kind == "workflow" && item.Available() {
-				workflows = append(workflows, item)
-			}
-		}
-		sort.Slice(workflows, func(i, j int) bool { return workflows[i].Slug < workflows[j].Slug })
-		if len(workflows) == 0 {
-			b.WriteString(`<p>No workflow templates are installed. The operator can install agent and workflow definitions from XYZ.</p>`)
-		}
-		for _, item := range workflows {
-			calls := " agent calls"
-			if item.Calls == 1 {
-				calls = " agent call"
-			}
-			cost := 0
-			if quota.Metered(quota.OpAgentRun) {
-				cost = item.Calls * quota.OperationCost(quota.OpAgentRun)
-			}
-			b.WriteString(`<div class="list-row"><div class="grow"><strong>` + html.EscapeString(item.Name) + `</strong><p>` + html.EscapeString(item.Description) + `</p><div class="text-muted text-sm">` + strconv.Itoa(item.Calls) + calls + ` · ` + strconv.Itoa(cost) + ` credits (standard quote)</div></div></div>`)
-		}
+		b.WriteString(`<p>Some workflow definitions are unavailable. Check the catalogue configuration.</p>`)
 	}
-	b.WriteString(`<div class="form-actions"><a href="https://github.com/micro/mu/blob/main/docs/SPECIALISTS.md">Agent and workflow documentation</a></div></section>`)
-	b.WriteString(`<section class="record-card"><div class="section-card-head"><h2>Schedules</h2><a href="/agents?view=scheduled">Manage</a></div>
-<p>Run an instruction once or on a recurring schedule. Manage Morning Brief, Evening Digest and your own scheduled tasks.</p><div class="form-actions"><a class="btn" href="/agents?view=scheduled&amp;new=1">New scheduled task</a></div>`)
+	if len(own) == 0 {
+		b.WriteString(`<p>No saved workflows yet. Create one or customize a template.</p>`)
+	}
+	for _, item := range own {
+		b.WriteString(`<div class="list-row"><div class="grow"><a class="record-title" href="` + workflowLink(item.Ref) + `">` + html.EscapeString(item.Name) + `</a><p>` + html.EscapeString(item.Description) + `</p></div><a href="` + workflowLink(item.Ref) + `">Open</a></div>`)
+	}
+	b.WriteString(`</section><section class="record-card"><h2>Workflow templates</h2>`)
+	if len(templates) == 0 && err == nil {
+		b.WriteString(`<p>No workflow templates are installed. Optional definitions are available in <a href="https://github.com/micro/xyz">XYZ</a>.</p>`)
+	}
+	for _, item := range templates {
+		calls := " agent calls"
+		if len(item.Steps) == 1 {
+			calls = " agent call"
+		}
+		b.WriteString(`<div class="list-row"><div class="grow"><a class="record-title" href="` + workflowLink(item.Ref) + `">` + html.EscapeString(item.Name) + `</a><p>` + html.EscapeString(item.Description) + `</p><div class="text-muted text-sm">` + strconv.Itoa(len(item.Steps)) + calls + `</div></div><a href="` + workflowLink(item.Ref) + `">Run</a></div>`)
+	}
+	b.WriteString(`</section><section class="record-card"><div class="section-card-head"><h2>Runs and schedules</h2><a href="/inbox">Inbox</a></div>`)
+	count := 0
+	for _, item := range events.List(owner) {
+		if item.Kind != agent.WorkflowScheduleKind || item.WorkflowHidden {
+			continue
+		}
+		count++
+		status := item.LocalTime().Format("Mon 2 Jan, 15:04 MST")
+		if item.Repeat != "" {
+			status += " · " + item.Repeat
+		}
+		if item.Paused {
+			status = "Paused"
+		} else if item.Fired {
+			status = "Dispatched"
+		} else {
+			status = "Next: " + status
+		}
+		switch item.WorkflowState {
+		case "running":
+			status += " · Running"
+		case "delivered":
+			status += " · Result in Inbox"
+		case "failed":
+			status += " · Failed — see Inbox"
+		case "delivery failed":
+			status += " · Delivery failed"
+		}
+		if !item.WorkflowLastRun.IsZero() && item.Repeat != "" {
+			status += " · Last run " + item.WorkflowLastRun.In(item.LocalTime().Location()).Format("Mon 2 Jan, 15:04 MST")
+		}
+		b.WriteString(`<div class="list-row"><div class="grow"><strong>` + html.EscapeString(item.Title) + `</strong><div class="text-muted text-sm">` + html.EscapeString(status) + `</div></div>`)
+		if !item.Paused && !item.Fired {
+			b.WriteString(`<form method="post" action="` + workflowURL + `">` + app.CSRFField(token) + `<input type="hidden" name="id" value="` + html.EscapeString(item.ID) + `"><button type="submit" name="action" value="cancel">Cancel</button></form>`)
+		} else if item.Paused || item.WorkflowState == "delivered" || item.WorkflowState == "failed" || item.WorkflowState == "delivery failed" {
+			if item.WorkflowState != "running" {
+				b.WriteString(`<form method="post" action="` + workflowURL + `">` + app.CSRFField(token) + `<input type="hidden" name="id" value="` + html.EscapeString(item.ID) + `"><button type="submit" name="action" value="dismiss">Dismiss</button></form>`)
+			}
+		}
+		b.WriteString(`</div>`)
+	}
+	if count == 0 {
+		b.WriteString(`<p>No workflow runs yet.</p>`)
+	}
+	b.WriteString(`</section><section class="record-card"><div class="section-card-head"><h2>Scheduled updates</h2><a href="/agents?view=scheduled">Manage</a></div><p>Morning Brief, Evening Digest and your other scheduled instructions stay on Scheduled.</p><a href="/agents?view=scheduled&amp;new=1">New scheduled task</a>`)
 	for _, item := range events.List(owner) {
 		if item.Kind != "" || item.Prompt == "" || item.Builtin {
 			continue

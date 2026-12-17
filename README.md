@@ -74,9 +74,9 @@ Mu runs as one Go binary, hosting accounts, data and a shared web interface.
 - **Apps** provide focused experiences, such as meal planning, reading practice
   or a focus timer. Create them in Studio or install them from the catalogue.
 - **Workflows** describe reusable steps for agents to execute, defined in portable Markdown.
-  Installed templates run a fixed sequence of agent instructions; scheduled agent prompts
-  and built-in daily routines are separately managed on the Scheduled page.
-  Visual workflow authoring and composite projects are future work.
+  In Studio, create a private workflow or customize an installed template, then run it
+  on demand or on a schedule. Results arrive in Inbox. The initial runner uses supplied
+  text and public tools; private workspace context and built-in daily routines remain separate.
 
 You do not need to install an app to use the core services. Apps and agents can
 use the services you permit. Publishing an app shares its interface, not your

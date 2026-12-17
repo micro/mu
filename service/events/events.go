@@ -28,6 +28,17 @@ type Advance struct {
 }
 
 type Event struct {
+	// Workflow references a pinned Studio definition; Events treats it as
+	// opaque metadata, while the agent owner resolves and executes it.
+	WorkflowRef      string    `json:"workflow_ref,omitempty"`
+	WorkflowRevision string    `json:"workflow_revision,omitempty"`
+	WorkflowCredits  int       `json:"workflow_credits,omitempty"`
+	WorkflowCalls    int       `json:"workflow_calls,omitempty"`
+	WorkflowHidden   bool      `json:"workflow_hidden,omitempty"`
+	WorkflowState    string    `json:"workflow_state,omitempty"`
+	WorkflowStart    time.Time `json:"workflow_start,omitempty"`
+	WorkflowLastRun  time.Time `json:"workflow_last_run,omitempty"`
+
 	Advance         Advance   `json:"advance,omitempty"`
 	AdvanceFor      time.Time `json:"advance_for,omitempty"`
 	AdvanceRevision int       `json:"advance_revision,omitempty"`
