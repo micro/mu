@@ -151,7 +151,7 @@ var settingGroups = []settingGroup{
 		}},
 	{Name: "Islamic knowledge", Does: "Aslam.org account API key for full published reference passages. Searching excerpts remains available without a key.", Needs: []string{"ASLAM_API_KEY"}, Vars: []string{"ASLAM_API_KEY"}},
 	{Name: "Transit",
-		Does:  "Departure boards and live buses. Answers from published timetables with no key; these make it live.",
+		Does:  "Departure boards and live buses. LDBWS_TOKEN accepts the legacy SOAP token or Rail Data Marketplace Live Departure Board consumer key. LDBWS_PROVIDER: auto (default), soap, or rdm (departures only).",
 		Needs: nil,
 		Vars: []string{
 			"TRANSIT_FEEDS",
@@ -164,6 +164,7 @@ var settingGroups = []settingGroup{
 			// were the reason /transit could only say what the timetable promised.
 			"BODS_API_KEY",
 			"LDBWS_TOKEN",
+			"LDBWS_PROVIDER",
 		}},
 	// The basemap. /maps sends an operator here by name when it has no key,
 	// so this group has to exist for that sentence to be true — see the note

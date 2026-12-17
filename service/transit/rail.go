@@ -29,6 +29,7 @@ package transit
 import (
 	"context"
 	"encoding/xml"
+	"errors"
 	"fmt"
 	"net/http"
 	"strings"
@@ -40,6 +41,12 @@ import (
 
 // ldbEndpoint is the Live Departure Boards staff-free service.
 const ldbEndpoint = "https://lite.realtime.nationalrail.co.uk/OpenLDBWS/ldb12.asmx"
+
+// The public board now also has a JSON API through National Rail's Rail Data
+// Marketplace. Both hosts are fixed, documented HTTPS rail-data providers.
+const rdmDepartureEndpoint = "https://api1.raildata.org.uk/1010-live-departure-board-dep1_2/LDBWS/api/20220120/GetDepartureBoard"
+
+var errRailAuth = errors.New("rail provider rejected credential")
 
 // RailConfigured reports whether this instance can ask about trains.
 func RailConfigured() bool { return settings.Get("LDBWS_TOKEN") != "" }
@@ -115,7 +122,43 @@ func railBoard(ctx context.Context, crs string, rows int, arrivals bool) (string
 	if rows <= 0 || rows > 20 {
 		rows = 10
 	}
-	return requestRailBoard(ctx, &http.Client{Timeout: 15 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}, ldbEndpoint, token, crs, rows, arrivals)
+	// Share a single deadline between the two providers, and never follow a
+	// redirect carrying the rail credential.
+	ctx, cancel := context.WithTimeout(ctx, 15*time.Second)
+	defer cancel()
+	client := &http.Client{Timeout: 15 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+	return railBoardProviders(ctx, client, ldbEndpoint, rdmDepartureEndpoint, token, crs, rows, arrivals, strings.ToLower(strings.TrimSpace(settings.Get("LDBWS_PROVIDER"))))
+}
+
+// railBoardProviders keeps working legacy boards unchanged. In auto mode,
+// only an explicit authentication rejection can trigger a second, read-only
+// departure request with the configured rail token to the Marketplace.
+// Arrivals use their existing SOAP path; Marketplace arrival boards are a
+// separate subscription, not necessarily covered by a departure consumer key.
+func railBoardProviders(ctx context.Context, client *http.Client, soapURL, rdmURL, token, crs string, rows int, arrivals bool, provider string) (string, []train, []string, error) {
+	if provider != "" && provider != "auto" && provider != "soap" && provider != "rdm" {
+		return "", nil, nil, service.Fail(http.StatusServiceUnavailable, "Set LDBWS_PROVIDER to auto, soap or rdm under Transit in Settings")
+	}
+	if provider == "rdm" && arrivals {
+		return "", nil, nil, service.Fail(http.StatusServiceUnavailable, "Rail Data Marketplace arrivals require a separate Live Arrival Board subscription; the rdm provider currently supports departures")
+	}
+	if provider != "rdm" {
+		name, trains, notices, err := requestRailBoard(ctx, client, soapURL, token, crs, rows, arrivals)
+		if !errors.Is(err, errRailAuth) {
+			return name, trains, notices, err
+		}
+		if arrivals || provider == "soap" {
+			return "", nil, nil, service.Fail(http.StatusServiceUnavailable, "National Rail SOAP rejected LDBWS_TOKEN — check the legacy token and subscription under Transit in Settings")
+		}
+	}
+	name, trains, notices, err := requestRDMDepartureBoard(ctx, client, rdmURL, token, crs, rows)
+	if errors.Is(err, errRailAuth) {
+		if provider == "rdm" {
+			return "", nil, nil, service.Fail(http.StatusServiceUnavailable, "Rail Data Marketplace rejected LDBWS_TOKEN — use the Live Departure Board consumer key (not the consumer secret)")
+		}
+		return "", nil, nil, service.Fail(http.StatusServiceUnavailable, "Both National Rail SOAP and Rail Data Marketplace rejected LDBWS_TOKEN — check your Live Departure Board subscription and consumer key")
+	}
+	return name, trains, notices, err
 }
 
 // requestRailBoard uses the endpoint and request namespace from the same
@@ -144,6 +187,11 @@ func requestRailBoard(ctx context.Context, client *http.Client, endpoint, token,
 	}
 	defer resp.Body.Close() //nolint:errcheck
 
+	// A gateway can reject a token with an HTML or empty body rather than a
+	// SOAP fault; inspect the status before attempting an XML decode.
+	if resp.StatusCode == http.StatusUnauthorized || resp.StatusCode == http.StatusForbidden {
+		return "", nil, nil, errRailAuth
+	}
 	var env ldbEnvelope
 	if err := xml.NewDecoder(resp.Body).Decode(&env); err != nil {
 		return "", nil, nil, service.Fail(http.StatusBadGateway, "Could not read the National Rail board")
@@ -152,7 +200,7 @@ func requestRailBoard(ctx context.Context, client *http.Client, endpoint, token,
 		// The one worth translating: an expired or wrong token comes back as a
 		// SOAP fault about validation, which tells an operator nothing.
 		if strings.Contains(strings.ToLower(f), "token") {
-			return "", nil, nil, service.Fail(http.StatusServiceUnavailable, "National Rail rejected the token — check LDBWS_TOKEN under Transit in Settings")
+			return "", nil, nil, errRailAuth
 		}
 		return "", nil, nil, service.Fail(http.StatusBadGateway, "National Rail returned a SOAP fault")
 	}
