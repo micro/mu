@@ -95,15 +95,16 @@ func TestCatalogRejectsInvalidIndexes(t *testing.T) {
 func TestCatalogInstallBoundaries(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
 	for _, tc := range []struct {
-		name                         string
-		admin, csrf, tamper, changed bool
-		want                         int
+		name                                  string
+		admin, csrf, tamper, changed, retired bool
+		want                                  int
 	}{
-		{"admin", true, true, false, false, 303},
-		{"member", false, true, false, false, 403},
-		{"csrf", true, false, false, false, 403},
-		{"tampered", true, true, true, false, 502},
-		{"changed", true, true, false, true, 409},
+		{"admin", true, true, false, false, false, 303},
+		{"member", false, true, false, false, false, 403},
+		{"csrf", true, false, false, false, false, 403},
+		{"tampered", true, true, true, false, false, 502},
+		{"changed", true, true, false, true, false, 409},
+		{"retired", true, true, false, false, true, 409},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			source := "https://catalog.test/" + tc.name + ".json"
@@ -117,6 +118,7 @@ func TestCatalogInstallBoundaries(t *testing.T) {
 			}
 			defer auth.EndSession(session.Token)
 			entry, packageBody := catalogTestData(t, "catalog-app-"+tc.name)
+			entry.Retired = tc.retired
 			digest := entry.SHA256
 			if tc.changed {
 				digest = strings.Repeat("0", 64)
@@ -271,5 +273,33 @@ func TestCatalogueReplacementValidation(t *testing.T) {
 	old.SupersededBy = old.Slug
 	if err := parse(old, newApp, third); err == nil {
 		t.Fatal("self replacement accepted")
+	}
+}
+
+func TestCatalogueRetirementValidation(t *testing.T) {
+	old, _ := catalogTestData(t, "catalog-retired")
+	current, _ := catalogTestData(t, "catalog-current")
+	old.Retired = true
+	parse := func(entries ...catalogEntry) error {
+		body, _ := json.Marshal(entries)
+		_, err := parseCatalog(body, defaultCatalogURL)
+		return err
+	}
+	if err := parse(old, current); err != nil {
+		t.Fatal(err)
+	}
+	current.SupersededBy = old.Slug
+	if err := parse(old, current); err == nil {
+		t.Fatal("retired replacement accepted")
+	}
+	current.SupersededBy = ""
+	old.Placements = []string{"home"}
+	if err := parse(old, current); err == nil {
+		t.Fatal("retired placement accepted")
+	}
+	old.Placements = nil
+	old.SupersededBy = current.Slug
+	if err := parse(old, current); err == nil {
+		t.Fatal("ambiguous retirement accepted")
 	}
 }

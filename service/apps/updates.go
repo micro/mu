@@ -31,6 +31,7 @@ type Installation struct {
 	Managed        bool     `json:"managed,omitempty"`
 	SupersededBy   string   `json:"superseded_by,omitempty"`
 	ReplacementSHA string   `json:"replacement_sha,omitempty"`
+	Retired        bool     `json:"retired,omitempty"`
 }
 
 func appFingerprint(a *App) string {

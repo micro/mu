@@ -250,3 +250,62 @@ func TestXYZSupersessionPreservesOldApp(t *testing.T) {
 		t.Fatal("supersession must be reversible")
 	}
 }
+
+func TestXYZRetirementPreservesInstalledApp(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	t.Setenv(xyzSyncSetting, "on")
+	const slug = "xyz-unlisted-fixture"
+	const fresh = "xyz-never-installed-fixture"
+	a := &App{ID: "installed-id", Slug: slug, Name: "Retireable utility", HTML: "<p>Existing</p>", Public: true}
+	a.Installation = &Installation{Catalog: defaultCatalogURL, Managed: true, Slug: slug, Fingerprint: appFingerprint(a)}
+	mutex.Lock()
+	apps[slug] = a
+	mutex.Unlock()
+	t.Cleanup(func() {
+		mutex.Lock()
+		delete(apps, slug)
+		delete(apps, fresh)
+		mutex.Unlock()
+	})
+	entry := func(slug string) catalogEntry {
+		return catalogEntry{Slug: slug, Retired: true, Package: "https://raw.githubusercontent.com/micro/xyz/main/packages/" + slug + ".json"}
+	}
+	snapshot := catalogSnapshot{URL: defaultCatalogURL, Entries: []catalogEntry{entry(slug), entry(fresh)}}
+	if err := markXYZSupersessions(snapshot); err != nil {
+		t.Fatal(err)
+	}
+	if !IsDirectoryDuplicate(slug) || GetApp(slug).ID != "installed-id" || !GetApp(slug).Public {
+		t.Fatal("retirement must hide discovery without changing the installed app")
+	}
+	for _, records := range [][]*App{Public(), SearchApps("Retireable utility")} {
+		for _, record := range records {
+			if record.Slug == slug {
+				t.Fatal("retired utility still discoverable")
+			}
+		}
+	}
+	fetch := func(_ context.Context, address string, _ int64) ([]byte, error) {
+		t.Fatalf("unexpected retirement package download: %s", address)
+		return nil, nil
+	}
+	syncXYZApps(context.Background(), snapshot, fetch)
+	if GetApp(fresh) != nil {
+		t.Fatal("retired utility automatically installed")
+	}
+	mutex.Lock()
+	a.HTML = "<p>Local changes</p>"
+	mutex.Unlock()
+	if IsDirectoryDuplicate(slug) {
+		t.Fatal("retirement must not hide a local edit")
+	}
+	mutex.Lock()
+	a.HTML = "<p>Existing</p>"
+	mutex.Unlock()
+	snapshot.Entries[0].Retired = false
+	if err := markXYZSupersessions(snapshot); err != nil {
+		t.Fatal(err)
+	}
+	if IsDirectoryDuplicate(slug) {
+		t.Fatal("retirement not reversible")
+	}
+}

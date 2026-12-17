@@ -70,6 +70,10 @@ func duplicateXYZLocked(a *App) bool {
 	if !isManagedXYZ(a) || a.paid() || !a.Public {
 		return false
 	}
+	// Catalogue retirement is discovery-only, and never hides a distinct local edit.
+	if a.Installation.Retired && !a.Unlisted && !a.Official && !a.offersItems() && appFingerprint(a) == a.Installation.Fingerprint {
+		return true
+	}
 	if supersededXYZLocked(a) {
 		return true
 	}
@@ -101,7 +105,7 @@ func supersededXYZReplacementLocked(a *App) *App {
 	var best *App
 	for _, target := range apps {
 		if target == a || !isManagedXYZ(target) || target.Installation.Slug != i.SupersededBy ||
-			target.Installation.SHA256 != i.ReplacementSHA || target.Installation.SupersededBy != "" ||
+			target.Installation.SHA256 != i.ReplacementSHA || target.Installation.SupersededBy != "" || target.Installation.Retired ||
 			!target.Public || target.Unlisted || target.Official || target.paid() || target.offersItems() ||
 			auth.IsBanned(target.AuthorID) || flag.IsHidden("app", target.Slug) {
 			continue
@@ -142,13 +146,15 @@ func markXYZSupersessions(snapshot catalogSnapshot) error {
 		e := entries[a.Installation.Slug]
 		target := entries[e.SupersededBy]
 		replacement, sha := "", ""
-		if e.SupersededBy != "" && target.Slug == e.SupersededBy && target.SupersededBy == "" && xyzPackage(target.Package) {
+		if e.SupersededBy != "" && target.Slug == e.SupersededBy && target.SupersededBy == "" && !target.Retired && xyzPackage(target.Package) {
 			replacement, sha = target.Slug, target.SHA256
 		}
-		if a.Installation.SupersededBy != replacement || a.Installation.ReplacementSHA != sha {
+		retired := e.Retired && e.SupersededBy == "" && xyzPackage(e.Package)
+		if a.Installation.SupersededBy != replacement || a.Installation.ReplacementSHA != sha || a.Installation.Retired != retired {
 			changed[a] = a.Installation
 			next := *a.Installation
 			next.SupersededBy, next.ReplacementSHA = replacement, sha
+			next.Retired = retired
 			a.Installation = &next
 		}
 	}
@@ -225,7 +231,7 @@ func syncXYZApps(ctx context.Context, snapshot catalogSnapshot, fetch catalogFet
 		if !xyzPackage(entry.Package) {
 			continue
 		}
-		if entry.SupersededBy != "" && !existing[entry.Slug] {
+		if (entry.Retired || entry.SupersededBy != "") && !existing[entry.Slug] {
 			mutex.RLock()
 			local := apps[entry.Slug]
 			legacy := legacyXYZCandidate(local)
