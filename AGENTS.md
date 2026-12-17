@@ -1,9 +1,8 @@
 # Mu
 
-**A self-hosted personal space for mail, apps and assistants.** The runtime hosts this space: its apps, agents, services,
+**An open source AI studio and self-hosted personal workspace.** The runtime hosts this space: its apps, agents, services,
 accounts and persistent threads. Micro is its general-purpose agent; Android and
-the standalone web app are clients. The broader web console composes Home, Inbox, Agents
-and Services for overview and management. Go Micro is the underlying framework.
+the standalone web app are clients. Home is the workspace for using what is created in Studio, alongside Inbox, Agents, Apps and Services. Go Micro is the underlying framework.
 
 See docs/ARCHITECTURE.md for ownership and interaction diagrams, and docs/MUCP.md
 for the external protocol. Proto defines shared contracts/types; the
@@ -94,7 +93,7 @@ we build it" the measure and capped breadth at what one team can operate.
 Breadth behind one account is the value.
 
 **Mu is the runtime and client app; Micro is its general-purpose agent.** The web/PWA and Android installed app use Mu. Conversations show the selected agent’s name and saved description. The primary product destinations are Home, Inbox, Agents, Apps and Services. Agents contains
-Agents and Scheduled tabs. Agent names open their chats and purpose; All chats and New chat are actions, not tabs. Work details remain reachable from conversations and Work history; existing /work links remain valid. The web console adds Kids (/home?view=kids) and Studio (/studio) to those five destinations in the fixed, full-height desktop/tablet sidebar. Phones keep the five shared destinations in the full-width bottom bar and expose Kids and Studio through the avatar menu. Studio reuses the Apps creation flow and links to agent creation and the native public Requests board without depending on XYZ or introducing a payment flow. Navigation has no floating pill container or outer shadow. Reserve space for navigation and device safe areas so it never covers content or chat composers. The focused assistant client keeps its separate compact header.
+Agents and Scheduled tabs. Agent names open their chats and purpose; All chats and New chat are actions, not tabs. Work details remain reachable from conversations and Work history; existing /work links remain valid. The web console adds Kids (/home?view=kids) and Studio (/studio) to those five destinations in the fixed, full-height desktop/tablet sidebar. Phones keep the five shared destinations in the full-width bottom bar and expose Kids and Studio through the avatar menu. Home is the personal workspace for using apps and assistants; Studio is the composer. Studio reuses the Apps creation flow, presents owned agents with scoped creation, links to scheduled tasks and lists installed workflow templates, and includes the native public Requests board without depending on XYZ or introducing a payment flow. Rich agent editing and publishing retain operator controls. Keep scheduled prompts distinct from reusable multi-step workflows. Navigation has no floating pill container or outer shadow. Reserve space for navigation and device safe areas so it never covers content or chat composers. The focused assistant client keeps its separate compact header.
 Account and Admin stay in the account menu. Keep the styling sparse.
 
 Home has Overview and Feed tabs and shows its page title. Kids has its own title and retains its existing URL. Home shows date/weather, Ask Micro, Recent (apps, services, agents and threads opened on this device, scoped to the account) and Apps. Kids shares public catalogue activities and limits Continue playing to current free Kids tiles from that account’s device history. Home is a launcher: distinct sections, app icons with labels beneath, mixed Recent destinations as labelled rows, and ordinary links opening apps on their own pages. Services remain available through the main navigation. Do not restore Inbox/Agents/Scheduled dashboard cards or a permanent chat column. Legacy overview JSON and client contracts remain compatible. Feed composes blog, news, markets, video and additional
@@ -768,6 +767,6 @@ Use the shared flat visual system throughout the runtime: warm tinted page backg
 
 The personal space direction and outstanding connectivity work are documented in docs/PERSONAL_WORKSPACE.md. Home combines Ask Micro, Upcoming and Inbox previews, Recent and the app launcher. Do not add background generation or polling to populate these surfaces.
 
-Home is a bounded launcher: shared Feed section cards, Apps then Recent in the main column and Upcoming/Inbox stacked independently beside them. On phones these columns stack with Apps first. Categories and app creation live on /apps, not Home.
+Home is a bounded launcher: shared Feed section cards, Apps then Recent in the main column and Upcoming/Inbox stacked independently beside them. On phones these columns stack with Apps first. Categories and app creation live outside Home; Home links directly to Studio without embedding its builder.
 
 The Apps catalogue reads a configurable live HTTPS index (XYZ by default), caches metadata and downloads a checksummed JSON package only after explicit installation. Do not bundle selected XYZ apps into Mu or seed them at first boot. Installing reuses Apps creation, ownership and sandbox rules; refreshing the catalogue must not edit installed apps.

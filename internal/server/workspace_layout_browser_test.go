@@ -188,7 +188,7 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 		}
 	}
 	for _, width := range []int64{320, 390, 768, 1440} {
-		for _, route := range []string{"/@" + owner, "/apps", "/home", "/home?ask=" + chat.ID, "/home?view=kids", "/studio", "/studio?view=builds", "/studio?view=requests", "/studio?view=requests&request=" + request.ID, build.URL, "/home?view=feed&edit=1", "/account", "/services", "/agents", "/inbox", "/mail", "/mail?view=settings", "/events?view=settings", "/docs", "/files", "/agent/micro?new=1", "/admin/x402", "/admin/config#x402", "/admin/log?tab=x402", "/admin/activity?surface=x402", "/admin/traffic"} {
+		for _, route := range []string{"/@" + owner, "/apps", "/home", "/home?ask=" + chat.ID, "/home?view=kids", "/studio", "/studio?view=builds", "/studio?view=agents", "/studio?view=workflows", "/studio?view=requests", "/studio?view=requests&request=" + request.ID, build.URL, "/home?view=feed&edit=1", "/account", "/services", "/agents", "/inbox", "/mail", "/mail?view=settings", "/events?view=settings", "/docs", "/files", "/agent/micro?new=1", "/admin/x402", "/admin/config#x402", "/admin/log?tab=x402", "/admin/activity?surface=x402", "/admin/traffic"} {
 			if err := chromedp.Run(ctx, emulation.SetDeviceMetricsOverride(width, 900, 1, width < 600), chromedp.Navigate(srv.URL+route), chromedp.WaitVisible("main", chromedp.ByQuery)); err != nil {
 				t.Fatal(err)
 			}
@@ -241,12 +241,24 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 					t.Fatalf("Manage apps alignment at %dpx: %v", width, err)
 				}
 			}
-			if route == build.URL || (strings.HasPrefix(route, "/studio") && !strings.Contains(route, "view=requests")) {
+			if route == build.URL || route == "/studio" || route == "/studio?view=builds" {
 				var valid bool
 				if err := chromedp.Run(ctx, chromedp.Evaluate(`getComputedStyle(document.body).backgroundColor === 'rgb(250, 247, 239)' && getComputedStyle(document.querySelector('.record-card')).backgroundColor === 'rgb(255, 255, 255)' &&
 					(location.pathname === '/studio' && !location.search ||
 					!!document.querySelector('.studio-updates a[href="/inbox"]') && !!document.querySelector('#push-go') && [...document.querySelectorAll('.studio-updates button, .studio-updates a[href="/account#notifications"]')].some(el=>el.offsetWidth>0))`, &valid)); err != nil || !valid {
 					t.Fatalf("Studio canvas or build updates missing on %s: %v", route, err)
+				}
+			}
+			if route == "/studio?view=agents" || route == "/studio?view=workflows" {
+				var ok bool
+				expr := `!!document.querySelector('main .record-card') && !!document.querySelector('main .view-tabs a[aria-current="page"][href="/studio'+location.search+'"]') && `
+				if route == "/studio?view=agents" {
+					expr += `document.querySelector('main').textContent.includes('My agents')`
+				} else {
+					expr += `!!document.querySelector('main a[href="/agents?view=scheduled&new=1"]') && document.querySelector('main').textContent.includes('Workflow templates')`
+				}
+				if err := chromedp.Run(ctx, chromedp.Evaluate(expr, &ok)); err != nil || !ok {
+					t.Fatalf("Studio composer %s at %dpx: %v", route, width, err)
 				}
 			}
 			if strings.HasPrefix(route, "/studio?view=requests") {
@@ -312,7 +324,7 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 						return visibleApps.length === expected && !!apps.querySelector('h4 a[href="/apps"]') &&
 							!!upcoming?.querySelector('h4 a[href="/events"]') &&
 							!upcoming.querySelector('a[href="/events?view=settings"]') &&
-							!apps.querySelector('.section-link,.section-more');
+							!!apps.querySelector('.section-more[href="/studio"]') && !apps.querySelector('.section-link');
 					}
 					const directory = [...document.querySelectorAll('.directory-card .service-icon')];
 					return directory.length >= 5 &&

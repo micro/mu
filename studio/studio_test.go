@@ -21,10 +21,10 @@ func TestStudioUsesPrivateAppBuilder(t *testing.T) {
 	if w.Code != http.StatusOK || !strings.Contains(w.Body.String(), `href="/pricing"`) || !strings.Contains(w.Body.String(), `href="/signup?redirect=%2Fstudio"`) || strings.Contains(w.Body.String(), "request_key") {
 		t.Fatal("expected public Studio introduction without private builder")
 	}
-	if !strings.Contains(w.Body.String(), `id="guest-studio-title">Create and publish apps.</h1>`) || strings.Contains(w.Body.String(), "<blockquote>") {
+	if !strings.Contains(w.Body.String(), `id="guest-studio-title">Create apps and agents.</h1>`) || strings.Contains(w.Body.String(), "<blockquote>") {
 		t.Fatal("public Studio should introduce the product before the cards")
 	}
-	for _, path := range []string{"/studio?view=apps", "/studio?view=builds", "/studio?retry=private"} {
+	for _, path := range []string{"/studio?view=apps", "/studio?view=builds", "/studio?view=agents", "/studio?view=workflows", "/studio?retry=private"} {
 		r = httptest.NewRequest("GET", path, nil)
 		w = httptest.NewRecorder()
 		Handler(w, r)
@@ -44,7 +44,7 @@ func TestStudioUsesPrivateAppBuilder(t *testing.T) {
 	if w.Code != http.StatusOK || strings.Contains(body, `href="/apps/new"`) {
 		t.Fatal("expected a regular user's Studio page")
 	}
-	for _, want := range []string{`action="/apps/generate"`, `name="request_key"`, `name="description"`, `href="/agent/new"`, `href="/studio" aria-current="page"`} {
+	for _, want := range []string{`action="/apps/generate"`, `name="request_key"`, `name="description"`, `href="/studio?view=agents"`, `href="/studio?view=workflows"`, `href="/studio" aria-current="page"`} {
 		if !strings.Contains(body, want) {
 			t.Errorf("missing %s", want)
 		}
