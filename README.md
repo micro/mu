@@ -1,23 +1,24 @@
 # Mu
 
-Mu is an open source AI studio and self-hosted runtime for apps, agents and workflows.
+Mu is a personal AI workspace for building and using apps, agents and workflows. It runs on an open source, self-hostable runtime.
 
 ## Overview
 
-Build on your terms. **Home** is your personal workspace for using apps, asking agents and keeping up with your day. **Studio** is the composer for creating and managing what runs in that workspace. Mu hosts apps, agents, workflows and the services they use together. [Micro.mu](https://micro.mu) is the hosted experience, with Micro as the built-in assistant. [XYZ](https://github.com/micro/xyz) is the open catalogue of apps and other installable packages. Start with everyday tools, then compose richer experiences in Studio.
+**Home** is your personal workspace for using apps, asking agents and keeping up with your day. **Studio** is the composer for creating and managing what runs in that workspace. Mu hosts apps, agents, workflows and the services they use together. [Micro.mu](https://micro.mu) is the hosted experience, with Micro as the built-in assistant. [XYZ](https://github.com/micro/xyz) is the open catalogue of apps and other installable packages. Start with everyday tools, then compose richer experiences in Studio.
 
-![Mu product architecture: Home and Studio share apps, agents, workflows, services and platform capabilities in the Mu runtime.](docs/images/ecosystem.svg)
+![Mu product architecture: Home includes Feed, Inbox and Calendar; Studio is where you build, test and iterate. They share apps, agents, workflows, services and platform capabilities in Mu.](docs/images/ecosystem.svg)
 
 ## Features
 
-| Area | What you can do |
+| Feature | What you can do |
 | --- | --- |
-| Home | Check the news, return to recent activity and see an overview of your day. |
-| Apps | Discover, open or install focused web tools for everyday activities. |
-| Agents | Talk to Micro or configure your own agents with the services they can use. |
-| Inbox | Read mail, including connected Gmail, and follow agent conversations. |
-| Services | Use mail, calendar, tasks, docs, files, chat and other capabilities directly. |
-| Studio | Build, test and publish apps, create focused agents, explore workflow templates and schedules, and request new apps on the built-in Requests board. |
+| Home | Use your personal workspace, check the feed and keep up with your day. |
+| Inbox | Read email, including connected Gmail, follow conversations and receive agent updates. |
+| Studio | Build, test, iterate and publish apps; create agents and manage workflows. |
+| Apps | Discover, open or install interactive experiences. |
+| Agents | Talk to Micro or configure focused assistants with permitted tools. |
+| Workflows | Run repeatable processes executed by agents from installed templates. |
+| Services | Use mail, events, tasks, docs, files, search and other tools and integrations. |
 
 [Explore services](https://micro.mu/services) · [Explore apps](https://micro.mu/apps)
 

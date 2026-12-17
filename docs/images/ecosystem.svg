@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="720" height="922" viewBox="0 0 760 974" role="img" aria-labelledby="title description">
   <title id="title">Mu product architecture</title>
-  <desc id="description">Home is for using and discovering; Studio is for creating and publishing. Both use apps, agents and workflows, which share services and platform capabilities in the Mu open source runtime.</desc>
+  <desc id="description">Home is for using and discovering, with Feed, Inbox and Calendar. Studio is for creating and publishing: build, test and iterate. Both use apps, agents and workflows, which share services and platform capabilities in Mu.</desc>
   <style>
     .frame { fill: #fff; stroke: #e1e1e1; }
     .card { fill: #f8f8f8; stroke: #e1e1e1; }
@@ -9,6 +9,7 @@
     .base { fill: #ededed; }
     .label { fill: #141414; font: 600 32px Arial, Helvetica, sans-serif; }
     .detail { fill: #646464; font: 400 28px Arial, Helvetica, sans-serif; }
+    .hint { fill: #646464; font: 400 22px Arial, Helvetica, sans-serif; }
     .item { fill: #141414; font: 600 28px Arial, Helvetica, sans-serif; }
     .icon { fill: none; color: #141414; stroke: #141414; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
     @media (prefers-color-scheme: dark) {
@@ -17,7 +18,7 @@
       .band { fill: #292929; }
       .base { fill: #303030; }
       .label, .item { fill: #f5f5f5; }
-      .detail { fill: #c7c7c7; }
+      .detail, .hint { fill: #c7c7c7; }
       .icon { color: #f5f5f5; stroke: #f5f5f5; }
     }
   </style>
@@ -35,10 +36,12 @@
       <path d="M5 4h14l4 5a1 1 0 0 1-.8 1.6H1.8A1 1 0 0 1 1 9z"/>
       <path d="M2 14h20M4 18h16"/>
     </g>
-    <text class="label" x="202.5" y="169">Home</text>
-    <text class="label" x="557.5" y="169">Studio</text>
-    <text class="detail" x="202.5" y="223">Use and discover</text>
-    <text class="detail" x="557.5" y="223">Create and publish</text>
+    <text class="label" x="202.5" y="151">Home</text>
+    <text class="label" x="557.5" y="151">Studio</text>
+    <text class="detail" x="202.5" y="194">Use and discover</text>
+    <text class="detail" x="557.5" y="194">Create and publish</text>
+    <text class="hint" x="202.5" y="231">Feed · Inbox · Calendar</text>
+    <text class="hint" x="557.5" y="231">Build · Test · Iterate</text>
   </g>
   <rect class="band" x="33" y="276" width="694" height="141" rx="17"/>
   <g text-anchor="middle">
@@ -61,7 +64,7 @@
   </g>
   <rect class="panel" x="33" y="433" width="694" height="194" rx="17" stroke-width="2.5"/>
   <text class="label" x="380" y="496" text-anchor="middle">Services</text>
-  <text class="detail" x="58" y="550">Mail · Calendar · News · Search · Weather ·</text>
+  <text class="detail" x="58" y="550">Mail · Events · News · Search · Weather ·</text>
   <text class="detail" x="58" y="591">Notifications</text>
   <rect class="panel" x="33" y="643" width="694" height="194" rx="17" stroke-width="2.5"/>
   <text class="label" x="380" y="706" text-anchor="middle">Platform</text>
