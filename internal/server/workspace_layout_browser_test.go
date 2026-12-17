@@ -195,7 +195,7 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 		}
 	}
 	for _, width := range []int64{320, 390, 768, 1440} {
-		for _, route := range []string{"/@" + owner, "/apps", "/home", "/home?ask=" + chat.ID, "/home?view=kids", "/studio", "/studio?view=builds", "/studio?view=sales", "/studio?view=agents", "/studio?view=workflows", "/studio?view=workflows&mode=new", workflowRoute, "/studio?view=requests", "/studio?view=requests&request=" + request.ID, build.URL, "/home?view=feed&edit=1", "/account", "/services", "/agents", "/inbox", "/inbox?view=junk", "/mail", "/mail?view=settings", "/events?view=settings", "/docs", "/files", "/agent/micro?new=1", "/admin/x402", "/admin/config#x402", "/admin/log?tab=x402", "/admin/activity?surface=x402", "/admin/traffic"} {
+		for _, route := range []string{"/@" + owner, "/apps", "/home", "/home?ask=" + chat.ID, "/home?view=kids", "/studio", "/studio?view=builds", "/studio?view=sales", "/studio?view=agents", "/studio?view=workflows", "/studio?view=workflows&mode=new", workflowRoute, workflowRoute + "&mode=edit", "/studio?view=requests", "/studio?view=requests&request=" + request.ID, build.URL, "/home?view=feed&edit=1", "/account", "/services", "/agents", "/inbox", "/inbox?view=junk", "/mail", "/mail?view=settings", "/events?view=settings", "/docs", "/files", "/agent/micro?new=1", "/admin/x402", "/admin/config#x402", "/admin/log?tab=x402", "/admin/activity?surface=x402", "/admin/traffic"} {
 			if err := chromedp.Run(ctx, emulation.SetDeviceMetricsOverride(width, 900, 1, width < 600), chromedp.Navigate(srv.URL+route), chromedp.WaitVisible("main", chromedp.ByQuery)); err != nil {
 				t.Fatal(err)
 			}
@@ -270,13 +270,13 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 					t.Fatalf("Studio app management on %s at %dpx: %v", route, width, err)
 				}
 			}
-			if route == "/studio?view=workflows&mode=new" || route == workflowRoute {
+			if route == "/studio?view=workflows&mode=new" || route == workflowRoute || route == workflowRoute+"&mode=edit" {
 				var ok bool
 				expr := `!!document.querySelector('main nav[aria-label="Studio views"] a[href="/studio?view=workflows"][aria-current="page"]') && `
 				if route == workflowRoute {
 					expr += `!!document.querySelector('main textarea[name=input]') && !!document.querySelector('main button[value=run]') && !!document.querySelector('main button[value=schedule]')`
 				} else {
-					expr += `!!document.querySelector('main input[name=name]') && !!document.querySelector('main select[name=agent1]') && !!document.querySelector('main textarea[name=step1]')`
+					expr += `!!document.querySelector('main .editor-page nav[aria-label=Back] a[href="/studio?view=workflows"]') && !!document.querySelector('main .editor-page form.record-editor input[name=name]') && !!document.querySelector('main .editor-page select[name=agent1]') && !!document.querySelector('main .editor-page textarea[name=step1]')`
 				}
 				if err := chromedp.Run(ctx, chromedp.Evaluate(expr, &ok)); err != nil || !ok {
 					t.Fatalf("Workflow controls on %s at %dpx: %v", route, width, err)

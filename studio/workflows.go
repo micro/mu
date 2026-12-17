@@ -192,14 +192,14 @@ func workflowZone(acc *auth.Account) string {
 func workflowEditor(r *http.Request, owner string, def agent.Workflow) string {
 	agents, err := agent.WorkflowAgents(owner)
 	if err != nil {
-		return `<p>The agent catalogue is unavailable. Try again after checking its configuration.</p>`
+		return app.EditorPage(workflowURL, "Workflows", `<p>The agent catalogue is unavailable. Try again after checking its configuration.</p>`)
 	}
 	title := "New workflow"
 	if def.Ref != "" {
 		title = "Edit workflow"
 	}
 	var b strings.Builder
-	b.WriteString(`<div class="page-stack"><section class="record-card section-stack"><h2>` + title + `</h2><p>Each step receives the original input and the previous step’s result. Choose Micro, installed agents or your agents with an explicit public-only service scope. Workflows use supplied text and public tools, never your private inbox or calendar.</p><form class="form record-editor" method="post" action="` + workflowURL + `">` + app.CSRFField(auth.CSRFToken(r)) +
+	b.WriteString(`<h2>` + title + `</h2><p>Each step receives the original input and the previous step’s result. Choose Micro, installed agents or your agents with an explicit public-only service scope. Workflows use supplied text and public tools, never your private inbox or calendar.</p><form class="form record-editor" method="post" action="` + workflowURL + `">` + app.CSRFField(auth.CSRFToken(r)) +
 		`<input type="hidden" name="action" value="save"><input type="hidden" name="workflow" value="` + html.EscapeString(def.Ref) + `">
 <label for="workflow-name">Name</label><input id="workflow-name" name="name" maxlength="100" required value="` + html.EscapeString(def.Name) + `">
 <label for="workflow-description">Description</label><input id="workflow-description" name="description" maxlength="400" value="` + html.EscapeString(def.Description) + `">
@@ -236,8 +236,8 @@ func workflowEditor(r *http.Request, owner string, def agent.Workflow) string {
 			b.WriteString(`</details>`)
 		}
 	}
-	b.WriteString(`<div class="form-actions"><button type="submit">Save workflow</button><a href="` + workflowURL + `">Cancel</a></div></form></section></div>`)
-	return b.String()
+	b.WriteString(`<div class="form-actions"><button type="submit">Save workflow</button><a href="` + workflowURL + `">Cancel</a></div></form>`)
+	return app.EditorPage(workflowURL, "Workflows", b.String())
 }
 
 func workflowRunForm(r *http.Request, acc *auth.Account, w agent.Workflow, q agent.WorkflowQuote) string {

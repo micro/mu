@@ -171,7 +171,7 @@ func TestStudioWorkflowAuthoringAndQueue(t *testing.T) {
 		return w
 	}
 	editor := do("GET", owner, workflowURL+"&mode=new", nil, false)
-	for _, want := range []string{"New workflow", "Micro (text only)", `name="step1"`, `name="action" value="save"`} {
+	for _, want := range []string{"New workflow", "Micro (text only)", `name="step1"`, `name="action" value="save"`, `<div class="editor-page"><nav class="form-actions" aria-label="Back"><a href="/studio?view=workflows">Workflows</a></nav>`} {
 		if editor.Code != 200 || !strings.Contains(editor.Body.String(), want) {
 			t.Fatal("editor missing", want, editor.Code)
 		}
@@ -185,6 +185,12 @@ func TestStudioWorkflowAuthoringAndQueue(t *testing.T) {
 		t.Fatal(created.Code, created.Body.String())
 	}
 	path := created.Header().Get("Location")
+	edit := do("GET", owner, path+"&mode=edit", nil, false)
+	for _, want := range []string{"Edit workflow", "Private &lt;brief&gt;", "Secret note", `<div class="editor-page"><nav class="form-actions" aria-label="Back"><a href="/studio?view=workflows">Workflows</a></nav>`} {
+		if edit.Code != 200 || !strings.Contains(edit.Body.String(), want) {
+			t.Fatal("edit missing", want, edit.Code)
+		}
+	}
 	detail := do("GET", owner, path, nil, false)
 	for _, want := range []string{"Private &lt;brief&gt;", "Secret note", "Run now", "Schedule workflow", "Europe/London"} {
 		if detail.Code != 200 || !strings.Contains(detail.Body.String(), want) {
