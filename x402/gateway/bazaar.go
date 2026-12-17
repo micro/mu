@@ -66,8 +66,16 @@ func restListing(path, method, op string) (string, map[string]any) {
 
 // ExampleInput returns synthetic arguments shared by discovery and the catalogue.
 func ExampleInput(t api.Tool) map[string]any {
-	if t.Name == publishName {
+	switch t.Name {
+	case publishName:
 		return map[string]any{"name": "Hello", "html": "<html><body><h1>Hello</h1></body></html>"}
+	case "chat_messages":
+		// A synthetic public discussion ID; its history may be empty.
+		return map[string]any{"room": "news_456"}
+	case "islam_read":
+		return map[string]any{"path": "/quran/2/255"}
+	case "transit_trains":
+		return map[string]any{"station": "KGX", "rows": 5}
 	}
 	input := map[string]any{}
 	for _, p := range t.Params {

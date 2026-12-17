@@ -294,7 +294,7 @@ func (Server) Feeds(_ context.Context, req *FeedsRequest, rsp *FeedsResponse) er
 // Load registers the service and starts keeping timetables current.
 // TrainsRequest is a station and how much of its board to show.
 type TrainsRequest struct {
-	Station  string `json:"station" description:"Three-letter station code — KGX, MAN, EDB"`
+	Station  string `json:"station" required:"true" description:"Three-letter station code — KGX, MAN, EDB"`
 	Rows     int    `json:"rows" description:"How many services, 1 to 20, default 10"`
 	Arrivals bool   `json:"arrivals" description:"Show what is coming in rather than what is leaving"`
 }
@@ -307,8 +307,8 @@ type TrainsResponse struct {
 // Trains is the live departure board at a station.
 //
 // @example {"station": "KGX", "rows": 5}
-func (Server) Trains(_ context.Context, req *TrainsRequest, rsp *TrainsResponse) error {
-	station, trains, notices, err := railBoard(req.Station, req.Rows, req.Arrivals)
+func (Server) Trains(ctx context.Context, req *TrainsRequest, rsp *TrainsResponse) error {
+	station, trains, notices, err := railBoard(ctx, req.Station, req.Rows, req.Arrivals)
 	if err != nil {
 		return err
 	}

@@ -149,6 +149,7 @@ var settingGroups = []settingGroup{
 			// fallback for this one, and a node set up for trading is an
 			// Ethereum node, so it answered every Base balance with zero.
 		}},
+	{Name: "Islamic knowledge", Does: "Aslam.org account API key for full published reference passages. Searching excerpts remains available without a key.", Needs: []string{"ASLAM_API_KEY"}, Vars: []string{"ASLAM_API_KEY"}},
 	{Name: "Transit",
 		Does:  "Departure boards and live buses. Answers from published timetables with no key; these make it live.",
 		Needs: nil,

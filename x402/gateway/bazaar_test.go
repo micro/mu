@@ -7,6 +7,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"reflect"
 	"slices"
 	"strings"
 	"testing"
@@ -17,6 +18,9 @@ import (
 	"mu/internal/quota"
 	"mu/internal/service"
 	"mu/internal/tool"
+	"mu/service/chat"
+	"mu/service/islam"
+	"mu/service/transit"
 	"mu/service/weather"
 	"mu/x402/payment"
 )
@@ -243,5 +247,38 @@ func TestMCPDiscoverySharedPrice(t *testing.T) {
 		if len(calls) != 2 || !strings.HasSuffix(calls[0], "/verify") || !strings.HasSuffix(calls[1], "/settle") {
 			t.Fatal(calls, w.Body)
 		}
+	}
+}
+
+func TestDiscoveryExamplesForDiscussionKnowledgeAndRail(t *testing.T) {
+	for _, spec := range []service.Spec{chat.Spec, islam.Spec, transit.Spec} {
+		if err := service.Register(spec); err != nil {
+			t.Fatal(err)
+		}
+	}
+	wants := map[string]struct {
+		required string
+		input    map[string]any
+	}{
+		"chat_messages":  {"room", map[string]any{"room": "news_456"}},
+		"islam_read":     {"path", map[string]any{"path": "/quran/2/255"}},
+		"transit_trains": {"station", map[string]any{"station": "KGX", "rows": 5}},
+	}
+	for _, derived := range tool.PreviewDerived() {
+		want, ok := wants[derived.Name]
+		if !ok {
+			continue
+		}
+		if got := ExampleInput(derived); !reflect.DeepEqual(got, want.input) {
+			t.Errorf("%s got example %#v, want %#v", derived.Name, got, want.input)
+		}
+		required, _ := api.ToolSchema(derived)["required"].([]string)
+		if !slices.Contains(required, want.required) {
+			t.Errorf("%s missing required argument %s", derived.Name, want.required)
+		}
+		delete(wants, derived.Name)
+	}
+	if len(wants) != 0 {
+		t.Fatalf("missing derived tools: %v", wants)
 	}
 }

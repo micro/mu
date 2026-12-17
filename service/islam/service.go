@@ -14,10 +14,15 @@ import (
 	"mu/internal/app"
 	"mu/internal/quota"
 	"mu/internal/service"
+	"mu/internal/settings"
 )
 
 var knowledgeBase = "https://aslam.org"
-var knowledgeClient = &http.Client{Timeout: 15 * time.Second}
+var knowledgeClient = &http.Client{
+	Timeout: 15 * time.Second,
+	// Do not forward the account credential through upstream redirects.
+	CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
+}
 
 // Server reads published sources; it does not call Aslam's chat model.
 type Server struct{}
@@ -60,13 +65,28 @@ func get(ctx context.Context, path string, query url.Values, out interface{}) er
 		return err
 	}
 	req.Header.Set("Accept", "application/json")
+	if path == "/api/knowledge/resource" {
+		key := strings.TrimSpace(settings.Get("ASLAM_API_KEY"))
+		if key == "" {
+			return service.Fail(http.StatusServiceUnavailable, "Aslam resource access is not configured (ASLAM_API_KEY)")
+		}
+		req.Header.Set("Authorization", "Bearer "+key)
+	}
 	resp, err := knowledgeClient.Do(req)
 	if err != nil {
-		return fmt.Errorf("Aslam knowledge API: %w", err)
+		return service.Fail(http.StatusBadGateway, "Could not reach the Aslam knowledge API")
 	}
 	defer resp.Body.Close()
-	if resp.StatusCode != http.StatusOK {
-		return fmt.Errorf("Aslam knowledge API returned status %d", resp.StatusCode)
+	switch resp.StatusCode {
+	case http.StatusOK:
+	case http.StatusBadRequest, http.StatusNotFound:
+		return service.Fail(resp.StatusCode, fmt.Sprintf("Aslam knowledge API returned status %d", resp.StatusCode))
+	case http.StatusUnauthorized, http.StatusForbidden:
+		return service.Fail(http.StatusServiceUnavailable, "Aslam resource access was rejected; check ASLAM_API_KEY")
+	case http.StatusTooManyRequests:
+		return service.Fail(http.StatusServiceUnavailable, "Aslam knowledge API is temporarily rate limited")
+	default:
+		return service.Fail(http.StatusBadGateway, fmt.Sprintf("Aslam knowledge API returned status %d", resp.StatusCode))
 	}
 	const maxBody = 4 << 20
 	body, err := io.ReadAll(io.LimitReader(resp.Body, maxBody+1))

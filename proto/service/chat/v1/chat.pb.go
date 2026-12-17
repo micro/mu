@@ -802,9 +802,9 @@ const file_service_chat_v1_chat_proto_rawDesc = "" +
 	"\x06author\x18\x02 \x01(\tR\x06author\x12\x18\n" +
 	"\acontent\x18\x03 \x01(\tR\acontent\x12;\n" +
 	"\bis_agent\x18\x04 \x01(\bB\x1f\x8a\xb5\x18\x1bTrue when the agent said itR\bis_agent\x128\n" +
-	"\ttimestamp\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\ttimestamp\"H\n" +
-	"\x0fMessagesRequest\x125\n" +
-	"\x04room\x18\x01 \x01(\tB!\x8a\xb5\x18\x1dRoom id, as returned by RoomsR\x04room\"n\n" +
+	"\ttimestamp\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\ttimestamp\"L\n" +
+	"\x0fMessagesRequest\x129\n" +
+	"\x04room\x18\x01 \x01(\tB%\x8a\xb5\x18\x1dRoom id, as returned by Rooms\x90\xb5\x18\x01R\x04room\"n\n" +
 	"\x10MessagesResponse\x12Z\n" +
 	"\bmessages\x18\x01 \x03(\v2\x1b.mu.service.chat.v1.MessageB!\x8a\xb5\x18\x1dRecent messages, oldest firstR\bmessages\"\xaa\x02\n" +
 	"\bRoomInfo\x12*\n" +
