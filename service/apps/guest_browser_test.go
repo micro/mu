@@ -55,12 +55,27 @@ func TestGuestAppWithoutCookies(t *testing.T) {
 }
 
 func TestUnlistPublishChecks(t *testing.T) {
-	for _, slug := range []string{"app-9ab9d6ad-43aa-4173-b9a0-4d8fab2f8c70", "app-1adb557a-6a15-4ab8-b2e8-ab6700529a23", "app-33f98ff9-c170-449c-9141-cb28b99b4e72", "hello"} {
-		a := &App{ID: "publish-test", AuthorID: "x402:example", Name: "Hello", Slug: slug, Public: true}
+	const canary = "app-07843a56-fc9a-4791-9b1a-76163b2dbc38"
+	const canaryName = "x402 Discovery Canary 2026-12-17"
+	for _, tc := range []struct {
+		slug, name, id, author string
+		retire                 bool
+	}{
+		{"app-9ab9d6ad-43aa-4173-b9a0-4d8fab2f8c70", "Hello", "publish-test", "x402:example", true},
+		{"app-1adb557a-6a15-4ab8-b2e8-ab6700529a23", "Hello", "publish-test", "x402:example", true},
+		{"app-33f98ff9-c170-449c-9141-cb28b99b4e72", "Hello", "publish-test", "x402:example", true},
+		{canary, canaryName, "publish-test", "x402:example", true},
+		{"hello", "Hello", "publish-test", "x402:example", false},
+		{"other", canaryName, "publish-test", "x402:example", false},
+		{canary, "X402 Discovery", "publish-test", "x402:example", false},
+		{canary, canaryName, "publish-test", "account-owner", false},
+		{canary, canaryName, "other-id", "x402:example", false},
+	} {
+		a := &App{ID: tc.id, AuthorID: tc.author, Name: tc.name, Slug: tc.slug, HTML: "original", Public: true}
 		unlistPublishChecks(a)
 		unlistPublishChecks(a)
-		if a.Public != (slug == "hello") || a.Unlisted == a.Public {
-			t.Errorf("incorrect visibility for %s", slug)
+		if a.Public == tc.retire || a.Unlisted != tc.retire || a.ID != tc.id || a.Slug != tc.slug || a.HTML != "original" || a.AuthorID != tc.author || a.Name != tc.name {
+			t.Errorf("incorrect retirement of %+v", tc)
 		}
 	}
 }

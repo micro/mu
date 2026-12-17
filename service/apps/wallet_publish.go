@@ -96,14 +96,22 @@ func publishWalletApp(name, description, doc string, settle func() (string, stri
 	return slug, nil
 }
 
-// unlistPublishChecks retires only the three known x402 smoke tests. Keep
-// their public links and payment receipts intact. Names alone are not unique.
+// unlistPublishChecks retires only known x402 smoke tests. Keep their public
+// links and payment receipts intact. Names alone are not unique.
 func unlistPublishChecks(a *App) {
-	if !a.Public || a.Name != "Hello" || !strings.HasPrefix(a.AuthorID, "x402:") || !strings.HasPrefix(a.ID, "publish-") {
+	if !a.Public || !strings.HasPrefix(a.AuthorID, "x402:") || !strings.HasPrefix(a.ID, "publish-") {
 		return
 	}
+	var name string
 	switch a.Slug {
 	case "app-9ab9d6ad-43aa-4173-b9a0-4d8fab2f8c70", "app-1adb557a-6a15-4ab8-b2e8-ab6700529a23", "app-33f98ff9-c170-449c-9141-cb28b99b4e72":
+		name = "Hello"
+	case "app-07843a56-fc9a-4791-9b1a-76163b2dbc38":
+		name = "x402 Discovery Canary 2026-12-17"
+	default:
+		return
+	}
+	if a.Name == name {
 		a.Public = false
 		a.Unlisted = true
 	}
