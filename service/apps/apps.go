@@ -1424,13 +1424,7 @@ func deleteLink(slug, extraClass string) string {
 // handleDelete deletes an app.
 // DeleteApp removes an app by slug (used by admin delete)
 func DeleteApp(slug string) error {
-	mutex.Lock()
-	defer mutex.Unlock()
-	if _, ok := apps[slug]; !ok {
-		return fmt.Errorf("app not found: %s", slug)
-	}
-	delete(apps, slug)
-	return saveLocked()
+	return deleteExactApp(slug, "", saveLocked)
 }
 
 func handleDelete(w http.ResponseWriter, r *http.Request, slug string) {
@@ -1452,11 +1446,10 @@ func handleDelete(w http.ResponseWriter, r *http.Request, slug string) {
 		return
 	}
 
-	mutex.Lock()
-	delete(apps, slug)
-	mutex.Unlock()
-
-	save()
+	if err := deleteExactApp(slug, a.ID, saveLocked); err != nil {
+		app.Error(w, r, http.StatusInternalServerError, "Could not delete this app")
+		return
+	}
 
 	app.Log("apps", "Deleted app %q by %s", a.Name, acc.ID)
 

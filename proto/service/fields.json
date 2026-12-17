@@ -132,6 +132,10 @@
       "number": 2,
       "type": "string"
     },
+    "id": {
+      "number": 5,
+      "type": "string"
+    },
     "item": {
       "number": 3,
       "type": "ResultEmbed"
@@ -309,6 +313,38 @@
       "type": "ResultEmbed"
     },
     "result": {
+      "number": 2,
+      "type": "string"
+    }
+  },
+  "apps.DeleteRequest": {
+    "confirm": {
+      "number": 3,
+      "type": "bool"
+    },
+    "id": {
+      "number": 2,
+      "type": "string"
+    },
+    "slug": {
+      "number": 1,
+      "type": "string"
+    }
+  },
+  "apps.DeleteResponse": {
+    "deleted": {
+      "number": 4,
+      "type": "bool"
+    },
+    "id": {
+      "number": 1,
+      "type": "string"
+    },
+    "name": {
+      "number": 3,
+      "type": "string"
+    },
+    "slug": {
       "number": 2,
       "type": "string"
     }

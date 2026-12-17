@@ -21,6 +21,8 @@ service Apps {
   rpc Collection(CollectionRequest) returns (CollectionResponse);
   // Create an app — a small, self-contained HTML tool hosted here. Takes the HTML; apps_build writes it for you from a description Apps run in a sandbox. Use fetch('/api/v1/<service>/<method>') or mu.service(name, method, args); mu.api does not exist. Direct external fetch is blocked. Inspect real service schemas and data before coding; never invent fields, rankings or claim runtime verification from static checks.
   rpc Create(CreateRequest) returns (CreateResponse);
+  // Permanently delete a free app you own. Administrators may also delete an operator-managed XYZ catalogue copy. First call apps_read and use its exact id, then obtain explicit confirmation and pass confirm=true. Paid, wallet-published and commerce-enabled apps cannot be deleted here.
+  rpc Delete(DeleteRequest) returns (DeleteResponse);
   // Recent errors reported by your own browser for this app version. Locations refer to the rendered frame. Empty results do not prove the app works
   rpc Diagnostics(AppReadRequest) returns (DiagnosticsResponse);
   // Edit an app you own — its name, description, tags, icon, HTML or price. Fields left out keep their value Apps run in a sandbox. Use fetch('/api/v1/<service>/<method>') or mu.service(name, method, args); mu.api does not exist. Direct external fetch is blocked. Inspect real service schemas and data before coding; never invent fields, rankings or claim runtime verification from static checks.
@@ -57,6 +59,7 @@ message AppReadRequest {
 }
 
 message AppReadResponse {
+  string id = 5 [json_name = "id"];
   string source = 1 [json_name = "source"];
   string html = 2 [json_name = "html"];
   ResultEmbed item = 3 [json_name = "item"];
@@ -146,6 +149,22 @@ message CreateResponse {
   ResultEmbed item = 1 [json_name = "item"];
   // Confirmation, with the app's slug and URL
   string result = 2 [json_name = "result"];
+}
+
+message DeleteRequest {
+  // Current app slug returned by apps_read
+  string slug = 1 [json_name = "slug"];
+  // Exact stable app id returned by apps_read
+  string id = 2 [json_name = "id"];
+  // Set true only after the owner explicitly confirms permanent deletion
+  bool confirm = 3 [json_name = "confirm"];
+}
+
+message DeleteResponse {
+  string id = 1 [json_name = "id"];
+  string slug = 2 [json_name = "slug"];
+  string name = 3 [json_name = "name"];
+  bool deleted = 4 [json_name = "deleted"];
 }
 
 message Diagnostic {

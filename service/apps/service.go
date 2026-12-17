@@ -186,6 +186,7 @@ type AppReadRequest struct {
 
 // AppReadResponse is a model-ready description of an app.
 type AppReadResponse struct {
+	ID     string       `json:"id,omitempty"`
 	Source string       `json:"source,omitempty"`
 	HTML   string       `json:"html,omitempty"`
 	Item   *result.Item `json:"item,omitempty"`
@@ -214,7 +215,11 @@ func (Server) Read(ctx context.Context, req *AppReadRequest, rsp *AppReadRespons
 		return fmt.Errorf("app not found: %s", req.Slug)
 	}
 	rsp.Item = appResult(a)
-	if a.AuthorID == service.AccountFrom(ctx) {
+	account := service.AccountFrom(ctx)
+	if mayDeleteApp(account, a) {
+		rsp.ID = a.ID
+	}
+	if a.AuthorID == account {
 		rsp.HTML = a.RenderHTML()
 		rsp.Source = a.Source
 	}
@@ -244,6 +249,7 @@ var Spec = service.Spec{
 			Cost: quota.OpAppBuild, Needs: service.Caller},
 		"Read":   {Doc: "Read an app or build status by slug, including source HTML for apps you own", Needs: service.Caller},
 		"Search": {Doc: "Find suitable existing public apps and your own private apps by name, slug, description or tag. Reuse a matching free app with apps_embed before building a new widget.", Needs: service.Caller},
+		"Delete": {Writes: true, Needs: service.Caller, Doc: "Permanently delete a free app you own. Administrators may also delete an operator-managed XYZ catalogue copy. First call apps_read and use its exact id, then obtain explicit confirmation and pass confirm=true. Paid, wallet-published and commerce-enabled apps cannot be deleted here."},
 
 		// Where an app comes from. Implemented in authoring.go.
 		"Publish": {Writes: true, Needs: service.Caller, Cost: quota.OpAppPublish, Doc: "Publish self-contained HTML as a public web app on the x402 host. Pay once with a wallet and receive a public URL. With a Micro account use apps_create for free instead. Only publish content you have permission to share."},
