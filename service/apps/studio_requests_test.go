@@ -10,6 +10,7 @@ import (
 func TestStudioRequestsOnlyAdoptsManagedCatalogue(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
 	managed := &App{Slug: "xyz-requests", ID: "legacy-board", AuthorID: "operator", Public: true, Installation: &Installation{Managed: true, Catalog: defaultCatalogURL, Slug: "requests"}}
+	managed.Installation.Fingerprint = appFingerprint(managed)
 	unrelated := &App{Slug: "requests", ID: "unrelated", AuthorID: "someone", Public: true}
 	mutex.Lock()
 	previousManaged, previousUnrelated := apps[managed.Slug], apps[unrelated.Slug]
@@ -37,6 +38,30 @@ func TestStudioRequestsOnlyAdoptsManagedCatalogue(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	// Metadata survives local edits but is insufficient to authorize adoption.
+	mutex.Lock()
+	managed.HTML = "<p>Locally repurposed</p>"
+	mutex.Unlock()
+	if IsDirectoryDuplicate(managed.Slug) {
+		t.Fatal("locally modified board hidden")
+	}
+	if err = PrepareStudioRequests(); err != nil {
+		t.Fatal(err)
+	}
+	if _, err = userdb.Get("apps/"+managed.Slug, "", "posts", a.ID); err != nil {
+		t.Fatal("locally modified board data moved")
+	}
+	if ns, err := studioRequestsDB(managed.Slug, "posts"); err != nil || ns != "apps/"+managed.Slug {
+		t.Fatalf("modified app namespace %s %v", ns, err)
+	}
+	w := httptest.NewRecorder()
+	Handler(w, httptest.NewRequest(http.MethodGet, "/apps/"+managed.Slug, nil))
+	if w.Header().Get("Location") == "/studio?view=requests" {
+		t.Fatal("locally modified board redirected")
+	}
+	mutex.Lock()
+	managed.HTML = ""
+	mutex.Unlock()
 	if !IsDirectoryDuplicate(managed.Slug) || IsDirectoryDuplicate(unrelated.Slug) {
 		t.Fatal("native replacement must only suppress the managed legacy board")
 	}
@@ -58,7 +83,7 @@ func TestStudioRequestsOnlyAdoptsManagedCatalogue(t *testing.T) {
 	if ns, err := studioRequestsDB(unrelated.Slug, "posts"); err != nil || ns != "apps/requests" {
 		t.Fatalf("%s %v", ns, err)
 	}
-	w := httptest.NewRecorder()
+	w = httptest.NewRecorder()
 	Handler(w, httptest.NewRequest(http.MethodGet, "/apps/"+managed.Slug, nil))
 	if w.Code != 302 || w.Header().Get("Location") != "/studio?view=requests" {
 		t.Fatalf("legacy link %d %s", w.Code, w.Header().Get("Location"))

@@ -12,6 +12,7 @@ const StudioRequestsNamespace = "studio/requests"
 // legacy board. A community app merely named Requests is never adopted.
 func isStudioRequestsApp(a *App) bool {
 	return a != nil && isManagedXYZ(a) && a.Installation.Slug == "requests" &&
+		a.Installation.Fingerprint != "" && appFingerprint(a) == a.Installation.Fingerprint &&
 		a.Public && !a.Unlisted && !a.Official && !a.paid() && !a.offersItems() &&
 		!auth.IsBanned(a.AuthorID) && !flag.IsHidden("app", a.Slug)
 }

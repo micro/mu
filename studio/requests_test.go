@@ -1,6 +1,7 @@
 package studio
 
 import (
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -88,6 +89,30 @@ func TestNativeRequestsWithoutCatalogue(t *testing.T) {
 	}
 	if w = do("GET", path, "builder", nil, false); !strings.Contains(w.Body.String(), "I can help") {
 		t.Fatal("reply missing")
+	}
+	// More than a full native page, including unrelated and private replies.
+	for i := 0; i < 100; i++ {
+		if _, err = userdb.Create(requestsNS, "builder", "replies", map[string]interface{}{"post": id, "text": fmt.Sprintf("Reply-%03d", i)}, true); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, fields := range []struct {
+		post, text string
+		public     bool
+	}{{id, "PRIVATE-REPLY", false}, {"other", "UNRELATED-REPLY", true}} {
+		if _, err = userdb.Create(requestsNS, "builder", "replies", map[string]interface{}{"post": fields.post, "text": fields.text}, fields.public); err != nil {
+			t.Fatal(err)
+		}
+	}
+	w = do("GET", path, "builder", nil, false)
+	body := w.Body.String()
+	if w.Code != 200 || !strings.Contains(body, "Reply-099") || !strings.Contains(body, "&amp;replies=30") || strings.Contains(body, "Reply-000") || strings.Contains(body, "PRIVATE-REPLY") || strings.Contains(body, "UNRELATED-REPLY") {
+		t.Fatal("incorrect first reply page")
+	}
+	w = do("GET", path+"&replies=90", "builder", nil, false)
+	body = w.Body.String()
+	if w.Code != 200 || !strings.Contains(body, "Reply-000") || !strings.Contains(body, "I can help") || !strings.Contains(body, "&amp;replies=60") || strings.Contains(body, "Older replies") || strings.Contains(body, "Reply-099") {
+		t.Fatal("incorrect last reply page")
 	}
 	private, err := userdb.Create(requestsNS, "requester", "posts", map[string]interface{}{"title": "PRIVATE-REQUEST"}, false)
 	if err != nil {

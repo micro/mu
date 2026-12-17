@@ -165,6 +165,11 @@ func List(ns, caller, collection, scope string, where map[string]interface{}, so
 
 // Page returns a bounded page after applying the same ownership filters as List.
 func Page(ns, caller, collection, scope string, offset, limit int) ([]Record, bool, error) {
+	return PageWhere(ns, caller, collection, scope, nil, offset, limit)
+}
+
+// PageWhere filters records before paginating, newest first with stable ID ties.
+func PageWhere(ns, caller, collection, scope string, where map[string]interface{}, offset, limit int) ([]Record, bool, error) {
 	k, err := key(ns, collection)
 	if err != nil {
 		return nil, false, err
@@ -184,7 +189,7 @@ func Page(ns, caller, collection, scope string, offset, limit int) ([]Record, bo
 	mu.Lock()
 	recs := load(k)
 	mu.Unlock()
-	out := filter(recs, scope, caller, nil)
+	out := filter(recs, scope, caller, where)
 	sort.Slice(out, func(i, j int) bool {
 		if out[i].Created.Equal(out[j].Created) {
 			return out[i].ID < out[j].ID

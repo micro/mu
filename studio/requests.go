@@ -91,7 +91,10 @@ func requestsHandler(w http.ResponseWriter, r *http.Request) {
 			}
 			b.WriteString(`<div class="form-actions">` + requestForm(r, action, id, `<button type="submit">`+label+`</button>`) + requestForm(r, "delete", id, `<button type="submit">Delete request</button>`) + `</div>`)
 		}
-		replies, err := userdb.List(requestsNS, owner, "replies", "public", map[string]interface{}{"post": id}, "", "asc", 100)
+		const replyLimit = 30
+		replyOffset, _ := strconv.Atoi(r.URL.Query().Get("replies"))
+		replyOffset = max(0, replyOffset)
+		replies, more, err := userdb.PageWhere(requestsNS, owner, "replies", "public", map[string]interface{}{"post": id}, replyOffset, replyLimit)
 		if err != nil {
 			requestError(w, r, err)
 			return
@@ -106,6 +109,17 @@ func requestsHandler(w http.ResponseWriter, r *http.Request) {
 				b.WriteString(requestForm(r, "delete-reply", id, `<input type="hidden" name="reply" value="`+html.EscapeString(reply.ID)+`"><button type="submit">Delete</button>`))
 			}
 			b.WriteString(`</article>`)
+		}
+		if replyOffset > 0 || more {
+			b.WriteString(`<div class="form-actions">`)
+			link := html.EscapeString(requestURL(id))
+			if replyOffset > 0 {
+				b.WriteString(`<a href="` + link + `&amp;replies=` + strconv.Itoa(max(0, replyOffset-replyLimit)) + `">Newer replies</a>`)
+			}
+			if more {
+				b.WriteString(`<a href="` + link + `&amp;replies=` + strconv.Itoa(replyOffset+replyLimit) + `">Older replies</a>`)
+			}
+			b.WriteString(`</div>`)
 		}
 		if owner != "" {
 			b.WriteString(requestForm(r, "reply", id, `<label class="field-label">Offer to build or ask a question<textarea name="body" rows="3" maxlength="600" required></textarea></label><button type="submit">Reply</button>`))
