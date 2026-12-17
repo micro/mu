@@ -17,45 +17,50 @@ import (
 	"mu/service/events"
 )
 
-func agentsHTML(r *http.Request, acc *auth.Account) string {
+func agentsHTML(acc *auth.Account) string {
+	newURL := "/studio?view=agents&new=1"
+	if acc.Admin {
+		newURL = "/agent/new"
+	}
 	var b strings.Builder
-	b.WriteString(`<div class="page-stack"><section class="record-card"><h2>My agents</h2>`)
+	b.WriteString(`<div class="page-stack"><h2>My agents</h2>` + app.CollectionControls("", app.ActionLink(newURL, "New agent"), ""))
 	agents := agent.Agents(acc.ID)
 	if len(agents) == 0 {
-		b.WriteString(`<p>Create an agent with a specific purpose and the services it needs.</p>`)
+		b.WriteString(app.Empty("Create an agent with a specific purpose and the services it needs."))
 	}
+	b.WriteString(`<div class="card-grid">`)
 	for _, a := range agents {
 		path := html.EscapeString(agent.Path(acc.ID, a.ID))
-		b.WriteString(`<div class="list-row"><div class="grow"><a class="record-title" href="` + path + `">` + html.EscapeString(a.Name) + `</a>`)
+		b.WriteString(`<section class="record-card section-stack"><h3><a class="record-title" href="` + path + `">` + html.EscapeString(a.Name) + `</a></h3>`)
 		if a.Description != "" {
-			b.WriteString(`<div class="text-muted text-sm">` + html.EscapeString(a.Description) + `</div>`)
+			b.WriteString(`<p>` + html.EscapeString(a.Description) + `</p>`)
 		}
-		b.WriteString(`</div><div class="form-actions"><a href="` + path + `">Open chat</a>`)
+		b.WriteString(`<div class="form-actions"><a href="` + path + `">Open chat</a>`)
 		if acc.Admin {
 			b.WriteString(`<a href="/agent/new?id=` + html.EscapeString(url.QueryEscape(a.ID)) + `">Edit</a>`)
 		}
-		b.WriteString(`</div></div>`)
+		b.WriteString(`</div></section>`)
 	}
-	b.WriteString(`</section><section class="record-card"><h2>Create an agent</h2>`)
-	if acc.Admin {
-		b.WriteString(`<p>Configure its instructions, model and service permissions.</p><a class="btn" href="/agent/new">New agent</a>`)
+	return b.String() + `</div></div>`
+}
+
+func agentEditor(r *http.Request) string {
+	tools := agent.AllAgentTools()
+	sort.Slice(tools, func(i, j int) bool { return agent.ToolLabel(tools[i]) < agent.ToolLabel(tools[j]) })
+	var b strings.Builder
+	if len(tools) == 0 {
+		b.WriteString(`<p>No services are available to configure an agent.</p>`)
 	} else {
-		tools := agent.AllAgentTools()
-		sort.Slice(tools, func(i, j int) bool { return agent.ToolLabel(tools[i]) < agent.ToolLabel(tools[j]) })
-		if len(tools) == 0 {
-			b.WriteString(`<p>No services are available to configure an agent.</p>`)
-		} else {
-			b.WriteString(`<form method="post" action="/studio?view=agents" class="form record-editor">` + app.CSRFField(auth.CSRFToken(r)) +
-				`<label for="agent-name">Name</label><input id="agent-name" name="name" maxlength="60" required placeholder="Research assistant">
+		b.WriteString(`<form method="post" action="/studio?view=agents&amp;new=1" class="form record-editor">` + app.CSRFField(auth.CSRFToken(r)) +
+			`<label for="agent-name">Name</label><input id="agent-name" name="name" maxlength="60" required placeholder="Research assistant">
 <label for="agent-prompt">Instructions</label><textarea id="agent-prompt" name="prompt" maxlength="8000" rows="4" required placeholder="What should this agent do?"></textarea>
 <fieldset><legend>Services</legend><p>Choose only the services this agent needs. At least one is required.</p><div class="card-grid">`)
-			for _, tool := range tools {
-				b.WriteString(`<label class="check-label"><input type="checkbox" name="services" value="` + html.EscapeString(tool) + `"> ` + html.EscapeString(agent.ToolLabel(tool)) + `</label>`)
-			}
-			b.WriteString(`</div></fieldset><div class="form-actions"><button type="submit">Create agent</button><a href="/services">Explore services</a></div></form>`)
+		for _, tool := range tools {
+			b.WriteString(`<label class="check-label"><input type="checkbox" name="services" value="` + html.EscapeString(tool) + `"> ` + html.EscapeString(agent.ToolLabel(tool)) + `</label>`)
 		}
+		b.WriteString(`</div></fieldset><div class="form-actions"><button type="submit">Create agent</button><a href="/services">Explore services</a></div></form>`)
 	}
-	return b.String() + `</section></div>`
+	return app.EditorPage("/studio?view=agents", "My agents", b.String())
 }
 
 // Use the same scoped operation as external assistants. This form never issues

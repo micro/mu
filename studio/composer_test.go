@@ -41,8 +41,8 @@ func TestStudioFocusedAgent(t *testing.T) {
 		sessions[id] = s.Token
 		defer auth.EndSession(s.Token)
 	}
-	do := func(method, id string, data url.Values, csrf bool) *httptest.ResponseRecorder {
-		r := httptest.NewRequest(method, "/studio?view=agents", strings.NewReader(data.Encode()))
+	do := func(method, id, path string, data url.Values, csrf bool) *httptest.ResponseRecorder {
+		r := httptest.NewRequest(method, path, strings.NewReader(data.Encode()))
 		r.AddCookie(&http.Cookie{Name: "session", Value: sessions[id]})
 		if method == "POST" {
 			r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
@@ -54,8 +54,14 @@ func TestStudioFocusedAgent(t *testing.T) {
 		Handler(w, r)
 		return w
 	}
-	get := do("GET", owner, nil, false)
-	for _, marker := range []string{`name="_csrf"`, `name="services" value="web"`, `name="prompt"`, `href="/studio?view=agents" aria-current="page"`} {
+	const list = "/studio?view=agents"
+	const editor = list + "&new=1"
+	collection := do("GET", owner, list, nil, false)
+	if collection.Code != 200 || strings.Contains(collection.Body.String(), `name="services"`) || !strings.Contains(collection.Body.String(), `href="/studio?view=agents&amp;new=1"`) || !strings.Contains(collection.Body.String(), `class="card-grid"`) {
+		t.Fatal("collection must link to a separate editor and use card grid")
+	}
+	get := do("GET", owner, editor, nil, false)
+	for _, marker := range []string{`name="_csrf"`, `name="services" value="web"`, `name="prompt"`, `class="editor-page"`, `href="/studio?view=agents"`} {
 		if get.Code != 200 || !strings.Contains(get.Body.String(), marker) {
 			t.Fatalf("missing %q (status %d)", marker, get.Code)
 		}
@@ -64,28 +70,28 @@ func TestStudioFocusedAgent(t *testing.T) {
 		t.Fatal("ordinary account must not be directed to operator editor")
 	}
 	form := url.Values{"name": {"<Research>"}, "prompt": {"Find public sources."}}
-	if w := do("POST", owner, form, false); w.Code != 403 {
+	if w := do("POST", owner, editor, form, false); w.Code != 403 {
 		t.Fatalf("missing CSRF: %d", w.Code)
 	}
-	if w := do("POST", owner, form, true); w.Code != 400 {
+	if w := do("POST", owner, editor, form, true); w.Code != 400 {
 		t.Fatalf("missing scope: %d", w.Code)
 	}
 	form.Set("services", "not-a-service")
-	if w := do("POST", owner, form, true); w.Code != 400 {
+	if w := do("POST", owner, editor, form, true); w.Code != 400 {
 		t.Fatalf("unknown scope: %d", w.Code)
 	}
 	form.Set("services", "web")
-	if w := do("POST", owner, form, true); w.Code != 303 || w.Header().Get("Location") != "/studio?view=agents" {
+	if w := do("POST", owner, editor, form, true); w.Code != 303 || w.Header().Get("Location") != "/studio?view=agents" {
 		t.Fatalf("create: %d %s", w.Code, w.Body.String())
 	}
 	mine := agent.Agents(owner)
 	if len(mine) != 1 || !reflect.DeepEqual(mine[0].Services, []string{"web"}) || mine[0].Prompt != "Find public sources." {
 		t.Fatalf("unexpected created agent: %+v", mine)
 	}
-	if w := do("GET", owner, nil, false); !strings.Contains(w.Body.String(), "&lt;Research&gt;") {
+	if w := do("GET", owner, list, nil, false); !strings.Contains(w.Body.String(), "&lt;Research&gt;") || !strings.Contains(w.Body.String(), `class="record-card section-stack"`) {
 		t.Fatal("owned agent missing")
 	}
-	if w := do("GET", other, nil, false); strings.Contains(w.Body.String(), "&lt;Research&gt;") || len(agent.Agents(other)) != 0 {
+	if w := do("GET", other, list, nil, false); strings.Contains(w.Body.String(), "&lt;Research&gt;") || len(agent.Agents(other)) != 0 {
 		t.Fatal("another owner's agent was exposed")
 	}
 }

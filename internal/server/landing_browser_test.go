@@ -138,7 +138,8 @@ func TestLandingCanvasBrowser(t *testing.T) {
 					return appIcon?.naturalWidth > 0 &&
 						!!document.querySelector('.public-app-hub a[href="/apps?pricing=free"]') &&
 						!!document.querySelector('header a[href="/login"]') &&
-      document.querySelectorAll('.guest-welcome a').length===1 &&
+      document.querySelectorAll('.guest-welcome a.btn').length===1 &&
+      !!document.querySelector('.guest-welcome a[href="https://github.com/micro/mu"]') &&
       !!document.querySelector('.guest-welcome a.btn[href="/signup"]') &&
       [...document.querySelectorAll('.public-app-hub>.page-menu a')].map(a=>a.textContent).join(' ')==='Home Kids Apps Agents Studio x402' &&
 						document.documentElement.scrollWidth <= innerWidth &&

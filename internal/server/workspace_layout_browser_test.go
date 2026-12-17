@@ -251,9 +251,9 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 			}
 			if route == "/studio?view=agents" || route == "/studio?view=workflows" {
 				var ok bool
-				expr := `!!document.querySelector('main .record-card') && !!document.querySelector('main .view-tabs a[aria-current="page"][href="/studio'+location.search+'"]') && `
+				expr := `!!document.querySelector('main .view-tabs a[aria-current="page"][href="/studio'+location.search+'"]') && `
 				if route == "/studio?view=agents" {
-					expr += `document.querySelector('main').textContent.includes('My agents')`
+					expr += `document.querySelector('main').textContent.includes('My agents') && !!document.querySelector('main .card-grid') && !!document.querySelector('main a[href="/agent/new"]') && !document.querySelector('main form[name=services], main input[name=services]')`
 				} else {
 					expr += `!!document.querySelector('main a[href="/agents?view=scheduled&new=1"]') && document.querySelector('main').textContent.includes('Workflow templates')`
 				}

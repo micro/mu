@@ -34,7 +34,7 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 		sales(w, r, acc.ID)
 		return
 	}
-	if r.URL.Query().Get("view") == "agents" && r.Method == http.MethodPost {
+	if r.URL.Query().Get("view") == "agents" && r.URL.Query().Get("new") == "1" && r.Method == http.MethodPost {
 		createAgent(w, r)
 		return
 	}
@@ -47,7 +47,15 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 	ctx := service.WithAccount(r.Context(), acc.ID)
 	switch r.URL.Query().Get("view") {
 	case "agents":
-		app.Respond(w, r, app.Response{Title: "Studio", BodyClass: "studio-page", HTML: tabs("agents") + agentsHTML(r, acc)})
+		if r.URL.Query().Get("new") == "1" {
+			if acc.Admin {
+				http.Redirect(w, r, "/agent/new", http.StatusSeeOther)
+				return
+			}
+			app.Respond(w, r, app.Response{Title: "New agent", BodyClass: "studio-page", HTML: agentEditor(r)})
+			return
+		}
+		app.Respond(w, r, app.Response{Title: "Studio", BodyClass: "studio-page", HTML: tabs("agents") + agentsHTML(acc)})
 		return
 	case "workflows":
 		app.Respond(w, r, app.Response{Title: "Studio", BodyClass: "studio-page", HTML: tabs("workflows") + workflowsHTML(acc.ID)})
