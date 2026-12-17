@@ -29,10 +29,13 @@ package api
 
 import (
 	"encoding/json"
+	"errors"
 	"net/http"
 	"sort"
 	"strconv"
 	"strings"
+
+	microerrors "go-micro.dev/v6/errors"
 
 	"mu/internal/app"
 	"mu/internal/auth"
@@ -310,6 +313,14 @@ func restStatus(text string, err error) int {
 	msg := text
 	if err != nil {
 		msg = err.Error()
+		// A typed upstream failure is not an invalid client request.
+		var rpc *microerrors.Error
+		if errors.As(err, &rpc) {
+			switch int(rpc.Code) {
+			case http.StatusBadGateway, http.StatusServiceUnavailable:
+				return int(rpc.Code)
+			}
+		}
 	}
 	switch {
 	case strings.HasPrefix(msg, "unknown tool"):

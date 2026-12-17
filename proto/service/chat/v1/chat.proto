@@ -12,7 +12,7 @@ import "google/protobuf/struct.proto";
 import "google/protobuf/timestamp.proto";
 
 service Chat {
-  // Read the recent conversation in a discussion room
+  // Read recent message history in a discussion room. Use chat_rooms to find a room ID. This is not personal AI conversation history.
   rpc Messages(MessagesRequest) returns (MessagesResponse);
   // List discussion rooms that currently have activity
   rpc Rooms(RoomsRequest) returns (RoomsResponse);
@@ -33,7 +33,7 @@ message Message {
 }
 
 message MessagesRequest {
-  string room = 1 [json_name = "room", (mu.service.description) = "Room id, as returned by Rooms"];
+  string room = 1 [json_name = "room", (mu.service.description) = "Room id, as returned by Rooms", (mu.service.required) = true];
 }
 
 message MessagesResponse {

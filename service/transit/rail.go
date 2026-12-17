@@ -27,17 +27,19 @@ package transit
 // whole network. It answers about a station. That is what a departure board is.
 
 import (
+	"context"
 	"encoding/xml"
 	"fmt"
 	"net/http"
 	"strings"
 	"time"
 
+	"mu/internal/service"
 	"mu/internal/settings"
 )
 
 // ldbEndpoint is the Live Departure Boards staff-free service.
-const ldbEndpoint = "https://lite.realtime.nationalrail.co.uk/OpenLDBWS/ldb11.asmx"
+const ldbEndpoint = "https://lite.realtime.nationalrail.co.uk/OpenLDBWS/ldb12.asmx"
 
 // RailConfigured reports whether this instance can ask about trains.
 func RailConfigured() bool { return settings.Get("LDBWS_TOKEN") != "" }
@@ -61,10 +63,10 @@ type train struct {
 type ldbEnvelope struct {
 	Body struct {
 		Departures struct {
-			Result stationBoard `xml:"GetStationBoardResult"`
+			Result *stationBoard `xml:"GetStationBoardResult"`
 		} `xml:"GetDepartureBoardResponse"`
 		Arrivals struct {
-			Result stationBoard `xml:"GetStationBoardResult"`
+			Result *stationBoard `xml:"GetStationBoardResult"`
 		} `xml:"GetArrivalBoardResponse"`
 		Fault struct {
 			Reason string `xml:"faultstring"`
@@ -101,61 +103,69 @@ type stationBoard struct {
 // One function for both because the request differs by a word and the response
 // differs by which time field is filled in — two nearly identical functions
 // would drift, and the drift would be in the error handling nobody reads.
-func railBoard(crs string, rows int, arrivals bool) (string, []train, []string, error) {
+func railBoard(ctx context.Context, crs string, rows int, arrivals bool) (string, []train, []string, error) {
+	crs = strings.ToUpper(strings.TrimSpace(crs))
+	if len(crs) != 3 || strings.IndexFunc(crs, func(r rune) bool { return r < 'A' || r > 'Z' }) >= 0 {
+		return "", nil, nil, service.Fail(http.StatusBadRequest, fmt.Sprintf("%q is not a station code — use three letters, like KGX for King's Cross or MAN for Manchester Piccadilly", crs))
+	}
 	token := strings.TrimSpace(settings.Get("LDBWS_TOKEN"))
 	if token == "" {
-		return "", nil, nil, fmt.Errorf("this instance has no National Rail token, so it " +
-			"cannot ask about trains — an admin can set LDBWS_TOKEN under Transit in Settings")
-	}
-	crs = strings.ToUpper(strings.TrimSpace(crs))
-	if len(crs) != 3 {
-		return "", nil, nil, fmt.Errorf("%q is not a station code — they are three letters, "+
-			"like KGX for King's Cross or MAN for Manchester Piccadilly", crs)
+		return "", nil, nil, service.Fail(http.StatusServiceUnavailable, "National Rail is not configured — an admin can set LDBWS_TOKEN under Transit in Settings")
 	}
 	if rows <= 0 || rows > 20 {
 		rows = 10
 	}
+	return requestRailBoard(ctx, &http.Client{Timeout: 15 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}, ldbEndpoint, token, crs, rows, arrivals)
+}
 
+// requestRailBoard uses the endpoint and request namespace from the same
+// 2021-11-01 WSDL. The SOAPAction retains the 2012-01-13 URI in that WSDL.
+func requestRailBoard(ctx context.Context, client *http.Client, endpoint, token, crs string, rows int, arrivals bool) (string, []train, []string, error) {
 	op := "GetDepartureBoard"
 	if arrivals {
 		op = "GetArrivalBoard"
 	}
-	body := fmt.Sprintf(soapRequest, token, op, rows, crs, op)
+	var escaped strings.Builder
+	if err := xml.EscapeText(&escaped, []byte(token)); err != nil {
+		return "", nil, nil, service.Fail(http.StatusServiceUnavailable, "Invalid National Rail token")
+	}
+	body := fmt.Sprintf(soapRequest, escaped.String(), op, rows, crs, op)
 
-	req, err := http.NewRequest(http.MethodPost, ldbEndpoint, strings.NewReader(body))
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, endpoint, strings.NewReader(body))
 	if err != nil {
 		return "", nil, nil, err
 	}
 	req.Header.Set("Content-Type", "text/xml; charset=utf-8")
-	req.Header.Set("SOAPAction", "http://thalesgroup.com/RTTI/2012-01-13/ldb/"+op)
+	req.Header.Set("SOAPAction", `"http://thalesgroup.com/RTTI/2012-01-13/ldb/`+op+`"`)
 
-	client := &http.Client{Timeout: 15 * time.Second}
 	resp, err := client.Do(req)
 	if err != nil {
-		return "", nil, nil, fmt.Errorf("could not reach National Rail: %w", err)
+		return "", nil, nil, service.Fail(http.StatusBadGateway, "Could not reach National Rail")
 	}
 	defer resp.Body.Close() //nolint:errcheck
 
 	var env ldbEnvelope
 	if err := xml.NewDecoder(resp.Body).Decode(&env); err != nil {
-		return "", nil, nil, fmt.Errorf("could not read the board: %w", err)
+		return "", nil, nil, service.Fail(http.StatusBadGateway, "Could not read the National Rail board")
 	}
 	if f := strings.TrimSpace(env.Body.Fault.Reason); f != "" {
 		// The one worth translating: an expired or wrong token comes back as a
 		// SOAP fault about validation, which tells an operator nothing.
 		if strings.Contains(strings.ToLower(f), "token") {
-			return "", nil, nil, fmt.Errorf("National Rail rejected the token — check " +
-				"LDBWS_TOKEN under Transit in Settings")
+			return "", nil, nil, service.Fail(http.StatusServiceUnavailable, "National Rail rejected the token — check LDBWS_TOKEN under Transit in Settings")
 		}
-		return "", nil, nil, fmt.Errorf("National Rail said: %s", f)
+		return "", nil, nil, service.Fail(http.StatusBadGateway, "National Rail returned a SOAP fault")
 	}
 
+	if resp.StatusCode != http.StatusOK {
+		return "", nil, nil, service.Fail(http.StatusBadGateway, fmt.Sprintf("National Rail returned HTTP %d", resp.StatusCode))
+	}
 	result := env.Body.Departures.Result
 	if arrivals {
 		result = env.Body.Arrivals.Result
 	}
-	if result.LocationName == "" {
-		return "", nil, nil, fmt.Errorf("no station with the code %s", crs)
+	if result == nil || strings.TrimSpace(result.LocationName) == "" || !strings.EqualFold(result.CRS, crs) {
+		return "", nil, nil, service.Fail(http.StatusBadGateway, "National Rail did not return the requested station board")
 	}
 
 	out := make([]train, 0, len(result.Services))
