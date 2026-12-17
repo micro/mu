@@ -94,7 +94,7 @@ func requestsHandler(w http.ResponseWriter, r *http.Request) {
 		const replyLimit = 30
 		replyOffset, _ := strconv.Atoi(r.URL.Query().Get("replies"))
 		replyOffset = max(0, replyOffset)
-		replies, more, err := userdb.PageWhere(requestsNS, owner, "replies", "public", map[string]interface{}{"post": id}, replyOffset, replyLimit)
+		replies, more, err := userdb.PageVisible(requestsNS, owner, "replies", "public", map[string]interface{}{"post": id}, replyOffset, replyLimit, apps.StudioRequestVisibility(owner))
 		if err != nil {
 			requestError(w, r, err)
 			return
@@ -131,7 +131,7 @@ func requestsHandler(w http.ResponseWriter, r *http.Request) {
 			offset = 0
 		}
 		const limit = 30
-		records, more, err := userdb.Page(requestsNS, owner, "posts", "public", offset, limit)
+		records, more, err := userdb.PageVisible(requestsNS, owner, "posts", "public", nil, offset, limit, apps.StudioRequestVisibility(owner))
 		if err != nil {
 			requestError(w, r, err)
 			return
@@ -181,7 +181,7 @@ func publicRequest(owner, id string) (*userdb.Record, error) {
 	if err != nil {
 		return nil, err
 	}
-	if !rec.Public {
+	if !rec.Public || !apps.StudioRequestVisibility(owner)(*rec) {
 		return nil, userdb.ErrNotFound
 	}
 	return rec, nil

@@ -1,9 +1,11 @@
 package apps
 
 import (
+	"mu/internal/auth"
 	"mu/internal/userdb"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 )
 
@@ -87,5 +89,40 @@ func TestStudioRequestsOnlyAdoptsManagedCatalogue(t *testing.T) {
 	Handler(w, httptest.NewRequest(http.MethodGet, "/apps/"+managed.Slug, nil))
 	if w.Code != 302 || w.Header().Get("Location") != "/studio?view=requests" {
 		t.Fatalf("legacy link %d %s", w.Code, w.Header().Get("Location"))
+	}
+}
+
+func TestStudioRequestsLegacyDBModeration(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	auth.SetAccountForTest(&auth.Account{ID: "muted-sdk", Approved: true, Banned: true})
+	defer auth.RemoveAccountForTest("muted-sdk")
+	a, err := userdb.Create(StudioRequestsNamespace, "other", "posts", map[string]interface{}{"title": "VISIBLE-SDK"}, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	b, err := userdb.Create(StudioRequestsNamespace, "muted-sdk", "posts", map[string]interface{}{"title": "MUTED-SDK"}, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	dispatch := func(caller, body string) *httptest.ResponseRecorder {
+		w := httptest.NewRecorder()
+		r := httptest.NewRequest("POST", "/apps/requests/sdk/db", strings.NewReader(body))
+		r.Header.Set("Content-Type", "application/json")
+		dbDispatch(w, r, StudioRequestsNamespace, caller)
+		return w
+	}
+	for _, viewer := range []string{"", "other"} {
+		w := dispatch(viewer, `{"op":"list","collection":"posts","scope":"public","order":"desc","limit":1}`)
+		if w.Code != 200 || strings.Contains(w.Body.String(), b.ID) || !strings.Contains(w.Body.String(), a.ID) {
+			t.Fatalf("muted record leaked or crowded SDK list: %d %s", w.Code, w.Body.String())
+		}
+		w = dispatch(viewer, `{"op":"get","collection":"posts","id":"`+b.ID+`"}`)
+		if w.Code != 404 {
+			t.Fatalf("muted record exposed via SDK get: %d", w.Code)
+		}
+	}
+	w := dispatch("muted-sdk", `{"op":"get","collection":"posts","id":"`+b.ID+`"}`)
+	if w.Code != 200 || !strings.Contains(w.Body.String(), b.ID) {
+		t.Fatal("muted author cannot see own SDK record")
 	}
 }

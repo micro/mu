@@ -8,6 +8,14 @@ import (
 
 const StudioRequestsNamespace = "studio/requests"
 
+// StudioRequestVisibility follows the site's shadow-ban policy: muted
+// authors see their own contributions, never those of other muted accounts.
+func StudioRequestVisibility(viewer string) func(userdb.Record) bool {
+	return func(rec userdb.Record) bool {
+		return (viewer != "" && rec.Owner == viewer) || !auth.IsBanned(rec.Owner)
+	}
+}
+
 // Only an actual, free, public managed XYZ Requests installation is a
 // legacy board. A community app merely named Requests is never adopted.
 func isStudioRequestsApp(a *App) bool {

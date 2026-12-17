@@ -14,12 +14,12 @@ import (
 
 func TestNativeRequestsWithoutCatalogue(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
-	for _, id := range []string{"requester", "builder"} {
-		auth.SetAccountForTest(&auth.Account{ID: id, Approved: true})
+	for _, id := range []string{"requester", "builder", "muted"} {
+		auth.SetAccountForTest(&auth.Account{ID: id, Approved: true, Banned: id == "muted"})
 		defer auth.RemoveAccountForTest(id)
 	}
 	sessions := map[string]string{}
-	for _, id := range []string{"requester", "builder"} {
+	for _, id := range []string{"requester", "builder", "muted"} {
 		session, err := auth.CreateSession(id)
 		if err != nil {
 			t.Fatal(err)
@@ -113,6 +113,37 @@ func TestNativeRequestsWithoutCatalogue(t *testing.T) {
 	body = w.Body.String()
 	if w.Code != 200 || !strings.Contains(body, "Reply-000") || !strings.Contains(body, "I can help") || !strings.Contains(body, "&amp;replies=60") || strings.Contains(body, "Older replies") || strings.Contains(body, "Reply-099") {
 		t.Fatal("incorrect last reply page")
+	}
+	// Muted users can still see their own posts; guests and other accounts
+	// must not see them, and hidden records cannot occupy public pages.
+	w = do("POST", requestsURL, "muted", url.Values{"action": {"create"}, "title": {"MUTED-POST"}, "body": {"Muted request"}}, true)
+	if w.Code != 303 {
+		t.Fatalf("muted author's own post: %d", w.Code)
+	}
+	mutedPath := w.Header().Get("Location")
+	if w = do("GET", mutedPath, "muted", nil, false); w.Code != 200 || !strings.Contains(w.Body.String(), "MUTED-POST") {
+		t.Fatal("muted author's own detail missing")
+	}
+	for _, viewer := range []string{"", "builder"} {
+		if w = do("GET", mutedPath, viewer, nil, false); w.Code != 404 {
+			t.Fatalf("muted detail shown to %q: %d", viewer, w.Code)
+		}
+		if w = do("GET", requestsURL, viewer, nil, false); strings.Contains(w.Body.String(), "MUTED-POST") {
+			t.Fatalf("muted list shown to %q", viewer)
+		}
+	}
+	for i := 0; i < 35; i++ {
+		if _, err = userdb.Create(requestsNS, "muted", "replies", map[string]interface{}{"post": id, "text": "MUTED-REPLY"}, true); err != nil {
+			t.Fatal(err)
+		}
+	}
+	w = do("GET", path, "", nil, false)
+	if strings.Contains(w.Body.String(), "MUTED-REPLY") || !strings.Contains(w.Body.String(), "Reply-099") {
+		t.Fatal("muted replies exposed or crowded first page")
+	}
+	w = do("GET", path, "muted", nil, false)
+	if !strings.Contains(w.Body.String(), "MUTED-REPLY") {
+		t.Fatal("muted author cannot view own reply")
 	}
 	private, err := userdb.Create(requestsNS, "requester", "posts", map[string]interface{}{"title": "PRIVATE-REQUEST"}, false)
 	if err != nil {

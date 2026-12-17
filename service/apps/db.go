@@ -78,15 +78,22 @@ func dbDispatch(w http.ResponseWriter, r *http.Request, ns, caller string) {
 		}
 		ns = resolved
 	}
+	var visible func(userdb.Record) bool
+	if ns == StudioRequestsNamespace {
+		visible = StudioRequestVisibility(caller)
+	}
 	switch req.Op {
 	case "create":
 		rec, err := userdb.Create(ns, caller, req.Collection, req.Data, req.Public)
 		respondDB(w, map[string]interface{}{"record": rec}, err)
 	case "get":
 		rec, err := userdb.Get(ns, caller, req.Collection, req.ID)
+		if err == nil && visible != nil && !visible(*rec) {
+			rec, err = nil, userdb.ErrNotFound
+		}
 		respondDB(w, map[string]interface{}{"record": rec}, err)
 	case "list":
-		recs, err := userdb.List(ns, caller, req.Collection, req.Scope, req.Where, req.Sort, req.Order, req.Limit)
+		recs, err := userdb.ListVisible(ns, caller, req.Collection, req.Scope, req.Where, req.Sort, req.Order, req.Limit, visible)
 		respondDB(w, map[string]interface{}{"records": recs}, err)
 	case "update":
 		rec, err := userdb.Update(ns, caller, req.Collection, req.ID, req.Data, req.Public)
