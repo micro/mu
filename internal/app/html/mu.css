@@ -1682,7 +1682,6 @@ button.link-button:hover{background:transparent;color:#555}
 .edge.warning{border-left-color:#875c15}
 .edge.bad{border-left-color:#a22424}
 .embedded-app{border:0}
-.studio-requests-board{display:block;width:100%;height:clamp(420px,75dvh,900px)}
 .is-clickable{cursor:pointer}
 .clipboard-fallback{position:fixed;opacity:0}
 

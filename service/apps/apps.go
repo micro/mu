@@ -1139,6 +1139,10 @@ func handleApp(w http.ResponseWriter, r *http.Request, slug string) {
 		app.Error(w, r, http.StatusNotFound, "App not found")
 		return
 	}
+	if isStudioRequestsApp(a) && r.URL.Query().Get("raw") != "1" && r.URL.Query().Get("widget") != "1" {
+		http.Redirect(w, r, "/studio?view=requests", http.StatusFound)
+		return
+	}
 
 	if !a.Public && !a.Unlisted {
 		_, acc := auth.TrySession(r)

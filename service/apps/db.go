@@ -3,6 +3,7 @@ package apps
 import (
 	"errors"
 	"net/http"
+	"strings"
 
 	"mu/internal/app"
 	"mu/internal/auth"
@@ -49,6 +50,34 @@ func dbDispatch(w http.ResponseWriter, r *http.Request, ns, caller string) {
 		return
 	}
 
+	if strings.HasPrefix(ns, "apps/") {
+		resolved, err := studioRequestsDB(strings.TrimPrefix(ns, "apps/"), req.Collection)
+		if err != nil {
+			app.RespondError(w, http.StatusServiceUnavailable, "Requests data is temporarily unavailable")
+			return
+		}
+		if resolved == StudioRequestsNamespace && (req.Op == "create" || req.Op == "update" || req.Op == "delete") {
+			if caller == "" {
+				app.RespondError(w, http.StatusUnauthorized, "Sign in to contribute")
+				return
+			}
+			if !auth.StrictCSRF(r) {
+				app.RespondError(w, http.StatusForbidden, "Invalid CSRF token")
+				return
+			}
+			if req.Op == "create" {
+				if !auth.CanPost(caller) {
+					app.RespondError(w, http.StatusForbidden, auth.PostBlockReason(caller))
+					return
+				}
+				if err := auth.CheckPostRate(caller); err != nil {
+					app.RespondError(w, http.StatusTooManyRequests, err.Error())
+					return
+				}
+			}
+		}
+		ns = resolved
+	}
 	switch req.Op {
 	case "create":
 		rec, err := userdb.Create(ns, caller, req.Collection, req.Data, req.Public)

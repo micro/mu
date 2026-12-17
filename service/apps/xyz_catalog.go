@@ -62,6 +62,11 @@ func matchesXYZSource(a *App, spec CreateRequest) bool {
 // installation is public. Local edits or a withdrawn canonical app make the
 // distinct copy discoverable again. Caller holds mutex.
 func duplicateXYZLocked(a *App) bool {
+	// Studio now owns this board. Old installed links and SDK data still work,
+	// but the native destination replaces its automatic discovery tile.
+	if isStudioRequestsApp(a) {
+		return true
+	}
 	if !isManagedXYZ(a) || a.paid() || !a.Public {
 		return false
 	}

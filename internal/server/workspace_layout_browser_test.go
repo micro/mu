@@ -24,6 +24,7 @@ import (
 	"mu/internal/service"
 	"mu/internal/thread"
 	"mu/internal/usage"
+	"mu/internal/userdb"
 	"mu/service/apps"
 	"mu/service/contacts"
 	"mu/service/docs"
@@ -80,6 +81,10 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 		th := thread.OpenAt(owner, "mail", fmt.Sprintf("ui-mail-%d", i), time.Now().Add(-time.Duration(i+1)*time.Hour))
 		thread.Name(owner, th.ID, subject)
 		thread.Add(thread.Message{Account: owner, Thread: th.ID, From: "alex@example.test", Role: thread.RolePerson, Text: "Here are the details for your upcoming plans. Everything is ready for you to review."})
+	}
+	request, err := userdb.Create(apps.StudioRequestsNamespace, owner, "posts", map[string]interface{}{"title": "Shared recipe planner", "body": "Plan family meals together."}, true)
+	if err != nil {
+		t.Fatal(err)
 	}
 	chat := thread.Open(owner, thread.WebClient, "ui-chat")
 	thread.Name(owner, chat.ID, "Planning Saturday")
@@ -183,7 +188,7 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 		}
 	}
 	for _, width := range []int64{320, 390, 768, 1440} {
-		for _, route := range []string{"/@" + owner, "/apps", "/home", "/home?ask=" + chat.ID, "/home?view=kids", "/studio", "/studio?view=builds", build.URL, "/home?view=feed&edit=1", "/account", "/services", "/agents", "/inbox", "/mail", "/mail?view=settings", "/events?view=settings", "/docs", "/files", "/agent/micro?new=1", "/admin/x402", "/admin/config#x402", "/admin/log?tab=x402", "/admin/activity?surface=x402", "/admin/traffic"} {
+		for _, route := range []string{"/@" + owner, "/apps", "/home", "/home?ask=" + chat.ID, "/home?view=kids", "/studio", "/studio?view=builds", "/studio?view=requests", "/studio?view=requests&request=" + request.ID, build.URL, "/home?view=feed&edit=1", "/account", "/services", "/agents", "/inbox", "/mail", "/mail?view=settings", "/events?view=settings", "/docs", "/files", "/agent/micro?new=1", "/admin/x402", "/admin/config#x402", "/admin/log?tab=x402", "/admin/activity?surface=x402", "/admin/traffic"} {
 			if err := chromedp.Run(ctx, emulation.SetDeviceMetricsOverride(width, 900, 1, width < 600), chromedp.Navigate(srv.URL+route), chromedp.WaitVisible("main", chromedp.ByQuery)); err != nil {
 				t.Fatal(err)
 			}
@@ -236,12 +241,18 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 					t.Fatalf("Manage apps alignment at %dpx: %v", width, err)
 				}
 			}
-			if route == build.URL || strings.HasPrefix(route, "/studio") {
+			if route == build.URL || (strings.HasPrefix(route, "/studio") && !strings.Contains(route, "view=requests")) {
 				var valid bool
 				if err := chromedp.Run(ctx, chromedp.Evaluate(`getComputedStyle(document.body).backgroundColor === 'rgb(250, 247, 239)' && getComputedStyle(document.querySelector('.record-card')).backgroundColor === 'rgb(255, 255, 255)' &&
 					(location.pathname === '/studio' && !location.search ||
 					!!document.querySelector('.studio-updates a[href="/inbox"]') && !!document.querySelector('#push-go') && [...document.querySelectorAll('.studio-updates button, .studio-updates a[href="/account#notifications"]')].some(el=>el.offsetWidth>0))`, &valid)); err != nil || !valid {
 					t.Fatalf("Studio canvas or build updates missing on %s: %v", route, err)
+				}
+			}
+			if strings.HasPrefix(route, "/studio?view=requests") {
+				var ok bool
+				if err := chromedp.Run(ctx, chromedp.Evaluate(`(()=>{const main=document.querySelector('main');return !main.querySelector('iframe') && main.textContent.includes('Shared recipe planner') && !!main.querySelector(location.search.includes('&request=')?'textarea[name=body]':'input[name=title]') && !!main.querySelector('a[href="/studio?view=requests"][aria-current="page"]')})()`, &ok)); err != nil || !ok {
+					t.Fatalf("Native Studio Requests at %dpx: %v", width, err)
 				}
 			}
 			if title, ok := map[string]string{"/home": "Home", "/home?view=kids": "Kids", "/home?view=feed&edit=1": "Edit feed"}[route]; ok {

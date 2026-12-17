@@ -18,7 +18,7 @@ The web interface has five primary destinations, with Kids and Studio also avail
 | Inbox | Read mail, including connected Gmail, and follow agent conversations. |
 | Services | Use mail, calendar, tasks, docs, files, chat and other capabilities directly. |
 | Kids | Discover activities for learning and play. |
-| Studio | Build, test and publish apps, manage your builds and request new apps. |
+| Studio | Build, test and publish apps, manage your builds and request new apps on the built-in Requests board. |
 
 [Explore services](https://micro.mu/services) · [Explore apps](https://micro.mu/apps)
 

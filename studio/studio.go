@@ -17,6 +17,10 @@ import (
 )
 
 func Handler(w http.ResponseWriter, r *http.Request) {
+	if r.URL.Query().Get("view") == "requests" {
+		requestsHandler(w, r)
+		return
+	}
 	_, acc, err := auth.RequireSession(r)
 	if err != nil {
 		if r.Method == http.MethodGet && !r.URL.Query().Has("view") && !r.URL.Query().Has("retry") {
@@ -49,10 +53,6 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 			body = `<p>Your apps are unavailable. <a href="/studio?view=apps">Refresh</a></p>`
 		}
 		app.Respond(w, r, app.Response{Title: "Studio", BodyClass: "studio-page", HTML: tabs("apps") + `<div class="page-stack">` + apps.PurchasedHTML(acc.ID) + body + `</div>`})
-		return
-	case "requests":
-		body := requestsBoard(apps.PublicXYZSlug("requests"))
-		app.Respond(w, r, app.Response{Title: "Studio", BodyClass: "studio-page", HTML: tabs("requests") + body})
 		return
 	case "builds":
 		var history apps.BuildsResponse
@@ -89,7 +89,7 @@ func introduction(r *http.Request) string {
 	return `<section class="guest-welcome" aria-labelledby="guest-studio-title">
 <h1 id="guest-studio-title">` + title + `</h1>
 <p>Micro Studio turns a description into a web app. Try it in your browser, ask for changes and publish it for others to use.</p>
-<div class="form-actions"><a class="btn" href="/signup?redirect=%2Fstudio">Get started</a><a href="/pricing">Pricing</a></div>
+<div class="form-actions"><a class="btn" href="/signup?redirect=%2Fstudio">Get started</a><a href="/pricing">Pricing</a><a href="/studio?view=requests">Request an app</a></div>
 </section>
 <div class="guest-discover studio-story mb-4">
 <section class="record-card"><h2>1. Describe your idea</h2>
@@ -133,15 +133,6 @@ func tabs(active string) string {
 		{Key: "sales", Label: "Sales", URL: "/studio?view=sales"},
 		{Key: "requests", Label: "Requests", URL: "/studio?view=requests"},
 	}, false)
-}
-
-// Reuse the installed XYZ Requests app and its existing public records.
-func requestsBoard(slug string) string {
-	if slug == "" {
-		return `<section class="record-card"><h2>App requests</h2><p>The community Requests board is not available on this instance. An administrator can enable the XYZ catalogue to make it available.</p><a href="/apps/-/catalog">Browse the catalogue</a></section>`
-	}
-	path := "/apps/" + url.PathEscape(slug)
-	return `<section class="section-stack"><div class="section-card-head"><h2>App requests</h2><a href="` + html.EscapeString(path) + `">Open board</a></div><p>Describe an app you need or offer to build one. Requests are public; no payments or orders are taken here.</p><iframe class="embedded-app studio-requests-board" title="App requests" src="` + html.EscapeString(path) + `?widget=1"></iframe></section>`
 }
 
 func buildHistory(items []apps.BuildStatusResponse) string {
