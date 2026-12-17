@@ -97,7 +97,7 @@ func Load() {
 	}
 }
 
-var Spec = service.Spec{Name: "alerts", Description: "Track conditions that need attention", Page: "/alerts", Icon: "notify.svg", Scoped: true, Handler: new(Server), Endpoints: map[string]service.Endpoint{
+var Spec = service.Spec{Name: "alerts", Description: "Track issues raised by services and agents", Page: "/alerts", Icon: "notify.svg", Scoped: true, Handler: new(Server), Endpoints: map[string]service.Endpoint{
 	"List":   {Doc: "List your alerts or a group's alerts. Requires current group membership."},
 	"Raise":  {Writes: true, Doc: "Record or update a condition under a stable key. No notification is sent. Group administrators may raise shared alerts."},
 	"Update": {Writes: true, Destructive: true, Doc: "Acknowledge, resolve or dismiss an alert. Group administrators may update shared alerts. Resolving a custom alert allows the next occurrence to reopen it."},

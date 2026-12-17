@@ -17,6 +17,10 @@ import (
 )
 
 func Handler(w http.ResponseWriter, r *http.Request) {
+	if r.URL.Query().Get("view") == "requests" {
+		requestsHandler(w, r)
+		return
+	}
 	_, acc, err := auth.RequireSession(r)
 	if err != nil {
 		if r.Method == http.MethodGet && !r.URL.Query().Has("view") && !r.URL.Query().Has("retry") {
@@ -85,7 +89,7 @@ func introduction(r *http.Request) string {
 	return `<section class="guest-welcome" aria-labelledby="guest-studio-title">
 <h1 id="guest-studio-title">` + title + `</h1>
 <p>Micro Studio turns a description into a web app. Try it in your browser, ask for changes and publish it for others to use.</p>
-<div class="form-actions"><a class="btn" href="/signup?redirect=%2Fstudio">Get started</a><a href="/pricing">Pricing</a></div>
+<div class="form-actions"><a class="btn" href="/signup?redirect=%2Fstudio">Get started</a><a href="/pricing">Pricing</a><a href="/studio?view=requests">Request an app</a></div>
 </section>
 <div class="guest-discover studio-story mb-4">
 <section class="record-card"><h2>1. Describe your idea</h2>
@@ -127,6 +131,7 @@ func tabs(active string) string {
 		{Key: "builds", Label: "My builds", URL: "/studio?view=builds"},
 		{Key: "apps", Label: "My apps", URL: "/studio?view=apps"},
 		{Key: "sales", Label: "Sales", URL: "/studio?view=sales"},
+		{Key: "requests", Label: "Requests", URL: "/studio?view=requests"},
 	}, false)
 }
 

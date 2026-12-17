@@ -62,6 +62,11 @@ func matchesXYZSource(a *App, spec CreateRequest) bool {
 // installation is public. Local edits or a withdrawn canonical app make the
 // distinct copy discoverable again. Caller holds mutex.
 func duplicateXYZLocked(a *App) bool {
+	// Studio now owns this board. Old installed links and SDK data still work,
+	// but the native destination replaces its automatic discovery tile.
+	if isStudioRequestsApp(a) {
+		return true
+	}
 	if !isManagedXYZ(a) || a.paid() || !a.Public {
 		return false
 	}
@@ -167,7 +172,7 @@ func markXYZSupersessions(snapshot catalogSnapshot) error {
 // app already occupied the original slug.
 func PublicXYZSlug(source string) string {
 	for _, a := range Public() {
-		if isManagedXYZ(a) && a.Installation.Slug == source && !a.paid() {
+		if isManagedXYZ(a) && a.Installation.Slug == source && !a.Unlisted && !a.paid() && !a.offersItems() {
 			return a.Slug
 		}
 	}

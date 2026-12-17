@@ -3,6 +3,7 @@ package apps
 import (
 	"errors"
 	"net/http"
+	"strings"
 
 	"mu/internal/app"
 	"mu/internal/auth"
@@ -49,15 +50,50 @@ func dbDispatch(w http.ResponseWriter, r *http.Request, ns, caller string) {
 		return
 	}
 
+	if strings.HasPrefix(ns, "apps/") {
+		resolved, err := studioRequestsDB(strings.TrimPrefix(ns, "apps/"), req.Collection)
+		if err != nil {
+			app.RespondError(w, http.StatusServiceUnavailable, "Requests data is temporarily unavailable")
+			return
+		}
+		if resolved == StudioRequestsNamespace && (req.Op == "create" || req.Op == "update" || req.Op == "delete") {
+			if caller == "" {
+				app.RespondError(w, http.StatusUnauthorized, "Sign in to contribute")
+				return
+			}
+			if !auth.StrictCSRF(r) {
+				app.RespondError(w, http.StatusForbidden, "Invalid CSRF token")
+				return
+			}
+			if req.Op == "create" {
+				if !auth.CanPost(caller) {
+					app.RespondError(w, http.StatusForbidden, auth.PostBlockReason(caller))
+					return
+				}
+				if err := auth.CheckPostRate(caller); err != nil {
+					app.RespondError(w, http.StatusTooManyRequests, err.Error())
+					return
+				}
+			}
+		}
+		ns = resolved
+	}
+	var visible func(userdb.Record) bool
+	if ns == StudioRequestsNamespace {
+		visible = StudioRequestVisibility(caller)
+	}
 	switch req.Op {
 	case "create":
 		rec, err := userdb.Create(ns, caller, req.Collection, req.Data, req.Public)
 		respondDB(w, map[string]interface{}{"record": rec}, err)
 	case "get":
 		rec, err := userdb.Get(ns, caller, req.Collection, req.ID)
+		if err == nil && visible != nil && !visible(*rec) {
+			rec, err = nil, userdb.ErrNotFound
+		}
 		respondDB(w, map[string]interface{}{"record": rec}, err)
 	case "list":
-		recs, err := userdb.List(ns, caller, req.Collection, req.Scope, req.Where, req.Sort, req.Order, req.Limit)
+		recs, err := userdb.ListVisible(ns, caller, req.Collection, req.Scope, req.Where, req.Sort, req.Order, req.Limit, visible)
 		respondDB(w, map[string]interface{}{"records": recs}, err)
 	case "update":
 		rec, err := userdb.Update(ns, caller, req.Collection, req.ID, req.Data, req.Public)

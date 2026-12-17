@@ -77,6 +77,7 @@ import (
 	"mu/service/tasks"
 	"mu/service/wallet"
 	"mu/service/web"
+	"mu/studio"
 )
 
 // mailHistoryTurns is how much of an email thread an agent is reminded of.
@@ -510,7 +511,7 @@ func wireHooks() {
 	admin.RefreshBlogCache = blog.RefreshCache
 
 	// Membership must be retired before its owner loses access.
-	auth.AccountDeletePrepare = append(auth.AccountDeletePrepare, groups.Forget)
+	auth.AccountDeletePrepare = append(auth.AccountDeletePrepare, groups.Forget, studio.ForgetRequests)
 
 	// Register account deletion hooks — each package cleans up its own data.
 	auth.AccountDeleteHooks = append(auth.AccountDeleteHooks,

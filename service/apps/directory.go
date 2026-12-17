@@ -5,6 +5,7 @@ import (
 	"html"
 	"net/http"
 	"net/url"
+	"regexp"
 	"sort"
 	"strings"
 
@@ -14,10 +15,21 @@ import (
 
 type directoryView struct{ query, scope, tag, pricing, order, category string }
 
+// Search is independent of letter case and accepts common slug/title spelling
+// variants, including "3D", "3-d" and "3 D". Keep other word breaks.
+var dimensionSearch = regexp.MustCompile(`\b([0-9]+) +([a-z])\b`)
+var appSearchSeparators = strings.NewReplacer("-", " ", "_", " ")
+
+func normalizeAppSearch(s string) string {
+	s = strings.ToLower(appSearchSeparators.Replace(s))
+	return dimensionSearch.ReplaceAllString(strings.Join(strings.Fields(s), " "), "$1$2")
+}
+
 // IsKids reports whether the app is tagged for the Kids category.
 func (a *App) IsKids() bool { return hasTag(a.Tags, "kids") }
 
 func directoryApps(list []*App, owner string, v directoryView) []*App {
+	query := normalizeAppSearch(v.query)
 	out := make([]*App, 0, len(list))
 	for _, a := range list {
 		if a.Official || (!a.Public && (owner == "" || a.AuthorID != owner)) {
@@ -38,7 +50,7 @@ func directoryApps(list []*App, owner string, v directoryView) []*App {
 		if v.pricing == "free" && (a.paid() || a.offersItems()) || v.pricing == "paid" && !a.paid() && !a.offersItems() {
 			continue
 		}
-		if v.query != "" && !strings.Contains(strings.ToLower(a.Name+" "+a.Description+" "+a.Tags+" "+a.Author), strings.ToLower(v.query)) {
+		if query != "" && !strings.Contains(normalizeAppSearch(a.Name+" "+a.Slug+" "+a.Description+" "+a.Tags+" "+a.Author), query) {
 			continue
 		}
 		out = append(out, a)
@@ -154,7 +166,11 @@ func appDirectory(w http.ResponseWriter, r *http.Request, list []*App, viewer *a
 	}
 	fmt.Fprintf(&b, `<input type="hidden" name="category" value="%s"></form>`, html.EscapeString(v.category))
 	if v.category == "kids" {
-		b.WriteString(`<p>Small apps for learning and play. Choose a comfortable level and explore together.</p>`)
+		kidsPath := "/?view=kids"
+		if owner != "" {
+			kidsPath = "/home?view=kids"
+		}
+		b.WriteString(`<p>Small apps for learning and play. <a href="` + kidsPath + `">Open Kids space</a>.</p>`)
 	}
 	shown := directoryApps(list, owner, v)
 	fmt.Fprintf(&b, `<p class="text-muted">%d of %d apps</p>`, len(shown), len(list))

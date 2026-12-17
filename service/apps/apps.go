@@ -1139,6 +1139,10 @@ func handleApp(w http.ResponseWriter, r *http.Request, slug string) {
 		app.Error(w, r, http.StatusNotFound, "App not found")
 		return
 	}
+	if isStudioRequestsApp(a) && r.URL.Query().Get("raw") != "1" && r.URL.Query().Get("widget") != "1" {
+		http.Redirect(w, r, "/studio?view=requests", http.StatusFound)
+		return
+	}
 
 	if !a.Public && !a.Unlisted {
 		_, acc := auth.TrySession(r)
@@ -1238,6 +1242,11 @@ func handleApp(w http.ResponseWriter, r *http.Request, slug string) {
 		} else if a.Public || a.Unlisted {
 			head = `<link rel="canonical" href="/apps/` + htmlpkg.EscapeString(shareSlug(slug)) + `">`
 			actions = `<button class="btn btn-quiet" type="button" id="device-share">Share</button>`
+		}
+		// Owners can edit their own apps directly, including paid apps. Managed
+		// XYZ installations are maintained in the catalogue, not here.
+		if owner != "" && owner == a.AuthorID && !isManagedXYZ(a) {
+			actions = `<a class="btn btn-quiet" href="/apps/` + htmlpkg.EscapeString(slug) + `/edit">Edit</a>` + actions
 		}
 		control = appNavigation(r, slug, owner, a.Name, actions)
 	}
@@ -1867,7 +1876,7 @@ func OwnedBy(authorID string) []*App {
 
 // SearchApps searches for apps by query string.
 func SearchApps(query string) []*App {
-	query = strings.ToLower(query)
+	query = normalizeAppSearch(query)
 	mutex.RLock()
 	defer mutex.RUnlock()
 
@@ -1876,9 +1885,7 @@ func SearchApps(query string) []*App {
 		if !a.Public || a.Official || duplicateXYZLocked(a) {
 			continue
 		}
-		if strings.Contains(strings.ToLower(a.Name), query) ||
-			strings.Contains(strings.ToLower(a.Description), query) ||
-			hasTag(a.Tags, query) {
+		if strings.Contains(normalizeAppSearch(a.Name+" "+a.Slug+" "+a.Description+" "+a.Tags), query) {
 			results = append(results, a)
 		}
 	}

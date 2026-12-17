@@ -139,6 +139,11 @@ func Get(ns, caller, collection, id string) (*Record, error) {
 // optional equality/operator filter, sort field and limit. A guest (caller "")
 // is forced to "public".
 func List(ns, caller, collection, scope string, where map[string]interface{}, sortField, order string, limit int) ([]Record, error) {
+	return ListVisible(ns, caller, collection, scope, where, sortField, order, limit, nil)
+}
+
+// ListVisible applies a trusted runtime visibility policy before sorting and limiting.
+func ListVisible(ns, caller, collection, scope string, where map[string]interface{}, sortField, order string, limit int, visible func(Record) bool) ([]Record, error) {
 	k, err := key(ns, collection)
 	if err != nil {
 		return nil, err
@@ -152,7 +157,7 @@ func List(ns, caller, collection, scope string, where map[string]interface{}, so
 	if caller == "" {
 		scope = "public"
 	}
-	out := filter(recs, scope, caller, where)
+	out := filterVisible(filter(recs, scope, caller, where), visible)
 	sortRecords(out, sortField, order)
 	if limit <= 0 || limit > MaxListLimit {
 		limit = MaxListLimit
@@ -165,6 +170,12 @@ func List(ns, caller, collection, scope string, where map[string]interface{}, so
 
 // Page returns a bounded page after applying the same ownership filters as List.
 func Page(ns, caller, collection, scope string, offset, limit int) ([]Record, bool, error) {
+	return PageVisible(ns, caller, collection, scope, nil, offset, limit, nil)
+}
+
+// PageVisible filters records by query and trusted runtime policy before paginating,
+// newest first with stable ID ties.
+func PageVisible(ns, caller, collection, scope string, where map[string]interface{}, offset, limit int, visible func(Record) bool) ([]Record, bool, error) {
 	k, err := key(ns, collection)
 	if err != nil {
 		return nil, false, err
@@ -184,7 +195,7 @@ func Page(ns, caller, collection, scope string, offset, limit int) ([]Record, bo
 	mu.Lock()
 	recs := load(k)
 	mu.Unlock()
-	out := filter(recs, scope, caller, nil)
+	out := filterVisible(filter(recs, scope, caller, where), visible)
 	sort.Slice(out, func(i, j int) bool {
 		if out[i].Created.Equal(out[j].Created) {
 			return out[i].ID < out[j].ID
@@ -200,6 +211,21 @@ func Page(ns, caller, collection, scope string, offset, limit int) ([]Record, bo
 		end = len(out)
 	}
 	return out[offset:end], more, nil
+}
+
+// Apply the runtime policy after the store's ownership filtering. The policy
+// runs outside the data lock so account lookups cannot invert lock ordering.
+func filterVisible(records []Record, visible func(Record) bool) []Record {
+	if visible == nil {
+		return records
+	}
+	out := records[:0]
+	for _, rec := range records {
+		if visible(rec) {
+			out = append(out, rec)
+		}
+	}
+	return out
 }
 
 // LatestBy returns the newest private record per group, applying the limit
