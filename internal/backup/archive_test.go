@@ -7,6 +7,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -129,6 +130,54 @@ func TestRestoreRejectsUnsafeOrExistingDestination(t *testing.T) {
 	if _, err := RestoreArchive(bytes.NewReader(archive.Bytes()), inside); err == nil || !strings.Contains(err.Error(), "outside the live") {
 		t.Fatalf("live destination error = %v", err)
 	}
+
+	outside := t.TempDir()
+	linkedHome := filepath.Join(outside, "linked-home")
+	if err := os.Symlink(home, linkedHome); err != nil {
+		t.Fatal(err)
+	}
+	throughLink := filepath.Join(linkedHome, "restore-through-link")
+	if _, err := RestoreArchive(bytes.NewReader(archive.Bytes()), throughLink); err == nil || !strings.Contains(err.Error(), "outside the live") {
+		t.Fatalf("symlinked live destination error = %v", err)
+	}
+}
+
+func TestArchiveWriterRejectsReaderLimitViolations(t *testing.T) {
+	t.Run("file count", func(t *testing.T) {
+		files := make([]archiveFile, maxFiles+1)
+		if err := validateArchiveFiles(files); err == nil || !strings.Contains(err.Error(), "too many files") {
+			t.Fatalf("file count error = %v", err)
+		}
+	})
+
+	t.Run("file size", func(t *testing.T) {
+		path := filepath.Join(t.TempDir(), "oversized")
+		if err := os.WriteFile(path, nil, 0600); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.Truncate(path, maxFileBytes+1); err != nil {
+			t.Fatal(err)
+		}
+		var out bytes.Buffer
+		tw := tar.NewWriter(&out)
+		defer tw.Close()
+		if _, err := addArchiveFile(tw, path, "data/oversized"); err == nil || !strings.Contains(err.Error(), "unsupported size") {
+			t.Fatalf("file size error = %v", err)
+		}
+	})
+
+	t.Run("manifest size", func(t *testing.T) {
+		manifest := Manifest{Format: archiveFormat, Files: make([]ManifestEntry, 40000)}
+		for i := range manifest.Files {
+			manifest.Files[i] = ManifestEntry{
+				Path:   fmt.Sprintf("data/%05d.json", i),
+				SHA256: strings.Repeat("0", sha256.Size*2),
+			}
+		}
+		if _, err := encodeManifest(manifest); err == nil || !strings.Contains(err.Error(), "manifest is too large") {
+			t.Fatalf("manifest size error = %v", err)
+		}
+	})
 }
 
 func writeFixture(t *testing.T, path, content string) {

@@ -26,10 +26,11 @@ import (
 )
 
 const (
-	manifestName  = "mu-backup-manifest.json"
-	archiveFormat = 1
-	maxFiles      = 100000
-	maxFileBytes  = int64(16 << 30)
+	manifestName     = "mu-backup-manifest.json"
+	archiveFormat    = 1
+	maxFiles         = 100000
+	maxFileBytes     = int64(16 << 30)
+	maxManifestBytes = 4 << 20
 )
 
 // Manifest describes exactly what a portable archive contains.
@@ -67,6 +68,9 @@ func createArchive(home string, w io.Writer) (manifest Manifest, err error) {
 		return Manifest{}, err
 	}
 	defer cleanup()
+	if err := validateArchiveFiles(files); err != nil {
+		return Manifest{}, err
+	}
 
 	manifest = Manifest{Format: archiveFormat, Created: time.Now().UTC()}
 	if strings.TrimSpace(settings.Get("S3_BUCKET")) != "" {
@@ -81,11 +85,10 @@ func createArchive(home string, w io.Writer) (manifest Manifest, err error) {
 		}
 		manifest.Files = append(manifest.Files, entry)
 	}
-	encoded, err := json.MarshalIndent(manifest, "", "  ")
+	encoded, err := encodeManifest(manifest)
 	if err != nil {
 		return Manifest{}, err
 	}
-	encoded = append(encoded, '\n')
 	if err := tw.WriteHeader(&tar.Header{Name: manifestName, Mode: 0600, Size: int64(len(encoded)), ModTime: manifest.Created}); err != nil {
 		return Manifest{}, err
 	}
@@ -99,6 +102,25 @@ func createArchive(home string, w io.Writer) (manifest Manifest, err error) {
 }
 
 type archiveFile struct{ path, name string }
+
+func validateArchiveFiles(files []archiveFile) error {
+	if len(files) > maxFiles {
+		return fmt.Errorf("backup contains too many files: %d", len(files))
+	}
+	return nil
+}
+
+func encodeManifest(manifest Manifest) ([]byte, error) {
+	encoded, err := json.MarshalIndent(manifest, "", "  ")
+	if err != nil {
+		return nil, err
+	}
+	encoded = append(encoded, '\n')
+	if len(encoded) > maxManifestBytes {
+		return nil, fmt.Errorf("backup manifest is too large: %d bytes", len(encoded))
+	}
+	return encoded, nil
+}
 
 func archiveFiles(home string) ([]archiveFile, func(), error) {
 	var files []archiveFile
@@ -204,6 +226,9 @@ func addArchiveFile(tw *tar.Writer, path, name string) (ManifestEntry, error) {
 	if !info.Mode().IsRegular() {
 		return ManifestEntry{}, fmt.Errorf("backup source is not a regular file: %s", path)
 	}
+	if info.Size() < 0 || info.Size() > maxFileBytes {
+		return ManifestEntry{}, fmt.Errorf("backup source has unsupported size: %s", path)
+	}
 	if err := tw.WriteHeader(&tar.Header{Name: name, Mode: 0600, Size: info.Size(), ModTime: info.ModTime()}); err != nil {
 		return ManifestEntry{}, err
 	}
@@ -234,23 +259,40 @@ func RestoreArchive(r io.Reader, destination string) (Manifest, error) {
 	if err != nil {
 		return Manifest{}, err
 	}
-	live, err := filepath.Abs(Home())
+	canonicalDestination, err := canonicalWithMissing(abs)
 	if err != nil {
 		return Manifest{}, err
 	}
-	if within(live, abs) {
+	live, err := canonicalWithMissing(Home())
+	if err != nil {
+		return Manifest{}, err
+	}
+	if within(live, canonicalDestination) {
 		return Manifest{}, fmt.Errorf("restore destination must be outside the live Mu directory: %s", abs)
 	}
-	if _, err := os.Lstat(abs); err == nil {
+	if _, err := os.Lstat(canonicalDestination); err == nil {
 		return Manifest{}, fmt.Errorf("restore destination already exists: %s", abs)
 	} else if !os.IsNotExist(err) {
 		return Manifest{}, err
 	}
-	parent := filepath.Dir(abs)
+	parent := filepath.Dir(canonicalDestination)
 	if err := os.MkdirAll(parent, 0700); err != nil {
 		return Manifest{}, err
 	}
-	stage, err := os.MkdirTemp(parent, ".mu-restore-")
+	canonicalParent, err := filepath.EvalSymlinks(parent)
+	if err != nil {
+		return Manifest{}, err
+	}
+	canonicalDestination = filepath.Join(canonicalParent, filepath.Base(canonicalDestination))
+	if within(live, canonicalDestination) {
+		return Manifest{}, fmt.Errorf("restore destination must be outside the live Mu directory: %s", abs)
+	}
+	if _, err := os.Lstat(canonicalDestination); err == nil {
+		return Manifest{}, fmt.Errorf("restore destination already exists: %s", abs)
+	} else if !os.IsNotExist(err) {
+		return Manifest{}, err
+	}
+	stage, err := os.MkdirTemp(canonicalParent, ".mu-restore-")
 	if err != nil {
 		return Manifest{}, err
 	}
@@ -259,7 +301,7 @@ func RestoreArchive(r io.Reader, destination string) (Manifest, error) {
 	if err != nil {
 		return Manifest{}, err
 	}
-	if err := os.Rename(stage, abs); err != nil {
+	if err := os.Rename(stage, canonicalDestination); err != nil {
 		return Manifest{}, err
 	}
 	return manifest, nil
@@ -297,10 +339,10 @@ func consumeArchive(r io.Reader, stage string) (Manifest, error) {
 				return Manifest{}, fmt.Errorf("backup contains more than one manifest")
 			}
 			manifestSeen = true
-			if header.Size > 4<<20 {
+			if header.Size > maxManifestBytes {
 				return Manifest{}, fmt.Errorf("backup manifest is too large")
 			}
-			limited := io.LimitReader(tr, 4<<20)
+			limited := io.LimitReader(tr, maxManifestBytes)
 			decoder := json.NewDecoder(limited)
 			if err := decoder.Decode(&manifest); err != nil {
 				return Manifest{}, fmt.Errorf("read backup manifest: %w", err)
@@ -387,4 +429,35 @@ func validArchivePath(name string) error {
 func within(root, path string) bool {
 	rel, err := filepath.Rel(root, path)
 	return err == nil && rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator))
+}
+
+// canonicalWithMissing resolves every existing symlink ancestor and preserves
+// the not-yet-created suffix. filepath.EvalSymlinks alone cannot resolve a
+// restore destination because safe restore requires that destination not to
+// exist yet.
+func canonicalWithMissing(path string) (string, error) {
+	abs, err := filepath.Abs(path)
+	if err != nil {
+		return "", err
+	}
+	current := abs
+	var missing []string
+	for {
+		if _, err := os.Lstat(current); err == nil {
+			resolved, err := filepath.EvalSymlinks(current)
+			if err != nil {
+				return "", err
+			}
+			parts := append([]string{resolved}, missing...)
+			return filepath.Join(parts...), nil
+		} else if !os.IsNotExist(err) {
+			return "", err
+		}
+		parent := filepath.Dir(current)
+		if parent == current {
+			return "", fmt.Errorf("could not resolve path %s", abs)
+		}
+		missing = append([]string{filepath.Base(current)}, missing...)
+		current = parent
+	}
 }
