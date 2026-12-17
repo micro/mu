@@ -120,6 +120,10 @@ func publicHubHTML(kids bool) string {
 <a href="/studio">Try the reading game in Studio</a></div>
 <blockquote>“Make a reading game for my six-year-old. Give her three words and ask which one rhymes with cat.”</blockquote>
 </section>
+<section class="landing-section landing-hosting" aria-labelledby="guest-ownership-title">
+<h2 id="guest-ownership-title">A space of your own</h2>
+<p>Use Micro as a hosted service or <a href="/install">run it yourself</a>. Connect the services you already use, create the tools you need and choose where your workspace lives.</p>
+</section>
 <section class="home-feed" aria-label="Feed preview">
 <details><summary>Preview the Feed</summary>`+guestNewsHTML()+guestDiscoverCards()+`</details></section>
 `)

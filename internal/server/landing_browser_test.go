@@ -145,6 +145,7 @@ func TestLandingCanvasBrowser(t *testing.T) {
 						document.documentElement.scrollWidth <= innerWidth &&
 						!!document.querySelector('header a[href="/pricing"]') &&
 						!!document.querySelector('.page-menu a[href="/studio"]') &&
+						!!document.querySelector('section[aria-labelledby="guest-ownership-title"] a[href="/install"]') &&
 						!document.querySelector('a[href*="heymicro.org"]');
 				})()`, nil),
 			); err != nil {
