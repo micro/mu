@@ -80,7 +80,7 @@ func sales(w http.ResponseWriter, r *http.Request, owner string) {
 			b.WriteString(`<p>For card sales, Micro takes 10% and Stripe deducts processing fees from your share. In-app credit payments stay in your Micro balance.</p><form method="post" class="form record-editor">` + app.CSRFField(auth.CSRFToken(r)) + `<button>` + label + `</button></form>`)
 		}
 	} else {
-		b.WriteString("<p>You can earn Micro credits from individual items or an hour of access. Cash payouts are currently unavailable.</p>")
+		b.WriteString("<p>Cash payouts are not yet enabled on this server. You can still publish apps for free or earn Micro credits from paid items and timed access.</p>")
 	}
 	b.WriteString(`</section><section class="record-card"><h2>Recent sales</h2>`)
 	if len(report.Recent) == 0 {

@@ -101,7 +101,7 @@ func introduction(r *http.Request) string {
 	slug, tiles := apps.StudioPreview(r.Context())
 	return `<section class="guest-welcome" aria-labelledby="guest-studio-title">
 <h1 id="guest-studio-title">` + title + `</h1>
-<p>Studio is the composer for your open source AI workspace. Build a web app from a description, create an agent with selected services, or explore scheduled tasks and reusable workflows. Use your creations on Home.</p>
+<p>Create an app from a description, test it, make changes and publish it when it is ready. Create agents with the services they need. Use what you make in your workspace.</p>
 <div class="form-actions"><a class="btn" href="/signup?redirect=%2Fstudio">Get started</a><a href="/pricing">Pricing</a><a href="/studio?view=requests">Request an app</a></div>
 </section>
 <div class="guest-discover studio-story mb-4">
