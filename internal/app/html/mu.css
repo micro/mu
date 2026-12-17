@@ -1298,6 +1298,8 @@ body.signed-in:has(.room-layout,.conversation-layout)>footer{display:none}
 :is(.ib-body,.collection-preview) :is(strong,b){font-weight:var(--font-weight-medium)}
 
 .app-widget{display:block;width:100%;height:420px;max-height:70dvh;border:1px solid var(--border);border-radius:6px;background:var(--bg)}
+.conversation-app[data-size="compact"]{height:280px;max-width:540px}
+.conversation-app[data-size="large"]{height:560px}
 
 .result-preview{max-height:320px;overflow:auto;overflow-wrap:anywhere}
 .result-preview>:first-child{margin-top:0}.result-preview>:last-child{margin-bottom:0}

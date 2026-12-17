@@ -83,10 +83,17 @@ func duplicateXYZLocked(a *App) bool {
 // Retired catalogue apps are omitted from discovery only when a verified,
 // unmodified public replacement is installed. Direct links and storage survive.
 func supersededXYZLocked(a *App) bool {
+	return supersededXYZReplacementLocked(a) != nil
+}
+
+// Return a verified replacement for discovery aliases as well as suppression.
+// Prefer the canonical slug, then a deterministic installed copy.
+func supersededXYZReplacementLocked(a *App) *App {
 	i := a.Installation
 	if i.SupersededBy == "" || i.ReplacementSHA == "" || a.Unlisted || a.Official || a.offersItems() || appFingerprint(a) != i.Fingerprint {
-		return false
+		return nil
 	}
+	var best *App
 	for _, target := range apps {
 		if target == a || !isManagedXYZ(target) || target.Installation.Slug != i.SupersededBy ||
 			target.Installation.SHA256 != i.ReplacementSHA || target.Installation.SupersededBy != "" ||
@@ -94,11 +101,12 @@ func supersededXYZLocked(a *App) bool {
 			auth.IsBanned(target.AuthorID) || flag.IsHidden("app", target.Slug) {
 			continue
 		}
-		if appFingerprint(target) == target.Installation.Fingerprint {
-			return true
+		if appFingerprint(target) == target.Installation.Fingerprint &&
+			(best == nil || target.Slug == i.SupersededBy || best.Slug != i.SupersededBy && target.Slug < best.Slug) {
+			best = target
 		}
 	}
-	return false
+	return best
 }
 
 // IsDirectoryDuplicate excludes automatic discovery tiles, but not explicit

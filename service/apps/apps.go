@@ -1226,6 +1226,9 @@ func handleApp(w http.ResponseWriter, r *http.Request, slug string) {
 	}
 	widget := r.URL.Query().Get("widget") == "1"
 	control, head := "", ""
+	if widget {
+		head = `<meta name="mu-widget-size" content="` + widgetSize(a.RenderHTML()) + `">`
+	}
 	if !widget {
 		actions := deviceControls(a)
 		if deviceEligible(a) {

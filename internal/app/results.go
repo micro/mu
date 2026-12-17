@@ -57,7 +57,7 @@ func Results(items []result.Item) string {
 				continue
 			}
 			path := "/apps/" + item.ID
-			b.WriteString(`<section class="result-card page-stack"><a class="record-title" href="` + path + `">` + html.EscapeString(item.Title) + `</a><iframe class="app-widget" loading="lazy" src="` + path + `?widget=1" title="` + html.EscapeString(item.Title) + `"></iframe></section>`)
+			b.WriteString(`<section class="result-card page-stack"><a class="record-title" href="` + path + `">` + html.EscapeString(item.Title) + `</a><iframe class="app-widget conversation-app" loading="lazy" src="` + path + `?widget=1" title="` + html.EscapeString(item.Title) + `"></iframe></section>`)
 		case "file":
 			if !fileID.MatchString(item.ID) {
 				continue

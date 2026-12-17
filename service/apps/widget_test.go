@@ -120,3 +120,60 @@ func TestPersonalWidgetPrivacyAndPrice(t *testing.T) {
 		t.Fatal("paid app automatically embedded")
 	}
 }
+
+func TestDiscoverReusableApps(t *testing.T) {
+	const owner = "conversation-search-owner"
+	fixture := []*App{
+		{Slug: "widget-unix-fixture", Name: "Unix Time", Description: "Convert timestamps and UTC dates", Tags: "time,utilities", Public: true, AuthorID: "catalogue"},
+		{Slug: "widget-alternate-fixture", Name: "Clock", Description: "Unix time converter", Tags: "time", Public: true, AuthorID: "catalogue"},
+		{Slug: "widget-private-fixture", Name: "Unix notes", Description: "Time", AuthorID: owner},
+		{Slug: "widget-paid-fixture", Name: "Unix Time Expert", Tags: "time", Public: true, Price: 5, AuthorID: "catalogue"},
+		{Slug: "widget-secret-fixture", Name: "Unix Time", AuthorID: "someone-else"},
+		{Slug: "widget-unlisted-fixture", Name: "Unix Time", Unlisted: true, AuthorID: "someone-else"},
+	}
+	mutex.Lock()
+	for _, a := range fixture {
+		apps[a.Slug] = a
+	}
+	mutex.Unlock()
+	t.Cleanup(func() {
+		mutex.Lock()
+		defer mutex.Unlock()
+		for _, a := range fixture {
+			delete(apps, a.Slug)
+		}
+	})
+	ctx := service.WithAccount(t.Context(), owner)
+	var found AppSearchResponse
+	if err := (Server{}).Search(ctx, &AppSearchRequest{Query: "unix time"}, &found); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.HasPrefix(found.Text, "- Unix Time (widget-unix-fixture; public; free; can embed)") ||
+		!strings.Contains(found.Text, "widget-private-fixture") ||
+		!strings.Contains(found.Text, "widget-paid-fixture; public; paid") ||
+		strings.Contains(found.Text, "widget-secret-fixture") || strings.Contains(found.Text, "widget-unlisted-fixture") {
+		t.Fatal(found.Text)
+	}
+	var embedded EmbedResponse
+	if err := (Server{}).Embed(ctx, &EmbedRequest{Slug: "widget-unix-fixture"}, &embedded); err != nil || embedded.Item == nil || embedded.Item.ID != "widget-unix-fixture" {
+		t.Fatal(err, embedded)
+	}
+	if err := (Server{}).Search(t.Context(), &AppSearchRequest{Query: "unix time"}, &found); err == nil {
+		t.Fatal("anonymous search accepted")
+	}
+}
+
+func TestWidgetSizeHint(t *testing.T) {
+	for _, test := range []struct{ doc, want string }{
+		{`<html><head><meta name="mu-widget-size" content="compact"></head><body></body>`, "compact"},
+		{`<head><meta CONTENT="large" NAME="mu-widget-size"></head>`, "large"},
+		{`<head><meta name="mu-widget-size" content="900vh"></head>`, "standard"},
+		{`<head><script>const x='<meta name="mu-widget-size" content="compact">'</script></head>`, "standard"},
+		{`<body><meta name="mu-widget-size" content="compact"></body>`, "standard"},
+		{`<p>ordinary app</p>`, "standard"},
+	} {
+		if got := widgetSize(test.doc); got != test.want {
+			t.Errorf("%s: %s != %s", test.doc, got, test.want)
+		}
+	}
+}
