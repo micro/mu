@@ -688,6 +688,7 @@ func Export(account string) []ExportThread {
 	result := make([]ExportThread, 0, len(owned[account]))
 	for _, current := range owned[account] {
 		item := ExportThread{Thread: *current}
+		item.Thread.Parties = append([]Party(nil), current.Parties...)
 		for _, message := range messages[current.ID] {
 			item.Messages = append(item.Messages, *message)
 		}
