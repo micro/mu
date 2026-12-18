@@ -164,38 +164,41 @@ def main(candidate, previous=None):
                 'name': 'release-check', 'client': 'api',
                 'permissions': ['read', 'write', 'api:agent'],
             })['token']
-            service_token = request('/account/tokens', {
-                'name': 'release-check-services', 'client': 'services',
-                'services': ['mail', 'files'],
-            })['token']
+            if previous is None:
+                service_token = request('/account/tokens', {
+                    'name': 'release-check-services', 'client': 'services',
+                    'services': ['mail', 'files'],
+                })['token']
 
-            # Exercise representative canonical records, not only the Apps
-            # store. These are the records an operator is most likely to learn
-            # were incomplete only after a real disaster: encrypted local mail,
-            # file bytes, an owned agent and a private Studio workflow.
-            mail_subject = 'Recovery fixture correspondence'
-            mail_body = 'This private message must survive a staged restore.'
-            sent = service_call('mail', 'send', {'to': username, 'subject': mail_subject, 'body': mail_body})
-            assert sent['state'] == 'delivered' and sent['message_id']
-            file_content = 'fixture,meaning\nrestore,verified\n'
-            stored = service_call('files', 'put', {'name': 'recovery.csv', 'content': file_content})
-            file_id = stored['file']['id']
-            agent_name = 'Recovery fixture agent'
-            created_agent = request('/agents/data', {
-                'action': 'save', 'name': agent_name,
-                'description': 'A private recovery fixture.',
-                'prompt': 'Return only the supplied fixture text.',
-                'scope_mode': 'all',
-            }, form=True)
-            assert created_agent['id'] and created_agent['name'] == agent_name
-            workflow_name = 'Recovery fixture workflow'
-            request('/studio?view=workflows', {
-                'action': 'save', 'name': workflow_name,
-                'description': 'A private workflow recovery fixture.',
-                'example': 'Synthetic input', 'agent1': 'micro-text',
-                'step1': 'Summarise the supplied fixture.',
-            }, form=True, html=True)
-            assert workflow_name in request('/studio?view=workflows', html=True)
+                # Exercise representative canonical records, not only the Apps
+                # store. These are the records an operator is most likely to learn
+                # were incomplete only after a real disaster: encrypted local mail,
+                # file bytes, an owned agent and a private Studio workflow. The v2
+                # upgrade source predates native workflows, so its existing app-data
+                # fixture remains the forward-compatibility proof for that pass.
+                mail_subject = 'Recovery fixture correspondence'
+                mail_body = 'This private message must survive a staged restore.'
+                sent = service_call('mail', 'send', {'to': username, 'subject': mail_subject, 'body': mail_body})
+                assert sent['state'] == 'delivered' and sent['message_id']
+                file_content = 'fixture,meaning\nrestore,verified\n'
+                stored = service_call('files', 'put', {'name': 'recovery.csv', 'content': file_content})
+                file_id = stored['file']['id']
+                agent_name = 'Recovery fixture agent'
+                created_agent = request('/agents/data', {
+                    'action': 'save', 'name': agent_name,
+                    'description': 'A private recovery fixture.',
+                    'prompt': 'Return only the supplied fixture text.',
+                    'scope_mode': 'all',
+                }, form=True)
+                assert created_agent['id'] and created_agent['name'] == agent_name
+                workflow_name = 'Recovery fixture workflow'
+                request('/studio?view=workflows', {
+                    'action': 'save', 'name': workflow_name,
+                    'description': 'A private workflow recovery fixture.',
+                    'example': 'Synthetic input', 'agent1': 'micro-text',
+                    'step1': 'Summarise the supplied fixture.',
+                }, form=True, html=True)
+                assert workflow_name in request('/studio?view=workflows', html=True)
             stop()
 
             # Exercise the operator-facing recovery commands rather than
@@ -219,16 +222,17 @@ def main(candidate, previous=None):
             assert 'Home, Inbox, apps and services still work without one.' in home
             assert 'id="command-form"' not in home
             assert request('/apps/upgrade-fixture/sdk/store', {'op': 'get', 'key': 'playlists'})['result'] == value
-            restored_file = service_call('files', 'get', {'id': file_id})
-            assert restored_file['content'] == file_content and not restored_file['binary']
-            restored_mail = service_call('mail', 'search', {'query': 'Recovery fixture', 'limit': 10})
-            restored_message = next(item for item in restored_mail['items'] if item['subject'] == mail_subject)
-            restored_message = service_call('mail', 'read', {'id': restored_message['id']})['item']
-            assert restored_message['body'] == mail_body
-            restored_agents = request('/agents/data')
-            assert any(item['id'] == created_agent['id'] and item['name'] == agent_name for item in restored_agents['agents'])
-            restored_workflows = request('/studio?view=workflows', html=True)
-            assert workflow_name in restored_workflows and 'A private workflow recovery fixture.' in restored_workflows
+            if previous is None:
+                restored_file = service_call('files', 'get', {'id': file_id})
+                assert restored_file['content'] == file_content and not restored_file['binary']
+                restored_mail = service_call('mail', 'search', {'query': 'Recovery fixture', 'limit': 10})
+                restored_message = next(item for item in restored_mail['items'] if item['subject'] == mail_subject)
+                restored_message = service_call('mail', 'read', {'id': restored_message['id']})['item']
+                assert restored_message['body'] == mail_body
+                restored_agents = request('/agents/data')
+                assert any(item['id'] == created_agent['id'] and item['name'] == agent_name for item in restored_agents['agents'])
+                restored_workflows = request('/studio?view=workflows', html=True)
+                assert workflow_name in restored_workflows and 'A private workflow recovery fixture.' in restored_workflows
             stop()
 
             # Adding a provider later must make agent work available without
