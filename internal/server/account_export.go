@@ -49,7 +49,7 @@ func accountExportSources() []account.ExportSource {
 			return thread.Export(owner), nil
 		}),
 		account.ExportJSON("workspace/agent-runs.json", func(owner string) (any, error) {
-			return agent.ListFlows(owner), nil
+			return agent.ExportFlows(owner)
 		}),
 		account.ExportJSON("workspace/mail.json", func(owner string) (any, error) {
 			return mail.ExportMessages(owner), nil
@@ -58,8 +58,9 @@ func accountExportSources() []account.ExportSource {
 			return chat.Everything(owner, 0), nil
 		}),
 		account.ExportJSON("workspace/apps.json", func(owner string) (any, error) {
-			return apps.OwnedBy(owner), nil
+			return apps.ExportOwnedBy(owner)
 		}),
+		exportAppStores,
 		account.ExportJSON("workspace/blog.json", func(owner string) (any, error) {
 			return blog.PostsOwnedByID(owner), nil
 		}),
@@ -117,27 +118,32 @@ func exportPurchaseOriginals(owner string, emit func(account.ExportFile) error) 
 }
 
 func exportFileBytes(owner string, emit func(account.ExportFile) error) error {
-	var index []*internalfiles.File
-	for _, stored := range internalfiles.List(owner) {
-		metadata, content, err := internalfiles.Get(owner, stored.ID)
-		if err != nil {
-			return err
-		}
-		index = append(index, metadata)
+	index, err := internalfiles.Export(owner, func(metadata *internalfiles.File, content []byte) error {
 		name := filepath.Base(strings.TrimSpace(metadata.Name))
 		name = strings.ReplaceAll(name, `\`, "-")
 		if name == "" || name == "." {
 			name = "file"
 		}
-		if err := emit(account.ExportFile{Path: "files/" + stored.ID + "/" + name, Data: content}); err != nil {
+		if err := emit(account.ExportFile{Path: "files/" + metadata.ID + "/" + name, Data: content}); err != nil {
 			return err
 		}
+		return nil
+	})
+	if err != nil {
+		return err
 	}
 	content, err := json.MarshalIndent(index, "", "  ")
 	if err != nil {
 		return err
 	}
 	return emit(account.ExportFile{Path: "files/index.json", Data: append(content, '\n')})
+}
+
+func exportAppStores(owner string, emit func(account.ExportFile) error) error {
+	return apps.ExportStores(owner, func(slug string, store map[string]interface{}) error {
+		sanitized, _ := exportRecordValue(store).(map[string]interface{})
+		return emit(account.ExportJSONFile("workspace/app-storage/"+slug+".json", sanitized))
+	})
 }
 
 func exportImageBytes(owner string, emit func(account.ExportFile) error) error {

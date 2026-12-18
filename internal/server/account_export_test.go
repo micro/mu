@@ -11,6 +11,7 @@ import (
 
 	"mu/account"
 	"mu/internal/auth"
+	"mu/internal/data"
 	internalfiles "mu/internal/files"
 	"mu/internal/userdb"
 )
@@ -38,6 +39,12 @@ func TestAccountExportSourcesKeepRecordsAndBlobsOwnerScoped(t *testing.T) {
 		t.Fatal(err)
 	}
 	if _, err := internalfiles.Put(other, "other.txt", "text/plain", "OTHER-FILE", "text"); err != nil {
+		t.Fatal(err)
+	}
+	if err := data.SaveJSON("apps/planner/"+owner+".json", map[string]any{"draft": "OWNER-APP-STATE", "connections": []any{map[string]any{"access_token": "APP-STORE-TOKEN"}}}); err != nil {
+		t.Fatal(err)
+	}
+	if err := data.SaveJSON("apps/planner/"+other+".json", map[string]any{"draft": "OTHER-APP-STATE"}); err != nil {
 		t.Fatal(err)
 	}
 	session, err := auth.CreateSession(owner)
@@ -71,10 +78,10 @@ func TestAccountExportSourcesKeepRecordsAndBlobsOwnerScoped(t *testing.T) {
 		combined.Write(content)
 	}
 	got := combined.String()
-	if !strings.Contains(got, "OWNER-RECORD") || !strings.Contains(got, "OWNER-FILE") || !strings.Contains(got, "owner.txt") {
+	if !strings.Contains(got, "OWNER-RECORD") || !strings.Contains(got, "OWNER-FILE") || !strings.Contains(got, "owner.txt") || !strings.Contains(got, "OWNER-APP-STATE") {
 		t.Fatal("owner data missing")
 	}
-	for _, leaked := range []string{"OTHER-RECORD", "OTHER-FILE", "other.txt", other, "LIVE-CODE", "AGENT-PAY-SECRET", "NESTED-ACCESS-TOKEN"} {
+	for _, leaked := range []string{"OTHER-RECORD", "OTHER-FILE", "other.txt", "OTHER-APP-STATE", other, "LIVE-CODE", "AGENT-PAY-SECRET", "NESTED-ACCESS-TOKEN", "APP-STORE-TOKEN"} {
 		if strings.Contains(got, leaked) {
 			t.Fatalf("cross-account data leaked: %s", leaked)
 		}
