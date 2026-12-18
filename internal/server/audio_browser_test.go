@@ -2,6 +2,7 @@ package server
 
 import (
 	"context"
+	"encoding/binary"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -42,9 +43,29 @@ func TestAudioBrowser(t *testing.T) {
 		}
 	}))
 	defer srv.Close()
+	capture := make([]byte, 44+48000*2*2)
+	copy(capture, "RIFF")
+	binary.LittleEndian.PutUint32(capture[4:], uint32(len(capture)-8))
+	copy(capture[8:], "WAVEfmt ")
+	binary.LittleEndian.PutUint32(capture[16:], 16)
+	binary.LittleEndian.PutUint16(capture[20:], 1)
+	binary.LittleEndian.PutUint16(capture[22:], 1)
+	binary.LittleEndian.PutUint32(capture[24:], 48000)
+	binary.LittleEndian.PutUint32(capture[28:], 96000)
+	binary.LittleEndian.PutUint16(capture[32:], 2)
+	binary.LittleEndian.PutUint16(capture[34:], 16)
+	copy(capture[36:], "data")
+	binary.LittleEndian.PutUint32(capture[40:], uint32(len(capture)-44))
+	for i := 44; i < len(capture); i += 2 {
+		binary.LittleEndian.PutUint16(capture[i:], uint16((i/2)%128*128))
+	}
+	capturePath := t.TempDir() + "/capture.wav"
+	if err := os.WriteFile(capturePath, capture, 0600); err != nil {
+		t.Fatal(err)
+	}
 	alloc, closeAlloc := chromedp.NewExecAllocator(context.Background(), append(chromedp.DefaultExecAllocatorOptions[:],
 		chromedp.ExecPath(chrome), chromedp.Flag("no-sandbox", true), chromedp.Flag("use-fake-device-for-media-stream", true),
-		chromedp.Flag("use-fake-ui-for-media-stream", true))...)
+		chromedp.Flag("use-fake-ui-for-media-stream", true), chromedp.Flag("use-file-for-fake-audio-capture", capturePath))...)
 	defer closeAlloc()
 	ctx, closeBrowser := chromedp.NewContext(alloc)
 	defer closeBrowser()
@@ -52,7 +73,7 @@ func TestAudioBrowser(t *testing.T) {
 	defer cancel()
 	if err := chromedp.Run(ctx,
 		emulation.SetDeviceMetricsOverride(350, 800, 1, false),
-		chromedp.Navigate(srv.URL+"/audio"),
+		chromedp.Navigate(srv.URL+"/audio/new"),
 		chromedp.WaitVisible("[data-audio-start]", chromedp.ByQuery),
 		chromedp.SetValue("[data-audio-name]", "Browser recording", chromedp.ByQuery),
 		chromedp.Click("[data-audio-start]", chromedp.ByQuery),

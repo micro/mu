@@ -26,7 +26,7 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 		play(w, r, id)
 		return
 	}
-	if r.URL.Path != "/audio" {
+	if r.URL.Path != "/audio" && r.URL.Path != "/audio/new" {
 		http.NotFound(w, r)
 		return
 	}
@@ -38,8 +38,17 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 	switch r.Method {
 	case http.MethodGet, http.MethodHead:
 		auth.SetCSRFCookie(w, r)
-		page(w, r, sess.Account)
+		if r.URL.Path == "/audio/new" {
+			editor(w, r)
+		} else {
+			page(w, r, sess.Account)
+		}
 	case http.MethodPost:
+		if r.URL.Path != "/audio" {
+			w.Header().Set("Allow", "GET, HEAD")
+			w.WriteHeader(http.StatusMethodNotAllowed)
+			return
+		}
 		action(w, r, sess.Account)
 	default:
 		w.Header().Set("Allow", "GET, HEAD, POST")
@@ -80,7 +89,8 @@ func action(w http.ResponseWriter, r *http.Request, owner string) {
 	}
 	ctx := service.WithAccount(r.Context(), owner)
 	var err error
-	switch r.PostFormValue("action") {
+	action := r.PostFormValue("action")
+	switch action {
 	case "upload":
 		f, header, fileErr := r.FormFile("file")
 		if fileErr != nil {
@@ -113,10 +123,33 @@ func action(w http.ResponseWriter, r *http.Request, owner string) {
 		return
 	}
 	dest := "/audio"
+	if action == "upload" && err != nil {
+		dest = "/audio/new"
+	}
 	if err != nil {
 		dest += "?error=" + url.QueryEscape(err.Error())
 	}
 	http.Redirect(w, r, dest, http.StatusSeeOther)
+}
+
+func editor(w http.ResponseWriter, r *http.Request) {
+	csrf := app.CSRFField(auth.CSRFToken(r))
+	var b strings.Builder
+	if msg := r.URL.Query().Get("error"); msg != "" {
+		b.WriteString(app.Problem(msg))
+	}
+	b.WriteString(`<section class="form record-editor" data-audio-recorder hidden>
+<h2>Record a voice note</h2>
+<label class="field-label">Name (optional)<input data-audio-name maxlength="200" placeholder="Voice note"></label>
+<div class="form-actions"><button type="button" data-audio-start>Record</button><button type="button" data-audio-stop hidden>Stop</button></div>
+<audio data-audio-preview class="audio-player" controls hidden></audio>
+<div class="form-actions" data-audio-save-actions hidden><button type="button" data-audio-save>Save recording</button><button type="button" class="btn-secondary" data-audio-discard>Discard</button></div>
+<p class="note" role="status" data-audio-status>Microphone access is only requested when you record. Recordings are private until you share them.</p>
+</section>
+<form class="form record-editor" method="post" action="/audio" enctype="multipart/form-data"><h2>Upload audio</h2>` + csrf + `
+<input type="hidden" name="action" value="upload"><label class="field-label">Audio file<input type="file" name="file" accept="audio/*,.webm,.m4a,.ogg,.wav,.mp3" required></label>
+<p class="note">Up to 10 MB. WAV, MP3, Ogg, WebM or MP4.</p><div class="form-actions"><button type="submit">Upload</button></div></form>`)
+	app.Respond(w, r, app.Response{Title: "New recording", Description: "Record or upload audio", HTML: app.EditorPage("/audio", "All recordings", b.String())})
 }
 
 func page(w http.ResponseWriter, r *http.Request, owner string) {
@@ -126,19 +159,7 @@ func page(w http.ResponseWriter, r *http.Request, owner string) {
 	if msg := r.URL.Query().Get("error"); msg != "" {
 		b.WriteString(app.Problem(msg))
 	}
-	b.WriteString(`<section class="record-card" data-audio-recorder hidden>
-<h2>Record a voice note</h2>
-<div class="form">
-<label class="field-label">Name (optional)<input data-audio-name maxlength="200" placeholder="Voice note"></label>
-<div class="form-actions"><button type="button" data-audio-start>Record</button><button type="button" data-audio-stop hidden>Stop</button></div>
-<audio data-audio-preview class="audio-player" controls hidden></audio>
-<div class="form-actions" data-audio-save-actions hidden><button type="button" data-audio-save>Save recording</button><button type="button" class="btn-secondary" data-audio-discard>Discard</button></div>
-<p class="note" role="status" data-audio-status>Microphone access is only requested when you record. Recordings are private until you share them.</p>
-</div></section>
-<section class="record-card"><h2>Upload audio</h2><form class="form" method="post" action="/audio" enctype="multipart/form-data">` + csrf + `
-<input type="hidden" name="action" value="upload"><label class="field-label">Audio file<input type="file" name="file" accept="audio/*,.webm,.m4a,.ogg,.wav,.mp3" required></label>
-<p class="note">Up to 10 MB. WAV, MP3, Ogg, WebM or MP4.</p><div class="form-actions"><button type="submit">Upload</button></div></form></section>
-<section class="record-card"><h2>Your recordings</h2>`)
+	b.WriteString(app.CollectionControls("", app.ActionLink("/audio/new", "New recording"), ""))
 	recordings := list(owner)
 	if len(recordings) == 0 {
 		b.WriteString(`<p class="text-muted">Record or upload your first voice note.</p>`)
@@ -164,6 +185,6 @@ func page(w http.ResponseWriter, r *http.Request, owner string) {
 		}
 		b.WriteString(`</div>`)
 	}
-	b.WriteString(`</section></div>`)
+	b.WriteString(`</div>`)
 	app.Respond(w, r, app.Response{Title: "Audio", Description: "Record and share voice notes", HTML: b.String()})
 }

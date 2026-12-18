@@ -152,8 +152,14 @@ func TestAudioPageCSRFAndPrivatePlayback(t *testing.T) {
 	r := req(http.MethodGet, "/audio", &bytes.Buffer{})
 	w := httptest.NewRecorder()
 	Handler(w, r)
-	if !strings.Contains(w.Body.String(), `data-audio-recorder`) || !strings.Contains(w.Body.String(), c.Playback) {
-		t.Fatal("recording controls missing")
+	if strings.Contains(w.Body.String(), `data-audio-recorder`) || !strings.Contains(w.Body.String(), c.Playback) || !strings.Contains(w.Body.String(), `/audio/new`) {
+		t.Fatal("recording collection or editor link missing")
+	}
+	r = req(http.MethodGet, "/audio/new", &bytes.Buffer{})
+	w = httptest.NewRecorder()
+	Handler(w, r)
+	if !strings.Contains(w.Body.String(), `data-audio-recorder`) || !strings.Contains(w.Body.String(), `record-editor`) || !strings.Contains(w.Body.String(), `All recordings`) {
+		t.Fatal("recording editor missing")
 	}
 	w = httptest.NewRecorder()
 	Handler(w, httptest.NewRequest(http.MethodGet, c.Playback, nil))
