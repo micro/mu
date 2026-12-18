@@ -21,6 +21,9 @@ import (
 // deterministic renderer builds a guaranteed-working app. Unlike the old
 // free-form builder, there is no model-authored markup to break.
 func BuildMicroApp(description, authorID, authorName string) (*App, error) {
+	if err := checkAppSafety(description); err != nil {
+		return nil, err
+	}
 	spec, err := micro.Generate(description)
 	if err != nil {
 		return nil, err
@@ -33,6 +36,9 @@ func BuildMicroApp(description, authorID, authorName string) (*App, error) {
 	name := strings.TrimSpace(spec.Title)
 	if name == "" {
 		name = "App"
+	}
+	if err := reviewLegacyGeneratedApp(authorID, description, written{Title: name, HTML: html}); err != nil {
+		return nil, err
 	}
 	slug := slugify(name)
 	if len(slug) < 3 {

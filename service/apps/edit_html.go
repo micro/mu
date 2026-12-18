@@ -151,6 +151,9 @@ func editable(accountID, slug, instruction string) (*App, error) {
 	if strings.TrimSpace(instruction) == "" {
 		return nil, fmt.Errorf("say what you want changed")
 	}
+	if err := checkAppSafety(instruction); err != nil {
+		return nil, err
+	}
 	mutex.RLock()
 	a := apps[slug]
 	mutex.RUnlock()

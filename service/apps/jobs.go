@@ -28,23 +28,24 @@ import (
 // One durable record owns the request, candidate and final app. A process restart
 // never changes the ID or resets the paid-attempt budget.
 type BuildJob struct {
-	Connections buildConnections `json:"connections,omitempty"`
-	Thread      string           `json:"thread,omitempty"`
-	Delivered   bool             `json:"delivered,omitempty"` // Legacy delivery marker.
-	EventStored bool             `json:"event_stored,omitempty"`
-	ID          string           `json:"id"`
-	Account     string           `json:"account"`
-	Prompt      string           `json:"prompt"`
-	Key         string           `json:"key"`
-	State       string           `json:"state"`
-	Attempts    int              `json:"attempts"`
-	Recoveries  int              `json:"recoveries"`
-	Created     time.Time        `json:"created"`
-	Updated     time.Time        `json:"updated"`
-	Error       string           `json:"error,omitempty"`
-	Question    string           `json:"question"`
-	Candidate   *written         `json:"candidate,omitempty"`
-	App         *App             `json:"app,omitempty"`
+	Connections    buildConnections `json:"connections,omitempty"`
+	Thread         string           `json:"thread,omitempty"`
+	Delivered      bool             `json:"delivered,omitempty"` // Legacy delivery marker.
+	EventStored    bool             `json:"event_stored,omitempty"`
+	ID             string           `json:"id"`
+	Account        string           `json:"account"`
+	Prompt         string           `json:"prompt"`
+	Key            string           `json:"key"`
+	State          string           `json:"state"`
+	Attempts       int              `json:"attempts"`
+	Recoveries     int              `json:"recoveries"`
+	Created        time.Time        `json:"created"`
+	Updated        time.Time        `json:"updated"`
+	Error          string           `json:"error,omitempty"`
+	Question       string           `json:"question"`
+	SafetyReviewed bool             `json:"safety_reviewed,omitempty"`
+	Candidate      *written         `json:"candidate,omitempty"`
+	App            *App             `json:"app,omitempty"`
 }
 
 var buildMu sync.Mutex
@@ -130,6 +131,9 @@ func submitConnectedBuild(prompt, account, key string, c buildConnections, sourc
 	if prompt == "" || len(prompt) > 16000 || len(key) > 128 {
 		return nil, fmt.Errorf("provide an app description up to 16000 bytes and a request key up to 128 bytes")
 	}
+	if err := checkAppSafety(prompt); err != nil {
+		return nil, err
+	}
 	if err := auth.CheckCredentialAccess(account); err != nil {
 		return nil, err
 	}
@@ -201,6 +205,18 @@ func runNextBuild() {
 		return
 	}
 	if j.App != nil {
+		// A pre-upgrade job might have reached saving without review.
+		if !j.SafetyReviewed {
+			if err := reviewGeneratedApp(j.Account, j.Prompt, written{Title: j.App.Name, Tags: j.App.Tags, HTML: j.App.HTML}, model.AskHTMLApp); err != nil {
+				j.State, j.Error = "failed", err.Error()
+				checkpointBuild(&j)
+				return
+			}
+			j.SafetyReviewed = true
+			if !checkpointBuild(&j) {
+				return
+			}
+		}
 		finishBuild(&j)
 		return
 	}
@@ -229,8 +245,20 @@ func runNextBuild() {
 			return
 		}
 		candidate := splitHeader(raw, j.Prompt)
+		j.SafetyReviewed = false
 		j.Candidate = &candidate
 		j.State = "validating"
+		if !checkpointBuild(&j) {
+			return
+		}
+	}
+	if !j.SafetyReviewed {
+		if err := reviewGeneratedApp(j.Account, j.Prompt, *j.Candidate, model.AskHTMLApp); err != nil {
+			j.State, j.Error = "failed", err.Error()
+			checkpointBuild(&j)
+			return
+		}
+		j.SafetyReviewed = true
 		if !checkpointBuild(&j) {
 			return
 		}
@@ -265,6 +293,7 @@ func repairBuild(j *BuildJob, problems []string) {
 	} else {
 		j.Question = "Build this app: " + j.Prompt + "\nCorrect these problems: " + j.Error + "\nPrevious candidate:\n" + j.Candidate.HTML
 	}
+	j.SafetyReviewed = false
 	j.Candidate = nil
 	if j.Attempts >= buildAttempts {
 		j.State = "failed"

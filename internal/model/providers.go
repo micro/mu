@@ -304,7 +304,9 @@ func generate(prompt *Prompt, appOwner string) (string, error) {
 		return reply, err
 	}
 
-	app.Log("ai", "[LLM] Question: %s", truncateLog(prompt.Question, 100))
+	if prompt.Caller != "app-safety" {
+		app.Log("ai", "[LLM] Question: %s", truncateLog(prompt.Question, 100))
+	}
 
 	messages := []map[string]string{
 		{"role": "system", "content": systemPromptText},

@@ -159,6 +159,12 @@ func publish(owner, slug, visibility string, cents, credits int) error {
 		mutex.Unlock()
 		return fmt.Errorf("app not found")
 	}
+	if visibility != "private" {
+		if err := checkAppSafety(a.Name, a.Description, a.Tags, a.HTML, a.Icon); err != nil {
+			mutex.Unlock()
+			return err
+		}
+	}
 	old := *a
 	if (cents > 0 || credits > 0) && (a.ID == "" || a.Official || a.Installation != nil || a.ForkedFrom != "") {
 		mutex.Unlock()

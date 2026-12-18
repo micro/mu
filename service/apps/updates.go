@@ -80,6 +80,9 @@ func downloadUpdate(ctx context.Context, entry catalogEntry, fetch catalogFetch)
 // applyCatalogUpdate checks identity and the reviewed local revision again after
 // the download. Saved app/user data, visibility, pricing and local slug stay put.
 func applyCatalogUpdate(slug, owner, expected, source string, entry catalogEntry, spec CreateRequest, automatic bool) error {
+	if err := checkAppSafety(spec.Name, spec.Description, spec.Tags, spec.HTML, spec.Icon); err != nil {
+		return err
+	}
 	mutex.Lock()
 	a := apps[slug]
 	if a == nil || a.AuthorID != owner {

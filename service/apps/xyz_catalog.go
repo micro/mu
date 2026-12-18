@@ -263,6 +263,9 @@ func syncXYZApps(ctx context.Context, snapshot catalogSnapshot, fetch catalogFet
 
 // addXYZApp leaves existing apps and their storage at their original slugs.
 func addXYZApp(entry catalogEntry, spec CreateRequest) error {
+	if err := checkAppSafety(spec.Name, spec.Description, spec.Tags, spec.HTML, spec.Icon); err != nil {
+		return err
+	}
 	mutex.Lock()
 	if !xyzSyncEnabled() {
 		mutex.Unlock()

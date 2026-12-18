@@ -43,15 +43,15 @@ func GenerateImage(prompt string) (string, error) {
 	if prompt == "" {
 		return "", fmt.Errorf("prompt is required")
 	}
-	// Keep prompts within a sane bound so the API doesn't reject overlong input.
-	if len(prompt) > 2000 {
-		prompt = prompt[:2000]
-	}
+	// The exact submitted prompt must be approved; never truncate it after review.
 	key := getAtlasAPIKey()
 	if key == "" {
 		return "", fmt.Errorf("image generation needs an Atlas Cloud API key (set ATLAS_API_KEY)")
 	}
 
+	if err := reviewImagePrompt(prompt); err != nil {
+		return "", err
+	}
 	ctx, cancel := context.WithTimeout(context.Background(), 150*time.Second)
 	defer cancel()
 
