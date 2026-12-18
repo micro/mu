@@ -9,6 +9,7 @@ import (
 	htmlpkg "html"
 	"net/http"
 	"net/url"
+	"os"
 	"sort"
 	"strings"
 	"sync"
@@ -48,6 +49,10 @@ var Template = `
 <textarea id="prompt" name="prompt" rows="1" aria-label="Message" placeholder="Say something" autocomplete="off"></textarea>
 <button>Send</button>
 </form></div></div>`
+
+// DirectRoomOpened is wired by the server to the inbox read projection.
+// Chat owns membership and delivery; it does not own account thread state.
+var DirectRoomOpened func(account, room string)
 
 var mutex sync.RWMutex
 
@@ -1079,6 +1084,7 @@ func handleWebSocket(w http.ResponseWriter, r *http.Request, room *Room) {
 func Load() {
 	// Who is in which private room, before anything can be asked for one.
 	loadPrivate()
+	go restoreDirectPreviews()
 	watchGroups()
 
 	// This service's own record, the way service/mail loads its mailbox.
@@ -1215,18 +1221,29 @@ func handleClearChat(w http.ResponseWriter, r *http.Request, roomID string) {
 	}
 
 	if roomID != "" {
-		// Clear room messages
+		// Serialize transcript removal and preview invalidation with room posts
+		// and creation. A failed removal must not report a completed clear.
 		roomsMutex.Lock()
-		if room, exists := rooms[roomID]; exists {
+		room := rooms[roomID]
+		if room != nil {
 			room.mutex.Lock()
-			room.Messages = nil
+		}
+		filename := "room_" + strings.ReplaceAll(roomID, "/", "_") + ".json"
+		err := data.DeleteFile(filename)
+		if err == nil || os.IsNotExist(err) {
+			if room != nil {
+				room.Messages = nil
+			}
+			clearDirectPreview(roomID)
+		}
+		if room != nil {
 			room.mutex.Unlock()
 		}
 		roomsMutex.Unlock()
-
-		// Delete persisted messages
-		filename := "room_" + strings.ReplaceAll(roomID, "/", "_") + ".json"
-		data.DeleteFile(filename)
+		if err != nil && !os.IsNotExist(err) {
+			http.Error(w, "Unable to clear chat history", http.StatusInternalServerError)
+			return
+		}
 		app.Log("chat", "Admin cleared messages for room %s", roomID)
 	}
 
@@ -1310,6 +1327,9 @@ func handleGetChat(w http.ResponseWriter, r *http.Request, roomID string) {
 	roomData["authenticated"] = viewer != nil
 	if viewer != nil {
 		roomData["username"] = viewer.ID
+		if roomData["id"] == roomID && Private(roomID) && !isGroup(roomID) && Member(roomID, viewer.ID) && DirectRoomOpened != nil {
+			DirectRoomOpened(viewer.ID, roomID)
+		}
 	}
 	roomJSON, _ := json.Marshal(roomData)
 	title := "Chat"

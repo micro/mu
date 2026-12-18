@@ -1,8 +1,10 @@
 package agent
 
 import (
+	"mu/inbox"
 	"mu/internal/auth"
 	"mu/internal/group"
+	"mu/service/chat"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -102,5 +104,57 @@ func TestNewGroupChatCreatesInvitationsAndOpensChat(t *testing.T) {
 		if !group.Member(g.ID, peer) {
 			t.Fatal("accepted invitation has no access")
 		}
+	}
+}
+
+func TestNewPersonChatReturnsToChats(t *testing.T) {
+	owner, peer := "direct-start-owner", "direct-start-peer"
+	for _, id := range []string{owner, peer} {
+		auth.SetAccountForTest(&auth.Account{ID: id, Approved: true})
+		defer auth.RemoveAccountForTest(id)
+		defer chat.Forget(id)
+	}
+	session, _ := auth.CreateSession(owner)
+	send := func(person string, csrf bool) *httptest.ResponseRecorder {
+		form := url.Values{"action": {"person"}, "person": {person}}
+		r := httptest.NewRequest("POST", "/agent?view=new-chat", strings.NewReader(form.Encode()))
+		r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		r.AddCookie(&http.Cookie{Name: "session", Value: session.Token})
+		if csrf {
+			r.Header.Set("X-CSRF-Token", auth.CSRFToken(r))
+		}
+		w := httptest.NewRecorder()
+		Handler(w, r)
+		return w
+	}
+	if w := send(peer, false); w.Code != 403 {
+		t.Fatal("missing CSRF accepted", w.Code)
+	}
+	for _, name := range []string{owner, "missing-person-for-test"} {
+		if w := send(name, true); w.Code != 400 {
+			t.Fatal("invalid recipient accepted", w.Code)
+		}
+	}
+	w := send("@"+peer, true)
+	if w.Code != 303 || w.Header().Get("Location") != "/chat?with="+peer {
+		t.Fatal("missing direct room entry", w.Code, w.Header().Get("Location"))
+	}
+	r := httptest.NewRequest("GET", w.Header().Get("Location"), nil)
+	r.AddCookie(&http.Cookie{Name: "session", Value: session.Token})
+	w = httptest.NewRecorder()
+	chat.Handler(w, r)
+	if w.Code != 303 {
+		t.Fatal("existing room door failed", w.Code)
+	}
+	rows := inbox.Chats(owner)
+	if len(rows) != 1 || rows[0].URL != w.Header().Get("Location") {
+		t.Fatal("opened room not in Chats", rows)
+	}
+	r = httptest.NewRequest("GET", "/agent?view=chats&agent=micro", nil)
+	r.AddCookie(&http.Cookie{Name: "session", Value: session.Token})
+	w = httptest.NewRecorder()
+	Handler(w, r)
+	if strings.Contains(w.Body.String(), "@"+peer) {
+		t.Fatal("person chat leaked into agent filter")
 	}
 }

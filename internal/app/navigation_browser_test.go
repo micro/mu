@@ -62,9 +62,9 @@ func TestResponsiveRuntimeNavigation(t *testing.T) {
 				title = "Kids"
 				body = `<h1>Kids</h1><p>Play and learn.</p>`
 			}
-			if r.URL.Path == "/agents" {
-				title = "Agents"
-				body = `<h1>Agents</h1><p>Choose an agent to start a conversation.</p>`
+			if r.URL.Path == "/agent" && r.URL.Query().Get("view") == "chats" {
+				title = "Chats"
+				body = `<h1>Chats</h1><p>Choose a conversation.</p>`
 			}
 			if r.URL.Path == "/agent/micro" {
 				title = "Micro"
@@ -106,7 +106,7 @@ func TestResponsiveRuntimeNavigation(t *testing.T) {
 			emulation.SetDeviceMetricsOverride(width, 844, 1, width <= 700),
 			chromedp.Navigate(server.URL+"/home"),
 			chromedp.WaitVisible("nav.runtime-navigation", chromedp.ByQuery),
-			chromedp.Evaluate(`(()=>{const nav=document.querySelector('.runtime-navigation'),r=nav.getBoundingClientRect();return [...nav.querySelectorAll('a')].filter(a=>a.offsetWidth).map(a=>a.textContent).join(' ')===(innerWidth<=700?'Home Apps Agents Inbox Services':'Home Apps Agents Inbox Services Kids Studio') && [...document.querySelectorAll('.account-menu-links a')].every(a=>a.querySelector('svg')) && !document.querySelector('.mobile-menu-toggle,.mobile-drawer') && document.querySelector('.runtime-navigation [aria-current="page"]').textContent==='Home' && document.documentElement.scrollWidth<=innerWidth && (r.bottom<=innerHeight && r.left===0 && r.right<=innerWidth && getComputedStyle(nav).boxShadow==="none" && getComputedStyle(nav).borderRadius==="0px" && (innerWidth<=700 ? Math.abs(r.bottom-innerHeight)<1 && Math.abs(r.width-innerWidth)<1 && r.top>innerHeight/2 && document.querySelector('.page').getBoundingClientRect().left===0 : r.top===0 && Math.abs(r.height-innerHeight)<1 && nav.querySelector("a").getBoundingClientRect().top<80 && document.querySelector('.page').getBoundingClientRect().left>=r.right))})()`, &valid),
+			chromedp.Evaluate(`(()=>{const nav=document.querySelector('.runtime-navigation'),r=nav.getBoundingClientRect();return [...nav.querySelectorAll('a')].filter(a=>a.offsetWidth).map(a=>a.textContent).join(' ')===(innerWidth<=700?'Home Inbox Chats Apps':'Home Inbox Chats Apps Studio') && [...document.querySelectorAll('.account-menu-links a')].every(a=>a.querySelector('svg')) && !document.querySelector('.mobile-menu-toggle,.mobile-drawer') && document.querySelector('.runtime-navigation [aria-current="page"]').textContent==='Home' && document.documentElement.scrollWidth<=innerWidth && (r.bottom<=innerHeight && r.left===0 && r.right<=innerWidth && getComputedStyle(nav).boxShadow==="none" && getComputedStyle(nav).borderRadius==="0px" && (innerWidth<=700 ? Math.abs(r.bottom-innerHeight)<1 && Math.abs(r.width-innerWidth)<1 && r.top>innerHeight/2 && document.querySelector('.page').getBoundingClientRect().left===0 : r.top===0 && Math.abs(r.height-innerHeight)<1 && nav.querySelector("a").getBoundingClientRect().top<80 && document.querySelector('.page').getBoundingClientRect().left>=r.right))})()`, &valid),
 		)
 		if err != nil {
 			t.Fatal(err)
@@ -115,27 +115,26 @@ func TestResponsiveRuntimeNavigation(t *testing.T) {
 			t.Fatalf("navigation layout at %d", width)
 		}
 		capture(fmt.Sprintf("runtime-home-%d", width))
-		kidsLink := `.runtime-navigation a[href="/home?view=kids"]`
-		if width <= 700 {
-			if err := chromedp.Run(ctx, chromedp.Click(".account-menu summary", chromedp.ByQuery)); err != nil {
-				t.Fatal(err)
-			}
-			kidsLink = `.account-menu-links a[href="/home?view=kids"]`
+		kidsLink := `.account-menu-links a[href="/home?view=kids"]`
+		if err := chromedp.Run(ctx, chromedp.Click(".account-menu summary", chromedp.ByQuery)); err != nil {
+			t.Fatal(err)
 		}
 		if _, err := chromedp.RunResponse(ctx, chromedp.Click(kidsLink, chromedp.ByQuery)); err != nil {
 			t.Fatal(err)
 		}
-		if err := chromedp.Run(ctx, chromedp.Evaluate(`document.querySelector('h1').textContent==='Kids' && !document.querySelector('.runtime-navigation a[href="/home"][aria-current="page"]') && !!document.querySelector('.runtime-navigation a[href="/home?view=kids"][aria-current="page"]')`, &valid)); err != nil || !valid {
+		if err := chromedp.Run(ctx, chromedp.Evaluate(`document.querySelector('h1').textContent==='Kids' && !document.querySelector('.runtime-navigation a[href="/home"][aria-current="page"]') && !!document.querySelector('.account-menu-links a[href="/home?view=kids"][aria-current="page"]')`, &valid)); err != nil || !valid {
 			t.Fatalf("Kids navigation at %d: %v", width, err)
 		}
 
-		_, err = chromedp.RunResponse(ctx, chromedp.Click(`.runtime-navigation a[href="/agents"]`, chromedp.ByQuery))
+		_, err = chromedp.RunResponse(ctx, chromedp.Click(`.runtime-navigation a[href="/agent?view=chats"]`, chromedp.ByQuery))
 		if err != nil {
 			t.Fatal(err)
 		}
 		err = chromedp.Run(ctx,
-			chromedp.WaitVisible(`.runtime-navigation a[href="/agents"][aria-current="page"]`, chromedp.ByQuery),
+			chromedp.WaitVisible(`.runtime-navigation a[href="/agent?view=chats"][aria-current="page"]`, chromedp.ByQuery),
+			chromedp.WaitVisible("h1", chromedp.ByQuery),
 			chromedp.Navigate(server.URL+"/agent/micro"),
+			chromedp.WaitVisible(`.runtime-navigation a[href="/agent?view=chats"][aria-current="page"]`, chromedp.ByQuery),
 			chromedp.WaitVisible("#command-input"),
 			chromedp.Evaluate(`(()=>{const box=document.querySelector('#command-form').getBoundingClientRect(),nav=document.querySelector('.runtime-navigation').getBoundingClientRect();return box.right<=innerWidth && (innerWidth<=700 ? box.bottom<=nav.top && box.left>=0 : box.left>=nav.right && box.bottom<=innerHeight)})()`, &valid),
 		)

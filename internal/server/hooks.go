@@ -212,6 +212,7 @@ func wireHooks() {
 	// with a log line, because the only path into the record was the side
 	// effect of an agent replying.
 	startupStep("inbox.Load", inbox.Load)
+	chat.DirectRoomOpened = inbox.MarkDirectRoomSeen
 
 	// Whether an arrival from a stranger should be let in at all. One judge for
 	// every channel, because a text from an unknown number and a federated chat

@@ -82,8 +82,8 @@ func priority(w http.ResponseWriter, r *http.Request, owner string, loadGmail fu
 			entries = append(entries, entry{t: &all[i], at: all[i].Updated})
 		}
 		if box == "" && (messageFilter(r) == "all" || unreadOnly(r)) {
-			for _, c := range Chats(owner) {
-				if !c.Shared || (unreadOnly(r) && !c.Unread) {
+			for _, c := range sharedChats(owner) {
+				if unreadOnly(r) && !c.Unread {
 					continue
 				}
 				c := c

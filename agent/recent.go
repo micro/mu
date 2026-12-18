@@ -28,7 +28,7 @@ func RecentActivity(owner string, arrivals bool) []inbox.Chat {
 	chats := inbox.Chats(owner)
 	rooms := map[string]bool{}
 	for _, c := range chats {
-		if c.Shared {
+		if strings.HasPrefix(c.URL, "/chat?id=") {
 			rooms[c.ID] = true
 		}
 	}
@@ -55,6 +55,8 @@ func RecentActivity(owner string, arrivals bool) []inbox.Chat {
 		key := c.ID
 		if c.Shared {
 			scope = group.Scope(c.Group)
+		}
+		if rooms[c.ID] {
 			if t := thread.Find(scope, thread.ChatClient, c.ID); t != nil {
 				key = t.ID
 			}
@@ -154,7 +156,7 @@ func chatsPage(w http.ResponseWriter, r *http.Request, acc *auth.Account) {
 		if groupID != "" && c.Group != groupID {
 			continue
 		}
-		if r.URL.Query().Has("agent") && (SlugFor(scope, c.Agent) != SlugFor(scope, selected) || (groupID == "" && c.Shared)) {
+		if r.URL.Query().Has("agent") && (c.Agent == "none" || SlugFor(scope, c.Agent) != SlugFor(scope, selected) || (groupID == "" && c.Shared)) {
 			continue
 		}
 		filtered = append(filtered, c)
@@ -175,11 +177,11 @@ func chatsPage(w http.ResponseWriter, r *http.Request, acc *auth.Account) {
 	if groupID != "" {
 		actions += `<a href="/groups?id=` + url.QueryEscape(groupID) + `&amp;tab=details">Group details</a>`
 	}
-	actions += `</div>`
+	actions += `<a href="/agents">Agents</a><a href="/agents?view=scheduled">Scheduled</a></div>`
 	var b strings.Builder
-	b.WriteString(app.PageControls(description, app.AgentViews("agents"), actions))
+	b.WriteString(app.PageControls(description, "", actions))
 	if len(chats) == 0 {
-		b.WriteString(`<p class="text-muted">Start a conversation with an assistant or your group.</p>`)
+		b.WriteString(`<p class="text-muted">Start a chat with Micro, another agent or a person.</p>`)
 	}
 	for _, c := range chats[pager.From:pager.To] {
 		b.WriteString(inbox.ChatRow(c))
