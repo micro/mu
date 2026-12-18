@@ -13,9 +13,11 @@ import (
 	"github.com/chromedp/cdproto/page"
 	"github.com/chromedp/cdproto/runtime"
 	"github.com/chromedp/chromedp"
+	"mu/internal/api"
 	"mu/internal/app"
 	"mu/internal/auth"
 	"mu/service/audio"
+	host402 "mu/x402"
 )
 
 func TestAudioBrowser(t *testing.T) {
@@ -36,8 +38,10 @@ func TestAudioBrowser(t *testing.T) {
 		r.AddCookie(&http.Cookie{Name: "session", Value: session.Token})
 		setSecurityHeaders(w)
 		switch {
-		case r.URL.Path == "/audio", strings.HasPrefix(r.URL.Path, "/audio/play/"):
+		case r.URL.Path == "/audio", r.URL.Path == "/audio/new", strings.HasPrefix(r.URL.Path, "/audio/play/"):
 			audio.Handler(w, r)
+		case r.URL.Path == "/session":
+			host402.SessionHandler(w, api.CredentialRequest(r))
 		default:
 			app.Serve().ServeHTTP(w, r)
 		}

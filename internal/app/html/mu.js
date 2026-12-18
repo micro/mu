@@ -2991,7 +2991,7 @@ if(typeof document!=='undefined'){
       const data = await response.json();
       if (!response.ok || !data.success) throw new Error();
       reset();
-      location.reload();
+      location.href = '/audio';
     } catch {
       status.textContent = 'Could not save your recording. You can try again without recording it again.';
       save.disabled = discard.disabled = false;

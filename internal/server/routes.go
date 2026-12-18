@@ -621,6 +621,7 @@ func registerRoutes() {
 	http.HandleFunc("/files", files.Handler)
 	http.HandleFunc("/files/", files.Handler)
 	http.HandleFunc("/audio", audio.Handler)
+	http.HandleFunc("/audio/new", audio.Handler)
 	http.HandleFunc("/audio/play/", audio.Handler)
 
 	// serve social page
