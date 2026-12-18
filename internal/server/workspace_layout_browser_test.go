@@ -265,7 +265,7 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 			}
 			if route == "/inbox" || route == "/inbox?view=junk" {
 				var ok bool
-				expr := `(()=>{const main=document.querySelector('main'),form=main.querySelector('form.search-bar');return !!form && form.method==='post' && !!form.querySelector('input[name=q]') && ['/inbox/new','/agent?view=new-chat','/mail?view=settings'].every(x=>main.querySelector('a[href="'+x+'"]')) && (location.search!=='?view=junk'||form.getAttribute('action')==='/inbox?view=junk')})()`
+				expr := `(()=>{const main=document.querySelector('main'),form=main.querySelector('form.search-bar');return !!form && form.method==='post' && !!form.querySelector('input[name=q]') && ['/inbox/new','/mail?view=settings'].every(x=>main.querySelector('a[href="'+x+'"]')) && !main.querySelector('a[href="/agent?view=new-chat"]') && (location.search!=='?view=junk'||form.getAttribute('action')==='/inbox?view=junk')})()`
 				if err := chromedp.Run(ctx, chromedp.Evaluate(expr, &ok)); err != nil || !ok {
 					t.Fatalf("Inbox controls missing on %s at %dpx: %v", route, width, err)
 				}
