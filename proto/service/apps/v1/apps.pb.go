@@ -1457,7 +1457,7 @@ func (x *ForkResponse) GetResult() string {
 
 type PublishRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// Public app name
+	// App name
 	Name string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
 	// Complete self-contained HTML up to 256 KiB
 	Html string `protobuf:"bytes,2,opt,name=html,proto3" json:"html,omitempty"`

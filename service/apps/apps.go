@@ -246,7 +246,7 @@ func Load() {
 				if a.AuthorID == auth.OperatorID && a.Author == "Micro XYZ" && isManagedXYZ(a) {
 					a.Author = "Micro"
 				}
-				unlistPublishChecks(a)
+				unlistWalletPublish(a)
 				apps[a.Slug] = a
 			}
 			// Allocate only after every existing slug has been reserved.
@@ -358,7 +358,13 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 			w.Header().Set("X-Robots-Tag", "noindex, nofollow")
 		}
 		_, acc := auth.TrySession(r)
-		if (acc == nil || acc.ID != a.AuthorID) && !(a.Unlisted && r.Method == "GET" && (path == "/"+slug || path == "/"+slug+"/icon.svg")) {
+		// An unlisted share link must still run as an app. The SDK handlers
+		// independently enforce sessions, CSRF, scoped permissions and quotas;
+		// visibility should hide author controls and directory placement, not
+		// disable the app's runtime.
+		unlistedRuntime := a.Unlisted && strings.HasPrefix(path, "/"+slug+"/sdk/")
+		unlistedRead := a.Unlisted && r.Method == "GET" && (path == "/"+slug || path == "/"+slug+"/icon.svg")
+		if (acc == nil || acc.ID != a.AuthorID) && !unlistedRead && !unlistedRuntime {
 			http.NotFound(w, r)
 			return
 		}
@@ -1145,7 +1151,12 @@ func handleApp(w http.ResponseWriter, r *http.Request, slug string) {
 	mutex.RLock()
 	a, ok := apps[slug]
 	mutex.RUnlock()
-	if r.URL.Query().Has("launch") && (!deviceEligible(a) || r.URL.Query().Get("launch") != a.ID) {
+	// Installed manifests bind their start URL to the app record ID. If a
+	// formerly public app becomes unlisted, preserve that exact installation
+	// while continuing to reject stale or recycled slugs. Unlisting removes
+	// discovery; it must not remotely break an installation already accepted
+	// by the reader.
+	if r.URL.Query().Has("launch") && (a == nil || r.URL.Query().Get("launch") != a.ID || (!deviceEligible(a) && !a.Unlisted)) {
 		http.NotFound(w, r)
 		return
 	}

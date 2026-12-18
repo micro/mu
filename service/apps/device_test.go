@@ -84,19 +84,22 @@ func TestDeviceApp(t *testing.T) {
 		t.Fatal("missing directory install control")
 	}
 	get(base+"/?launch=replaced", 404)
-	for _, change := range []func(*App){
-		func(a *App) { a.Price = 1 },
-		func(a *App) { a.Public = false },
-		func(a *App) { a.Public, a.Unlisted = false, true },
+	for _, tc := range []struct {
+		change       func(*App)
+		launchStatus int
+	}{
+		{func(a *App) { a.Price = 1 }, 404},
+		{func(a *App) { a.Public = false }, 404},
+		{func(a *App) { a.Public, a.Unlisted = false, true }, 200},
 	} {
 		mutex.Lock()
 		copy := *a
-		change(&copy)
+		tc.change(&copy)
 		apps[a.Slug] = &copy
 		mutex.Unlock()
 		get(manifest, 404)
 		get(m.Icons[0].Src, 404)
-		get(m.Start, 404)
+		get(m.Start, tc.launchStatus)
 		if deviceInstall(&copy) != "" {
 			t.Fatal("ineligible app offered for installation")
 		}

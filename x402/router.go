@@ -213,7 +213,7 @@ func discoveryHandler(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	if payment.Enabled() && quota.Metered(quota.OpAppPublish) {
-		fmt.Fprintf(w, "\nPublish HTML without a Micro account using apps_publish on MCP or POST %s/api/v1/apps/publish. Send name, html and optional description. Pay $%.2f via x402 for the public URL. For a Micro account, use apps_create instead.\n", base, float64(quota.OperationCost(quota.OpAppPublish))/100)
+		fmt.Fprintf(w, "\nHost HTML without a Micro account using apps_publish on MCP or POST %s/api/v1/apps/publish. Send name, html and optional description. Pay $%.2f via x402 for a durable unlisted share link. Payment does not add the app to the public catalogue. For a Micro account, use apps_create instead.\n", base, float64(quota.OperationCost(quota.OpAppPublish))/100)
 	}
 
 }

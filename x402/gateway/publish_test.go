@@ -197,9 +197,20 @@ func TestWalletPublish(t *testing.T) {
 			t.Fatal(w.Code, w.Body, w.Header(), settles)
 		}
 	}
-	list := apps.Public()
-	if len(list) != 1 || list[0].AuthorID != "x402:"+payer {
-		t.Fatal(list)
+	if list := apps.Public(); len(list) != 0 {
+		t.Fatal("wallet publication entered public catalogue", list)
+	}
+	var published struct {
+		Data struct {
+			Slug string `json:"slug"`
+		} `json:"data"`
+	}
+	if err := json.Unmarshal(w.Body.Bytes(), &published); err != nil || published.Data.Slug == "" {
+		t.Fatal("missing published slug", w.Body.String(), err)
+	}
+	app := apps.GetApp(published.Data.Slug)
+	if app == nil || app.AuthorID != "x402:"+payer || app.Public || !app.Unlisted {
+		t.Fatal("wallet publication is not an unlisted share link", app)
 	}
 	bw, err := wallet.EnsureFor("test-buyer")
 	if err != nil {
