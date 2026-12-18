@@ -23,6 +23,7 @@ package routes
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -118,7 +119,7 @@ type when struct {
 }
 
 // computeRoute asks Google about the journey.
-func computeRoute(fromLat, fromLon, toLat, toLon float64, mode string, w when, d detail, addresses ...string) (route, error) {
+func computeRoute(ctx context.Context, fromLat, fromLon, toLat, toLon float64, mode string, w when, d detail, addresses ...string) (route, error) {
 	key := googleAPIKey()
 	if key == "" {
 		return estimateRoute(fromLat, fromLon, toLat, toLon, mode), nil
@@ -207,6 +208,17 @@ func computeRoute(fromLat, fromLon, toLat, toLon float64, mode string, w when, d
 		app.Log("routes", "routes api unavailable (%d): %s", resp.StatusCode, strings.TrimSpace(string(raw)))
 		return estimateRoute(fromLat, fromLon, toLat, toLon, mode), nil
 	}
+
+	// Google bills per Compute Routes request, so count every successful
+	// provider call (including each destination in a nearest comparison).
+	// Traffic-aware driving is Pro. Use the Pro rate conservatively for
+	// transit and the Essentials estimate for walking/cycling.
+	cost := 0.5
+	if mode == "DRIVE" || mode == "TRANSIT" {
+		cost = 1
+	}
+	app.RecordUsage("google_routes", "routes", cost, map[string]any{"mode": mode})
+	app.RecordRequestCost(ctx, app.ProviderCost{Provider: "google_routes", Cents: cost})
 
 	var parsed struct {
 		Routes []struct {

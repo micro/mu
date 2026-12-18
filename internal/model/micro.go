@@ -155,6 +155,10 @@ func modelFor(provider, model string) string {
 // maxTok caps the response length (via go-micro's WithMaxTokens). Cheap
 // background callers get a tighter cap to reduce latency and cost.
 func generateViaMicro(model, systemPrompt string, messages []map[string]string, caller string, maxTok int, explicitProvider ...string) (reply string, err error) {
+	return generateViaMicroMeasured(nil, model, systemPrompt, messages, caller, maxTok, explicitProvider...)
+}
+
+func generateViaMicroMeasured(usageCtx context.Context, model, systemPrompt string, messages []map[string]string, caller string, maxTok int, explicitProvider ...string) (reply string, err error) {
 	if err := checkBackground(caller); err != nil {
 		return "", err
 	}
@@ -239,6 +243,7 @@ func generateViaMicro(model, systemPrompt string, messages []map[string]string, 
 
 	used = resp.Usage
 	recordUsage(caller, useModel, resp.Usage.InputTokens, resp.Usage.OutputTokens, 0, 0)
+	app.RecordRequestCost(usageCtx, app.ProviderCost{Provider: provider, Model: useModel, Cents: estimateCostCents(useModel, resp.Usage.InputTokens, resp.Usage.OutputTokens, 0, 0), InputTokens: resp.Usage.InputTokens, OutputTokens: resp.Usage.OutputTokens})
 	app.Log("ai", "[LLM] Usage [%s]: input=%d output=%d (go-micro %s)",
 		caller, resp.Usage.InputTokens, resp.Usage.OutputTokens, provider)
 	return generationText(resp, provider, useModel, caller, maxTok)

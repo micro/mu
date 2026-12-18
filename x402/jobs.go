@@ -231,7 +231,7 @@ func openAPI(w http.ResponseWriter, r *http.Request) {
 	if payment.Enabled() && origin.IsX402Host(r) && origin.Self() != "" && base != origin.Self() {
 		for _, path := range gateway.PaidRESTPaths() {
 			if t, ok := api.ToolByName(api.RESTToolName(path)); ok {
-				add(path, t.Name, t.Description, max(1, quota.OperationCost(t.WalletOp)), api.ToolSchema(t), gateway.ExampleInput(t))
+				add(path, t.Name, t.Description, quota.PublicPrice(t.Name, t.WalletOp), api.ToolSchema(t), gateway.ExampleInput(t))
 			}
 		}
 		for _, j := range jobs() {

@@ -65,6 +65,15 @@ func Handler(next http.Handler) http.Handler {
 			if r.URL.Path == "/mcp" {
 				r = x402.WithMCPTool(r, tool)
 			}
+			if x402.Enabled() && origin.IsX402Host(r) {
+				// Resolve aliases before looking up the public price.
+				if t, ok := api.ToolByName(tool); ok && publicPaidTool(t) {
+					r = x402.WithPublicPrice(r, quota.PublicPrice(t.Name, t.WalletOp))
+					if x402.HasPayment(r) {
+						r = r.WithContext(app.WithRequestCosts(r.Context()))
+					}
+				}
+			}
 			if tool == publishName {
 				publishRequest(w, r, next)
 				return

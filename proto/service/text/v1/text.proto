@@ -10,20 +10,20 @@ option java_multiple_files = true;
 
 
 service Text {
-  // Sort text into one of the labels you give, with a confidence. For routing, triage and moderation. Capped at 30,000 characters
+  // Sort text into one of the labels you give, with a confidence. For routing and triage. Up to 32 labels and 30,000 UTF-8 bytes
   rpc Classify(ClassifyRequest) returns (ClassifyResponse);
-  // Turn text into JSON matching a schema you give. Pass the fields you want as a JSON schema or a plain description; returns JSON only. Capped at 30,000 characters
+  // Turn text into JSON matching a schema you give. Pass the fields you want as a JSON schema or a plain description; returns JSON only. Capped at 30,000 UTF-8 bytes
   rpc Extract(ExtractRequest) returns (ExtractResponse);
-  // Summarise text into a few sentences. Pass style=bullets for a list, or a sentence count. Capped at 30,000 characters
+  // Summarise text into a few sentences. Pass style=bullets for a list, or 1–30 sentences or bullets. Capped at 30,000 UTF-8 bytes
   rpc Summarise(SummariseRequest) returns (SummariseResponse);
-  // Translate text into another language, preserving formatting. Capped at 30,000 characters
+  // Translate text into another language, preserving formatting. Capped at 30,000 UTF-8 bytes
   rpc Translate(TranslateRequest) returns (TranslateResponse);
 }
 
 message ClassifyRequest {
   // The text to sort
   string text = 1 [json_name = "text"];
-  // Comma-separated labels to choose between
+  // Comma-separated labels to choose between (up to 32 and 2,048 UTF-8 bytes)
   string labels = 2 [json_name = "labels"];
 }
 

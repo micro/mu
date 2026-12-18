@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"mu/internal/app"
 	"mu/internal/brave"
 	"mu/internal/settings"
 	"net/http"
@@ -49,6 +50,8 @@ func Search(ctx context.Context, query string) ([]WebImage, error) {
 	if resp.StatusCode != 200 {
 		return nil, fmt.Errorf("image search is unavailable (%d)", resp.StatusCode)
 	}
+	app.RecordUsage("brave", "image_search", 0.5, nil)
+	app.RecordRequestCost(ctx, app.ProviderCost{Provider: "brave_images", Cents: 0.5})
 	var result struct {
 		Results []WebImage
 		Extra   struct {

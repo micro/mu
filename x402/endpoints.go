@@ -52,7 +52,7 @@ func endpointList(base string) []endpoint {
 			continue
 		}
 		url := base + path
-		list = append(list, endpoint{Name: name, URL: url, Description: t.Description, Price: fmt.Sprintf("$%.2f", float64(max(1, quota.OperationCost(t.WalletOp)))/100), Example: string(example), Check: validationCommand(url), Tool: true})
+		list = append(list, endpoint{Name: name, URL: url, Description: t.Description, Price: fmt.Sprintf("$%.2f", float64(quota.PublicPrice(t.Name, t.WalletOp))/100), Example: string(example), Check: validationCommand(url), Tool: true})
 	}
 	return list
 }
