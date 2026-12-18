@@ -131,7 +131,7 @@ func page(w http.ResponseWriter, r *http.Request, owner string) {
 <div class="form">
 <label class="field-label">Name (optional)<input data-audio-name maxlength="200" placeholder="Voice note"></label>
 <div class="form-actions"><button type="button" data-audio-start>Record</button><button type="button" data-audio-stop hidden>Stop</button></div>
-<audio data-audio-preview controls hidden style="width:100%"></audio>
+<audio data-audio-preview class="audio-player" controls hidden></audio>
 <div class="form-actions" data-audio-save-actions hidden><button type="button" data-audio-save>Save recording</button><button type="button" class="btn-secondary" data-audio-discard>Discard</button></div>
 <p class="note" role="status" data-audio-status>Microphone access is only requested when you record. Recordings are private until you share them.</p>
 </div></section>
@@ -150,20 +150,20 @@ func page(w http.ResponseWriter, r *http.Request, owner string) {
 			if c.Public {
 				visibility, shareTo, shareLabel = "Anyone with the link", "0", "Make private"
 			}
-			fmt.Fprintf(&b, `<article class="collection-item" style="display:block"><div><strong>%s</strong><div class="metadata-row"><span>%s</span><span>%s</span></div></div><audio controls preload="none" src="%s" style="width:100%%;margin-top:.75rem" aria-label="%s"></audio><div class="form-actions">
+			fmt.Fprintf(&b, `<article class="collection-item audio-recording"><div><strong>%s</strong><div class="metadata-row"><span>%s</span><span>%s</span></div></div><audio controls preload="none" src="%s" class="audio-player" aria-label="%s"></audio><div class="form-actions">
 <a class="link-button" href="%s">Download</a>`, name, visibility, c.Created.Format("2 Jan 15:04"), html.EscapeString(c.Playback), name, html.EscapeString(c.URL))
 			if c.Public {
 				fmt.Fprintf(&b, `<a class="link-button" href="%s">Open share link</a>`, html.EscapeString(c.Playback))
 			}
 			confirm := ""
 			if !c.Public {
-				confirm = ` onsubmit="return confirm('Anyone with the link will be able to listen and download. Share this recording?')"`
+				confirm = ` data-confirm="Anyone with the link will be able to listen and download. Share this recording?"`
 			}
 			fmt.Fprintf(&b, `<form class="form-action" method="post" action="/audio"%s>%s<input type="hidden" name="action" value="share"><input type="hidden" name="id" value="%s"><input type="hidden" name="public" value="%s"><button type="submit" class="link-button">%s</button></form>
-<form class="form-action" method="post" action="/audio" onsubmit="return confirm('Permanently delete this recording?')">%s<input type="hidden" name="action" value="delete"><input type="hidden" name="id" value="%s"><button type="submit" class="link-button danger">Delete</button></form></div></article>`, confirm, csrf, id, shareTo, shareLabel, csrf, id)
+<form class="form-action" method="post" action="/audio" data-confirm="Permanently delete this recording?">%s<input type="hidden" name="action" value="delete"><input type="hidden" name="id" value="%s"><button type="submit" class="link-button danger">Delete</button></form></div></article>`, confirm, csrf, id, shareTo, shareLabel, csrf, id)
 		}
 		b.WriteString(`</div>`)
 	}
-	b.WriteString(`</section><script src="/audio.js?` + html.EscapeString(app.Version) + `"></script></div>`)
+	b.WriteString(`</section></div>`)
 	app.Respond(w, r, app.Response{Title: "Audio", Description: "Record and share voice notes", HTML: b.String()})
 }

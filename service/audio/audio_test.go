@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"os"
 	"strings"
 	"testing"
 
@@ -179,5 +180,42 @@ func TestAudioPageCSRFAndPrivatePlayback(t *testing.T) {
 	Handler(w, httptest.NewRequest(http.MethodGet, c.Playback, nil))
 	if w.Code != 200 || !bytes.Equal(w.Body.Bytes(), wav()) {
 		t.Fatalf("public playback: %d", w.Code)
+	}
+}
+
+func TestTaglessMP3(t *testing.T) {
+	// Existing real, licensed repository MP3, stripped of optional ID3 metadata.
+	raw, err := os.ReadFile("../../examples/apps/education/content/arabic-audio/category-1.mp3")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(raw) < 10 || string(raw[:3]) != "ID3" {
+		t.Fatal("fixture lacks ID3 header")
+	}
+	n := 10 + (int(raw[6]) << 21) + (int(raw[7]) << 14) + (int(raw[8]) << 7) + int(raw[9])
+	if n >= len(raw) {
+		t.Fatal("invalid fixture tag")
+	}
+	raw = raw[n:]
+	if audioType(raw) != "audio/mpeg" {
+		t.Fatal("tagless MP3 not recognized")
+	}
+	t.Setenv("HOME", t.TempDir())
+	c, err := save("mp3-owner", "Recording", raw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, stored, err := read("mp3-owner", c.ID); err != nil || !bytes.Equal(stored, raw) {
+		t.Fatalf("tagless MP3 playback: %v", err)
+	}
+	for _, invalid := range [][]byte{
+		{0xff, 0xfb, 0x90, 0x00},
+		{0xff, 0xfb, 0xf0, 0x00},
+		append([]byte{0xff, 0xf1, 0x50, 0x00}, make([]byte, 1000)...),
+		append([]byte{0xff, 0xfb, 0x90, 0x00}, make([]byte, 1000)...),
+	} {
+		if audioType(invalid) != "" {
+			t.Fatalf("invalid MPEG input accepted: %x", invalid[:4])
+		}
 	}
 }

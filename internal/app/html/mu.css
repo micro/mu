@@ -2129,3 +2129,8 @@ details:not(.account-menu):not(.action-menu):not(.collection-disclosure){margin-
 .wallet-guide pre{white-space:pre-wrap;overflow-wrap:anywhere}
 .wallet-guide summary{padding-block:10px;cursor:pointer}
 .wallet-guide .guest-welcome p{max-width:60ch}
+
+/* Audio recordings share the collection and form primitives. */
+.audio-player{display:block;width:100%;min-width:0}
+.audio-recording.collection-item{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+[data-audio-recorder][hidden],[data-audio-recorder] [hidden]{display:none!important}

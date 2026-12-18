@@ -42,8 +42,46 @@ func audioType(raw []byte) string {
 	case "video/mp4":
 		return "audio/mp4"
 	default:
+		if isMP3(raw) {
+			return "audio/mpeg"
+		}
 		return ""
 	}
+}
+
+// Recognize tagless MPEG Layer III by two complete, consecutive frames.
+// A sync word alone can match arbitrary binary or AAC. Reject reserved fields
+// and free-format frames (whose length cannot be inferred from the header).
+func isMP3(raw []byte) bool {
+	frame := func(b []byte) (length, version, rate int) {
+		if len(b) < 4 || b[0] != 0xff || b[1]&0xe0 != 0xe0 || (b[1]>>1)&3 != 1 {
+			return 0, 0, 0
+		}
+		version = int(b[1]>>3) & 3
+		bitrate := int(b[2] >> 4)
+		frequency := int(b[2]>>2) & 3
+		if version == 1 || bitrate == 0 || bitrate == 15 || frequency == 3 || b[3]&3 == 2 {
+			return 0, 0, 0
+		}
+		rate = [3]int{44100, 48000, 32000}[frequency]
+		kbps := [15]int{0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320}[bitrate]
+		coefficient := 144000
+		if version != 3 {
+			rate /= 2
+			if version == 0 {
+				rate /= 2
+			}
+			kbps = [15]int{0, 8, 16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 144, 160}[bitrate]
+			coefficient = 72000
+		}
+		return coefficient*kbps/rate + (int(b[2]>>1) & 1), version, rate
+	}
+	n, version, rate := frame(raw)
+	if n == 0 || n > len(raw) {
+		return false
+	}
+	next, v, r := frame(raw[n:])
+	return next > 0 && next <= len(raw)-n && v == version && r == rate
 }
 
 func save(owner, name string, raw []byte) (*Clip, error) {
