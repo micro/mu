@@ -53,12 +53,6 @@ func serve(addr string, initialize func()) {
 			}
 			w, finishTiming := app.TimeRequest(w, r)
 			defer finishTiming()
-			// Block known bot paths silently
-			if strings.HasPrefix(r.URL.Path, "/audio/") {
-				http.NotFound(w, r)
-				return
-			}
-
 			setSecurityHeaders(w)
 			// Default every dynamic response to private. Public asset handlers may
 			// opt into caching explicitly; personalized JSON must never inherit it.
