@@ -1151,7 +1151,12 @@ func handleApp(w http.ResponseWriter, r *http.Request, slug string) {
 	mutex.RLock()
 	a, ok := apps[slug]
 	mutex.RUnlock()
-	if r.URL.Query().Has("launch") && (!deviceEligible(a) || r.URL.Query().Get("launch") != a.ID) {
+	// Installed manifests bind their start URL to the app record ID. If a
+	// formerly public app becomes unlisted, preserve that exact installation
+	// while continuing to reject stale or recycled slugs. Unlisting removes
+	// discovery; it must not remotely break an installation already accepted
+	// by the reader.
+	if r.URL.Query().Has("launch") && (a == nil || r.URL.Query().Get("launch") != a.ID || (!deviceEligible(a) && !a.Unlisted)) {
 		http.NotFound(w, r)
 		return
 	}
