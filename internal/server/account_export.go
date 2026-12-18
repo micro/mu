@@ -9,7 +9,6 @@ import (
 	"mu/account"
 	"mu/agent"
 	"mu/internal/alerts"
-	"mu/internal/auth"
 	"mu/internal/blob"
 	"mu/internal/bookmarks"
 	internalfiles "mu/internal/files"
@@ -32,9 +31,7 @@ import (
 // independent while making omissions visible beside the route that exports it.
 func accountExportSources() []account.ExportSource {
 	return []account.ExportSource{
-		account.ExportJSON("workspace/records.json", func(owner string) (any, error) {
-			return exportWorkspaceRecords(owner)
-		}),
+		exportWorkspaceRecords,
 		account.ExportJSON("workspace/notes.json", func(owner string) (any, error) {
 			return internalnotes.All(owner), nil
 		}),
@@ -64,11 +61,7 @@ func accountExportSources() []account.ExportSource {
 			return apps.OwnedBy(owner), nil
 		}),
 		account.ExportJSON("workspace/blog.json", func(owner string) (any, error) {
-			name := owner
-			if acc, err := auth.GetAccount(owner); err == nil && strings.TrimSpace(acc.Name) != "" {
-				name = acc.Name
-			}
-			return blog.PostsByAuthorID(owner, name), nil
+			return blog.PostsOwnedByID(owner), nil
 		}),
 		account.ExportJSON("workspace/social.json", func(owner string) (any, error) {
 			return social.ByAuthor(owner), nil
@@ -148,13 +141,9 @@ func exportFileBytes(owner string, emit func(account.ExportFile) error) error {
 }
 
 func exportImageBytes(owner string, emit func(account.ExportFile) error) error {
-	collections, err := exportWorkspaceRecords(owner)
-	if err != nil {
-		return err
-	}
-	for _, collection := range collections {
+	return forEachWorkspaceCollection(owner, func(collection userdb.ExportCollection) error {
 		if collection.Namespace != "images" {
-			continue
+			return nil
 		}
 		for _, record := range collection.Records {
 			key, _ := record.Data["file"].(string)
@@ -176,28 +165,29 @@ func exportImageBytes(owner string, emit func(account.ExportFile) error) error {
 				return err
 			}
 		}
-	}
-	return nil
+		return nil
+	})
 }
 
-func exportWorkspaceRecords(owner string) ([]userdb.ExportCollection, error) {
-	collections, err := userdb.ExportOwner(owner)
-	if err != nil {
-		return nil, err
-	}
-	// A live phone verification code is an authentication challenge, not
-	// workspace content. Verified numbers and the audit trail remain included.
-	filtered := collections[:0]
-	for _, collection := range collections {
+func exportWorkspaceRecords(owner string, emit func(account.ExportFile) error) error {
+	return forEachWorkspaceCollection(owner, func(collection userdb.ExportCollection) error {
+		name := "workspace/records/" + collection.Namespace + "/" + collection.Collection + ".json"
+		return emit(account.ExportJSONFile(name, collection))
+	})
+}
+
+func forEachWorkspaceCollection(owner string, visit func(userdb.ExportCollection) error) error {
+	return userdb.ExportOwnerEach(owner, func(collection userdb.ExportCollection) error {
+		// A live phone verification code is an authentication challenge, not
+		// workspace content. Verified numbers and the audit trail remain included.
 		if collection.Namespace == "sms" && collection.Collection == "codes" {
-			continue
+			return nil
 		}
 		for i := range collection.Records {
 			collection.Records[i].Data = exportRecordData(collection.Records[i].Data)
 		}
-		filtered = append(filtered, collection)
-	}
-	return filtered, nil
+		return visit(collection)
+	})
 }
 
 func exportRecordData(in map[string]interface{}) map[string]interface{} {
@@ -209,22 +199,22 @@ func exportRecordData(in map[string]interface{}) map[string]interface{} {
 			out[key] = "[EXCLUDED]"
 			continue
 		}
-		switch nested := value.(type) {
-		case map[string]interface{}:
-			out[key] = exportRecordData(nested)
-		case []interface{}:
-			copy := make([]interface{}, len(nested))
-			for i, item := range nested {
-				if object, ok := item.(map[string]interface{}); ok {
-					copy[i] = exportRecordData(object)
-				} else {
-					copy[i] = item
-				}
-			}
-			out[key] = copy
-		default:
-			out[key] = value
-		}
+		out[key] = exportRecordValue(value)
 	}
 	return out
+}
+
+func exportRecordValue(value interface{}) interface{} {
+	switch nested := value.(type) {
+	case map[string]interface{}:
+		return exportRecordData(nested)
+	case []interface{}:
+		copy := make([]interface{}, len(nested))
+		for i, item := range nested {
+			copy[i] = exportRecordValue(item)
+		}
+		return copy
+	default:
+		return value
+	}
 }

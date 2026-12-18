@@ -107,3 +107,14 @@ func TestAccountExportRejectsUnsafeSourcePaths(t *testing.T) {
 		t.Fatal("unsafe path accepted")
 	}
 }
+
+func TestExportBudgetWriterRejectsBeforeWritingPastLimit(t *testing.T) {
+	var out bytes.Buffer
+	w := &exportBudgetWriter{writer: &out, remaining: 3}
+	if n, err := w.Write([]byte("four")); err == nil || n != 0 || out.Len() != 0 {
+		t.Fatalf("oversize write = %d, %v, %q", n, err, out.String())
+	}
+	if n, err := w.Write([]byte("yes")); err != nil || n != 3 || out.String() != "yes" {
+		t.Fatalf("bounded write = %d, %v, %q", n, err, out.String())
+	}
+}

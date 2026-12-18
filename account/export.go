@@ -26,6 +26,9 @@ const maxAccountExportBytes = 512 << 20
 type ExportFile struct {
 	Path string
 	Data []byte
+	// Write streams content that should not be materialized as one large byte
+	// slice. Set either Data or Write, never both.
+	Write func(io.Writer) error
 }
 
 // ExportSource emits files owned by exactly one authenticated account. Emitting
@@ -55,13 +58,18 @@ func ExportJSON(name string, read func(string) (any, error)) ExportSource {
 		if err != nil {
 			return err
 		}
-		content, err := json.MarshalIndent(value, "", "  ")
-		if err != nil {
-			return err
-		}
-		content = append(content, '\n')
-		return emit(ExportFile{Path: name, Data: content})
+		return emit(ExportJSONFile(name, value))
 	}
+}
+
+// ExportJSONFile streams a JSON value into an export rather than allocating a
+// second, fully serialized copy of an in-memory store.
+func ExportJSONFile(name string, value any) ExportFile {
+	return ExportFile{Path: name, Write: func(w io.Writer) error {
+		encoder := json.NewEncoder(w)
+		encoder.SetIndent("", "  ")
+		return encoder.Encode(value)
+	}}
 }
 
 // ExportHandler serves a complete, account-scoped workspace export. It is a
@@ -159,25 +167,31 @@ func writeAccountExport(out io.Writer, acc *auth.Account, sources []ExportSource
 	}
 	zw := zip.NewWriter(out)
 	seen := map[string]bool{}
-	total := 0
+	total := int64(0)
 	emit := func(file ExportFile) error {
 		name := path.Clean(strings.TrimSpace(file.Path))
 		if name == "." || strings.HasPrefix(name, "/") || strings.Contains(name, `\`) || name == ".." || strings.HasPrefix(name, "../") || seen[name] || name == "manifest.json" {
 			return fmt.Errorf("account export: invalid or duplicate path %q", file.Path)
 		}
-		total += len(file.Data)
-		if total > maxAccountExportBytes {
-			return fmt.Errorf("account export exceeds %d bytes", maxAccountExportBytes)
+		if file.Write != nil && file.Data != nil {
+			return fmt.Errorf("account export: file %q has two content sources", file.Path)
 		}
 		entry, err := zw.Create(name)
 		if err != nil {
 			return err
 		}
-		if _, err = entry.Write(file.Data); err != nil {
+		hash := sha256.New()
+		writer := &exportBudgetWriter{writer: io.MultiWriter(entry, hash), remaining: int64(maxAccountExportBytes) - total}
+		if file.Write != nil {
+			err = file.Write(writer)
+		} else {
+			_, err = writer.Write(file.Data)
+		}
+		if err != nil {
 			return err
 		}
-		sum := sha256.Sum256(file.Data)
-		manifest.Entries = append(manifest.Entries, exportManifestEntry{Path: name, Size: len(file.Data), SHA256: hex.EncodeToString(sum[:])})
+		total += writer.written
+		manifest.Entries = append(manifest.Entries, exportManifestEntry{Path: name, Size: int(writer.written), SHA256: hex.EncodeToString(hash.Sum(nil))})
 		seen[name] = true
 		return nil
 	}
@@ -204,4 +218,19 @@ func writeAccountExport(out io.Writer, acc *auth.Account, sources []ExportSource
 		err = closeErr
 	}
 	return err
+}
+
+type exportBudgetWriter struct {
+	writer    io.Writer
+	remaining int64
+	written   int64
+}
+
+func (w *exportBudgetWriter) Write(data []byte) (int, error) {
+	if int64(len(data)) > w.remaining-w.written {
+		return 0, fmt.Errorf("account export exceeds %d bytes", maxAccountExportBytes)
+	}
+	n, err := w.writer.Write(data)
+	w.written += int64(n)
+	return n, err
 }

@@ -620,14 +620,26 @@ type ExportCollection struct {
 // tree itself. Records belonging to other accounts are never returned, even
 // when they share the same collection file.
 func ExportOwner(owner string) ([]ExportCollection, error) {
+	var out []ExportCollection
+	err := ExportOwnerEach(owner, func(collection ExportCollection) error {
+		out = append(out, collection)
+		return nil
+	})
+	return out, err
+}
+
+// ExportOwnerEach visits one owned collection at a time. Account export uses
+// this form so a workspace with many dynamic app collections is serialized
+// against its cumulative byte budget without first accumulating all records in
+// a second aggregate slice.
+func ExportOwnerEach(owner string, visit func(ExportCollection) error) error {
 	if owner == "" {
-		return nil, ErrAuth
+		return ErrAuth
 	}
 	keys, err := data.WalkKeys("")
 	if err != nil {
-		return nil, err
+		return err
 	}
-	var out []ExportCollection
 	for _, k := range keys {
 		parts := strings.Split(k, "/")
 		if len(parts) < 3 || parts[len(parts)-2] != "db" || !strings.HasSuffix(parts[len(parts)-1], ".json") {
@@ -643,7 +655,7 @@ func ExportOwner(owner string) ([]ExportCollection, error) {
 		records, readErr := loadChecked(k)
 		mu.Unlock()
 		if readErr != nil {
-			return nil, readErr
+			return readErr
 		}
 		owned := make([]Record, 0)
 		for _, record := range records {
@@ -652,16 +664,12 @@ func ExportOwner(owner string) ([]ExportCollection, error) {
 			}
 		}
 		if len(owned) > 0 {
-			out = append(out, ExportCollection{Namespace: ns, Collection: collection, Records: owned})
+			if err := visit(ExportCollection{Namespace: ns, Collection: collection, Records: owned}); err != nil {
+				return err
+			}
 		}
 	}
-	sort.Slice(out, func(i, j int) bool {
-		if out[i].Namespace == out[j].Namespace {
-			return out[i].Collection < out[j].Collection
-		}
-		return out[i].Namespace < out[j].Namespace
-	})
-	return out, nil
+	return nil
 }
 
 // DeleteOwner removes every record an owner has in a namespace, across all

@@ -31,7 +31,7 @@ func TestAccountExportSourcesKeepRecordsAndBlobsOwnerScoped(t *testing.T) {
 	if _, err := userdb.Create("sms", owner, "codes", map[string]any{"code": "LIVE-CODE"}, false); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := userdb.Create("agents", owner, "agents", map[string]any{"name": "Helper", "pay_secret": "AGENT-PAY-SECRET"}, false); err != nil {
+	if _, err := userdb.Create("agents", owner, "agents", map[string]any{"name": "Helper", "pay_secret": "AGENT-PAY-SECRET", "connections": []any{[]any{map[string]any{"access_token": "NESTED-ACCESS-TOKEN"}}}}, false); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := internalfiles.Put(owner, "owner.txt", "text/plain", "OWNER-FILE", "text"); err != nil {
@@ -74,12 +74,15 @@ func TestAccountExportSourcesKeepRecordsAndBlobsOwnerScoped(t *testing.T) {
 	if !strings.Contains(got, "OWNER-RECORD") || !strings.Contains(got, "OWNER-FILE") || !strings.Contains(got, "owner.txt") {
 		t.Fatal("owner data missing")
 	}
-	for _, leaked := range []string{"OTHER-RECORD", "OTHER-FILE", "other.txt", other, "LIVE-CODE", "AGENT-PAY-SECRET"} {
+	for _, leaked := range []string{"OTHER-RECORD", "OTHER-FILE", "other.txt", other, "LIVE-CODE", "AGENT-PAY-SECRET", "NESTED-ACCESS-TOKEN"} {
 		if strings.Contains(got, leaked) {
 			t.Fatalf("cross-account data leaked: %s", leaked)
 		}
 	}
 	if !strings.Contains(got, `"pay_secret": "[EXCLUDED]"`) {
 		t.Fatal("credential field was not explicitly excluded")
+	}
+	if !strings.Contains(got, `"access_token": "[EXCLUDED]"`) {
+		t.Fatal("nested credential field was not explicitly excluded")
 	}
 }
