@@ -152,7 +152,7 @@ func requestsHandler(w http.ResponseWriter, r *http.Request) {
 		b.WriteString(`</div>`)
 	}
 	b.WriteString(`</div>`)
-	body := tabs("requests") + b.String()
+	body := app.PageControls("", tabs("requests"), "") + b.String()
 	if owner == "" {
 		body = app.PublicHub("Studio", b.String())
 	}

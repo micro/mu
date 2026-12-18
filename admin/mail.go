@@ -90,15 +90,12 @@ func MailHandler(w http.ResponseWriter, r *http.Request) {
 		b.WriteString(`<div class="reader-content">` + mail.Rendered(selected) + `</div>`)
 	} else {
 		view := r.URL.Query().Get("view")
-		b.WriteString(`<nav class="view-tabs" aria-label="Operator mail">`)
-		for _, tab := range []struct{ value, label string }{{"", "Inbox"}, {"dmarc", "DMARC"}, {"filtered", "Filtered"}} {
-			current := ""
-			if view == tab.value {
-				current = ` aria-current="page"`
-			}
-			b.WriteString(`<a href="/admin/mail?view=` + tab.value + `"` + current + `>` + tab.label + `</a>`)
-		}
-		b.WriteString(`</nav>`)
+		b.WriteString(app.ViewNavigation("Operator mail", view, []app.ViewLink{
+			{Key: "", Label: "Inbox", URL: "/admin/mail"},
+			{Key: "dmarc", Label: "DMARC", URL: "/admin/mail?view=dmarc"},
+			{Key: "filtered", Label: "Filtered", URL: "/admin/mail?view=filtered"},
+		}, true))
+
 		var rows []string
 		seen := map[string]bool{}
 		for i := range messages {

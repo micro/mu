@@ -76,11 +76,16 @@ func MailLogMoved(w http.ResponseWriter, r *http.Request) {
 }
 
 func technicalLogTabs(on string) string {
-	return `<nav class="form-actions" aria-label="Technical log sources">` +
-		app.PillLink("System", "/admin/log", on != "api" && on != "mail" && on != "x402") +
-		app.PillLink("External calls", "/admin/log?tab=api", on == "api") +
-		app.PillLink("Mail", "/admin/log?tab=mail", on == "mail") +
-		app.PillLink("x402", "/admin/log?tab=x402", on == "x402") + `</nav>`
+	if on != "api" && on != "mail" && on != "x402" {
+		on = ""
+	}
+	return app.ViewNavigation("Technical log sources", on, []app.ViewLink{
+		{Key: "", Label: "System", URL: "/admin/log"},
+		{Key: "api", Label: "External calls", URL: "/admin/log?tab=api"},
+		{Key: "mail", Label: "Mail", URL: "/admin/log?tab=mail"},
+		{Key: "x402", Label: "x402", URL: "/admin/log?tab=x402"},
+	}, false)
+
 }
 
 // sysLogCard is the in-memory ring of lines this process wrote.

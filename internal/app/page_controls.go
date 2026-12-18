@@ -28,14 +28,16 @@ func ViewNavigation(label, active string, links []ViewLink, filter bool) string 
 	return b.String()
 }
 
-// PageControls keeps a stable page introduction above tabs and view controls,
-// with one boundary before the results or editor.
+// PageControls keeps sibling tabs first, followed by description and
+// contextual controls, before the collection or editor.
 func PageControls(description, tabs, controls string) string {
-	body := `<div class="page-controls">`
+	if description == "" && tabs == "" && controls == "" {
+		return ""
+	}
+	body := `<div class="page-controls">` + tabs
 	if description != "" {
 		body += `<p class="text-muted">` + html.EscapeString(description) + `</p>`
 	}
-	body += tabs
 	if controls != "" {
 		body += `<div class="view-controls">` + controls + `</div>`
 	}

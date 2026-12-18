@@ -82,7 +82,7 @@ func workflowPage(w http.ResponseWriter, r *http.Request, acc *auth.Account) {
 	} else {
 		body = workflowsHTML(acc.ID, auth.CSRFToken(r))
 	}
-	app.Respond(w, r, app.Response{Title: "Studio", BodyClass: "studio-page", HTML: tabs("workflows") + body})
+	app.Respond(w, r, app.Response{Title: "Studio", BodyClass: "studio-page", HTML: app.PageControls("", tabs("workflows"), "") + body})
 }
 
 func workflowPost(w http.ResponseWriter, r *http.Request, acc *auth.Account) {

@@ -69,7 +69,7 @@ func TestHouseholdInstallationBrowser(t *testing.T) {
 				t.Fatalf("navigate %s at %d: %v", route, width, err)
 			}
 			var valid bool
-			if err := chromedp.Run(ctx, chromedp.Evaluate(`(()=>{if(document.documentElement.scrollWidth>innerWidth+1)return false; if(location.pathname==='/developers'){const cards=[...document.querySelectorAll('section.record-card')];return cards.length>=3 && cards.slice(1).every((c,i)=>c.getBoundingClientRect().top>cards[i].getBoundingClientRect().bottom)} if(location.pathname==='/apps')return !document.body.textContent.includes('More filters') && document.querySelector('a[href="/studio?view=new-app"]').getBoundingClientRect().bottom < document.querySelector('input[name="q"]').getBoundingClientRect().top; return !!document.querySelector('textarea[name="description"]')})()`, &valid)); err != nil {
+			if err := chromedp.Run(ctx, chromedp.Evaluate(`(()=>{if(document.documentElement.scrollWidth>innerWidth+1)return false; if(location.pathname==='/developers'){const cards=[...document.querySelectorAll('section.record-card')];return cards.length>=3 && cards.slice(1).every((c,i)=>c.getBoundingClientRect().top>cards[i].getBoundingClientRect().bottom)} if(location.pathname==='/apps')return !document.body.textContent.includes('More filters') && document.querySelector('nav[aria-label="App views"]').getBoundingClientRect().bottom < document.querySelector('input[name="q"]').getBoundingClientRect().top; return !!document.querySelector('textarea[name="description"]')})()`, &valid)); err != nil {
 				t.Fatal(err)
 			}
 			if !valid {

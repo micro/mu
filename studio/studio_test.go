@@ -119,13 +119,16 @@ func TestStudioNavigationGroupsAppManagement(t *testing.T) {
 			t.Errorf("app-management view %s should activate Apps only: %s", active, nav)
 		}
 		actions := appActions(active)
-		if active != "sales" && !strings.Contains(actions, `href="/studio?view=sales">Publish</a>`) {
-			t.Errorf("missing contextual Publish link on %s", active)
+		if !strings.Contains(actions, `aria-label="App management"`) || !strings.Contains(actions, `>Publish</a>`) {
+			t.Errorf("missing app management views on %s", active)
 		}
-		for _, item := range []struct{ key, path string }{{"create", "/studio?view=new-app"}, {"builds", "/studio?view=builds"}, {"sales", "/studio?view=sales"}} {
-			if strings.Contains(actions, `href="`+item.path+`"`) == (item.key == active) {
-				t.Errorf("unexpected action %s on %s", item.key, active)
+		for _, item := range []struct{ key, path string }{{"apps", "/studio?view=apps"}, {"builds", "/studio?view=builds"}, {"sales", "/studio?view=sales"}} {
+			if !strings.Contains(actions, `href="`+item.path+`"`) || strings.Contains(actions, `href="`+item.path+`" aria-current="page"`) != (active == item.key) {
+				t.Errorf("incorrect view state %s on %s", item.key, active)
 			}
+		}
+		if strings.Contains(actions, `href="/studio?view=new-app"`) != (active != "create") {
+			t.Errorf("unexpected new app action on %s", active)
 		}
 	}
 }

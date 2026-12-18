@@ -43,7 +43,7 @@ func sales(w http.ResponseWriter, r *http.Request, owner string) {
 		return
 	}
 	var b strings.Builder
-	b.WriteString(tabs("sales") + appActions("sales") + `<div class="page-stack"><section class="record-card"><h2>Publish apps</h2><p>Choose an app to manage its listing, visibility and pricing.</p>`)
+	b.WriteString(app.PageControls("", tabs("sales"), appActions("sales")) + `<div class="page-stack"><section class="record-card"><h2>Publish apps</h2><p>Choose an app to manage its listing, visibility and pricing.</p>`)
 	var saved apps.CollectionResponse
 	if err := (apps.Server{}).Collection(service.WithAccount(r.Context(), owner), &apps.CollectionRequest{}, &saved); err != nil {
 		b.WriteString(`<p>Your apps are unavailable. Try refreshing this page.</p>`)

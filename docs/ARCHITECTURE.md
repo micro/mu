@@ -113,6 +113,22 @@ navigation. They do not define the hierarchy of the full runtime.
   item. For example, calendar is a human-friendly label for `service/events`;
   the canonical service page stays `/events`.
 
+### Shared page presentation
+
+The page heading is followed by the shared `ViewNavigation` tabs, with a
+single neutral underline for the active sibling view. Filters have separate
+compact controls; creation and mutation are actions, never tabs. Use
+`PageControls` for page-level controls, with the primary action in a separate
+left-aligned row and search/filter controls below. Do not repeat destinations
+already present in the local or global navigation unless the link provides a
+contextual return path or a distinct journey. Keep detail actions local to the
+record and use the common editor return and form actions.
+
+The shell uses a light-grey canvas, white content surfaces, black text and
+primary actions, grey borders and flat controls. Reserve colour for meaningful
+status, data visualisations and app content; no decorative page tint or
+elevated navigation. Maintain keyboard focus and touch targets.
+
 ### Navigation change gate
 
 `internal/app/console.go` owns the shared signed-in shell and active destination

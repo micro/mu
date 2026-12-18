@@ -34,11 +34,12 @@ func Pill(label string) string {
 // PillLink is a pill you can click — a filter, a mailbox, a switcher — with the
 // current one filled rather than outlined.
 func PillLink(label, href string, on bool) string {
-	cls := "pill pill-link"
+	cls, current := "pill pill-link", ""
 	if on {
 		cls += " on"
+		current = ` aria-current="page"`
 	}
-	return `<a class="` + cls + `" href="` + href + `">` + html.EscapeString(label) + `</a>`
+	return `<a class="` + cls + `" href="` + href + `"` + current + `>` + html.EscapeString(label) + `</a>`
 }
 
 // Actions is the bar over something you are reading: where you came from on the

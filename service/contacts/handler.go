@@ -127,7 +127,7 @@ func listPage(w http.ResponseWriter, r *http.Request) {
 	if msg := r.URL.Query().Get("error"); msg != "" {
 		b.WriteString(app.Problem(msg))
 	}
-	b.WriteString(app.CollectionControls(app.SearchBar("/contacts", "Search by name or address", query, csrf), app.ActionLink("/contacts?new=1", "New")+app.ActionLink("/contacts?import=1", "Import"), ""))
+	b.WriteString(app.CollectionControls(app.SearchBar("/contacts", "Search by name or address", query, csrf), app.ActionLink("/contacts?new=1", "New contact")+`<a class="btn" href="/contacts?import=1">Import</a>`, ""))
 
 	if len(people) == 0 {
 		b.WriteString(`<div class="card"><p class="text-sm text-muted">`)
@@ -165,7 +165,7 @@ func listPage(w http.ResponseWriter, r *http.Request) {
 	}
 	b.WriteString(googleCard(r, sess.Account, query))
 	b.WriteString(connectCard(sess.Account, r.URL.Query().Get("connection")))
-	app.Respond(w, r, app.Response{Title: "Contacts", Description: "Your address book", HTML: app.InboxSections("contacts") + b.String()})
+	app.Respond(w, r, app.Response{Title: "Contacts", Description: "Your address book", HTML: app.PageControls("", app.InboxSections("contacts"), "") + b.String()})
 }
 
 func orDash(s string) string {

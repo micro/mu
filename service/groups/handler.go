@@ -180,7 +180,7 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 		b.WriteString(`</div></section>`)
 	}
 	b.WriteString(`</div>`)
-	app.Respond(w, r, app.Response{Title: title, Description: "Private groups and shared conversations", HTML: app.InboxSections("groups") + b.String()})
+	app.Respond(w, r, app.Response{Title: title, Description: "Private groups and shared conversations", HTML: app.PageControls("", app.InboxSections("groups"), "") + b.String()})
 }
 
 func form(csrf, id, action, account, body string) string {

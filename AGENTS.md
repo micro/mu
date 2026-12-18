@@ -761,7 +761,7 @@ website/booking links and enabled Mu Pay price/duration. Keep the underlying
 userdb agent record private, including its prompt, credentials, checkout return
 URL, callback URL and notification signing secret.
 
-Use the shared flat visual system throughout the runtime: warm tinted page background, white borderless content surfaces with subtle shadows, clear headings, and defined form controls. Do not add outlined cards within cards.
+Use the shared flat visual system throughout the runtime: neutral light-grey canvas, white surfaces, black text and primary actions, subtle grey borders and no decorative shadows or colour tints. Keep colours for meaningful status feedback, artwork and data only. Do not add outlined cards within cards. Use ViewNavigation for sibling tabs (one underline for the current view), compact view filters for subsets, and PageControls for tabs followed by contextual page actions and search. Do not repeat global navigation as local links or put action buttons inside tab rows.
 
 The personal space direction and outstanding connectivity work are documented in docs/PERSONAL_WORKSPACE.md. Home combines Ask Micro, Upcoming and Inbox previews, Recent and the app launcher. Do not add background generation or polling to populate these surfaces.
 

@@ -167,7 +167,7 @@ func appDirectory(w http.ResponseWriter, r *http.Request, list []*App, viewer *a
 	}
 	actions := ""
 	if owner != "" {
-		actions = app.AppViews("explore") + `<div class="form-actions mb-3">` + app.ActionLink("/studio?view=new-app", "Build an app") + `<a href="/apps/-/catalog">Install apps</a></div>`
+		actions = app.PageControls("", app.AppViews("explore"), "")
 	}
 	var search strings.Builder
 	fmt.Fprintf(&search, `<div class="search-bar"><input type="search" name="q" value="%s" placeholder="Search apps" aria-label="Search apps"><button type="submit">Search</button></div>`, html.EscapeString(v.query))
@@ -187,11 +187,8 @@ func appDirectory(w http.ResponseWriter, r *http.Request, list []*App, viewer *a
 		}
 	}
 	fmt.Fprintf(&b, `<input type="hidden" name="category" value="%s"></form>`, html.EscapeString(v.category))
-	if v.category == "kids" {
+	if v.category == "kids" && owner == "" {
 		kidsPath := "/?view=kids"
-		if owner != "" {
-			kidsPath = "/home?view=kids"
-		}
 		b.WriteString(`<p>Small apps for learning and play. <a href="` + kidsPath + `">Open Kids space</a>.</p>`)
 	}
 	shown := directoryApps(list, owner, v)
