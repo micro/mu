@@ -28,6 +28,12 @@ func normalizeAppSearch(s string) string {
 // IsKids reports whether the app is tagged for the Kids category.
 func (a *App) IsKids() bool { return hasTag(a.Tags, "kids") }
 
+// IsUtility reports whether the catalogue tags mark a small utility. Kids
+// activities keep their existing category even when also tagged as utilities.
+func (a *App) IsUtility() bool {
+	return !a.IsKids() && (hasTag(a.Tags, "utilities") || hasTag(a.Tags, "utility"))
+}
+
 func directoryApps(list []*App, owner string, v directoryView) []*App {
 	query := normalizeAppSearch(v.query)
 	out := make([]*App, 0, len(list))
@@ -35,8 +41,24 @@ func directoryApps(list []*App, owner string, v directoryView) []*App {
 		if a.Official || (!a.Public && (owner == "" || a.AuthorID != owner)) {
 			continue
 		}
-		if v.category == "kids" && !a.IsKids() || v.category == "other" && a.IsKids() {
-			continue
+		switch v.category {
+		case "kids":
+			if !a.IsKids() {
+				continue
+			}
+		case "utilities":
+			if !a.IsUtility() {
+				continue
+			}
+		default:
+			// Keep legacy Other links and explicit searches, tags and owned
+			// app lists useful. The ordinary catalogue excludes utilities.
+			if v.category == "other" && a.IsKids() {
+				continue
+			}
+			if query == "" && v.tag == "" && v.scope != "mine" && a.IsUtility() {
+				continue
+			}
 		}
 		if v.scope == "mine" && (owner == "" || a.AuthorID != owner) {
 			continue
@@ -151,8 +173,8 @@ func appDirectory(w http.ResponseWriter, r *http.Request, list []*App, viewer *a
 	fmt.Fprintf(&search, `<div class="search-bar"><input type="search" name="q" value="%s" placeholder="Search apps" aria-label="Search apps"><button type="submit">Search</button></div>`, html.EscapeString(v.query))
 	var filters strings.Builder
 	filters.WriteString(`<div class="app-directory-toolbar"><div class="form-actions view-switch" role="group" aria-label="App categories">`)
-	for _, category := range [][2]string{{"", "All apps"}, {"kids", "Kids"}, {"other", "Other apps"}} {
-		fmt.Fprintf(&filters, `<button type="submit" name="category" value="%s" aria-pressed="%t">%s</button>`, category[0], category[0] == v.category, category[1])
+	for _, category := range [][2]string{{"", "Apps"}, {"kids", "Kids"}, {"utilities", "Utilities"}} {
+		fmt.Fprintf(&filters, `<button type="submit" name="category" value="%s" aria-pressed="%t">%s</button>`, category[0], category[0] == v.category || category[0] == "" && v.category == "other", category[1])
 	}
 	filters.WriteString(`</div><div class="app-directory-sort">` + selectHTML("Sort apps", "sort", v.order, [][2]string{{"", "Recently updated"}, {"name", "Name A–Z"}, {"newest", "Newest created"}, {"popular", "Most launched"}}) + `<noscript><button type="submit">Apply sort</button></noscript></div></div>`)
 	var b strings.Builder
@@ -173,12 +195,12 @@ func appDirectory(w http.ResponseWriter, r *http.Request, list []*App, viewer *a
 		b.WriteString(`<p>Small apps for learning and play. <a href="` + kidsPath + `">Open Kids space</a>.</p>`)
 	}
 	shown := directoryApps(list, owner, v)
-	fmt.Fprintf(&b, `<p class="text-muted">%d of %d apps</p>`, len(shown), len(list))
+	fmt.Fprintf(&b, `<p class="text-muted">%d apps</p>`, len(shown))
 	if len(shown) == 0 {
 		if len(list) == 0 {
 			b.WriteString(`<div class="record-card"><p>No apps available yet.</p></div>`)
 		} else {
-			b.WriteString(`<div class="record-card"><p>No apps match these filters.</p><a href="/apps">Show all apps</a></div>`)
+			b.WriteString(`<div class="record-card"><p>No apps match these filters.</p><a href="/apps">Browse apps</a></div>`)
 		}
 	} else {
 		b.WriteString(`<div class="card-grid app-directory-grid">`)

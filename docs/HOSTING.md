@@ -280,6 +280,17 @@ No TLS needed — Tor provides end-to-end encryption for .onion addresses.
 
 ## Data Storage
 
+**Export your workspace:** sign in, open [Account → Your data](/account#data),
+and select **Download export**. The ZIP contains your account-owned workspace
+content and a manifest of inclusions and exclusions, not provider credentials,
+payment credentials or wallet keys. Importing this ZIP into a different account
+is not yet supported.
+
+**Back up the server:** [Admin → Backups](/admin/backup) shows automatic local
+snapshots and lets an administrator take a snapshot immediately. A snapshot
+is not a portable server archive. For migration or disaster recovery, use the
+offline archive commands below and keep a verified copy outside the server.
+
 Everything is under `~/.mu/`:
 
 ```
