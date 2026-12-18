@@ -1,8 +1,10 @@
-"""Black-box release check in a disposable container, never an existing account.
+"""Black-box release and recovery check in a disposable container.
 
 Run with /candidate/mu and optionally /previous/mu (the published v2 binary).
-Uses synthetic account/app data and a local model fixture; no personal mail or
-external model credentials are needed. The catalogue is fetched over real HTTPS.
+The first boot has no model or provider credentials. It uses synthetic account
+and app data, restores an actual checksummed backup into a second HOME, and only
+then enables a local model fixture. No personal data or external model
+credentials are used. The catalogue is fetched over real HTTPS.
 """
 import argparse
 import http.cookiejar
@@ -11,7 +13,6 @@ from html.parser import HTMLParser
 import json
 import os
 from pathlib import Path
-import shutil
 import subprocess
 import tempfile
 import threading
@@ -58,10 +59,13 @@ def main(candidate, previous=None):
     # Enforce isolation before any runtime (including package init) is launched.
     if not Path('/.dockerenv').exists():
         raise RuntimeError('Run this check in a disposable Docker container')
-    root = Path.home() / '.mu'
+    original_home = Path.home()
+    root = original_home / '.mu'
     if root.exists():
         raise RuntimeError('Refusing to touch an existing Mu data directory')
     answer = 'Release fixture response: persistence verified.'
+    username = 'release_check'
+    password = str(uuid.uuid4())
 
     class Model(BaseHTTPRequestHandler):
         def log_message(self, *_):
@@ -78,9 +82,16 @@ def main(candidate, previous=None):
 
     model = ThreadingHTTPServer(('127.0.0.1', 0), Model)
     threading.Thread(target=model.serve_forever, daemon=True).start()
-    env = dict(os.environ, OPENAI_BASE_URL=f'http://127.0.0.1:{model.server_port}/v1',
-               OPENAI_API_KEY='release-fixture', OPENAI_MODEL='release-fixture',
-               AI_PROVIDER='local', BLOG_DIGESTS='off')
+    no_model_env = dict(os.environ, BLOG_DIGESTS='off')
+    for key in ('AI_PROVIDER', 'ANTHROPIC_API_KEY', 'ATLASCLOUD_API_KEY',
+                'ATLAS_API_KEY', 'GEMINI_API_KEY', 'OPENROUTER_API_KEY',
+                'AIMLAPI_API_KEY', 'OPENAI_BASE_URL', 'OPENAI_API_KEY',
+                'OPENAI_MODEL'):
+        no_model_env.pop(key, None)
+    model_env = dict(no_model_env,
+                     OPENAI_BASE_URL=f'http://127.0.0.1:{model.server_port}/v1',
+                     OPENAI_API_KEY='release-fixture',
+                     OPENAI_MODEL='release-fixture', AI_PROVIDER='local')
     origin = 'http://127.0.0.1:18080'
     cookies = http.cookiejar.CookieJar()
     web = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(cookies))
@@ -106,9 +117,9 @@ def main(candidate, previous=None):
             return json.load(response)
 
     with tempfile.TemporaryDirectory() as work, open('/tmp/release-check.log', 'w+') as log:
-        def start(binary):
+        def start(binary, runtime_env):
             nonlocal process
-            process = subprocess.Popen([binary, '--serve', '--address', '127.0.0.1:18080'], env=env, cwd=work, stdout=log, stderr=log)
+            process = subprocess.Popen([binary, '--serve', '--address', '127.0.0.1:18080'], env=runtime_env, cwd=work, stdout=log, stderr=log)
             eventually(lambda: urllib.request.urlopen(origin + '/login', timeout=2).status == 200)
 
         def stop():
@@ -121,14 +132,52 @@ def main(candidate, previous=None):
                     process.wait(timeout=5)
 
         try:
-            start(previous or candidate)
-            request('/setup', {'username': 'release_check', 'password': str(uuid.uuid4()), 'provider': 'later'}, form=True, html=True)
+            # Prove that a fresh instance can be set up and used as a workspace
+            # before an operator chooses or configures an AI provider.
+            start(previous or candidate, no_model_env)
+            request('/setup', {'username': username, 'password': password, 'provider': 'later'}, form=True, html=True)
+            if previous is None:
+                for path in ('/home', '/inbox', '/apps', '/services'):
+                    request(path, html=True)
+                home = request('/home', html=True)
+                assert 'No model is configured, so the agent cannot answer yet.' in home
+                assert 'Home, Inbox, apps and services still work without one.' in home
+                assert 'id="command-form"' not in home
             request('/apps/new', html=True)
             request('/apps/new', {'name': 'Upgrade fixture', 'slug': 'upgrade-fixture', 'html': '<h1>Saved fixture</h1>', 'public': False})
             value = [{'id': 'saved-playlist', 'videos': ['test-video']}]
             request('/apps/upgrade-fixture/sdk/store', {'op': 'set', 'key': 'playlists', 'value': value})
             request('/account/tokens', html=True)
             token = request('/account/tokens', {'name': 'release-check', 'client': 'api', 'permissions': ['read', 'write', 'api:agent']})['token']
+            stop()
+
+            # Exercise the operator-facing recovery commands rather than
+            # treating a raw directory copy as evidence that restore works.
+            archive = Path(work) / 'mu-backup.tar.gz'
+            restored_home = Path(work) / 'restored-home'
+            restored_home.mkdir()
+            restored_root = restored_home / '.mu'
+            subprocess.run([candidate, 'backup', 'create', str(archive)], env=no_model_env, cwd=work, check=True)
+            subprocess.run([candidate, 'backup', 'verify', str(archive)], env=no_model_env, cwd=work, check=True)
+            subprocess.run([candidate, 'backup', 'restore', str(archive), '--to', str(restored_root)], env=no_model_env, cwd=work, check=True)
+
+            restored_no_model_env = dict(no_model_env, HOME=str(restored_home))
+            start(candidate, restored_no_model_env)
+            cookies.clear()
+            request('/login', {'id': username, 'secret': password}, form=True, html=True)
+            for path in ('/home', '/inbox', '/agent', '/apps', '/services', '/apps/upgrade-fixture'):
+                request(path, html=True)
+            home = request('/home', html=True)
+            assert 'No model is configured, so the agent cannot answer yet.' in home
+            assert 'Home, Inbox, apps and services still work without one.' in home
+            assert 'id="command-form"' not in home
+            assert request('/apps/upgrade-fixture/sdk/store', {'op': 'get', 'key': 'playlists'})['result'] == value
+            stop()
+
+            # Adding a provider later must make agent work available without
+            # changing or re-running setup on the recovered instance.
+            restored_model_env = dict(model_env, HOME=str(restored_home))
+            start(candidate, restored_model_env)
             eventually(lambda: call('Assistant.ListAgents', {}))
             operation = call('Assistant.Submit', {'messageId': str(uuid.uuid4()), 'request': {'prompt': 'Reply with the fixture acknowledgement.', 'mode': 'ACCESS_MODE_PERSONAL'}})
             def completed():
@@ -137,12 +186,6 @@ def main(candidate, previous=None):
             result = eventually(completed)
             assert result['state'] == 'OPERATION_STATE_SUCCEEDED', result['state']
             assert result['result']['text'] == answer
-            stop()
-            shutil.copytree(root, Path(work) / 'backup')
-            start(candidate)
-            for path in ('/home', '/inbox', '/agent', '/apps', '/services', '/apps/upgrade-fixture'):
-                request(path, html=True)
-            assert request('/apps/upgrade-fixture/sdk/store', {'op': 'get', 'key': 'playlists'})['result'] == value
             assert call('Assistant.ReadOperation', {'id': operation['id']})['result']['text'] == answer
             request('/apps/-/updates', html=True)
             catalogue = request('/apps/-/catalog?wait=1', html=True)
@@ -153,7 +196,7 @@ def main(candidate, previous=None):
             install['action'] = 'install'
             request('/apps/-/catalog', install, form=True, html=True)
             request('/apps/video-playlists', html=True)
-            print('PASS: setup, private app/data, assistant fixture, restart/upgrade, account session, durable result, navigation, live HTTPS catalogue and checksummed install')
+            print('PASS: no-model setup/navigation, private app/data, checksummed backup/verify/staged restore, restored sign-in, provider added later, assistant result, live HTTPS catalogue and checksummed install')
         except Exception:
             log.flush()
             log.seek(0)

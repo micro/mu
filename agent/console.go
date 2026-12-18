@@ -255,7 +255,10 @@ func HomePrompt(owner string, t *thread.Thread, csrf string) string {
 	link := `<a class="home-continue-chat" data-home-open-chat href="` + html.EscapeString(open) + `"` + hidden + `>Continue in chat</a>`
 	body := strings.Replace(consoleBody(owner, "", session, "Micro", "", initial, heading, state, Path(owner, ""), csrf), `placeholder="What do you need?"`, `placeholder="`+placeholder+`"`, 1)
 	body = strings.Replace(body, `<div id="responses"`, `<div class="home-answer-card"><div id="responses"`, 1)
-	body = strings.Replace(body, `<div class="prompt-panel">`, link+`</div><div class="prompt-panel">`, 1)
+	// Close the answer card before either the composer or its no-model state.
+	// Match the stable class prefix so optional state attributes cannot put the
+	// prompt back inside the empty answer card (which Home deliberately hides).
+	body = strings.Replace(body, `<div class="prompt-panel"`, link+`</div><div class="prompt-panel"`, 1)
 	return HomeChatActions() + body
 }
 
@@ -309,7 +312,16 @@ func consoleBody(owner, selected, session, agentName, description, initial, head
 		}
 	}
 
-	return `<div class="assistant-workspace"><div class="` + state + `">` + toolbar + heading + attached + `<div id="responses" role="log" aria-label="Chat">` + initial + `</div><div class="prompt-panel"><div class="prompt-welcome"><h1>` + html.EscapeString(agentName) + `</h1>` + description + `</div><form id="command-form" data-path="` + html.EscapeString(basePath) + `" data-account="` + html.EscapeString(owner) + `" data-thread="` + html.EscapeString(session) + `" data-pending="` + fmt.Sprint(session != "" && Pending(owner, session)) + `" data-agent="` + html.EscapeString(selected) + `" data-agent-name="` + html.EscapeString(agentName) + `"><label class="sr-only" for="command-input">Message</label><div class="composer"><textarea id="command-input" rows="1" maxlength="8000" placeholder="` + html.EscapeString(placeholder) + `" required></textarea><button id="send" type="submit" aria-label="Send message">` + button + `</button></div><p id="status" role="status"></p>` + `</form></div></div></div>`
+	prompt := `<div class="prompt-panel"><div class="prompt-welcome"><h1>` + html.EscapeString(agentName) + `</h1>` + description + `</div><form id="command-form" data-path="` + html.EscapeString(basePath) + `" data-account="` + html.EscapeString(owner) + `" data-thread="` + html.EscapeString(session) + `" data-pending="` + fmt.Sprint(session != "" && Pending(owner, session)) + `" data-agent="` + html.EscapeString(selected) + `" data-agent-name="` + html.EscapeString(agentName) + `"><label class="sr-only" for="command-input">Message</label><div class="composer"><textarea id="command-input" rows="1" maxlength="8000" placeholder="` + html.EscapeString(placeholder) + `" required></textarea><button id="send" type="submit" aria-label="Send message">` + button + `</button></div><p id="status" role="status"></p>` + `</form></div>`
+	if !app.AgentIsReady() {
+		action := ""
+		if account, err := auth.GetAccount(owner); err == nil && account.Admin {
+			action = `<div class="form-actions"><a class="btn" href="/admin/config">Add a model provider</a></div>`
+		}
+		prompt = `<div class="prompt-panel" data-agent-unavailable><div class="notice"><h2>` + html.EscapeString(agentName) + ` is not configured yet</h2>` + description + `<p>No model is configured, so the agent cannot answer yet. Home, Inbox, apps and services still work without one.</p>` + action + `</div></div>`
+	}
+
+	return `<div class="assistant-workspace"><div class="` + state + `">` + toolbar + heading + attached + `<div id="responses" role="log" aria-label="Chat">` + initial + `</div>` + prompt + `</div></div>`
 }
 
 // RecentConversation resumes the owner's most recently visited web conversation

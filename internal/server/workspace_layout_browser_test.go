@@ -504,4 +504,21 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 		t.Fatalf("Continue in chat did not open full conversation: %s %v", location, err)
 	}
 
+	// A fresh no-model install keeps the same responsive Home shell but does
+	// not offer a composer that can only fail. Check the representative phone
+	// and desktop widths against the actual rendered state.
+	previousReady := app.AgentReady
+	app.AgentReady = func() bool { return false }
+	defer func() { app.AgentReady = previousReady }()
+	for _, width := range []int64{390, 1440} {
+		var valid bool
+		if err := chromedp.Run(ctx,
+			emulation.SetDeviceMetricsOverride(width, 900, 1, width < 600),
+			chromedp.Navigate(srv.URL+"/home"),
+			chromedp.WaitVisible("[data-agent-unavailable]", chromedp.ByQuery),
+			chromedp.Evaluate(`!document.querySelector('#command-form') && document.documentElement.scrollWidth <= innerWidth + 1 && !!document.querySelector('[data-agent-unavailable] a[href="/admin/config"]')`, &valid),
+		); err != nil || !valid {
+			t.Fatalf("no-model Home state at %dpx: %t (%v)", width, valid, err)
+		}
+	}
 }
