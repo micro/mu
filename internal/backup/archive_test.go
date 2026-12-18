@@ -7,7 +7,10 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"strings"
@@ -61,6 +64,82 @@ func TestArchiveRoundTripVerifiesAndRestoresToNewDirectory(t *testing.T) {
 	}
 	if _, err := os.Stat(filepath.Join(destination, "data", "accounts.json.prev")); !os.IsNotExist(err) {
 		t.Fatalf("previous copy restored: %v", err)
+	}
+}
+
+func TestArchiveEmbedsConfiguredObjectStoreDataForLocalRecovery(t *testing.T) {
+	const key = "files/alice/recovery-report"
+	const content = "portable object-store bytes"
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Query().Get("list-type") == "2" {
+			w.Header().Set("Content-Type", "application/xml")
+			if r.URL.Query().Get("prefix") == "files/" {
+				fmt.Fprintf(w, "<ListBucketResult><Contents><Key>%s</Key></Contents><IsTruncated>false</IsTruncated></ListBucketResult>", key)
+			} else {
+				fmt.Fprint(w, "<ListBucketResult><IsTruncated>false</IsTruncated></ListBucketResult>")
+			}
+			return
+		}
+		if r.URL.Path == "/bucket/"+key {
+			w.Write([]byte(content)) //nolint:errcheck
+			return
+		}
+		http.NotFound(w, r)
+	}))
+	defer server.Close()
+	t.Setenv("S3_ENDPOINT", server.URL)
+	t.Setenv("S3_BUCKET", "bucket")
+	t.Setenv("S3_REGION", "test-region")
+	t.Setenv("S3_ACCESS_KEY_ID", "fixture-access")
+	t.Setenv("S3_SECRET_ACCESS_KEY", "fixture-secret")
+
+	home := t.TempDir()
+	writeFixture(t, filepath.Join(home, "data", "accounts.json"), `[{"id":"one"}]`)
+	// The object store is authoritative when both copies exist. The archive
+	// must stage its current bytes rather than preserve an obsolete fallback.
+	writeFixture(t, filepath.Join(home, "data", filepath.FromSlash(key)), "stale local copy")
+	var archive bytes.Buffer
+	manifest, err := createArchive(home, &archive)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, note := range manifest.External {
+		if strings.Contains(note, "object-store") {
+			t.Fatalf("object bytes still reported external: %q", note)
+		}
+	}
+	destination := filepath.Join(t.TempDir(), "restored")
+	if _, err := RestoreArchive(bytes.NewReader(archive.Bytes()), destination); err != nil {
+		t.Fatal(err)
+	}
+	got, err := os.ReadFile(filepath.Join(destination, "data", filepath.FromSlash(key)))
+	if err != nil || string(got) != content {
+		t.Fatalf("restored object = %q, %v; want %q", got, err, content)
+	}
+}
+
+type failingStagedObject struct {
+	writeErr error
+	closed   bool
+}
+
+func (*failingStagedObject) Chmod(os.FileMode) error { return nil }
+func (f *failingStagedObject) Write([]byte) (int, error) {
+	return 3, f.writeErr
+}
+func (f *failingStagedObject) Close() error {
+	f.closed = true
+	return nil
+}
+
+func TestStageObjectPropagatesPartialWriteFailure(t *testing.T) {
+	want := errors.New("disk full")
+	file := &failingStagedObject{writeErr: want}
+	if err := stageObject(file, []byte("complete object")); !errors.Is(err, want) {
+		t.Fatalf("stage error = %v, want %v", err, want)
+	}
+	if !file.closed {
+		t.Fatal("failed staged object was not closed")
 	}
 }
 

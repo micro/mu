@@ -11,6 +11,7 @@ import argparse
 import http.cookiejar
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from html.parser import HTMLParser
+from xml.sax.saxutils import escape as xml_escape
 import json
 import os
 from pathlib import Path
@@ -81,8 +82,52 @@ def main(candidate, previous=None):
             self.end_headers()
             self.wfile.write(body)
 
+    object_bytes = {}
+
+    class ObjectStore(BaseHTTPRequestHandler):
+        def log_message(self, *_):
+            pass
+
+        def object_key(self):
+            return urllib.parse.unquote(self.path.split('?', 1)[0]).removeprefix('/release-bucket/')
+
+        def do_PUT(self):
+            object_bytes[self.object_key()] = self.rfile.read(int(self.headers.get('Content-Length', '0')))
+            self.send_response(200)
+            self.end_headers()
+
+        def do_GET(self):
+            query = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
+            if query.get('list-type') == ['2']:
+                prefix = query.get('prefix', [''])[0]
+                keys = sorted(key for key in object_bytes if key.startswith(prefix))
+                body = ('<ListBucketResult>' + ''.join(
+                    f'<Contents><Key>{xml_escape(key)}</Key></Contents>' for key in keys
+                ) + '<IsTruncated>false</IsTruncated></ListBucketResult>').encode()
+                self.send_response(200)
+                self.send_header('Content-Type', 'application/xml')
+                self.send_header('Content-Length', str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+                return
+            body = object_bytes.get(self.object_key())
+            if body is None:
+                self.send_error(404)
+                return
+            self.send_response(200)
+            self.send_header('Content-Length', str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def do_DELETE(self):
+            object_bytes.pop(self.object_key(), None)
+            self.send_response(204)
+            self.end_headers()
+
     model = ThreadingHTTPServer(('127.0.0.1', 0), Model)
     threading.Thread(target=model.serve_forever, daemon=True).start()
+    object_store = ThreadingHTTPServer(('127.0.0.1', 0), ObjectStore)
+    threading.Thread(target=object_store.serve_forever, daemon=True).start()
     no_model_env = dict(os.environ, BLOG_DIGESTS='off')
     for key in ('AI_PROVIDER', 'ANTHROPIC_API_KEY', 'ATLASCLOUD_API_KEY',
                 'ATLAS_API_KEY', 'GEMINI_API_KEY', 'OPENROUTER_API_KEY',
@@ -93,6 +138,9 @@ def main(candidate, previous=None):
                      OPENAI_BASE_URL=f'http://127.0.0.1:{model.server_port}/v1',
                      OPENAI_API_KEY='release-fixture',
                      OPENAI_MODEL='release-fixture', AI_PROVIDER='local')
+    object_env = dict(no_model_env, S3_ENDPOINT=f'http://127.0.0.1:{object_store.server_port}',
+                      S3_BUCKET='release-bucket', S3_REGION='release-fixture',
+                      S3_ACCESS_KEY_ID='release-fixture', S3_SECRET_ACCESS_KEY='release-fixture')
     origin = 'http://127.0.0.1:18080'
     cookies = http.cookiejar.CookieJar()
     web = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(cookies))
@@ -146,7 +194,8 @@ def main(candidate, previous=None):
         try:
             # Prove that a fresh instance can be set up and used as a workspace
             # before an operator chooses or configures an AI provider.
-            start(previous or candidate, no_model_env)
+            source_env = no_model_env if previous else object_env
+            start(previous or candidate, source_env)
             request('/setup', {'username': username, 'password': password, 'provider': 'later'}, form=True, html=True)
             if previous is None:
                 for path in ('/home', '/inbox', '/apps', '/services'):
@@ -203,14 +252,21 @@ def main(candidate, previous=None):
 
             # Exercise the operator-facing recovery commands rather than
             # treating a raw directory copy as evidence that restore works.
+            if previous is None:
+                assert any(key.startswith('files/') for key in object_bytes), 'file fixture did not use object storage'
+                (root / '.env').write_text('RECOVERY_FIXTURE=portable-operator-config\n')
             archive = Path(work) / 'mu-backup.tar.gz'
             restored_home = Path(work) / 'restored-home'
             restored_home.mkdir()
             restored_root = restored_home / '.mu'
-            subprocess.run([candidate, 'backup', 'create', str(archive)], env=no_model_env, cwd=work, check=True)
-            subprocess.run([candidate, 'backup', 'verify', str(archive)], env=no_model_env, cwd=work, check=True)
-            subprocess.run([candidate, 'backup', 'restore', str(archive), '--to', str(restored_root)], env=no_model_env, cwd=work, check=True)
+            subprocess.run([candidate, 'backup', 'create', str(archive)], env=source_env, cwd=work, check=True)
+            subprocess.run([candidate, 'backup', 'verify', str(archive)], env=source_env, cwd=work, check=True)
+            subprocess.run([candidate, 'backup', 'restore', str(archive), '--to', str(restored_root)], env=source_env, cwd=work, check=True)
+            if previous is None:
+                assert (restored_root / '.env').read_text() == 'RECOVERY_FIXTURE=portable-operator-config\n'
 
+            # Deliberately omit the source object's environment. Restored
+            # canonical bytes must work from the archive's local fallback.
             restored_no_model_env = dict(no_model_env, HOME=str(restored_home))
             start(candidate, restored_no_model_env)
             cookies.clear()
@@ -257,7 +313,7 @@ def main(candidate, previous=None):
             install['action'] = 'install'
             request('/apps/-/catalog', install, form=True, html=True)
             request('/apps/video-playlists', html=True)
-            print('PASS: no-model setup/navigation, app data, mail, files, agents and workflows, checksummed backup/verify/staged restore, restored sign-in, provider added later, assistant result, live HTTPS catalogue and checksummed install')
+            print('PASS: no-model setup/navigation, app data, mail, object-backed files, agents, workflows and operator config, checksummed backup/verify/staged restore without the source object store, restored sign-in, provider added later, assistant result, live HTTPS catalogue and checksummed install')
         except Exception:
             log.flush()
             log.seek(0)
@@ -266,6 +322,7 @@ def main(candidate, previous=None):
         finally:
             stop()
             model.shutdown()
+            object_store.shutdown()
 
 
 if __name__ == '__main__':

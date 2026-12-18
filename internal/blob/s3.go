@@ -16,6 +16,7 @@ import (
 	"crypto/hmac"
 	"crypto/sha256"
 	"encoding/hex"
+	"encoding/xml"
 	"fmt"
 	"io"
 	"net/http"
@@ -127,6 +128,10 @@ func (s *s3Store) Put(key string, content []byte, contentType string) error {
 }
 
 func (s *s3Store) Get(key string) ([]byte, error) {
+	return s.get(key, 0)
+}
+
+func (s *s3Store) get(key string, maxBytes int64) ([]byte, error) {
 	req, err := s.request(http.MethodGet, key, nil)
 	if err != nil {
 		return nil, err
@@ -141,7 +146,17 @@ func (s *s3Store) Get(key string) ([]byte, error) {
 	if resp.StatusCode >= 300 {
 		return nil, s3Error("get", key, resp)
 	}
-	return io.ReadAll(resp.Body)
+	if maxBytes <= 0 {
+		return io.ReadAll(resp.Body)
+	}
+	content, err := io.ReadAll(io.LimitReader(resp.Body, maxBytes+1))
+	if err != nil {
+		return nil, err
+	}
+	if int64(len(content)) > maxBytes {
+		return nil, fmt.Errorf("s3 get %q: object exceeds portable backup limit", key)
+	}
+	return content, nil
 }
 
 func (s *s3Store) Delete(key string) error {
@@ -162,6 +177,63 @@ func (s *s3Store) Delete(key string) error {
 		return s3Error("delete", key, resp)
 	}
 	return nil
+}
+
+// list returns every object key under prefix. Portable backups use it for the
+// small set of namespaces that hold durable user output. Cache namespaces are
+// deliberately not listed: they are rebuilt after restore.
+func (s *s3Store) list(prefix string) ([]string, error) {
+	var keys []string
+	continuation := ""
+	for page := 0; page < 1000; page++ {
+		req, err := s.request(http.MethodGet, "", nil)
+		if err != nil {
+			return nil, err
+		}
+		values := url.Values{"list-type": {"2"}, "prefix": {prefix}}
+		if continuation != "" {
+			values.Set("continuation-token", continuation)
+		}
+		// url.Values.Encode uses '+' for spaces. SigV4 requires AWS's %20
+		// spelling on the wire as well as in the canonical request.
+		req.URL.RawQuery = canonicalQuery(&url.URL{RawQuery: values.Encode()})
+		s.sign(req, nil)
+
+		resp, err := s.client.Do(req)
+		if err != nil {
+			return nil, err
+		}
+		if resp.StatusCode >= 300 {
+			err = s3Error("list", prefix, resp)
+			resp.Body.Close()
+			return nil, err
+		}
+		var result struct {
+			Contents []struct {
+				Key string `xml:"Key"`
+			} `xml:"Contents"`
+			IsTruncated           bool   `xml:"IsTruncated"`
+			NextContinuationToken string `xml:"NextContinuationToken"`
+		}
+		err = xml.NewDecoder(io.LimitReader(resp.Body, 16<<20)).Decode(&result)
+		resp.Body.Close()
+		if err != nil {
+			return nil, fmt.Errorf("s3 list %q: %w", prefix, err)
+		}
+		for _, object := range result.Contents {
+			if strings.HasPrefix(object.Key, prefix) {
+				keys = append(keys, object.Key)
+			}
+		}
+		if !result.IsTruncated {
+			return keys, nil
+		}
+		if result.NextContinuationToken == "" || result.NextContinuationToken == continuation {
+			return nil, fmt.Errorf("s3 list %q was truncated without a new continuation token", prefix)
+		}
+		continuation = result.NextContinuationToken
+	}
+	return nil, fmt.Errorf("s3 list %q exceeded 1000 pages", prefix)
 }
 
 func (s *s3Store) request(method, key string, body []byte) (*http.Request, error) {

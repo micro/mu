@@ -4,6 +4,8 @@
 package settings
 
 import (
+	"encoding/json"
+	"fmt"
 	"os"
 	"sync"
 
@@ -24,6 +26,31 @@ func Load() {
 	mu.Lock()
 	values = loaded
 	mu.Unlock()
+}
+
+// LoadForBackup reads saved settings without quarantine or repair side
+// effects. Server startup deliberately sets malformed JSON aside so a later
+// save cannot overwrite it. An offline backup must instead fail and leave the
+// source tree byte-for-byte untouched.
+func LoadForBackup() error {
+	loaded := map[string]string{}
+	b, err := data.LoadFile("settings.json")
+	if os.IsNotExist(err) {
+		mu.Lock()
+		values = loaded
+		mu.Unlock()
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	if err := json.Unmarshal(b, &loaded); err != nil {
+		return fmt.Errorf("settings.json: %w", err)
+	}
+	mu.Lock()
+	values = loaded
+	mu.Unlock()
+	return nil
 }
 
 // Get returns the value for a key. Environment variable takes precedence

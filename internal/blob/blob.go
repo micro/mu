@@ -18,6 +18,7 @@ package blob
 
 import (
 	"fmt"
+	"sort"
 	"strings"
 	"sync"
 
@@ -40,6 +41,11 @@ var (
 	// configured remembers the settings the current store was built from, so a
 	// change at /admin/config takes effect without a restart.
 	configured string
+)
+
+const (
+	portableMaxKeys  = 100000
+	portableMaxBytes = int64(512 << 20)
 )
 
 // Default returns the configured store: S3-compatible when a bucket and
@@ -130,4 +136,51 @@ func Delete(key string) error {
 		_ = (Local{}).Delete(key)
 	}
 	return err
+}
+
+// WalkPortable visits durable object-store bytes that must travel with an
+// instance backup. Derived thumbnails, remote-image caches and map tiles are
+// intentionally absent: they can be rebuilt and are not user records.
+//
+// A broken object-store configuration is an error here rather than the local
+// fallback used by live requests. A portable backup must never report success
+// while silently omitting the only copy of a person's files.
+func WalkPortable(visit func(key string, content []byte) error) error {
+	s3, err := newS3FromSettings()
+	if err != nil {
+		return err
+	}
+	if s3 == nil {
+		return nil
+	}
+	prefixes := []string{"files/", "images/daily/", "images/gen/", "browser/shots/"}
+	seen := map[string]bool{}
+	var keys []string
+	for _, prefix := range prefixes {
+		listed, err := s3.list(prefix)
+		if err != nil {
+			return err
+		}
+		for _, key := range listed {
+			if key == "" || strings.HasSuffix(key, "/") || strings.HasSuffix(key, ".thumb640.jpg") || seen[key] {
+				continue
+			}
+			seen[key] = true
+			keys = append(keys, key)
+			if len(keys) > portableMaxKeys {
+				return fmt.Errorf("object-store backup contains too many durable objects: %d", len(keys))
+			}
+		}
+	}
+	sort.Strings(keys)
+	for _, key := range keys {
+		content, err := s3.get(key, portableMaxBytes)
+		if err != nil {
+			return err
+		}
+		if err := visit(key, content); err != nil {
+			return err
+		}
+	}
+	return nil
 }

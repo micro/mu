@@ -306,14 +306,17 @@ mu backup verify mu-backup.tar.gz
 mu backup restore mu-backup.tar.gz --to /srv/mu-restore-test
 ```
 
-The archive includes `data/`, the search index, `keys/` and the optional `.env`,
-plus a SHA-256 manifest. It therefore contains credentials and
-encrypted-data keys; keep it private. Restore verifies every entry and refuses
-to write over an existing directory or the live `~/.mu` tree. Point a separate
-test process at the restored tree and sign in before treating the backup as
-proven. The manifest records that process environment outside `~/.mu`, remote
-object-store bytes and the rebuildable `store/` display cache are not embedded;
-preserve the first two separately.
+The archive includes `data/`, durable file, image and browser output from the
+configured object store, the search index, `keys/` and the optional `.env`, plus
+a SHA-256 manifest. Object-backed bytes are restored into the local data tree as
+an independent fallback; the configured bucket remains primary when available.
+Creating the archive fails rather than silently omitting an unavailable bucket.
+The archive therefore contains credentials and encrypted-data keys; keep it
+private. Restore verifies every entry and refuses to write over an existing
+directory or the live `~/.mu` tree. Point a separate test process at the restored
+tree and sign in before treating the backup as proven. The manifest records that
+process environment outside `~/.mu` and the rebuildable `store/` display cache
+are not embedded; preserve externally supplied environment separately.
 
 In Docker, `HOME` is `/data`, so this tree is `/data/.mu` on the mounted volume.
 

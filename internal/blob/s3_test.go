@@ -1,0 +1,103 @@
+package blob
+
+import (
+	"fmt"
+	"net/http"
+	"net/http/httptest"
+	"net/url"
+	"reflect"
+	"strings"
+	"testing"
+)
+
+func TestWalkPortableListsDurableObjectsAndSkipsDerivedData(t *testing.T) {
+	objects := map[string]string{
+		"files/alice/report":                 "report bytes",
+		"files/alice/report.thumb640.jpg":    "derived preview",
+		"files/alice/second":                 "second file",
+		"images/daily/2026-12-18.png":        "daily image",
+		"images/gen/generated.png":           "generated image",
+		"browser/shots/0123456789abcdef.png": "browser shot",
+		"imgcache/ignored":                   "derived remote cache",
+		"tiles/os/1/0/0.png":                 "derived map tile",
+	}
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("Authorization") == "" || r.Header.Get("x-amz-content-sha256") == "" {
+			t.Errorf("unsigned S3 request: %s", r.URL)
+		}
+		if r.URL.Query().Get("list-type") == "2" {
+			prefix := r.URL.Query().Get("prefix")
+			token := r.URL.Query().Get("continuation-token")
+			var keys []string
+			truncated := false
+			next := ""
+			switch {
+			case prefix == "files/" && token == "":
+				keys = []string{"files/", "files/alice/report", "files/alice/report.thumb640.jpg"}
+				truncated, next = true, "next page"
+			case prefix == "files/" && token == "next page":
+				keys = []string{"files/alice/second"}
+			case prefix == "images/daily/":
+				keys = []string{"images/daily/2026-12-18.png"}
+			case prefix == "images/gen/":
+				keys = []string{"images/gen/generated.png"}
+			case prefix == "browser/shots/":
+				keys = []string{"browser/shots/0123456789abcdef.png"}
+			}
+			w.Header().Set("Content-Type", "application/xml")
+			fmt.Fprint(w, "<ListBucketResult>")
+			for _, key := range keys {
+				fmt.Fprintf(w, "<Contents><Key>%s</Key></Contents>", key)
+			}
+			fmt.Fprintf(w, "<IsTruncated>%t</IsTruncated>", truncated)
+			if next != "" {
+				fmt.Fprintf(w, "<NextContinuationToken>%s</NextContinuationToken>", next)
+			}
+			fmt.Fprint(w, "</ListBucketResult>")
+			return
+		}
+
+		key, _ := url.PathUnescape(strings.TrimPrefix(r.URL.EscapedPath(), "/bucket/"))
+		content, ok := objects[key]
+		if !ok {
+			http.NotFound(w, r)
+			return
+		}
+		w.Write([]byte(content)) //nolint:errcheck
+	}))
+	defer server.Close()
+
+	t.Setenv("S3_ENDPOINT", server.URL)
+	t.Setenv("S3_BUCKET", "bucket")
+	t.Setenv("S3_REGION", "test-region")
+	t.Setenv("S3_ACCESS_KEY_ID", "fixture-access")
+	t.Setenv("S3_SECRET_ACCESS_KEY", "fixture-secret")
+
+	got := map[string]string{}
+	if err := WalkPortable(func(key string, content []byte) error {
+		got[key] = string(content)
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+	want := map[string]string{
+		"files/alice/report":                 "report bytes",
+		"files/alice/second":                 "second file",
+		"images/daily/2026-12-18.png":        "daily image",
+		"images/gen/generated.png":           "generated image",
+		"browser/shots/0123456789abcdef.png": "browser shot",
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("portable objects = %#v, want %#v", got, want)
+	}
+}
+
+func TestWalkPortableRejectsIncompleteObjectStoreConfiguration(t *testing.T) {
+	t.Setenv("S3_ENDPOINT", "https://objects.example.test")
+	t.Setenv("S3_BUCKET", "bucket")
+	t.Setenv("S3_ACCESS_KEY_ID", "")
+	t.Setenv("S3_SECRET_ACCESS_KEY", "")
+	if err := WalkPortable(func(string, []byte) error { return nil }); err == nil || !strings.Contains(err.Error(), "required") {
+		t.Fatalf("configuration error = %v", err)
+	}
+}

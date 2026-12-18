@@ -8,6 +8,7 @@ import (
 
 	"mu/internal/backup"
 	"mu/internal/dir"
+	"mu/internal/settings"
 )
 
 const backupHelp = `mu backup — create, verify and test a portable instance backup
@@ -17,10 +18,11 @@ USAGE
   mu backup verify ARCHIVE.tar.gz
   mu backup restore ARCHIVE.tar.gz --to NEW_DIRECTORY
 
-Create includes data, the search index, encryption keys and ~/.mu/.env, with a
-SHA-256 manifest. The archive is sensitive. Restore
+Create includes data, durable object-store output, the search index, encryption
+keys and ~/.mu/.env, with a SHA-256 manifest. The archive is sensitive. Restore
 verifies every file and only writes to a directory that does not exist; it will
-not replace the live ~/.mu tree.`
+not replace the live ~/.mu tree. Process environment supplied outside ~/.mu is
+not included.`
 
 func runBackup(args []string) int {
 	if len(args) == 0 || args[0] == "help" || args[0] == "--help" || args[0] == "-h" {
@@ -58,6 +60,13 @@ func backupUsage(message string) int {
 }
 
 func createBackup(path string) int {
+	// The server normally loads saved settings. Backup is an offline command,
+	// so it must do the same before deciding whether object-store bytes need to
+	// be copied into the portable archive.
+	if err := settings.LoadForBackup(); err != nil {
+		fmt.Fprintln(os.Stderr, "create backup: read saved settings:", err)
+		return 1
+	}
 	abs, err := filepath.Abs(path)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "create backup:", err)
