@@ -22,7 +22,7 @@ import (
 	"strings"
 	"time"
 
-	"mu/internal/settings"
+	"mu/internal/blob"
 )
 
 const (
@@ -73,9 +73,6 @@ func createArchive(home string, w io.Writer) (manifest Manifest, err error) {
 	}
 
 	manifest = Manifest{Format: archiveFormat, Created: time.Now().UTC()}
-	if strings.TrimSpace(settings.Get("S3_BUCKET")) != "" {
-		manifest.External = append(manifest.External, "object-store file bytes are referenced, not embedded")
-	}
 	manifest.External = append(manifest.External, "derived service snapshot cache under ~/.mu/store is rebuilt, not embedded")
 	manifest.External = append(manifest.External, "process environment outside ~/.mu is not embedded")
 	for _, file := range files {
@@ -175,6 +172,52 @@ func archiveFiles(home string) ([]archiveFile, func(), error) {
 	} else if !os.IsNotExist(err) {
 		cleanup()
 		return nil, func() {}, err
+	}
+
+	// Object-backed user output is copied into its ordinary local data path.
+	// On a restored instance the configured object store remains primary, while
+	// blob.Get's local fallback makes this archive independently recoverable if
+	// that provider, bucket or credential is unavailable.
+	byName := make(map[string]int, len(files))
+	for i, file := range files {
+		byName[file.name] = i
+	}
+	err := blob.WalkPortable(func(key string, content []byte) error {
+		name := "data/" + strings.TrimPrefix(filepath.ToSlash(key), "/")
+		if err := validArchivePath(name); err != nil {
+			return err
+		}
+		if int64(len(content)) > maxFileBytes {
+			return fmt.Errorf("object-store backup source has unsupported size: %s", key)
+		}
+		tmp, err := os.CreateTemp("", "mu-object-backup-*")
+		if err != nil {
+			return err
+		}
+		path := tmp.Name()
+		if err := tmp.Chmod(0600); err == nil {
+			_, err = tmp.Write(content)
+		}
+		if closeErr := tmp.Close(); err == nil {
+			err = closeErr
+		}
+		if err != nil {
+			_ = os.Remove(path)
+			return fmt.Errorf("stage object-store backup %s: %w", key, err)
+		}
+		temporary = append(temporary, path)
+		file := archiveFile{path: path, name: name}
+		if i, ok := byName[name]; ok {
+			files[i] = file
+		} else {
+			byName[name] = len(files)
+			files = append(files, file)
+		}
+		return nil
+	})
+	if err != nil {
+		cleanup()
+		return nil, func() {}, fmt.Errorf("include object-store data: %w", err)
 	}
 
 	index := filepath.Join(home, "data", "index.db")
