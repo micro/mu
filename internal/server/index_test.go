@@ -55,7 +55,7 @@ func TestLandingHasOnePrimaryAction(t *testing.T) {
 			t.Fatalf("landing still contains %q", removed)
 		}
 	}
-	for _, link := range []string{`class="landing-areas"`, `>Your personal AI workspace.</h1>`, `id="landing-includes"`, `<dt>Home</dt>`, `<dt>Inbox</dt>`, `<dt>Agents</dt>`, `<dt>Apps</dt>`, `<dt>Services</dt>`, `src="/workspace-preview.png"`, `href="/signup">Get started</a>`, `href="/install">Install Mu</a>`} {
+	for _, link := range []string{`class="landing-areas"`, `>Your personal AI workspace.</h1>`, `id="landing-includes"`, `<dt>Home</dt>`, `<dt>Inbox</dt>`, `<dt>Chats</dt>`, `<dt>Apps</dt>`, `<dt>Studio</dt>`, `src="/workspace-preview.png"`, `href="/signup">Get started</a>`, `href="/install">Install Mu</a>`} {
 		if !strings.Contains(body, link) {
 			t.Fatalf("missing entry %s", link)
 		}
@@ -180,12 +180,12 @@ func TestHostedWorkspaceEntryPoints(t *testing.T) {
 				!strings.Contains(body, `href="/studio"`) || !strings.Contains(body, `href="/pricing"`) || strings.Contains(body, `landing-introduction`) {
 				t.Fatal("public app hub is missing app or sign-in navigation")
 			}
-			for _, control := range []string{`data-demo-form`, `action="/news"`, `id="guest-blog"`, `id="guest-video"`, `id="guest-markets"`, `id="guest-home-title">Your personal AI workspace`, `href="https://github.com/micro/mu"`, `morning brief`, `href="/studio">Try the reading game in Studio`, `charge for access`, `id="guest-ownership-title">A space of your own`, `href="/install">run it yourself</a>`, `href="/signup"`} {
+			for _, control := range []string{`data-demo-form`, `action="/news"`, `id="guest-blog"`, `id="guest-video"`, `id="guest-markets"`, `id="guest-home-title">Your personal AI workspace`, `href="https://github.com/micro/mu"`, `href="/studio">Open Studio`, `id="guest-apps-title">Apps`, `AI and paid tools use`, `href="/install">run it yourself</a>`, `href="/signup"`} {
 				if !strings.Contains(body, control) {
 					t.Errorf("guest Home is missing %s", control)
 				}
 			}
-			if !strings.Contains(body, `Make a shopping list`) || !strings.Contains(body, "Preview the Feed") || !strings.Contains(body, "Plan my morning.") || !strings.Contains(body, `id="guest-feed-intro-title">Your daily Feed`) || !strings.Contains(body, `href="/blog">AI-generated blog posts and news digests`) ||
+			if !strings.Contains(body, `Make a shopping list`) || !strings.Contains(body, "Preview the Feed") || !strings.Contains(body, "Plan my morning.") || !strings.Contains(body, `id="guest-feed-intro-title">Your daily Feed`) || !strings.Contains(body, `href="/blog">Blog`) ||
 				strings.Contains(body, "/apps/hub-paid-fixture") || strings.Contains(body, "/apps/hub-private-fixture") {
 				t.Fatal("public app hub must show free public apps only")
 			}

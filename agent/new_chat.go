@@ -33,6 +33,16 @@ func newChatHandler(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, err.Error(), 429)
 			return
 		}
+		if r.PostFormValue("action") == "person" {
+			who := strings.ToLower(strings.TrimPrefix(strings.TrimSpace(r.PostFormValue("person")), "@"))
+			person, e := auth.GetAccount(who)
+			if e != nil || person == nil || person.Agent || who == acc.ID || auth.IsBanned(who) {
+				app.BadRequest(w, r, "Choose another person’s existing username.")
+				return
+			}
+			http.Redirect(w, r, "/chat?with="+url.QueryEscape(who), http.StatusSeeOther)
+			return
+		}
 		id = r.PostFormValue("group")
 	}
 	scope := acc.ID
@@ -93,7 +103,10 @@ func newChatHandler(w http.ResponseWriter, r *http.Request) {
 	if notice != "" {
 		b.WriteString(app.Problem(notice))
 	}
-	b.WriteString(`<form class="form record-editor" method="get" action="/agent"><input type="hidden" name="view" value="new-chat"><label>Who is this chat for?<select name="group" data-submit-on-change><option value="">Just me</option>`)
+	if id == "" && r.URL.Query().Get("agent") == "" {
+		b.WriteString(`<form class="form record-editor" method="post" action="/agent?view=new-chat">` + app.CSRFField(auth.CSRFToken(r)) + `<h2>Chat with a person</h2><label>Username<input name="person" required autocomplete="off" placeholder="@username"></label><div class="form-actions"><button name="action" value="person">Start chat</button></div></form>`)
+	}
+	b.WriteString(`<form class="form record-editor" method="get" action="/agent"><input type="hidden" name="view" value="new-chat"><label>Who is this chat for?<select name="group" data-submit-on-change><option value="">Just me and an agent</option>`)
 	gs, _, err := group.List(acc.ID)
 	if err != nil {
 		app.Error(w, r, 503, "Groups are temporarily unavailable")

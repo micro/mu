@@ -23,7 +23,7 @@ type Chat struct {
 	Shared, Unread                   bool
 }
 
-// Chats combines personal web conversations and currently accessible group rooms.
+// Chats combines personal web conversations, direct rooms and accessible group rooms.
 func Chats(owner string) []Chat {
 	var out []Chat
 	for _, t := range thread.List(owner, 0) {
@@ -39,6 +39,31 @@ func Chats(owner string) []Chat {
 			preview = PreviewText(messages[0].Text)
 		}
 		out = append(out, Chat{Agent: t.Agent, Preview: preview, ID: t.ID, Title: title, Context: "Personal", URL: "/?session=" + url.QueryEscape(t.ID), Updated: t.Updated, Unread: thread.Unread(t)})
+	}
+	for _, id := range chat.Mine(owner) {
+		if strings.HasPrefix(id, group.RoomPrefix) {
+			continue // Groups below include all accessible conversations.
+		}
+		var messages chat.MessagesResponse
+		if err := (chat.Server{}).Messages(service.WithAccount(context.Background(), owner), &chat.MessagesRequest{Room: id}, &messages); err != nil {
+			continue
+		}
+		var names []string
+		for _, member := range chat.Members(id) {
+			if member != owner {
+				names = append(names, "@"+member)
+			}
+		}
+		title := strings.Join(names, ", ")
+		if title == "" {
+			title = "Private chat"
+		}
+		row := Chat{ID: id, Title: title, Context: "Person", Agent: "none", URL: "/chat?id=" + url.QueryEscape(id)}
+		if len(messages.Messages) > 0 {
+			last := messages.Messages[len(messages.Messages)-1]
+			row.Preview, row.Updated = PreviewText(last.Content), last.Timestamp.AsTime()
+		}
+		out = append(out, row)
 	}
 	gs, _, err := group.List(owner)
 	if err == nil {
@@ -78,7 +103,11 @@ func ChatRow(c Chat) string {
 	if c.Unread {
 		unread = `<span class="unread-dot" aria-label="Unread"></span>`
 	}
-	return `<a class="conversation-row" href="` + html.EscapeString(c.URL) + `"><span class="conversation-title">` + unread + html.EscapeString(c.Title) + `</span><time datetime="` + c.Updated.Format(time.RFC3339) + `">` + html.EscapeString(app.TimeAgo(c.Updated)) + `</time><span class="conversation-context">` + html.EscapeString(c.Context) + app.WorkBadge(c.Status) + `</span><span class="conversation-preview">` + html.EscapeString(c.Preview) + `</span></a>`
+	when := `<span></span>`
+	if !c.Updated.IsZero() {
+		when = `<time datetime="` + c.Updated.Format(time.RFC3339) + `">` + html.EscapeString(app.TimeAgo(c.Updated)) + `</time>`
+	}
+	return `<a class="conversation-row" href="` + html.EscapeString(c.URL) + `"><span class="conversation-title">` + unread + html.EscapeString(c.Title) + `</span>` + when + `<span class="conversation-context">` + html.EscapeString(c.Context) + app.WorkBadge(c.Status) + `</span><span class="conversation-preview">` + html.EscapeString(c.Preview) + `</span></a>`
 }
 
 func invitations(owner, csrf string) string {

@@ -79,12 +79,12 @@ func publicHubHTML(kids bool) string {
 <div class="page-stack">
 <section class="guest-welcome" aria-labelledby="guest-home-title">
 <h1 id="guest-home-title">Your personal AI workspace</h1>
-<p>Use apps, ask Micro for help and keep up with your inbox, calendar and news. Create and share your own apps and agents in Studio.</p>
+<p>Use apps, chat with people and Micro, and keep up with your inbox, calendar and news. Create your own apps, agents and workflows in Studio.</p>
 <div class="form-actions"><a class="btn" href="/signup">Get started</a><a href="https://github.com/micro/mu">Open source</a></div>
 </section>
 <section class="guest-feed-intro section-stack gap-2" aria-labelledby="guest-feed-intro-title">
 <h2 id="guest-feed-intro-title">Your daily Feed</h2>
-<p class="text-secondary">Catch up on <a href="/news">news</a>, <a href="/video">videos</a> and <a href="/markets">market updates</a>. Read Micro’s <a href="/blog">AI-generated blog posts and news digests</a>.</p>
+<p class="text-secondary"><a href="/news">News</a> · <a href="/video">Video</a> · <a href="/markets">Markets</a> · <a href="/blog">Blog</a></p>
 </section>
 </div>
 <section class="launcher-section guest-assistant" aria-labelledby="guest-assistant-title">
@@ -100,32 +100,17 @@ func publicHubHTML(kids bool) string {
 </div>
 </section>
 </div>
-<section class="home-story">
-<div><h2>Too many places to check?</h2>
-<p>Start with a morning brief of upcoming appointments and news you follow. If a meeting moves, check your inbox and calendar on Home, then ask Micro to help you rearrange your morning.</p>
-<p>Sign up free to keep your conversations and pin the apps you use. AI and paid tools use <a href="/pricing">credits</a>.</p></div>
-<section class="day-example"><h3>One way to plan the morning</h3>
-<dl><dt>9:00</dt><dd><strong>Finish the report</strong><br>Keep the first hour free of email.</dd>
-<dt>10:00</dt><dd>Review and send the report by 10:30.</dd><dt>10:30</dt><dd>Answer the three emails. Leave five minutes to join the call.</dd><dt>11:00</dt><dd>Project review</dd></dl></section>
+<section class="launcher-section guest-apps section-stack" aria-labelledby="guest-apps-title">
+<div class="guest-apps-heading"><h2 id="guest-apps-title">Apps</h2><a href="/apps?pricing=free">See all free apps</a></div>
+`+body+`
 </section>
-<section class="home-story">
-<div><h2>Need a tool for a daily task?</h2>
-<p>Open a free app in your browser. Pin it to Home so you can find it again without searching for the link.</p>
-<a href="/apps?pricing=free">See all free apps</a></div>
-<div class="guest-apps">`+body+`</div>
-</section>
-<section class="home-story">
-<div><h2>Can’t find quite the right app?</h2>
-<p>Describe what you need in Studio. Test a private draft, ask for changes and share a link when it’s ready. You can offer your app for free or charge for access.</p>
-<a href="/studio">Try the reading game in Studio</a></div>
-<blockquote>“Make a reading game for my six-year-old. Give her three words and ask which one rhymes with cat.”</blockquote>
-</section>
-<section class="landing-section landing-hosting" aria-labelledby="guest-ownership-title">
-<h2 id="guest-ownership-title">A space of your own</h2>
-<p>Use Micro as a hosted service or <a href="/install">run it yourself</a>. Connect the services you already use, create the tools you need and choose where your workspace lives.</p>
+<section class="section-stack gap-2" aria-labelledby="guest-studio-title">
+<div class="guest-apps-heading"><h2 id="guest-studio-title">Studio</h2><a href="/studio">Open Studio</a></div>
+<p class="text-secondary">Create, test and publish your own apps.</p>
 </section>
 <section class="home-feed" aria-label="Feed preview">
 <details><summary>Preview the Feed</summary>`+guestNewsHTML()+guestDiscoverCards()+`</details></section>
+<p class="text-secondary">Use Micro here or <a href="/install">run it yourself</a>. AI and paid tools use <a href="/pricing">credits</a>.</p>
 `)
 }
 

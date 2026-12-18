@@ -56,7 +56,7 @@ func TestAccountMenuOrder(t *testing.T) {
 		} else if strings.Contains(menu, `href="/admin"`) {
 			t.Fatal("Admin link exposed to non-admin")
 		}
-		want = append(want, `href="/studio"`, `href="/home?view=kids"`, `href="/logout"`)
+		want = append(want, `href="/studio"`, `href="/home?view=kids"`, `href="/services"`, `href="/logout"`)
 		last := -1
 		for _, link := range want {
 			i := strings.Index(menu, link)
@@ -64,6 +64,19 @@ func TestAccountMenuOrder(t *testing.T) {
 				t.Fatalf("menu link absent/out of order: %s", link)
 			}
 			last = i
+		}
+	}
+}
+
+func TestPrimaryWorkspaceDestinations(t *testing.T) {
+	for _, tc := range []struct{ path, destination string }{
+		{"/home", "Home"}, {"/inbox?id=abc", "Inbox"}, {"/agent?view=chats", "Chats"},
+		{"/agents?view=scheduled", "Chats"}, {"/agent/micro?session=abc", "Chats"},
+		{"/?session=abc", "Chats"}, {"/chat?id=dm_example", "Chats"}, {"/work?id=abc", "Chats"},
+		{"/apps/example", "Apps"}, {"/studio", "Studio"}, {"/home?view=kids", "Kids"}, {"/services", "Services"},
+	} {
+		if got := activeDestination(tc.path); got != tc.destination {
+			t.Errorf("%s highlights %s, want %s", tc.path, got, tc.destination)
 		}
 	}
 }

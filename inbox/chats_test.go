@@ -3,6 +3,7 @@ package inbox
 import (
 	"mu/internal/group"
 	"mu/internal/thread"
+	"mu/service/chat"
 	"testing"
 	"time"
 )
@@ -52,5 +53,22 @@ func TestChatsMembershipAndOrder(t *testing.T) {
 	}
 	if len(Chats("composition-member")) != 0 {
 		t.Fatal("removed member sees chats")
+	}
+}
+
+func TestDirectRoomChatsUseExistingMembership(t *testing.T) {
+	owner, peer, stranger := "direct-list-owner", "direct-list-peer", "direct-list-stranger"
+	room := chat.PairRoom(owner, peer)
+	chat.Open(room, owner, peer)
+	defer chat.Forget(owner)
+	defer chat.Forget(peer)
+	for _, c := range []struct{ account, title string }{{owner, "@" + peer}, {peer, "@" + owner}} {
+		rows := Chats(c.account)
+		if len(rows) != 1 || rows[0].ID != room || rows[0].Title != c.title || rows[0].URL != "/chat?id="+room || rows[0].Agent != "none" {
+			t.Fatalf("direct chat for %s: %+v", c.account, rows)
+		}
+	}
+	if rows := Chats(stranger); len(rows) != 0 {
+		t.Fatalf("private room exposed: %+v", rows)
 	}
 }
