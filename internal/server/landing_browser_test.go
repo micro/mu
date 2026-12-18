@@ -127,7 +127,7 @@ func TestLandingCanvasBrowser(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if layout.Width != width || layout.NavigationCount != 0 || layout.AreaCount != 5 || layout.HorizontalOverflow {
+			if layout.Width != width || layout.NavigationCount != 0 || layout.AreaCount != 6 || layout.HorizontalOverflow {
 				t.Fatalf("unexpected product explanation layout: %+v", layout)
 			}
 			if err := chromedp.Run(ctx,
