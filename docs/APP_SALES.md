@@ -103,9 +103,9 @@ Count distinct owners with a paid order in market.db. Track repeat buyers, refun
 
 With a Micro account, send existing HTML to apps_create. It defaults to private. Set public to true when the creator asks to publish, or change visibility later with apps_share. Both are free by default. AI generation through apps_build costs 39 credits and each apps_edit costs 10 credits. A build with two edits is 59 credits.
 
-For a wallet without an account, call apps_publish on the configured x402 host via MCP or POST /api/v1/apps/publish. The default fee is $0.05 per new public app. No AI generation, paid listing or automatic Showcase submission is included. Send finished HTML only, with no credentials or private data.
+For a wallet without an account, call apps_publish on the configured x402 host via MCP or POST /api/v1/apps/publish. The default fee is $0.05 per durable unlisted app link. Payment does not add the app to the public catalogue or Showcase. No AI generation is included. Send finished HTML only, with no credentials or private data.
 
-In [Agentic Market’s validator](https://agentic.market/validate?url=https%3A%2F%2Fm3o.com%2Fapi%2Fv1%2Fapps%2Fpublish&method=POST), select **POST** for `https://m3o.com/api/v1/apps/publish`. GET returns 405 because publishing creates an app. An unpaid POST returns 402 with a base64-encoded `PAYMENT-REQUIRED` header. Its Bazaar declaration includes the JSON request and response examples. After payment, read the public link from `data.url`.
+In [Agentic Market’s validator](https://agentic.market/validate?url=https%3A%2F%2Fm3o.com%2Fapi%2Fv1%2Fapps%2Fpublish&method=POST), select **POST** for `https://m3o.com/api/v1/apps/publish`. GET returns 405 because publishing creates an app. An unpaid POST returns 402 with a base64-encoded `PAYMENT-REQUIRED` header. Its Bazaar declaration includes the JSON request and response examples. After payment, read the unlisted share link from `data.url`.
 
 Validation does not pay or publish. For indexing, the CDP facilitator must verify and settle a real publication. Mu defaults to `https://api.cdp.coinbase.com/platform/v2/x402` and appends `/verify` and `/settle`. Check any `X402_FACILITATOR_URL` override and configure CDP credentials and `X402_PAY_TO` on the server.
 

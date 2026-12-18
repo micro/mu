@@ -17,7 +17,7 @@ import (
 )
 
 type PublishRequest struct {
-	Name        string `json:"name" required:"true" description:"Public app name"`
+	Name        string `json:"name" required:"true" description:"App name"`
 	HTML        string `json:"html" required:"true" description:"Complete self-contained HTML up to 256 KiB"`
 	Description string `json:"description" description:"Short description"`
 }
@@ -89,7 +89,11 @@ func publishWalletApp(name, description, doc string, settle func() (string, stri
 		slug = "app-" + uuid.NewString()
 	}
 	now := time.Now()
-	a := &App{ID: ref, Slug: slug, Name: name, AuthorID: owner, Author: "Wallet publisher", Description: description, HTML: doc, Public: true, CreatedAt: now, UpdatedAt: now}
+	// A payment buys durable hosting and a shareable link, not editorial
+	// placement in the public catalogue. Wallet publishers have no account
+	// from which to manage visibility or respond to moderation, so keep these
+	// apps unlisted by default.
+	a := &App{ID: ref, Slug: slug, Name: name, AuthorID: owner, Author: "Wallet publisher", Description: description, HTML: doc, Unlisted: true, CreatedAt: now, UpdatedAt: now}
 	snapshotVersion(a, "Published via x402")
 	apps[slug] = a
 	if err := saveLocked(); err != nil {
@@ -99,23 +103,12 @@ func publishWalletApp(name, description, doc string, settle func() (string, stri
 	return slug, nil
 }
 
-// unlistPublishChecks retires only known x402 smoke tests. Keep their public
-// links and payment receipts intact. Names alone are not unique.
-func unlistPublishChecks(a *App) {
+// unlistWalletPublish removes wallet publications from catalogue discovery.
+// Existing links, content, ownership and payment receipts remain intact.
+func unlistWalletPublish(a *App) {
 	if !a.Public || !strings.HasPrefix(a.AuthorID, "x402:") || !strings.HasPrefix(a.ID, "publish-") {
 		return
 	}
-	var name string
-	switch a.Slug {
-	case "app-9ab9d6ad-43aa-4173-b9a0-4d8fab2f8c70", "app-1adb557a-6a15-4ab8-b2e8-ab6700529a23", "app-33f98ff9-c170-449c-9141-cb28b99b4e72":
-		name = "Hello"
-	case "app-07843a56-fc9a-4791-9b1a-76163b2dbc38":
-		name = "x402 Discovery Canary 2026-12-17"
-	default:
-		return
-	}
-	if a.Name == name {
-		a.Public = false
-		a.Unlisted = true
-	}
+	a.Public = false
+	a.Unlisted = true
 }

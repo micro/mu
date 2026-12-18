@@ -246,7 +246,7 @@ func Load() {
 				if a.AuthorID == auth.OperatorID && a.Author == "Micro XYZ" && isManagedXYZ(a) {
 					a.Author = "Micro"
 				}
-				unlistPublishChecks(a)
+				unlistWalletPublish(a)
 				apps[a.Slug] = a
 			}
 			// Allocate only after every existing slug has been reserved.
