@@ -8,7 +8,7 @@ import (
 func TestRestorePrivateRemapsOwnerVisibilityAndRetries(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
 	now := time.Now().UTC().Truncate(time.Second)
-	archived := Record{ID: "source-id", Owner: "source", Public: true, Data: map[string]any{"text": "mine"}, Created: now, Updated: now}
+	archived := Record{ID: "source-id", Owner: "source", Public: true, Data: map[string]any{"text": "mine", "count": 5}, Created: now, Updated: now}
 	if n, err := RestorePrivate("restore", "destination", "items", []Record{archived}); err != nil || n != 1 {
 		t.Fatalf("restore: %d %v", n, err)
 	}
