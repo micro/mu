@@ -50,6 +50,8 @@ func TestGroupChatBrowser(t *testing.T) {
 			chat.Handler(w, r)
 		case "/agent":
 			agent.Handler(w, r)
+		case "/chats", "/chats/new":
+			agent.ChatsHandler(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -87,7 +89,7 @@ func TestGroupChatBrowser(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, width := range []int64{390, 1440} {
-		if err := chromedp.Run(ctx, emulation.SetDeviceMetricsOverride(width, 900, 1, width < 700), chromedp.Navigate(server.URL+"/agent?view=new-chat&group=new"), chromedp.WaitVisible(`input[name="name"]`), chromedp.SendKeys(`input[name="name"]`, "Family plans")); err != nil {
+		if err := chromedp.Run(ctx, emulation.SetDeviceMetricsOverride(width, 900, 1, width < 700), chromedp.Navigate(server.URL+"/chats/new?group=new"), chromedp.WaitVisible(`input[name="name"]`), chromedp.SendKeys(`input[name="name"]`, "Family plans")); err != nil {
 			t.Fatal(err)
 		}
 		capture(fmt.Sprintf("group-create-%d", width))

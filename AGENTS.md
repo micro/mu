@@ -1,8 +1,8 @@
 # Mu
 
-**An open source AI studio and self-hosted personal workspace.** The runtime hosts this space: its apps, agents, services,
+**A personal AI workspace.** The open source runtime hosts this space: its apps, agents, services,
 accounts and persistent threads. Micro is its general-purpose agent; Android and
-the standalone web app are clients. Home is the workspace for using what is created in Studio, alongside Inbox, Agents, Apps and Services. Go Micro is the underlying framework.
+the standalone web app are clients. Home is the workspace for using what is created in Studio. Inbox receives correspondence and invitations; Chats holds conversations; Apps is where people use and discover apps; Services are the building blocks available from the account menu. Go Micro is the underlying framework.
 
 See docs/ARCHITECTURE.md for ownership and interaction diagrams, and docs/MUCP.md
 for the external protocol. Proto defines shared contracts/types; the
@@ -26,7 +26,7 @@ account ownership, credits and durable request deduplication as other clients.
 Tokens
 restrict permissions, never select a different catalogue.
 
-Product clients use `/agent`, `/agent/<name>`, `/inbox` and `/work` with content
+Product clients use `/chats`, `/agent/<name>`, `/inbox` and `/work` with content
 negotiation, not separate API routes. `/developers` documents those requests;
 `/api` and `/tools` document the runtime service contract.
 
@@ -64,11 +64,17 @@ or POST JSON to `/agent/<name>` with a product token, where Mu runs the
 agent and manages its tools. Built-in agents also run without anybody present: the
 digest, the brief, moderation and work.
 
-**Inbox** owns the local view of incoming correspondence and agent conversations.
+**Inbox** owns the local view of incoming correspondence and invitations.
 Mail, chat and SMS retain their own service records. Inbox projects committed
 service events into `internal/thread`, caching content, previews and source
 references alongside local read state. Recording arrivals does not depend on an
 agent deciding to answer. Agent conversations are written directly by Agent.
+
+**Chats** is the product view of conversations with people, groups and agents.
+Its canonical list and creation routes are `/chats` and `/chats/new`; existing
+`/agent?view=chats` and `/agent?view=new-chat` links remain compatible. Agent owns assistant conversations,
+Chat owns rooms and transport, and Thread provides the shared projection. Agent
+configuration belongs in Studio rather than appearing as a peer Chats action.
 
 **Home** is the signed-in personal space: Overview/Feed tabs; Kids is a separate destination, date/weather, Ask Micro, Recent and Apps. Services are accessible from the account menu. Opening an app gives it the canvas.
 
@@ -139,7 +145,7 @@ none.
 
 ## Shared groups
 
-The UI calls web conversations Chats; internal conversation/thread identifiers remain unchanged. `/agent?view=chats` lists personal web chats, direct rooms and accessible group chats, while ordinary agent links resume the most recently visited chat. Home shows one row per conversational agent, linking to its resumable chat, with separate Inbox and Scheduled previews. Do not display static Groups or Users directories as Home cards. Groups remain usable through Chats and Services; any future overview activity must represent actual activity. The activity history composes chats, incoming messages and delegated work. Work is folded into its originating conversation rather than listed twice. An activity row opens that conversation, with work details as a fallback for jobs without a conversation. A shared live work projection appears in chats and Inbox; final outputs arrive in the original transcript.
+The UI calls web conversations Chats; internal conversation/thread identifiers remain unchanged. `/chats` lists personal web chats, direct rooms and accessible group chats, while ordinary agent links resume the most recently visited chat. Home shows one row per conversational agent, linking to its resumable chat, with separate Inbox and Scheduled previews. Do not display static Groups or Users directories as Home cards. Groups remain usable through Chats and Services; any future overview activity must represent actual activity. The activity history composes chats, incoming messages and delegated work. Work is folded into its originating conversation rather than listed twice. An activity row opens that conversation, with work details as a fallback for jobs without a conversation. A shared live work projection appears in chats and Inbox; final outputs arrive in the original transcript.
 
 Groups is a service, not a primary navigation destination. Home and Inbox compose personal and shared chats; New chat chooses a person, agent or group context. Agents exposes assistants available through current group membership. Group management remains in Services and the group-name link in chat. The account menu contains account actions, Kids, Services and, on phones, Studio; there is no global personal/group mode switch. The global Home, Inbox, Chats and Apps navigation never changes when a group is opened. Group-specific
 navigation stays within the group page. XMPP protocol addresses are not exposed

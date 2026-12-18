@@ -70,8 +70,8 @@ func TestAccountMenuOrder(t *testing.T) {
 
 func TestPrimaryWorkspaceDestinations(t *testing.T) {
 	for _, tc := range []struct{ path, destination string }{
-		{"/home", "Home"}, {"/inbox?id=abc", "Inbox"}, {"/agent?view=chats", "Chats"},
-		{"/agents?view=scheduled", "Chats"}, {"/agent/micro?session=abc", "Chats"},
+		{"/home", "Home"}, {"/inbox?id=abc", "Inbox"}, {"/chats", "Chats"},
+		{"/agents?view=scheduled", "Studio"}, {"/agent/micro?session=abc", "Chats"},
 		{"/?session=abc", "Chats"}, {"/chat?id=dm_example", "Chats"}, {"/work?id=abc", "Chats"},
 		{"/apps/example", "Apps"}, {"/studio", "Studio"}, {"/home?view=kids", "Kids"}, {"/services", "Services"},
 	} {

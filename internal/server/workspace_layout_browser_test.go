@@ -131,6 +131,8 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 			apps.Handler(w, r)
 		case "/agents":
 			agent.RosterHandler(w, r)
+		case "/chats", "/chats/new":
+			agent.ChatsHandler(w, r)
 		case "/services":
 			api.ToolsPageHandler(w, r)
 		case "/account":
@@ -202,7 +204,7 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 		}
 	}
 	for _, width := range []int64{320, 390, 768, 1440} {
-		for _, route := range []string{"/@" + owner, "/apps", "/home", "/home?ask=" + chat.ID, "/home?view=kids", "/studio", "/studio?view=builds", "/studio?view=sales", "/studio?view=agents", "/studio?view=workflows", "/studio?view=workflows&mode=new", workflowRoute, workflowRoute + "&mode=edit", "/studio?view=requests", "/studio?view=requests&request=" + request.ID, build.URL, "/home?view=feed&edit=1", "/account", "/services", "/agents", "/inbox", "/inbox?view=junk", "/inbox?id=" + eventSourceThread, "/mail", "/mail?view=settings", "/events?view=settings", "/docs", "/files", "/agent/micro?new=1", "/admin/x402", "/admin/config#x402", "/admin/log?tab=x402", "/admin/activity?surface=x402", "/admin/traffic"} {
+		for _, route := range []string{"/@" + owner, "/apps", "/home", "/home?ask=" + chat.ID, "/home?view=kids", "/studio", "/studio?view=builds", "/studio?view=sales", "/studio?view=agents", "/studio?view=workflows", "/studio?view=workflows&mode=new", workflowRoute, workflowRoute + "&mode=edit", "/studio?view=requests", "/studio?view=requests&request=" + request.ID, build.URL, "/home?view=feed&edit=1", "/account", "/services", "/agents", "/chats", "/chats/new", "/inbox", "/inbox?view=junk", "/inbox?id=" + eventSourceThread, "/mail", "/mail?view=settings", "/events?view=settings", "/docs", "/files", "/agent/micro?new=1", "/admin/x402", "/admin/config#x402", "/admin/log?tab=x402", "/admin/activity?surface=x402", "/admin/traffic"} {
 			if err := chromedp.Run(ctx, emulation.SetDeviceMetricsOverride(width, 900, 1, width < 600), chromedp.Navigate(srv.URL+route), chromedp.WaitVisible("main", chromedp.ByQuery)); err != nil {
 				t.Fatal(err)
 			}
@@ -222,7 +224,7 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 				if err := chromedp.Run(ctx, chromedp.Evaluate(`(() => {
 					const log=document.querySelector('#responses'), c=document.querySelector('.composer');
 					return log.textContent.includes('Help me plan') && c.getBoundingClientRect().top-log.getBoundingClientRect().bottom>=12 &&
-						!!document.querySelector('.home-ask-heading a[href="/agent?view=chats"]') &&
+						!!document.querySelector('.home-ask-heading a[href="/chats"]') &&
 						!document.querySelector('[data-home-open-chat]').hidden && !!document.querySelector('#home-apps');
 				})()`, &ok)); err != nil || !ok {
 					t.Fatalf("Home quick ask layout at %dpx: %t (%v)", width, ok, err)
@@ -230,7 +232,7 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 			}
 			if route == "/agents" {
 				var ok bool
-				if err := chromedp.Run(ctx, chromedp.Evaluate(`!!document.querySelector('main a[href="/agent?view=chats"]')`, &ok)); err != nil || !ok {
+				if err := chromedp.Run(ctx, chromedp.Evaluate(`!!document.querySelector('main a[href="/chats"]')`, &ok)); err != nil || !ok {
 					t.Fatalf("Agents lacks direct All chats link at %dpx", width)
 				}
 			}
@@ -265,7 +267,7 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 			}
 			if route == "/inbox" || route == "/inbox?view=junk" {
 				var ok bool
-				expr := `(()=>{const main=document.querySelector('main'),form=main.querySelector('form.search-bar');return !!form && form.method==='post' && !!form.querySelector('input[name=q]') && ['/inbox/new','/mail?view=settings'].every(x=>main.querySelector('a[href="'+x+'"]')) && !main.querySelector('a[href="/agent?view=new-chat"]') && (location.search!=='?view=junk'||form.getAttribute('action')==='/inbox?view=junk')})()`
+				expr := `(()=>{const main=document.querySelector('main'),form=main.querySelector('form.search-bar');return !!form && form.method==='post' && !!form.querySelector('input[name=q]') && ['/inbox/new','/mail?view=settings'].every(x=>main.querySelector('a[href="'+x+'"]')) && !main.querySelector('a[href="/chats/new"]') && (location.search!=='?view=junk'||form.getAttribute('action')==='/inbox?view=junk')})()`
 				if err := chromedp.Run(ctx, chromedp.Evaluate(expr, &ok)); err != nil || !ok {
 					t.Fatalf("Inbox controls missing on %s at %dpx: %v", route, width, err)
 				}

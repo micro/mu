@@ -91,7 +91,7 @@ func TestActivityFlowOwnershipAndGrouping(t *testing.T) {
 	}
 	found := false
 	if dir := os.Getenv("ACTIVITY_PREVIEW_DIR"); dir != "" {
-		empty := request(agent.ConsoleHandler, "/agent?view=chats", memberSession.Token)
+		empty := request(agent.ConsoleHandler, "/chats", memberSession.Token)
 		os.WriteFile(filepath.Join(dir, "empty.html"), empty.Body.Bytes(), 0600)
 	}
 	for _, c := range agent.RecentActivity(member, true) {
@@ -119,9 +119,9 @@ func TestActivityFlowOwnershipAndGrouping(t *testing.T) {
 	capture("agents", agent.RosterHandler, "/agents")
 	capture("scheduled", agent.RosterHandler, "/agents?view=scheduled")
 	capture("feed", home.Handler, "/home?view=feed")
-	capture("chats", agent.ConsoleHandler, "/agent?view=chats")
-	capture("agent-chats", agent.ConsoleHandler, "/agent?view=chats&agent=micro")
-	capture("new-chat", agent.ConsoleHandler, "/agent?view=new-chat")
+	capture("chats", agent.ConsoleHandler, "/chats")
+	capture("agent-chats", agent.ConsoleHandler, "/chats?agent=micro")
+	capture("new-chat", agent.ConsoleHandler, "/chats/new")
 	capture("activity", home.Handler, "/home?view=activity")
 	capture("new", agent.ConsoleHandler, "/agent/micro?new=1")
 	capture("chat", agent.ConsoleHandler, "/agent/micro?session="+th.ID)
@@ -191,7 +191,7 @@ func TestActivityFlowOwnershipAndGrouping(t *testing.T) {
 	otherChat := thread.Open(owner, thread.WebClient, "different-agent")
 	thread.SetAgent(owner, otherChat.ID, "hello")
 	thread.Name(owner, otherChat.ID, "Hello only chat")
-	filtered := request(agent.ConsoleHandler, "/agent?view=chats&agent=micro", session.Token)
+	filtered := request(agent.ConsoleHandler, "/chats?agent=micro", session.Token)
 	if filtered.Code != 200 || !strings.Contains(filtered.Body.String(), "Plan the launch") || strings.Contains(filtered.Body.String(), "Hello only chat") || strings.Contains(filtered.Body.String(), "Arrange shared visit") {
 		t.Fatal("agent chat scope mixed", filtered.Code)
 	}

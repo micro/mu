@@ -27,7 +27,7 @@ func TestNewSharedChatAccess(t *testing.T) {
 	}
 	send := func(id string, csrf bool) *httptest.ResponseRecorder {
 		form := url.Values{"group": {id}, "name": {"Weekend"}}
-		r := httptest.NewRequest("POST", "/agent?view=new-chat", strings.NewReader(form.Encode()))
+		r := httptest.NewRequest("POST", "/chats/new", strings.NewReader(form.Encode()))
 		r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 		r.AddCookie(&http.Cookie{Name: "session", Value: session.Token})
 		if csrf {
@@ -58,7 +58,7 @@ func TestNewGroupChatCreatesInvitationsAndOpensChat(t *testing.T) {
 	session, _ := auth.CreateSession(owner)
 	send := func(people, assistant string, csrf bool) *httptest.ResponseRecorder {
 		form := url.Values{"group": {"new"}, "name": {"Family"}, "description": {"Plans together"}, "people": {people}, "agent": {assistant}}
-		r := httptest.NewRequest("POST", "/agent?view=new-chat", strings.NewReader(form.Encode()))
+		r := httptest.NewRequest("POST", "/chats/new", strings.NewReader(form.Encode()))
 		r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 		r.AddCookie(&http.Cookie{Name: "session", Value: session.Token})
 		if csrf {
@@ -117,7 +117,7 @@ func TestNewPersonChatReturnsToChats(t *testing.T) {
 	session, _ := auth.CreateSession(owner)
 	send := func(person string, csrf bool) *httptest.ResponseRecorder {
 		form := url.Values{"action": {"person"}, "person": {person}}
-		r := httptest.NewRequest("POST", "/agent?view=new-chat", strings.NewReader(form.Encode()))
+		r := httptest.NewRequest("POST", "/chats/new", strings.NewReader(form.Encode()))
 		r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 		r.AddCookie(&http.Cookie{Name: "session", Value: session.Token})
 		if csrf {
@@ -150,7 +150,7 @@ func TestNewPersonChatReturnsToChats(t *testing.T) {
 	if len(rows) != 1 || rows[0].URL != w.Header().Get("Location") {
 		t.Fatal("opened room not in Chats", rows)
 	}
-	r = httptest.NewRequest("GET", "/agent?view=chats&agent=micro", nil)
+	r = httptest.NewRequest("GET", "/chats?agent=micro", nil)
 	r.AddCookie(&http.Cookie{Name: "session", Value: session.Token})
 	w = httptest.NewRecorder()
 	Handler(w, r)

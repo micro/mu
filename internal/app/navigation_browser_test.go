@@ -126,15 +126,15 @@ func TestResponsiveRuntimeNavigation(t *testing.T) {
 			t.Fatalf("Kids navigation at %d: %v", width, err)
 		}
 
-		_, err = chromedp.RunResponse(ctx, chromedp.Click(`.runtime-navigation a[href="/agent?view=chats"]`, chromedp.ByQuery))
+		_, err = chromedp.RunResponse(ctx, chromedp.Click(`.runtime-navigation a[href="/chats"]`, chromedp.ByQuery))
 		if err != nil {
 			t.Fatal(err)
 		}
 		err = chromedp.Run(ctx,
-			chromedp.WaitVisible(`.runtime-navigation a[href="/agent?view=chats"][aria-current="page"]`, chromedp.ByQuery),
+			chromedp.WaitVisible(`.runtime-navigation a[href="/chats"][aria-current="page"]`, chromedp.ByQuery),
 			chromedp.WaitVisible("h1", chromedp.ByQuery),
 			chromedp.Navigate(server.URL+"/agent/micro"),
-			chromedp.WaitVisible(`.runtime-navigation a[href="/agent?view=chats"][aria-current="page"]`, chromedp.ByQuery),
+			chromedp.WaitVisible(`.runtime-navigation a[href="/chats"][aria-current="page"]`, chromedp.ByQuery),
 			chromedp.WaitVisible("#command-input"),
 			chromedp.Evaluate(`(()=>{const box=document.querySelector('#command-form').getBoundingClientRect(),nav=document.querySelector('.runtime-navigation').getBoundingClientRect();return box.right<=innerWidth && (innerWidth<=700 ? box.bottom<=nav.top && box.left>=0 : box.left>=nav.right && box.bottom<=innerHeight)})()`, &valid),
 		)
