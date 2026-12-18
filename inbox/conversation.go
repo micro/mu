@@ -293,6 +293,13 @@ func actionBar(t *thread.Thread, to string, canAssign bool, inline ...bool) stri
 		b.WriteString(`<button type="button" class="ib-assign-open btn" ` +
 			`onclick="muAssignOpen()">Ask Micro</button>`)
 	}
+	// Turning correspondence into a schedule is a deliberate handoff, not an
+	// extraction pass over the mailbox. The destination editor revalidates this
+	// owner-scoped thread, prefills only its subject and waits for the user to
+	// choose a time and save.
+	if t.ID != "" && t.Client != thread.WebClient && t.Client != "calendar" {
+		b.WriteString(app.ActionLink("/events?new=1&from="+url.QueryEscape(t.ID), "Add event"))
+	}
 	// Where the reply goes, and only when that is not obvious.
 	//
 	// Somebody on this instance has one address and you are looking at their

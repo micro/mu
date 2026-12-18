@@ -4,12 +4,18 @@ import (
 	"html"
 	"net/http"
 	"net/url"
+	"strings"
 	"time"
 
 	"mu/internal/app"
 )
 
 func eventURL(id string) string { return "/events?id=" + url.QueryEscape(id) }
+
+func validInboxSource(source string) bool {
+	u, err := url.ParseRequestURI(source)
+	return err == nil && !u.IsAbs() && !strings.Contains(source, "#") && u.Path == "/inbox" && u.Query().Get("id") != ""
+}
 
 // Only navigation URLs are accepted from an external calendar.
 func externalURL(e External) string {
@@ -45,6 +51,9 @@ func detailHandler(w http.ResponseWriter, r *http.Request, owner, id string) {
 	}
 	if e.Note != "" {
 		body += `<div class="pre-wrap">` + html.EscapeString(e.Note) + `</div>`
+	}
+	if validInboxSource(e.Source) {
+		body += `<p><a class="link" href="` + html.EscapeString(e.Source) + `">View source conversation</a></p>`
 	}
 	if e.Repeat != "" {
 		body += `<p>Repeats: ` + html.EscapeString(e.Repeat) + `</p>`
