@@ -72,3 +72,24 @@ func TestDirectRoomChatsUseExistingMembership(t *testing.T) {
 		t.Fatalf("private room exposed: %+v", rows)
 	}
 }
+
+func TestDirectRoomChatPreservesAccountReadState(t *testing.T) {
+	owner, peer := "direct-unread-owner", "direct-unread-peer"
+	room := chat.PairRoom(owner, peer)
+	chat.Open(room, owner, peer)
+	defer chat.Forget(owner)
+	defer chat.Forget(peer)
+	first := thread.Open(owner, thread.ChatClient, room)
+	second := thread.Open(peer, thread.ChatClient, room)
+	thread.MarkSeen(peer, second.ID)
+	if rows := Chats(owner); len(rows) != 1 || !rows[0].Unread {
+		t.Fatalf("owner unread state lost: %+v", rows)
+	}
+	if rows := Chats(peer); len(rows) != 1 || rows[0].Unread {
+		t.Fatalf("peer read state changed: %+v", rows)
+	}
+	thread.MarkSeen(owner, first.ID)
+	if rows := Chats(owner); len(rows) != 1 || rows[0].Unread {
+		t.Fatalf("owner read state not reflected: %+v", rows)
+	}
+}

@@ -59,6 +59,9 @@ func Chats(owner string) []Chat {
 			title = "Private chat"
 		}
 		row := Chat{ID: id, Title: title, Context: "Person", Agent: "none", URL: "/chat?id=" + url.QueryEscape(id)}
+		if t := thread.Find(owner, thread.ChatClient, id); t != nil {
+			row.Unread = thread.Unread(*t)
+		}
 		if len(messages.Messages) > 0 {
 			last := messages.Messages[len(messages.Messages)-1]
 			row.Preview, row.Updated = PreviewText(last.Content), last.Timestamp.AsTime()
