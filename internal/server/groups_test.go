@@ -55,7 +55,7 @@ func TestGroupSpacePagesAndActions(t *testing.T) {
 		if w.Code != 200 || !strings.Contains(w.Body.String(), "Studio &amp; friends") {
 			t.Fatalf("tab %q: %d %s", tab, w.Code, w.Body.String())
 		}
-		for _, link := range []string{`href="/home"`, `href="/inbox"`, `href="/agent?view=chats"`, `href="/apps"`, `href="/services"`, `<span>Inbox</span>`, `<span>Chats</span>`, `<span>Apps</span>`} {
+		for _, link := range []string{`href="/home"`, `href="/inbox"`, `href="/agents"`, `href="/apps"`, `href="/services"`, `<span>Inbox</span>`, `<span>Agents</span>`, `<span>Apps</span>`} {
 			if !strings.Contains(w.Body.String(), link) {
 				t.Fatalf("group page lost global navigation: %s", link)
 			}

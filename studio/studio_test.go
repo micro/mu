@@ -36,7 +36,15 @@ func TestStudioUsesPrivateAppBuilder(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	// The signed-in root is the Apps management collection, not a separate tab.
 	r = httptest.NewRequest("GET", "/studio", nil)
+	r.AddCookie(&http.Cookie{Name: "session", Value: sess.Token})
+	w = httptest.NewRecorder()
+	Handler(w, r)
+	if w.Code != http.StatusOK || !strings.Contains(w.Body.String(), `href="/studio?view=apps" aria-current="page"`) || !strings.Contains(w.Body.String(), `href="/studio?view=new-app"`) || strings.Contains(w.Body.String(), `action="/apps/generate"`) {
+		t.Fatal("Studio root must show app management with explicit authoring action")
+	}
+	r = httptest.NewRequest("GET", "/studio?view=new-app", nil)
 	r.AddCookie(&http.Cookie{Name: "session", Value: sess.Token})
 	w = httptest.NewRecorder()
 	Handler(w, r)
@@ -85,7 +93,7 @@ func TestMyApps(t *testing.T) {
 			t.Errorf("missing %s", want)
 		}
 	}
-	if !strings.Contains(myApps(nil), `href="/studio"`) {
+	if !strings.Contains(myApps(nil), `href="/studio?view=new-app"`) {
 		t.Fatal("empty list should offer creation")
 	}
 }
@@ -114,7 +122,7 @@ func TestStudioNavigationGroupsAppManagement(t *testing.T) {
 		if active != "sales" && !strings.Contains(actions, `href="/studio?view=sales">Publish</a>`) {
 			t.Errorf("missing contextual Publish link on %s", active)
 		}
-		for _, item := range []struct{ key, path string }{{"create", "/studio"}, {"builds", "/studio?view=builds"}, {"sales", "/studio?view=sales"}} {
+		for _, item := range []struct{ key, path string }{{"create", "/studio?view=new-app"}, {"builds", "/studio?view=builds"}, {"sales", "/studio?view=sales"}} {
 			if strings.Contains(actions, `href="`+item.path+`"`) == (item.key == active) {
 				t.Errorf("unexpected action %s on %s", item.key, active)
 			}

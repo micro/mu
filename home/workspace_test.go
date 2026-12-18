@@ -31,7 +31,7 @@ func TestWorkspaceOnlyOffersOwnedFreeApps(t *testing.T) {
 		}
 	}
 	body := workspace(owner, "<form>Assistant</form>")
-	for _, want := range []string{"workspace-free", "&lt;Maths&gt;", "<form>Assistant</form>", `<a href="/apps/workspace-free"`, `class="section-more" href="/studio">Create</a>`} {
+	for _, want := range []string{"workspace-free", "&lt;Maths&gt;", "<form>Assistant</form>", `<a href="/apps/workspace-free"`, `class="section-more" href="/studio?view=new-app">Create</a>`} {
 		if !strings.Contains(body, want) {
 			t.Fatalf("missing %q", want)
 		}

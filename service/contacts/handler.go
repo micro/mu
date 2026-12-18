@@ -165,7 +165,7 @@ func listPage(w http.ResponseWriter, r *http.Request) {
 	}
 	b.WriteString(googleCard(r, sess.Account, query))
 	b.WriteString(connectCard(sess.Account, r.URL.Query().Get("connection")))
-	app.Respond(w, r, app.Response{Title: "Contacts", Description: "Your address book", HTML: b.String()})
+	app.Respond(w, r, app.Response{Title: "Contacts", Description: "Your address book", HTML: app.InboxSections("contacts") + b.String()})
 }
 
 func orDash(s string) string {

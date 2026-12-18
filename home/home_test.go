@@ -205,7 +205,7 @@ func TestQuickAskRestoresOnlyOwnedMicroConversation(t *testing.T) {
 	active := "/home?ask=" + chat.ID
 	w := request(active)
 	body := w.Body.String()
-	for _, expected := range []string{`data-home-workspace`, `data-thread="` + chat.ID + `"`, `data-pending="true"`, `Plan a rail trip`, `href="/agent?view=chats"`, `href="/agent/micro?session=` + chat.ID + `"`, `Continue in chat`, `Ask a new question`} {
+	for _, expected := range []string{`data-home-workspace`, `data-thread="` + chat.ID + `"`, `data-pending="true"`, `Plan a rail trip`, `href="/inbox?view=chats"`, `href="/agent/micro?session=` + chat.ID + `"`, `Continue in chat`, `Ask a new question`} {
 		if w.Code != 200 || !strings.Contains(body, expected) {
 			t.Fatalf("missing %s on resumed Home (%d)", expected, w.Code)
 		}

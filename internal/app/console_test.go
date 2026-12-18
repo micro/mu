@@ -41,7 +41,7 @@ func TestSignedInShellPreservesContentLayoutClasses(t *testing.T) {
 	}
 }
 
-// Keep core account operations ahead of secondary destinations on phones.
+// The account menu is identity and administration only.
 func TestAccountMenuOrder(t *testing.T) {
 	for _, admin := range []bool{false, true} {
 		page := ConsoleHTML("Home", "", &auth.Account{ID: "menu-reader", Admin: admin}, "/home")
@@ -56,7 +56,12 @@ func TestAccountMenuOrder(t *testing.T) {
 		} else if strings.Contains(menu, `href="/admin"`) {
 			t.Fatal("Admin link exposed to non-admin")
 		}
-		want = append(want, `href="/studio"`, `href="/home?view=kids"`, `href="/services"`, `href="/logout"`)
+		want = append(want, `href="/logout"`)
+		for _, product := range []string{"/studio", "/services", "/home?view=kids"} {
+			if strings.Contains(menu, `href="`+product+`"`) {
+				t.Fatalf("product destination %s leaked into account menu", product)
+			}
+		}
 		last := -1
 		for _, link := range want {
 			i := strings.Index(menu, link)
@@ -70,10 +75,10 @@ func TestAccountMenuOrder(t *testing.T) {
 
 func TestPrimaryWorkspaceDestinations(t *testing.T) {
 	for _, tc := range []struct{ path, destination string }{
-		{"/home", "Home"}, {"/inbox?id=abc", "Inbox"}, {"/agent?view=chats", "Chats"},
-		{"/agents?view=scheduled", "Chats"}, {"/agent/micro?session=abc", "Chats"},
-		{"/?session=abc", "Chats"}, {"/chat?id=dm_example", "Chats"}, {"/work?id=abc", "Chats"},
-		{"/apps/example", "Apps"}, {"/studio", "Studio"}, {"/home?view=kids", "Kids"}, {"/services", "Services"},
+		{"/home", "Home"}, {"/inbox?id=abc", "Inbox"}, {"/agent?view=chats", "Inbox"}, {"/inbox?view=chats", "Inbox"}, {"/agent?view=new-chat", "Inbox"}, {"/agent?view=chats&agent=micro", "Agents"},
+		{"/agents?view=scheduled", "Agents"}, {"/agent/micro?session=abc", "Agents"},
+		{"/?session=abc", "Agents"}, {"/chat?id=dm_example", "Inbox"}, {"/work?id=abc", "Agents"},
+		{"/apps/example", "Apps"}, {"/studio", "Studio"}, {"/home?view=kids", "Apps"}, {"/services", "Services"}, {"/home/library", "Home"}, {"/home/apps", "Apps"}, {"/contacts", "Inbox"}, {"/groups?id=x", "Inbox"}, {"/mail", "Inbox"}, {"/agent/new", "Studio"}, {"/apps/example/edit", "Studio"}, {"/apps/builds/id", "Studio"},
 	} {
 		if got := activeDestination(tc.path); got != tc.destination {
 			t.Errorf("%s highlights %s, want %s", tc.path, got, tc.destination)

@@ -1902,7 +1902,7 @@ formatEventTimes(document);
 
 // Native disclosures work without JavaScript; dismiss menus consistently.
 if(typeof document!=='undefined'){
- const menus=()=>document.querySelectorAll('.account-menu[open],.action-menu[open]');
+ const menus=()=>document.querySelectorAll('.account-menu[open],.runtime-more[open],.action-menu[open]');
  document.addEventListener('click',event=>{menus().forEach(menu=>{if(!menu.contains(event.target))menu.open=false;});});
  document.addEventListener('keydown',event=>{if(event.key==='Escape')menus().forEach(menu=>{menu.open=false;menu.querySelector('summary').focus();});});
  document.addEventListener('focusin',event=>{menus().forEach(menu=>{if(!menu.contains(event.target))menu.open=false;});});
@@ -2038,6 +2038,7 @@ if (typeof document !== 'undefined') {
         card.hidden = !card.dataset.serviceSearch.includes(query);
         if (!card.hidden) count++;
       });
+      document.querySelectorAll('[data-service-group]').forEach(group => { group.hidden = !group.querySelector('[data-service-search]:not([hidden])'); });
       if (empty) empty.hidden = count !== 0;
     };
     input.addEventListener('input', filter);

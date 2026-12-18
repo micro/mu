@@ -480,7 +480,7 @@ func registerRoutes() {
 	// The inbox is the mailbox. It was agent.Handler — the chat — which is why
 	// ordinary mail never appeared on the page called Inbox; the chat is
 	// /agent/<name> now.
-	http.HandleFunc("/inbox", inbox.Handler)
+	http.HandleFunc("/inbox", inboxPageHandler)
 	// /inbox/<box> — one alias's mail. An alias is a mailbox: asim+research@
 	// goes to the research agent, so what arrives there is that agent's mail.
 	http.HandleFunc("/inbox/", inbox.Handler)
@@ -909,4 +909,15 @@ func conversationRedirect(w http.ResponseWriter, r *http.Request) {
 		target += "?" + r.URL.RawQuery
 	}
 	http.Redirect(w, r, target, http.StatusSeeOther)
+}
+
+// inboxPageHandler composes the mixed chat projection without introducing a
+// second conversation store or changing existing Inbox protocol operations.
+func inboxPageHandler(w http.ResponseWriter, r *http.Request) {
+	if r.Method == http.MethodGet && !app.WantsJSON(r) && !app.SendsJSON(r) && r.URL.Query().Get("view") == "chats" {
+		// Reuse the original agent route's permission checks and renderer.
+		agent.Handler(w, r)
+		return
+	}
+	inbox.Handler(w, r)
 }

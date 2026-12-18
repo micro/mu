@@ -38,16 +38,13 @@ func shellHTML(title, body string, acc *auth.Account, returnTo ...string) string
 	}
 	links := `<a href="` + html.EscapeString(login) + `">Sign in</a>`
 	if acc != nil {
-		links = `<details class="account-menu"><summary aria-label="Main menu" title="` + html.EscapeString(acc.ID) + `">` + Avatar(acc) + `</summary><div class="account-menu-links">` +
+		links = `<details class="account-menu"><summary aria-label="Account menu" title="` + html.EscapeString(acc.ID) + `">` + Avatar(acc) + `</summary><div class="account-menu-links">` +
 			menuLink("/account", "Account", "M4 6h16M4 12h16M4 18h16M8 4v4M16 10v4M10 16v4") +
 			menuLink("/@"+acc.ID, "Profile", "M16 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM4 21v-2a8 5 0 0 1 16 0v2")
 		if acc.Admin {
 			links += menuLink("/admin", "Admin", "M12 2 4 5v6c0 5 4 9 8 11 4-2 8-6 8-11V5ZM8 11l3 3 5-5")
 		}
-		links += menuDestination("/studio", "Studio", studioShape, here, true) +
-			menuDestination("/home?view=kids", "Kids", kidsShape, here, false) +
-			menuDestination("/services", "Services", servicesShape, here, false) +
-			menuLink("/logout", "Logout", "M10 3H4v18h6M10 12h11m-5-5 5 5-5 5") + `</div></details>`
+		links += menuLink("/logout", "Logout", "M10 3H4v18h6M10 12h11m-5-5 5 5-5 5") + `</div></details>`
 	}
 	navigation := ""
 
@@ -106,20 +103,15 @@ func menuLink(path, label, shape string) string {
 	return `<a href="` + html.EscapeString(path) + `">` + lineIcon(shape) + html.EscapeString(label) + `</a>`
 }
 
-const kidsShape = `M12 3l2.5 5.1 5.6.8-4.1 4 1 5.6-5-2.7-5 2.7 1-5.6-4.1-4 5.6-.8L12 3Z`
 const servicesShape = `M4 5h16v5H4zM4 14h16v5H4zM7 7h1M7 16h1`
 const studioShape = `M4 20h4L21 7l-4-4L4 16v4ZM14 6l4 4M12 20h9`
 
-func menuDestination(path, label, shape, here string, mobileOnly bool) string {
+func menuDestination(path, label, shape, here string) string {
 	current := ""
 	if activeDestination(here) == label {
 		current = ` aria-current="page"`
 	}
-	class := ""
-	if mobileOnly {
-		class = ` class="mobile-destination"`
-	}
-	return `<a href="` + html.EscapeString(path) + `"` + class + current + `>` + lineIcon(shape) + html.EscapeString(label) + `</a>`
+	return `<a href="` + html.EscapeString(path) + `"` + current + `>` + lineIcon(shape) + html.EscapeString(label) + `</a>`
 }
 
 func activeDestination(here string) string {
@@ -127,19 +119,25 @@ func activeDestination(here string) string {
 	u, err := url.Parse(here)
 	active := ""
 	switch {
-	case path == "/home" && err == nil && u.Query().Get("view") == "kids":
-		active = "Kids"
+	case path == "/home/apps" || (path == "/home" && err == nil && u.Query().Get("view") == "kids"):
+		active = "Apps"
 	case path == "/home" || strings.HasPrefix(path, "/home/"):
 		active = "Home"
 	case path == "/inbox" || strings.HasPrefix(path, "/inbox/"):
 		active = "Inbox"
 	case path == "/" && err == nil && (u.Query().Has("session") || u.Query().Has("continue") || u.Query().Has("agent")):
-		active = "Chats"
-	case path == "/agents" || path == "/agent" || strings.HasPrefix(path, "/agent/") || path == "/chat":
-		active = "Chats"
+		active = "Agents"
+	case path == "/chat" || path == "/groups" || path == "/contacts" || strings.HasPrefix(path, "/contacts/") || path == "/mail" || path == "/notify":
+		active = "Inbox"
+	case path == "/agent" && err == nil && (u.Query().Get("view") == "new-chat" || (u.Query().Get("view") == "chats" && !u.Query().Has("agent"))):
+		active = "Inbox"
+	case path == "/agent/new":
+		active = "Studio"
+	case path == "/agents" || path == "/agent" || strings.HasPrefix(path, "/agent/"):
+		active = "Agents"
 	case path == "/work" || strings.HasPrefix(path, "/work/"):
-		active = "Chats"
-	case path == "/studio" || strings.HasPrefix(path, "/apps/builds/") || path == "/apps/generate":
+		active = "Agents"
+	case path == "/studio" || strings.HasPrefix(path, "/apps/builds/") || path == "/apps/generate" || path == "/apps/new" || (strings.HasPrefix(path, "/apps/") && (strings.HasSuffix(path, "/edit") || strings.HasSuffix(path, "/versions") || strings.HasSuffix(path, "/share"))):
 		active = "Studio"
 	case path == "/apps" || strings.HasPrefix(path, "/apps/"):
 		active = "Apps"
@@ -163,20 +161,27 @@ func runtimeNavigation(here string) string {
 	for _, item := range []struct{ path, label, shape string }{
 		{"/home", "Home", `M3 10 12 3l9 7M5 9v12h5v-7h4v7h5V9`},
 		{"/inbox", "Inbox", `M4 4h16l2 11v5H2v-5L4 4ZM2 15h6l2 3h4l2-3h6`},
-		{"/agent?view=chats", "Chats", `M4 4h16v12H9l-5 4V4ZM8 8h8M8 12h5`},
+		{"/agents", "Agents", `M12 3v3M5 7h14v12H5zM2 11v4M22 11v4M9 12h.01M15 12h.01M9 16h6`},
 		{"/apps", "Apps", `M3 3h7v7H3V3ZM14 3h7v7h-7V3ZM3 14h7v7H3v-7ZM14 14h7v7h-7v-7Z`},
 		{"/studio", "Studio", studioShape},
+		{"/services", "Services", servicesShape},
 	} {
 		current := ""
 		if active == item.label {
 			current = ` aria-current="page"`
 		}
 		class := ""
-		if item.label == "Studio" {
+		if item.label == "Studio" || item.label == "Services" {
 			class = ` class="desktop-destination"`
 		}
 		b.WriteString(`<a href="` + item.path + `"` + current + class + `>` + lineIcon(item.shape) + `<span>` + item.label + `</span></a>`)
 	}
-	b.WriteString(`</nav>`)
+	moreCurrent := ""
+	if active == "Studio" || active == "Services" {
+		moreCurrent = ` data-current="true"`
+	}
+	b.WriteString(`<details class="runtime-more"` + moreCurrent + `><summary aria-label="More destinations">` + lineIcon("M4 6h16M4 12h16M4 18h16") + `<span>More</span></summary><div class="runtime-more-links">` +
+		menuDestination("/studio", "Studio", studioShape, here) +
+		menuDestination("/services", "Services", servicesShape, here) + `</div></details></nav>`)
 	return b.String()
 }

@@ -64,7 +64,10 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 	case "original":
 		apps.Original(w, r, acc.ID)
 		return
-	case "apps":
+	case "apps", "":
+		if r.URL.Query().Has("retry") {
+			break
+		}
 		var saved apps.CollectionResponse
 		err := (apps.Server{}).Collection(ctx, &apps.CollectionRequest{}, &saved)
 		body := myApps(saved.Items)
@@ -158,7 +161,7 @@ func appActions(active string) string {
 	var b strings.Builder
 	b.WriteString(`<nav class="form-actions" aria-label="App management">`)
 	for _, item := range []app.ViewLink{
-		{Key: "create", Label: "New app", URL: "/studio"},
+		{Key: "create", Label: "New app", URL: "/studio?view=new-app"},
 		{Key: "builds", Label: "Builds", URL: "/studio?view=builds"},
 		{Key: "sales", Label: "Publish", URL: "/studio?view=sales"},
 	} {
@@ -207,7 +210,7 @@ func myApps(items []apps.SavedApp) string {
 	var b strings.Builder
 	b.WriteString(`<section class="record-card" id="my-apps"><h2>Apps</h2>`)
 	if len(items) == 0 {
-		b.WriteString(`<p><a href="/studio">Create an app</a> or save one from a connected assistant.</p>`)
+		b.WriteString(`<p><a href="/studio?view=new-app">Create an app</a> or save one from a connected assistant.</p>`)
 	}
 	for _, item := range items {
 		link := "/apps/" + html.EscapeString(url.PathEscape(item.Slug))

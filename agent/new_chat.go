@@ -99,7 +99,7 @@ func newChatHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	auth.SetCSRFCookie(w, r)
 	var b strings.Builder
-	b.WriteString(`<div class="page-stack"><div class="form-actions"><a href="/agents">Agents</a><a href="/agent?view=chats">All chats</a></div>`)
+	b.WriteString(`<div class="page-stack"><div class="form-actions"><a href="/agents">Agents</a><a href="/inbox?view=chats">All chats</a></div>`)
 	if notice != "" {
 		b.WriteString(app.Problem(notice))
 	}
