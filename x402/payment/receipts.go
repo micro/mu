@@ -25,6 +25,7 @@ type Receipt struct {
 	Network, Transaction, Payer, Recipient         string
 	Asset, Symbol, Atomic                          string
 	Decimals                                       int
+	ProviderCosts                                  []app.ProviderCost `json:"provider_costs,omitempty"`
 }
 
 func openReceipts() (*sql.DB, error) {

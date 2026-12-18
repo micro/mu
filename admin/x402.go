@@ -104,6 +104,13 @@ func writeReceipt(b *strings.Builder, r payment.Receipt) {
 	for _, pair := range [][2]string{{"Path", r.Path}, {"Operation", r.Operation}, {"Recipient", r.Recipient}, {"Network", r.Network}, {"Asset", r.Asset}, {"Reported discovery source", r.DiscoverySource}, {"Reported intermediaries", r.DiscoveryVia}, {"Report via", r.DiscoveryMethod}, {"HTTP referrer", r.ReferrerHost}, {"Bazaar registration", r.BazaarStatus}} {
 		fmt.Fprintf(b, "<dt>%s</dt><dd class=\"addr\">%s</dd>", pair[0], esc(orUnknown(pair[1])))
 	}
+	if len(r.ProviderCosts) > 0 {
+		for _, c := range r.ProviderCosts {
+			fmt.Fprintf(b, "<dt>%s %s</dt><dd>%d input / %d output tokens · estimated $%.4f</dd>", esc(c.Provider), esc(c.Model), c.InputTokens, c.OutputTokens, c.Cents/100)
+		}
+	} else {
+		b.WriteString("<dt>Provider cost</dt><dd>Not measured</dd>")
+	}
 	tx := esc(orUnknown(r.Transaction))
 	if r.Network == "eip155:8453" && strings.HasPrefix(r.Transaction, "0x") && len(r.Transaction) == 66 {
 		tx = `<a rel="noreferrer" href="https://basescan.org/tx/` + esc(url.PathEscape(r.Transaction)) + `">` + tx + `</a>`
@@ -131,9 +138,15 @@ type receiptTotals struct {
 	sources  []serviceTotal
 }
 type serviceTotal struct {
-	name    string
-	count   int
-	amounts []string
+	name                 string
+	count                int
+	amounts              []string
+	measured             int
+	providerCalls        int
+	inputTokens          int
+	outputTokens         int
+	costCents            float64
+	measuredRevenueCents float64
 }
 
 // Aggregate a bounded recent history, with exact integer arithmetic and no
@@ -153,6 +166,7 @@ func receiptSummary() (receiptTotals, error) {
 	counts := map[string]int{}
 	bySource := map[serviceKey]*big.Int{}
 	sourceCounts := map[string]int{}
+	metrics := map[string]serviceTotal{}
 	err := payment.WalkReceipts(0, 1000, func(_ int64, r payment.Receipt) error {
 		result.count++
 		name := receiptRequest(r)
@@ -170,6 +184,21 @@ func receiptSummary() (receiptTotals, error) {
 			return nil
 		}
 		key := assetKey{r.Network, r.Asset, r.Symbol, r.Decimals}
+		// Calculate contribution only from USDC receipts with measured costs.
+		// Never treat an older/uninstrumented request as free.
+		if r.Symbol == "USDC" && r.Decimals == 6 && len(r.ProviderCosts) > 0 {
+			m := metrics[name]
+			m.measured++
+			m.providerCalls += len(r.ProviderCosts)
+			v, _ := new(big.Float).SetInt(n).Float64()
+			m.measuredRevenueCents += v / 10000
+			for _, c := range r.ProviderCosts {
+				m.costCents += c.Cents
+				m.inputTokens += c.InputTokens
+				m.outputTokens += c.OutputTokens
+			}
+			metrics[name] = m
+		}
 		if totals[key] == nil {
 			totals[key] = new(big.Int)
 		}
@@ -219,6 +248,16 @@ func receiptSummary() (receiptTotals, error) {
 		return lines
 	}
 	result.services = aggregate(counts, byService)
+	for i := range result.services {
+		line := &result.services[i]
+		m := metrics[line.name]
+		line.measured = m.measured
+		line.providerCalls = m.providerCalls
+		line.inputTokens = m.inputTokens
+		line.outputTokens = m.outputTokens
+		line.costCents = m.costCents
+		line.measuredRevenueCents = m.measuredRevenueCents
+	}
 	result.sources = aggregate(sourceCounts, bySource)
 	return result, err
 }
@@ -257,11 +296,17 @@ func x402Summary(events []usage.Activity, totals receiptTotals, now time.Time) s
 		fmt.Fprintf(&b, `<p class="addr">%s</p>`, esc(a))
 	}
 	if len(totals.services) > 0 {
-		b.WriteString(`<div class="table-scroll" tabindex="0" role="region" aria-label="Receipts by request"><table class="data-table"><thead><tr><th>Request / operation</th><th>Settlements</th><th>Received</th></tr></thead><tbody>`)
+		b.WriteString(`<div class="table-scroll" tabindex="0" role="region" aria-label="Receipts by request"><table class="data-table"><thead><tr><th>Request / operation</th><th>Settlements</th><th>Received</th><th>Measured provider usage</th><th>Estimated contribution</th></tr></thead><tbody>`)
 		for _, service := range totals.services {
-			fmt.Fprintf(&b, `<tr><td>%s</td><td>%d</td><td class="addr">%s</td></tr>`, esc(service.name), service.count, esc(strings.Join(service.amounts, "; ")))
+			fmt.Fprintf(&b, `<tr><td>%s</td><td>%d</td><td class="addr">%s</td>`, esc(service.name), service.count, esc(strings.Join(service.amounts, "; ")))
+			if service.measured > 0 && service.measuredRevenueCents > 0 {
+				fmt.Fprintf(&b, "<td>%d calls · %d/%d receipts<br>%d input / %d output tokens<br>Estimated $%.4f</td><td>$%.4f (%.1f%%)</td>", service.providerCalls, service.measured, service.count, service.inputTokens, service.outputTokens, service.costCents/100, (service.measuredRevenueCents-service.costCents)/100, 100*(service.measuredRevenueCents-service.costCents)/service.measuredRevenueCents)
+			} else {
+				b.WriteString("<td>Not measured</td><td>—</td>")
+			}
+			b.WriteString("</tr>")
 		}
-		b.WriteString(`</tbody></table></div>`)
+		b.WriteString(`</tbody></table></div><p class="text-muted">Estimated contribution covers only settled USDC receipts with measured text, routing, Places or Brave provider usage. Excludes infrastructure, unmeasured providers, failed/unsettled requests and any credits or discounts; it is not actual profit. <a href="/admin/traffic#spend">All provider spend</a></p>`)
 	}
 	if len(totals.sources) > 0 {
 		b.WriteString(`<h2>Receipts by discovery source</h2><p class="text-muted">Reported original sources take precedence over HTTP referrers; neither proves attribution.</p><div class="table-scroll" tabindex="0" role="region" aria-label="Receipts by discovery source"><table class="data-table"><thead><tr><th>Discovery source</th><th>Settlements</th><th>Received</th></tr></thead><tbody>`)

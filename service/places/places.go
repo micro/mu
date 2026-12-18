@@ -1,6 +1,7 @@
 package places
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"html"
@@ -232,14 +233,14 @@ func searchNominatim(query string) ([]*Place, error) {
 // or cuisine matches the given keyword.
 // When a Google API key is configured, queries Google Places directly and
 // indexes the results into SQLite. Otherwise falls back to Overpass.
-func searchNearbyKeyword(query string, lat, lon float64, radiusM int) ([]*Place, error) {
+func searchNearbyKeyword(ctx context.Context, query string, lat, lon float64, radiusM int) ([]*Place, error) {
 	if radiusM <= 0 {
 		radiusM = defaultRadiusM
 	}
 
 	// Google Places (primary when key is configured)
 	if googleAPIKey() != "" {
-		gPlaces, err := googleSearch(query, lat, lon, radiusM)
+		gPlaces, err := googleSearch(ctx, query, lat, lon, radiusM)
 		if err != nil {
 			app.Log("places", "google places search error: %v", err)
 			// Fall through to Overpass on error
@@ -273,10 +274,10 @@ func searchNearbyKeyword(query string, lat, lon float64, radiusM int) ([]*Place,
 // findNearbyPlaces finds POIs near a location.
 // When a Google API key is configured, queries Google Places directly and
 // indexes the results into SQLite. Otherwise falls back to SQLite/quadtree/Overpass.
-func findNearbyPlaces(lat, lon float64, radiusM int) ([]*Place, error) {
+func findNearbyPlaces(ctx context.Context, lat, lon float64, radiusM int) ([]*Place, error) {
 	// Google Places (primary when key is configured)
 	if googleAPIKey() != "" {
-		gPlaces, err := googleNearby(lat, lon, radiusM)
+		gPlaces, err := googleNearby(ctx, lat, lon, radiusM)
 		if err != nil {
 			app.Log("places", "google places nearby error: %v", err)
 			// Fall through to local/Overpass on error
@@ -472,7 +473,7 @@ func handleSearch(w http.ResponseWriter, r *http.Request) {
 	err := quota.Run(caller, quota.OpPlacesSearch, func() error {
 		var err error
 		if hasNearLoc {
-			results, err = searchNearbyKeyword(query, nearLat, nearLon, radiusM)
+			results, err = searchNearbyKeyword(context.Background(), query, nearLat, nearLon, radiusM)
 		} else {
 			results, err = searchNominatim(query)
 		}
@@ -596,7 +597,7 @@ func handleNearby(w http.ResponseWriter, r *http.Request) {
 	var results []*Place
 	err = quota.Run(caller, quota.OpPlacesNearby, func() error {
 		var e error
-		results, e = findNearbyPlaces(lat, lon, radius)
+		results, e = findNearbyPlaces(context.Background(), lat, lon, radius)
 		return e
 	})
 	if err != nil {

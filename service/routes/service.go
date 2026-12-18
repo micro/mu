@@ -50,13 +50,13 @@ type ETAResponse struct {
 // than as the crow flies. Use it to answer whether somewhere is worth going to,
 // or when to leave.
 // @example {"from": "King's Cross, London", "to": "Heathrow Airport", "mode": "transit"}
-func (Server) ETA(_ context.Context, req *ETARequest, rsp *ETAResponse) error {
+func (Server) ETA(ctx context.Context, req *ETARequest, rsp *ETAResponse) error {
 	j, msg := plan(req)
 	if msg != "" {
 		rsp.Text = msg
 		return nil
 	}
-	r, err := computeRoute(j.fromLat, j.fromLon, j.toLat, j.toLon, j.mode, j.when, summary, j.fromAddress, j.toAddress)
+	r, err := computeRoute(ctx, j.fromLat, j.fromLon, j.toLat, j.toLon, j.mode, j.when, summary, j.fromAddress, j.toAddress)
 	if err != nil {
 		return err
 	}
@@ -96,7 +96,7 @@ type DirectionsResponse struct {
 
 // Directions gives the turn-by-turn route between two places.
 // @example {"from": "King's Cross, London", "to": "British Museum", "mode": "walk"}
-func (Server) Directions(_ context.Context, req *DirectionsRequest, rsp *DirectionsResponse) error {
+func (Server) Directions(ctx context.Context, req *DirectionsRequest, rsp *DirectionsResponse) error {
 	j, msg := plan(&ETARequest{
 		From: req.From, To: req.To, FromLat: req.FromLat, FromLon: req.FromLon,
 		ToLat: req.ToLat, ToLon: req.ToLon, Mode: req.Mode,
@@ -106,7 +106,7 @@ func (Server) Directions(_ context.Context, req *DirectionsRequest, rsp *Directi
 		rsp.Text = msg
 		return nil
 	}
-	r, err := computeRoute(j.fromLat, j.fromLon, j.toLat, j.toLon, j.mode, j.when, full, j.fromAddress, j.toAddress)
+	r, err := computeRoute(ctx, j.fromLat, j.fromLon, j.toLat, j.toLon, j.mode, j.when, full, j.fromAddress, j.toAddress)
 	if err != nil {
 		return err
 	}
@@ -177,7 +177,7 @@ const maxCompare = 5
 
 // Nearest says which of several places is quickest to reach, in order.
 // @example {"from": "Shoreditch, London", "to": ["Heathrow Airport", "Gatwick Airport", "Stansted Airport"]}
-func (Server) Nearest(_ context.Context, req *NearestRequest, rsp *NearestResponse) error {
+func (Server) Nearest(ctx context.Context, req *NearestRequest, rsp *NearestResponse) error {
 	fromLat, fromLon, ok := locate(req.From, req.FromLat, req.FromLon)
 	if !ok {
 		rsp.Text = "Please say where you are starting from (a place name or coordinates)."
@@ -214,7 +214,7 @@ func (Server) Nearest(_ context.Context, req *NearestRequest, rsp *NearestRespon
 			found = append(found, result{label: name, err: fmt.Errorf("could not be found")})
 			continue
 		}
-		r, err := computeRoute(fromLat, fromLon, lat, lon, mode, when{}, summary)
+		r, err := computeRoute(ctx, fromLat, fromLon, lat, lon, mode, when{}, summary)
 		found = append(found, result{label: name, r: r, err: err})
 	}
 

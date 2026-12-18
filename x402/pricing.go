@@ -11,7 +11,7 @@ import (
 	"strings"
 )
 
-// pricingHandler presents both payment options over the same service rates.
+// pricingHandler presents both payment options with their respective service rates.
 func pricingHandler(w http.ResponseWriter, r *http.Request) {
 	plans := []billing.Plan{}
 	var cards strings.Builder

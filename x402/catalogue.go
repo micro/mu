@@ -32,7 +32,7 @@ func cataloguePrice(t api.Tool) string {
 	}
 	if cost <= 0 {
 		if x402.Enabled() && api.PublicX402Tool(t) {
-			return "$0.01 / call · x402"
+			return fmt.Sprintf("$%.2f / call · x402", float64(quota.PublicPrice(t.Name, t.WalletOp))/100)
 		}
 		return "No usage charge"
 	}
@@ -42,7 +42,7 @@ func cataloguePrice(t api.Tool) string {
 	if !x402.Enabled() || !api.PublicX402Tool(t) {
 		return fmt.Sprintf("%d %s", cost, creditWord(cost))
 	}
-	return fmt.Sprintf("$%.2f / call · %d %s", float64(cost)/100, cost, creditWord(cost))
+	return fmt.Sprintf("$%.2f / call · %d %s", float64(quota.PublicPrice(t.Name, t.WalletOp))/100, cost, creditWord(cost))
 }
 
 // featuredToolsHTML links a small selection into the live catalogue.

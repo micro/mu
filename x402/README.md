@@ -73,3 +73,22 @@ configuration with `nginx -t`, and reload nginx. An unpaid POST should return
 mark an upstream failed; `no live upstreams` alone does not imply a Mu crash
 or a traffic attack. Use the actual upstream listen address when checking
 connectivity; compare direct and proxied requests and check the service journal.
+
+## Public prices and provider estimates
+
+The dedicated x402 host uses per-canonical-tool prices in
+`internal/quota/x402.go`. Account credit charges remain in `quota.json`.
+The public rate is used both for the challenge/verification and for the
+REST discovery and OpenAPI catalogue. Unreviewed tools retain their previous
+credit-derived public rate (minimum one cent). A multi-destination route
+comparison has its own public price even though it shares the ETA credit
+operation. Check the live 402 before signing any payment.
+
+New settled public receipts attach provider call counts, model tokens and
+estimated list-rate provider cost for text, Google Places, Google Routes
+and Brave. The admin x402 summary shows the measured subset and estimated
+contribution; older receipts and unmeasured providers are not treated as
+zero-cost. These estimates exclude infrastructure, failed/unsettled calls
+and provider-specific billing adjustments, and are not an invoice or a
+profit statement. Provider terms, quotas and actual billed rates should be
+reviewed independently before scaling the public endpoints.

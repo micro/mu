@@ -20,8 +20,10 @@
 package text
 
 import (
+	"context"
 	"fmt"
 	"strings"
+	"unicode/utf8"
 
 	"mu/internal/app"
 	"mu/internal/model"
@@ -29,7 +31,7 @@ import (
 	"mu/internal/service"
 )
 
-// maxInput is the most text one call will consider, in characters.
+// maxInput is the most text one call will consider, in UTF-8 bytes.
 //
 // Our cost varies with input length and the price does not: a two-hundred word
 // summary and a fifty-thousand word one both cost the caller the same. Something
@@ -47,23 +49,29 @@ func clip(s string) (string, bool) {
 	if len(s) <= maxInput {
 		return s, false
 	}
-	return s[:maxInput], true
+	end := maxInput
+	for end > 0 && !utf8.RuneStart(s[end]) {
+		end--
+	}
+	return s[:end], true
 }
 
 // note is appended to an answer built from clipped input, so a caller is never
 // told a truncated answer is a complete one.
-const note = "\n\n(Only the first %d characters were read; the input was %d.)"
+const note = "\n\n(Input exceeded %d UTF-8 bytes; the input was %d bytes. Only the initial text was read.)"
 
 // ask runs a prompt and returns the answer.
 //
 // Every method here is the same shape — a system prompt, some text, one
 // answer — so they share one path rather than four almost-identical ones.
-func ask(system, question, modelID string) (string, error) {
+func ask(ctx context.Context, system, question, modelID, caller string, maxTokens int) (string, error) {
 	out, err := model.Ask(&model.Prompt{
-		System:   system,
-		Question: question,
-		Model:    modelID,
-		Caller:   "text",
+		System:       system,
+		Question:     question,
+		Model:        modelID,
+		Caller:       caller,
+		MaxTokens:    maxTokens,
+		UsageContext: ctx,
 	})
 	if err != nil {
 		return "", err
@@ -99,22 +107,22 @@ var Spec = service.Spec{
 		"Summarise": {
 			Aliases: []string{"text_summarize"},
 			Doc: "Summarise text into a few sentences. Pass style=bullets for a list, " +
-				"or a sentence count. Capped at 30,000 characters",
+				"or 1–30 sentences or bullets. Capped at 30,000 UTF-8 bytes",
 			Cost: quota.OpTextSummarise,
 		},
 		"Extract": {
 			Doc: "Turn text into JSON matching a schema you give. Pass the fields you want " +
-				"as a JSON schema or a plain description; returns JSON only. Capped at 30,000 characters",
+				"as a JSON schema or a plain description; returns JSON only. Capped at 30,000 UTF-8 bytes",
 			Cost: quota.OpTextExtract,
 		},
 		"Classify": {
 			Doc: "Sort text into one of the labels you give, with a confidence. " +
-				"For routing, triage and moderation. Capped at 30,000 characters",
+				"For routing and triage. Up to 32 labels and 30,000 UTF-8 bytes",
 			Cost: quota.OpTextClassify,
 		},
 		"Translate": {
 			Doc: "Translate text into another language, preserving formatting. " +
-				"Capped at 30,000 characters",
+				"Capped at 30,000 UTF-8 bytes",
 			Cost: quota.OpTextTranslate,
 		},
 	},

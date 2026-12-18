@@ -5,6 +5,7 @@ package routes
 // GET only displays or prefills the form and never calls the paid provider.
 
 import (
+	"context"
 	"fmt"
 	"html"
 	"net/http"
@@ -194,7 +195,7 @@ func paidRoute(owner string, j journey) (result route, err error) {
 	}
 	completed := false
 	defer func() { _ = settle(completed) }()
-	result, err = computeRoute(j.fromLat, j.fromLon, j.toLat, j.toLon, j.mode, j.when, full, j.fromAddress, j.toAddress)
+	result, err = computeRoute(context.Background(), j.fromLat, j.fromLon, j.toLat, j.toLon, j.mode, j.when, full, j.fromAddress, j.toAddress)
 	completed = err == nil && !result.Estimate
 	return result, err
 }

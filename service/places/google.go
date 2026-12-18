@@ -2,6 +2,7 @@ package places
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -52,7 +53,7 @@ type googlePlacesResponse struct {
 
 // googleNearby fetches POIs near a location using the Places API (New) Nearby Search.
 // Returns nil, nil when GOOGLE_API_KEY is not set.
-func googleNearby(lat, lon float64, radiusM int, types ...string) ([]*Place, error) {
+func googleNearby(ctx context.Context, lat, lon float64, radiusM int, types ...string) ([]*Place, error) {
 	key := googleAPIKey()
 	if key == "" {
 		return nil, nil
@@ -74,16 +75,16 @@ func googleNearby(lat, lon float64, radiusM int, types ...string) ([]*Place, err
 	if len(types) > 0 {
 		body["includedTypes"] = types
 	}
-	return googleDo(googlePlacesBaseURL+":searchNearby", key, body)
+	return googleDo(ctx, googlePlacesBaseURL+":searchNearby", key, body)
 }
 
 // googleSearch searches for POIs near a location matching a keyword using the
 // Places API (New) Text Search. Returns nil, nil when GOOGLE_API_KEY is not set.
-func googleSearch(query string, lat, lon float64, radiusM int) ([]*Place, error) {
+func googleSearch(ctx context.Context, query string, lat, lon float64, radiusM int) ([]*Place, error) {
 	// Category searches need the nearest matching candidates, not a relevance shortlist.
 	types := map[string][]string{"cafe": {"cafe"}, "cafes": {"cafe"}, "café": {"cafe"}, "coffee": {"cafe", "coffee_shop"}, "coffee shop": {"coffee_shop", "cafe"}, "restaurant": {"restaurant"}, "restaurants": {"restaurant"}, "pub": {"bar"}, "pharmacy": {"pharmacy"}, "supermarket": {"supermarket"}}
 	if kinds := types[strings.ToLower(strings.TrimSpace(query))]; len(kinds) > 0 {
-		return googleNearby(lat, lon, radiusM, kinds...)
+		return googleNearby(ctx, lat, lon, radiusM, kinds...)
 	}
 
 	key := googleAPIKey()
@@ -105,11 +106,11 @@ func googleSearch(query string, lat, lon float64, radiusM int) ([]*Place, error)
 			},
 		},
 	}
-	return googleDo(googlePlacesBaseURL+":searchText", key, body)
+	return googleDo(ctx, googlePlacesBaseURL+":searchText", key, body)
 }
 
 // googleDo executes a Places API (New) POST request and returns parsed places.
-func googleDo(apiURL, key string, payload interface{}) ([]*Place, error) {
+func googleDo(ctx context.Context, apiURL, key string, payload interface{}) ([]*Place, error) {
 	bodyBytes, err := json.Marshal(payload)
 	if err != nil {
 		return nil, err
@@ -145,7 +146,8 @@ func googleDo(apiURL, key string, payload interface{}) ([]*Place, error) {
 	}
 
 	app.RecordAPICall("google_places", "POST", apiURL, resp.StatusCode, time.Since(start), nil, reqBody, string(respBody))
-	app.RecordUsage("google", "places", 2.5, nil) // ~$0.025/call
+	app.RecordUsage("google", "places", 3.5, nil) // Enterprise Places search, $35/1,000 requests
+	app.RecordRequestCost(ctx, app.ProviderCost{Provider: "google_places", Cents: 3.5})
 
 	var gResp googlePlacesResponse
 	if err := json.Unmarshal(respBody, &gResp); err != nil {

@@ -1,8 +1,10 @@
 package payment
 
 import (
+	"context"
 	"encoding/base64"
 	"encoding/json"
+	"mu/internal/app"
 	"mu/internal/usage"
 	"net/http"
 	"net/http/httptest"
@@ -62,6 +64,9 @@ func TestOnlySuccessfulInboundSettlementRecordsPayment(t *testing.T) {
 		t.Fatal("uncharged work failure missing")
 	}
 	success = true
+	ctx := app.WithRequestCosts(context.Background())
+	v.costs = app.RequestCosts(ctx)
+	app.RecordRequestCost(ctx, app.ProviderCost{Provider: "atlascloud", Model: "test-model", Cents: 0.25, InputTokens: 100, OutputTokens: 20})
 	if _, err := v.Settle(); err != nil {
 		t.Fatal(err)
 	}
@@ -69,7 +74,7 @@ func TestOnlySuccessfulInboundSettlementRecordsPayment(t *testing.T) {
 		t.Fatal("successful settlement missing")
 	}
 	// Outbound settlement uses settleVerified directly and must not look like income.
-	if rs := receipts(); len(rs) != 1 || rs[0].Operation != "search" || rs[0].Transaction != "audit-tx" {
+	if rs := receipts(); len(rs) != 1 || rs[0].Operation != "search" || rs[0].Transaction != "audit-tx" || len(rs[0].ProviderCosts) != 1 || rs[0].ProviderCosts[0].InputTokens != 100 {
 		t.Fatal(rs)
 	}
 	v.req.Network = "outbound"

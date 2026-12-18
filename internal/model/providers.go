@@ -334,7 +334,7 @@ func generate(prompt *Prompt, appOwner string) (string, error) {
 	}
 
 	// Every non-streaming model call goes through go-micro's ai package.
-	return generateViaMicro(model, systemPromptText, messages, caller, maxTok, selection.Provider)
+	return generateViaMicroMeasured(prompt.UsageContext, model, systemPromptText, messages, caller, maxTok, selection.Provider)
 }
 
 func generateStream(prompt *Prompt, onToken func(string)) (string, error) {

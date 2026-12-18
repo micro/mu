@@ -32,7 +32,7 @@ type PlacesResponse struct {
 // name or explicit lat/lon) it searches nearby and sorts by distance; otherwise
 // it does a global lookup.
 // @example {"query": "ramen", "near": "Shoreditch, London"}
-func (Server) Search(_ context.Context, req *SearchRequest, rsp *PlacesResponse) error {
+func (Server) Search(ctx context.Context, req *SearchRequest, rsp *PlacesResponse) error {
 	q := strings.TrimSpace(req.Query)
 	if q == "" {
 		rsp.Text = "Please say what to search for (e.g. 'coffee', 'pharmacy')."
@@ -45,7 +45,7 @@ func (Server) Search(_ context.Context, req *SearchRequest, rsp *PlacesResponse)
 
 	lat, lon, hasLoc := resolveLocation(req.Near, req.Lat, req.Lon)
 	if hasLoc {
-		results, err := searchNearbyKeyword(q, lat, lon, radius)
+		results, err := searchNearbyKeyword(ctx, q, lat, lon, radius)
 		if err != nil {
 			return err
 		}
@@ -73,7 +73,7 @@ type NearbyRequest struct {
 // Nearby lists points of interest near a location. A location is required, given
 // as a `near` name or explicit lat/lon.
 // @example {"near": "Camden, London", "query": "cafe"}
-func (Server) Nearby(_ context.Context, req *NearbyRequest, rsp *PlacesResponse) error {
+func (Server) Nearby(ctx context.Context, req *NearbyRequest, rsp *PlacesResponse) error {
 	radius := req.Radius
 	if radius <= 0 {
 		radius = 1000
@@ -87,9 +87,9 @@ func (Server) Nearby(_ context.Context, req *NearbyRequest, rsp *PlacesResponse)
 	var results []*Place
 	var err error
 	if q := strings.TrimSpace(req.Query); q != "" {
-		results, err = searchNearbyKeyword(q, lat, lon, radius)
+		results, err = searchNearbyKeyword(ctx, q, lat, lon, radius)
 	} else {
-		results, err = findNearbyPlaces(lat, lon, radius)
+		results, err = findNearbyPlaces(ctx, lat, lon, radius)
 	}
 	if err != nil {
 		return err

@@ -203,6 +203,7 @@ func searchBrave(ctx context.Context, query string, limit int) ([]BraveResult, e
 
 	app.RecordAPICall("brave", "GET", reqURL, resp.StatusCode, duration, nil, "", "")
 	app.RecordUsage("brave", "search", 0.5, nil) // ~$0.005/query
+	app.RecordRequestCost(ctx, app.ProviderCost{Provider: "brave_search", Cents: 0.5})
 
 	var braveResp BraveResponse
 	if err := json.Unmarshal(body, &braveResp); err != nil {

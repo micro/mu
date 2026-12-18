@@ -30,7 +30,7 @@ type ClassifyRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The text to sort
 	Text string `protobuf:"bytes,1,opt,name=text,proto3" json:"text,omitempty"`
-	// Comma-separated labels to choose between
+	// Comma-separated labels to choose between (up to 32 and 2,048 UTF-8 bytes)
 	Labels        string `protobuf:"bytes,2,opt,name=labels,proto3" json:"labels,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache

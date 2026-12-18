@@ -19,6 +19,7 @@ package api
 // name's own prefix. See tool/derive.go.
 
 import (
+	"fmt"
 	"html"
 	"net/http"
 	"strconv"
@@ -114,16 +115,17 @@ func renderReference(t Tool, serviceLinks, host bool, sample, guide string) stri
 		cost = quota.OperationCost(t.WalletOp)
 	}
 	b.WriteString(`<p class="tool-cost">`)
-	if host && sample != "" && t.WalletOp == quota.OpAppPublish {
-		b.WriteString("Public publishing uses x402 only. Check the price before publishing.")
+	if host && x402.Enabled() && quota.Charging() && PublicX402Tool(t) {
+		fmt.Fprintf(&b, "<b>$%.2f per x402 call.</b>", float64(quota.PublicPrice(t.Name, t.WalletOp))/100)
+		if cost > 0 && t.WalletOp != quota.OpAppPublish {
+			fmt.Fprintf(&b, " Or %d %s from your account balance.", cost, creditWord(cost))
+		}
 	} else if cost > 0 {
 		b.WriteString(`<b>` + strconv.Itoa(cost) + ` ` + creditWord(cost) + `</b> per call, ` +
 			`from your balance.`)
 		if x402.Enabled() && (!host || sample != "") {
 			b.WriteString(` Or pay per request with x402 without an account.`)
 		}
-	} else if host && x402.Enabled() && quota.Charging() && PublicX402Tool(t) {
-		b.WriteString(`<b>$0.01 per x402 call.</b> No account credits required.`)
 	} else {
 		b.WriteString(`<b>No usage charge.</b> Account permissions and usage limits still apply.`)
 	}

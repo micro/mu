@@ -264,6 +264,14 @@ func AppPassRequest(r *http.Request, credits int) *http.Request {
 	return r.WithContext(context.WithValue(ctx, X402SettleKey, (*SettleHolder)(nil)))
 }
 
+type publicPriceKey struct{}
+
+// WithPublicPrice carries the server-selected public tool price across the
+// challenge and verification paths. It is never taken from the payload.
+func WithPublicPrice(r *http.Request, cents int) *http.Request {
+	return r.WithContext(context.WithValue(r.Context(), publicPriceKey{}, cents))
+}
+
 type hostMinimumKey struct{}
 
 // WithHostMinimum marks a public service call without changing account credit prices.
@@ -276,6 +284,11 @@ func requestRequirements(r *http.Request, operation, resource string) []PaymentR
 	}
 	if cost, ok := r.Context().Value(appPriceKey{}).(int); ok && operation == "app_access" {
 		return requirementsAtCost(operation, resource, cost)
+	}
+	if origin.IsX402Host(r) {
+		if cents, ok := r.Context().Value(publicPriceKey{}).(int); ok && cents > 0 {
+			return requirementsAtCost(operation, resource, cents)
+		}
 	}
 	if origin.IsX402Host(r) && r.Context().Value(hostMinimumKey{}) == true {
 		return requirementsAtCost(operation, resource, 1)
@@ -424,6 +437,7 @@ func VerifyAndSettle(r *http.Request, operation, resource string) (*SettleRespon
 type Verified struct {
 	host, path, operation string
 	activity              usage.Activity
+	costs                 *app.RequestCostMeter
 	settlementAttempted   atomic.Bool
 	payload               map[string]any
 	req                   *PaymentRequirements
@@ -481,7 +495,7 @@ func Verify(r *http.Request, operation, resource string) (_ *Verified, resultErr
 		return nil, err
 	}
 
-	v := &Verified{payload: payload, req: req, host: meta.Host, path: meta.Path, operation: operation, activity: meta}
+	v := &Verified{payload: payload, req: req, host: meta.Host, path: meta.Path, operation: operation, activity: meta, costs: app.RequestCosts(r.Context())}
 	v.activity.Account = v.Payer()
 	recordStage(v.activity, "verified", []PaymentRequirements{*req}, 0)
 	// Hand it to the writer, which settles once it knows the work succeeded.
@@ -504,7 +518,7 @@ func (v *Verified) Settle() (*SettleResponse, error) {
 	} else {
 		meta.Account = firstNonEmpty(settled.Payer, v.Payer())
 		meta.BazaarStatus = bazaarStatus(settled.ExtensionResponses)
-		recordSettlement(v.req, Receipt{Kind: "Service", Host: v.host, Path: v.path, Operation: v.operation, Payer: meta.Account, Transaction: settled.Transaction, Tool: meta.Tool, ReferrerHost: meta.ReferrerHost, BazaarStatus: meta.BazaarStatus}, meta)
+		recordSettlement(v.req, Receipt{Kind: "Service", Host: v.host, Path: v.path, Operation: v.operation, Payer: meta.Account, Transaction: settled.Transaction, Tool: meta.Tool, ReferrerHost: meta.ReferrerHost, BazaarStatus: meta.BazaarStatus, ProviderCosts: v.costs.Snapshot()}, meta)
 	}
 	return settled, err
 }
