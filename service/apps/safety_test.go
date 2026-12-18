@@ -45,3 +45,14 @@ func TestProhibitedAppUpdatePreservesSource(t *testing.T) {
 		t.Fatalf("unsafe update returned %v", err)
 	}
 }
+
+func TestGeneratedAppReviewRejectsMaskedSourceBeforeProvider(t *testing.T) {
+	out := written{Title: "Garden planner", HTML: `<script>document.body.textContent = password="fixture value";</script>`}
+	err := reviewGeneratedApp("owner", "Garden planner", out, func(_ string, _ *model.Prompt) (string, error) {
+		t.Fatal("provider called with a review that would obscure source")
+		return "SAFE", nil
+	})
+	if !errors.Is(err, model.ErrSafetyBlocked) {
+		t.Fatalf("got %v", err)
+	}
+}

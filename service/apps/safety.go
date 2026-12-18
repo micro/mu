@@ -1,10 +1,12 @@
 package apps
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"mu/internal/flag"
 	"mu/internal/model"
+	"mu/internal/privacy"
 	"strings"
 )
 
@@ -37,6 +39,12 @@ func reviewGeneratedApp(owner, description string, out written, ask func(string,
 	data, err := json.Marshal(map[string]string{"title": out.Title, "description": description, "tags": out.Tags, "html": out.HTML})
 	if err != nil {
 		return model.ErrSafetyUnavailable
+	}
+	// Review the same source that will be validated and saved. The provider
+	// privacy wrapper may redact credential-shaped strings in generated code.
+	// A verdict over obscured code cannot authorise the original app.
+	if !privacy.ExactReviewJSON(context.Background(), appSafetyReview, string(data)) {
+		return model.ErrSafetyBlocked
 	}
 	verdict, err := ask(owner, &model.Prompt{System: appSafetyReview, Question: string(data), Caller: "app-safety", MaxTokens: 1024})
 	if err != nil {
