@@ -2,6 +2,7 @@ package agent_test
 
 import (
 	"mu/agent"
+	"mu/internal/app"
 	"mu/internal/auth"
 	"mu/internal/thread"
 	"net/http"
@@ -11,6 +12,32 @@ import (
 	"strings"
 	"testing"
 )
+
+func TestAgentWithoutModelKeepsWorkspaceAndExplainsSetup(t *testing.T) {
+	const owner = "no_model_workspace_test"
+	if err := auth.Create(&auth.Account{ID: owner, Admin: true}); err != nil {
+		t.Fatal(err)
+	}
+	session, err := auth.CreateSession(owner)
+	if err != nil {
+		t.Fatal(err)
+	}
+	previous := app.AgentReady
+	app.AgentReady = func() bool { return false }
+	t.Cleanup(func() { app.AgentReady = previous })
+
+	r := httptest.NewRequest(http.MethodGet, "/agent/micro?new=1", nil)
+	r.AddCookie(&http.Cookie{Name: "session", Value: session.Token})
+	w := httptest.NewRecorder()
+	agent.ConsoleHandler(w, r)
+	body := w.Body.String()
+	if w.Code != http.StatusOK || !strings.Contains(body, "data-agent-unavailable") || !strings.Contains(body, "Home, Inbox, apps and services still work without one") {
+		t.Fatalf("missing no-model workspace state: %d %s", w.Code, body)
+	}
+	if strings.Contains(body, `id="command-form"`) || !strings.Contains(body, `href="/admin/config"`) {
+		t.Fatal("no-model page offered an unusable composer or hid setup from the admin")
+	}
+}
 
 func TestAssistantHomeOwnsWebThreads(t *testing.T) {
 	const owner = "home_workspace_test"
