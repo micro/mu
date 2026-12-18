@@ -2,7 +2,6 @@ package server
 
 import (
 	"context"
-	"encoding/binary"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -11,6 +10,7 @@ import (
 	"time"
 
 	"github.com/chromedp/cdproto/emulation"
+	"github.com/chromedp/cdproto/page"
 	"github.com/chromedp/cdproto/runtime"
 	"github.com/chromedp/chromedp"
 	"mu/internal/app"
@@ -43,49 +43,38 @@ func TestAudioBrowser(t *testing.T) {
 		}
 	}))
 	defer srv.Close()
-	capture := make([]byte, 44+48000*2*2)
-	copy(capture, "RIFF")
-	binary.LittleEndian.PutUint32(capture[4:], uint32(len(capture)-8))
-	copy(capture[8:], "WAVEfmt ")
-	binary.LittleEndian.PutUint32(capture[16:], 16)
-	binary.LittleEndian.PutUint16(capture[20:], 1)
-	binary.LittleEndian.PutUint16(capture[22:], 1)
-	binary.LittleEndian.PutUint32(capture[24:], 48000)
-	binary.LittleEndian.PutUint32(capture[28:], 96000)
-	binary.LittleEndian.PutUint16(capture[32:], 2)
-	binary.LittleEndian.PutUint16(capture[34:], 16)
-	copy(capture[36:], "data")
-	binary.LittleEndian.PutUint32(capture[40:], uint32(len(capture)-44))
-	for i := 44; i < len(capture); i += 2 {
-		binary.LittleEndian.PutUint16(capture[i:], uint16((i/2)%128*128))
-	}
-	capturePath := t.TempDir() + "/capture.wav"
-	if err := os.WriteFile(capturePath, capture, 0600); err != nil {
-		t.Fatal(err)
-	}
 	alloc, closeAlloc := chromedp.NewExecAllocator(context.Background(), append(chromedp.DefaultExecAllocatorOptions[:],
 		chromedp.ExecPath(chrome), chromedp.Flag("no-sandbox", true), chromedp.Flag("use-fake-device-for-media-stream", true),
-		chromedp.Flag("use-fake-ui-for-media-stream", true), chromedp.Flag("use-file-for-fake-audio-capture", capturePath))...)
+		chromedp.Flag("use-fake-ui-for-media-stream", true))...)
 	defer closeAlloc()
 	ctx, closeBrowser := chromedp.NewContext(alloc)
 	defer closeBrowser()
 	ctx, cancel := context.WithTimeout(ctx, 45*time.Second)
 	defer cancel()
-	if err := chromedp.Run(ctx,
+	const fakeMicrophone = `navigator.mediaDevices.getUserMedia=async()=>{
+ const context=new AudioContext();const source=context.createOscillator();const output=context.createMediaStreamDestination();
+ source.connect(output);source.start();await context.resume();return output.stream;
+};`
+	if err := chromedp.Run(ctx, chromedp.ActionFunc(func(ctx context.Context) error {
+		_, err := page.AddScriptToEvaluateOnNewDocument(fakeMicrophone).Do(ctx)
+		return err
+	}),
 		emulation.SetDeviceMetricsOverride(350, 800, 1, false),
 		chromedp.Navigate(srv.URL+"/audio/new"),
 		chromedp.WaitVisible("[data-audio-start]", chromedp.ByQuery),
 		chromedp.SetValue("[data-audio-name]", "Browser recording", chromedp.ByQuery),
 		chromedp.Click("[data-audio-start]", chromedp.ByQuery),
 		chromedp.WaitVisible("[data-audio-stop]", chromedp.ByQuery),
-		chromedp.Sleep(1200*time.Millisecond),
+		chromedp.Sleep(1500*time.Millisecond),
 		chromedp.Click("[data-audio-stop]", chromedp.ByQuery),
 		chromedp.WaitVisible("[data-audio-preview]", chromedp.ByQuery),
 		chromedp.WaitVisible("[data-audio-save]", chromedp.ByQuery),
 		chromedp.Click("[data-audio-save]", chromedp.ByQuery),
 		chromedp.WaitVisible("audio[src^='/audio/play/']", chromedp.ByQuery),
 	); err != nil {
-		t.Fatal(err)
+		var status, location string
+		_ = chromedp.Run(ctx, chromedp.Text("[data-audio-status]", &status, chromedp.ByQuery), chromedp.Location(&location))
+		t.Fatalf("audio browser flow at %s (%s): %v", location, status, err)
 	}
 	for _, width := range []int64{350, 1280} {
 		var fits bool
