@@ -33,7 +33,7 @@ func TestWalkPortableListsDurableObjectsAndSkipsDerivedData(t *testing.T) {
 			next := ""
 			switch {
 			case prefix == "files/" && token == "":
-				keys = []string{"files/alice/report", "files/alice/report.thumb640.jpg"}
+				keys = []string{"files/", "files/alice/report", "files/alice/report.thumb640.jpg"}
 				truncated, next = true, "next page"
 			case prefix == "files/" && token == "next page":
 				keys = []string{"files/alice/second"}
