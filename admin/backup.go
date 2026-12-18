@@ -82,16 +82,22 @@ func BackupHandler(w http.ResponseWriter, r *http.Request) {
 		`<input type="hidden" name="csrf_token" value="%s">`+
 		`<button type="submit" class="btn-sm">Back up now</button></form>`,
 		html.EscapeString(auth.CSRFToken(r)))
-	sb.WriteString(`</div>`)
+	sb.WriteString(`<p class="text-muted">This creates a local snapshot, not a downloadable server archive.</p></div>`)
 
+	sb.WriteString(`<div class="card"><span class="card-title">Full server archive</span>
+<p>To move or recover the entire instance, stop Mu and create a portable archive with the CLI. It includes sensitive credentials and keys; store it securely off this server.</p>
+<pre><code>mu backup create mu-backup.tar.gz
+mu backup verify mu-backup.tar.gz
+mu backup restore mu-backup.tar.gz --to /srv/mu-restore-test</code></pre>
+<p>Restore into a new directory, never over a running instance. <a href="/help/hosting#data-storage">Backup and recovery guide</a>. People can export their own data from <a href="/account#data">Account</a>.</p></div>`)
 	sb.WriteString(offBox())
 	sb.WriteString(quarantine())
 	sb.WriteString(snapshotTable(snaps))
 	sb.WriteString(backupCaveats())
 
 	app.Respond(w, r, app.Response{
-		Title:       "Backup",
-		Description: "Snapshots of this instance's data",
+		Title:       "Backups",
+		Description: "Server backups and recovery",
 		HTML:        sb.String(),
 	})
 }
@@ -219,11 +225,8 @@ func backupCaveats() string {
 		`<li><b>Consistency across files, not within them.</b> Every file is whole, ` +
 		`because every write is atomic. A snapshot taken mid-flight can still catch ` +
 		`one store updated and a related one not.</li>` +
-		`<li><b>A restore nobody has tried.</b> Nothing here has been restored from. ` +
-		`That is the usual reason backups fail. Stop the server, create an archive ` +
-		`with <code>mu backup create FILE.tar.gz</code>, then use <code>mu backup ` +
-		`restore FILE.tar.gz --to NEW_DIRECTORY</code>. Restore verifies its checksum ` +
-		`manifest and refuses to overwrite an existing or live directory.</li>` +
+		`<li><b>Restore testing.</b> A snapshot count does not prove that your instance can be recovered. ` +
+		`Verify a full server archive and test recovery in a separate directory before relying on it.</li>` +
 		`</ul></div>`
 }
 

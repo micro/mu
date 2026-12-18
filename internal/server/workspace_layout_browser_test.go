@@ -70,6 +70,9 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 	if _, err := apps.CreateApp(auth.OperatorID, "Drawing", "layout-kids-drawing", "", "kids", "<p>Draw</p>", "", 0, true); err != nil {
 		t.Fatal(err)
 	}
+	if _, err := apps.CreateApp(auth.OperatorID, "Unix Time fixture", "layout-utility", "", "utilities", "<p>Time</p>", "", 0, true); err != nil {
+		t.Fatal(err)
+	}
 	var build apps.BuildResponse
 	if err := (apps.Server{}).Build(service.WithAccount(context.Background(), owner), &apps.BuildRequest{Prompt: "Make a spelling game with spoken hints."}, &build); err != nil {
 		t.Fatal(err)
@@ -404,6 +407,15 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 					t.Fatal(err)
 				}
 				check()
+				var utilityShown bool
+				if err := chromedp.Run(ctx, chromedp.Evaluate(`!!document.querySelector('.app-directory-card a[href="/apps/layout-utility"]')`, &utilityShown)); err != nil || utilityShown {
+					t.Fatalf("Utility leaked into the default catalogue at %dpx: %v", width, err)
+				}
+				if err := chromedp.Run(ctx, chromedp.Click(`button[name="category"][value="utilities"]`, chromedp.ByQuery), chromedp.WaitVisible(`button[aria-pressed="true"][value="utilities"]`, chromedp.ByQuery), chromedp.WaitVisible(`.app-directory-card a[href="/apps/layout-utility"]`, chromedp.ByQuery)); err != nil {
+					t.Fatal(err)
+				}
+				check()
+				capture(fmt.Sprintf("workspace-%d-utilities", width))
 				if err := chromedp.Run(ctx, chromedp.Click(`button[name="category"][value="kids"]`, chromedp.ByQuery), chromedp.WaitVisible(`button[aria-pressed="true"][value="kids"]`, chromedp.ByQuery)); err != nil {
 					t.Fatal(err)
 				}

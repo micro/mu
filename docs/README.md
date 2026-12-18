@@ -10,7 +10,8 @@ want to use.
 - [Family apps](FAMILY_APPS.md) — sharing interfaces, private data and planned child profiles.
 - [App UI kit](APPS_UI.md) — shared controls, storage and media interfaces.
 
-- [Hosting and maintenance](HOSTING.md) — servers, domains, TLS, updates and backups.
+- [Backups and exports](HOSTING.md#data-storage) — save your own workspace or recover an entire server.
+- [Hosting and maintenance](HOSTING.md) — servers, domains, TLS and updates.
 - [Install app packages](APP_INSTALLATION.md) — add a private app through the browser.
 - [Agent apps](AGENT_APPS.md) — publish a branded, installable app for one agent.
 - [Mu Pay](PAY.md) — accept payment for private, timed agent sessions.

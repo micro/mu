@@ -616,8 +616,8 @@ func Account(w http.ResponseWriter, r *http.Request) {
 	links := Navigation(active)
 	if active == "/account" {
 		links = ""
+		content += app.SectionID("data", "Your data", `<p>Export your conversations, mail, notes, files, apps, agents and workflows as a ZIP archive.</p><form method="post" action="/account/export" class="form-actions">`+app.CSRFField(auth.CSRFToken(r))+`<button type="submit">Download export</button></form><p class="text-muted">Credentials, payment methods, provider settings and wallet private keys are not included. The manifest lists what is included. Importing this archive into another account is not yet supported.</p><p><a href="/help/hosting#data-storage">Backups and exports</a></p>`)
 		content += app.SectionID("clients", "Clients", `<p>Use Micro from a mail app, chat app or your own code.</p><div class="form-actions"><a class="btn" href="/account/clients">Client setup</a><a class="btn" href="/account/tokens">Tokens</a><a class="btn" href="/developers">Developers</a></div><p><a href="/api">API</a> · <a href="/tools">Tools</a> · <a href="/x402">x402</a></p><p>Tokens are passwords for your apps and programs.</p>`)
-		content += app.SectionID("data", "Your data", `<p>Download a portable copy of your workspace content, including conversations, mail, notes, files, apps, agents and workflows.</p><form method="post" action="/account/export" class="form-actions">`+app.CSRFField(auth.CSRFToken(r))+`<button type="submit">Download export</button></form><p class="text-muted">Credentials, payment methods, provider settings and wallet private keys are not included. The archive lists every inclusion and exclusion in its manifest.</p>`)
 	}
 	content = links + notice + `<div class="page-stack settings-sections account-sections">` + content + `</div>`
 

@@ -135,3 +135,35 @@ func TestDirectoryDimensionSearch(t *testing.T) {
 		}
 	}
 }
+
+func TestUtilitiesCategoryKeepsSearchAndOwnedAppsDiscoverable(t *testing.T) {
+	list := []*App{
+		{Slug: "brief", Name: "Personal Brief", Public: true},
+		{Slug: "unix", Name: "Unix Time", Public: true, Tags: "time, Utilities"},
+		{Slug: "mine", Name: "My Converter", AuthorID: "owner", Tags: "utility"},
+		{Slug: "kids", Name: "Kids Maths", Public: true, Tags: "kids,utilities"},
+		{Slug: "secret", Name: "Private Converter", AuthorID: "other", Tags: "utilities"},
+	}
+	for _, tc := range []struct {
+		view directoryView
+		want string
+	}{
+		{directoryView{}, "kids,brief"},
+		{directoryView{category: "kids"}, "kids"},
+		{directoryView{category: "utilities"}, "mine,unix"},
+		{directoryView{category: "utilities", query: "converter"}, "mine"},
+		{directoryView{query: "unix"}, "unix"},
+		{directoryView{scope: "mine"}, "mine"},
+		{directoryView{tag: "utilities"}, "kids,unix"},
+		{directoryView{category: "other"}, "brief"},
+	} {
+		var got []string
+		tc.view.order = "name"
+		for _, a := range directoryApps(list, "owner", tc.view) {
+			got = append(got, a.Slug)
+		}
+		if strings.Join(got, ",") != tc.want {
+			t.Fatalf("%+v: %v want %s", tc.view, got, tc.want)
+		}
+	}
+}
