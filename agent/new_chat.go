@@ -99,14 +99,14 @@ func newChatHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	auth.SetCSRFCookie(w, r)
 	var b strings.Builder
-	b.WriteString(`<div class="page-stack"><div class="form-actions"><a href="/agents">Agents</a><a href="/agent?view=chats">All chats</a></div>`)
+	b.WriteString(`<div class="page-stack"><div class="form-actions"><a href="/chats">All chats</a></div>`)
 	if notice != "" {
 		b.WriteString(app.Problem(notice))
 	}
 	if id == "" && r.URL.Query().Get("agent") == "" {
-		b.WriteString(`<form class="form record-editor" method="post" action="/agent?view=new-chat">` + app.CSRFField(auth.CSRFToken(r)) + `<h2>Chat with a person</h2><label>Username<input name="person" required autocomplete="off" placeholder="@username"></label><div class="form-actions"><button name="action" value="person">Start chat</button></div></form>`)
+		b.WriteString(`<form class="form record-editor" method="post" action="/chats/new">` + app.CSRFField(auth.CSRFToken(r)) + `<h2>Chat with a person</h2><label>Username<input name="person" required autocomplete="off" placeholder="@username"></label><div class="form-actions"><button name="action" value="person">Start chat</button></div></form>`)
 	}
-	b.WriteString(`<form class="form record-editor" method="get" action="/agent"><input type="hidden" name="view" value="new-chat"><label>Who is this chat for?<select name="group" data-submit-on-change><option value="">Just me and an agent</option>`)
+	b.WriteString(`<form class="form record-editor" method="get" action="/chats/new"><label>Who is this chat for?<select name="group" data-submit-on-change><option value="">Just me and an agent</option>`)
 	gs, _, err := group.List(acc.ID)
 	if err != nil {
 		app.Error(w, r, 503, "Groups are temporarily unavailable")
@@ -126,10 +126,10 @@ func newChatHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	b.WriteString(`</select></label><div class="form-actions"><noscript><button>Choose</button></noscript>`)
 	if !creating {
-		b.WriteString(`<a href="/agent?view=new-chat&amp;group=new">Create a group</a>`)
+		b.WriteString(`<a href="/chats/new?group=new">Create a group</a>`)
 	}
 	b.WriteString(`</div></form>`)
-	b.WriteString(`<form class="form record-editor" method="post" action="/agent?view=new-chat">` + app.CSRFField(auth.CSRFToken(r)) + `<input type="hidden" name="group" value="` + html.EscapeString(id) + `">`)
+	b.WriteString(`<form class="form record-editor" method="post" action="/chats/new">` + app.CSRFField(auth.CSRFToken(r)) + `<input type="hidden" name="group" value="` + html.EscapeString(id) + `">`)
 	if creating {
 		b.WriteString(`<label>Group name<input name="name" required maxlength="100" placeholder="Family"></label><label>Description (optional)<input name="description" maxlength="1000"></label><label>Invite people (optional)<input name="people" placeholder="@alice, @bob" autocomplete="off"></label><p class="text-muted">Invite by username. People can read the chat after accepting. You can also share a link from the group.</p>`)
 	} else if id != "" {

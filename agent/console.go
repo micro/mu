@@ -22,6 +22,24 @@ func ConsoleHandler(w http.ResponseWriter, r *http.Request) {
 	consoleHandler(w, r)
 }
 
+// ChatsHandler gives the conversation list and composer a product route while
+// keeping their records and implementation in Agent, Chat and Thread. The
+// internal view selector remains an implementation detail for compatibility.
+func ChatsHandler(w http.ResponseWriter, r *http.Request) {
+	consoleHandler(w, r)
+}
+
+func consoleView(r *http.Request) string {
+	switch r.URL.Path {
+	case "/chats":
+		return "chats"
+	case "/chats/new":
+		return "new-chat"
+	default:
+		return r.URL.Query().Get("view")
+	}
+}
+
 func consoleHandler(w http.ResponseWriter, r *http.Request) {
 	if profile(w, r) {
 		return
@@ -31,7 +49,8 @@ func consoleHandler(w http.ResponseWriter, r *http.Request) {
 		conversationActivityHandler(w, r)
 		return
 	}
-	if r.URL.Query().Get("view") == "new-chat" {
+	view := consoleView(r)
+	if view == "new-chat" {
 		newChatHandler(w, r)
 		return
 	}
@@ -47,7 +66,7 @@ func consoleHandler(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "private, no-store")
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	_, acc := auth.TrySession(r)
-	if r.URL.Query().Get("view") == "chats" {
+	if view == "chats" {
 		if acc == nil {
 			app.RedirectToLogin(w, r)
 			return
@@ -232,7 +251,7 @@ func HomeConversation(owner, id string) *thread.Thread {
 
 // HomeChatActions provides direct history access, whether or not the owner has credit.
 func HomeChatActions() string {
-	return `<div class="home-ask-heading"><h2>Ask Micro</h2><a href="/agent?view=chats">All chats</a></div>`
+	return `<div class="home-ask-heading"><h2>Ask Micro</h2><a href="/chats">All chats</a></div>`
 }
 
 // HomePrompt embeds the same request-driven composer and saved conversation
@@ -274,7 +293,7 @@ func consoleBody(owner, selected, session, agentName, description, initial, head
 			attached = `<section class="record-card"><h2>Brief</h2><p>` + html.EscapeString(entry.Text) + `</p><a href="/brief?id=` + entry.ID() + `">Sources and details</a></section>`
 		}
 	}
-	toolbar := `<div class="assistant-toolbar"><span class="assistant-name">` + html.EscapeString(agentName) + `</span><details class="action-menu"><summary class="mini-btn" aria-label="Chat actions">⋯</summary><div class="action-menu-items"><a class="menu-item" href="` + html.EscapeString(basePath) + `?new=1">New chat</a><a class="menu-item" href="/agent?view=chats&amp;agent=` + url.QueryEscape(SlugFor(owner, selected)) + `">` + html.EscapeString(agentName) + ` chats</a>`
+	toolbar := `<div class="assistant-toolbar"><span class="assistant-name">` + html.EscapeString(agentName) + `</span><details class="action-menu"><summary class="mini-btn" aria-label="Chat actions">⋯</summary><div class="action-menu-items"><a class="menu-item" href="` + html.EscapeString(basePath) + `?new=1">New chat</a><a class="menu-item" href="/chats?agent=` + url.QueryEscape(SlugFor(owner, selected)) + `">` + html.EscapeString(agentName) + ` chats</a>`
 	launch := ""
 	if server := origin.Self(); server != "" {
 		ref := SlugFor(owner, selected)
