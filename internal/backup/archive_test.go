@@ -7,6 +7,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
@@ -114,6 +115,31 @@ func TestArchiveEmbedsConfiguredObjectStoreDataForLocalRecovery(t *testing.T) {
 	got, err := os.ReadFile(filepath.Join(destination, "data", filepath.FromSlash(key)))
 	if err != nil || string(got) != content {
 		t.Fatalf("restored object = %q, %v; want %q", got, err, content)
+	}
+}
+
+type failingStagedObject struct {
+	writeErr error
+	closed   bool
+}
+
+func (*failingStagedObject) Chmod(os.FileMode) error { return nil }
+func (f *failingStagedObject) Write([]byte) (int, error) {
+	return 3, f.writeErr
+}
+func (f *failingStagedObject) Close() error {
+	f.closed = true
+	return nil
+}
+
+func TestStageObjectPropagatesPartialWriteFailure(t *testing.T) {
+	want := errors.New("disk full")
+	file := &failingStagedObject{writeErr: want}
+	if err := stageObject(file, []byte("complete object")); !errors.Is(err, want) {
+		t.Fatalf("stage error = %v, want %v", err, want)
+	}
+	if !file.closed {
+		t.Fatal("failed staged object was not closed")
 	}
 }
 
