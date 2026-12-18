@@ -3,6 +3,7 @@ package files
 import (
 	"crypto/sha256"
 	"encoding/hex"
+	"sync"
 	"testing"
 	"time"
 )
@@ -15,6 +16,35 @@ func archivedFile(id, owner, name, content string, public bool, created time.Tim
 			Checksum: hex.EncodeToString(digest[:]), Public: public, Created: created,
 		},
 		Content: []byte(content),
+	}
+}
+
+func TestRestoreFilesSerializesIdenticalConcurrentRetries(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	item := archivedFile("source-file", "source", "note.txt", "private contents", true, time.Now().UTC().Truncate(time.Second))
+	start := make(chan struct{})
+	errs := make(chan error, 12)
+	var wg sync.WaitGroup
+	for i := 0; i < cap(errs); i++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			<-start
+			_, err := Restore("destination", []ArchivedFile{item})
+			errs <- err
+		}()
+	}
+	close(start)
+	wg.Wait()
+	close(errs)
+	for err := range errs {
+		if err != nil {
+			t.Fatalf("concurrent retry: %v", err)
+		}
+	}
+	_, content, err := Get("destination", restoredFileID("destination", item.Metadata.ID))
+	if err != nil || string(content) != "private contents" {
+		t.Fatalf("committed file lost after retry: %q %v", content, err)
 	}
 }
 
