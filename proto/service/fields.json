@@ -731,6 +731,98 @@
       "type": "string"
     }
   },
+  "audio.Clip": {
+    "file": {
+      "number": 1,
+      "type": "FilesFile"
+    },
+    "playback": {
+      "number": 2,
+      "type": "string"
+    }
+  },
+  "audio.ClipResponse": {
+    "clip": {
+      "number": 1,
+      "type": "Clip"
+    }
+  },
+  "audio.DeleteResponse": {
+    "result": {
+      "number": 1,
+      "type": "string"
+    }
+  },
+  "audio.FilesFile": {
+    "checksum": {
+      "number": 8,
+      "type": "string"
+    },
+    "created": {
+      "number": 9,
+      "type": "google.protobuf.Timestamp"
+    },
+    "id": {
+      "number": 1,
+      "type": "string"
+    },
+    "name": {
+      "number": 2,
+      "type": "string"
+    },
+    "owner": {
+      "number": 6,
+      "type": "string"
+    },
+    "public": {
+      "number": 5,
+      "type": "bool"
+    },
+    "size": {
+      "number": 4,
+      "type": "int64"
+    },
+    "type": {
+      "number": 3,
+      "type": "string"
+    },
+    "url": {
+      "number": 7,
+      "type": "string"
+    }
+  },
+  "audio.GetRequest": {
+    "id": {
+      "number": 1,
+      "type": "string"
+    }
+  },
+  "audio.ListResponse": {
+    "clips": {
+      "number": 1,
+      "type": "repeated Clip"
+    }
+  },
+  "audio.ShareRequest": {
+    "id": {
+      "number": 1,
+      "type": "string"
+    },
+    "public": {
+      "number": 2,
+      "type": "bool"
+    }
+  },
+  "audio.UploadRequest": {
+    "content": {
+      "number": 2,
+      "type": "string"
+    },
+    "name": {
+      "number": 1,
+      "type": "string"
+    }
+  },
   "blog.CreateRequest": {
     "content": {
       "number": 1,

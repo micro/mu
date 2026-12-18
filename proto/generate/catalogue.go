@@ -7,6 +7,7 @@ import (
 	"mu/service/alerts"
 	"mu/service/apps"
 	"mu/service/archive"
+	"mu/service/audio"
 	"mu/service/blog"
 	"mu/service/bookmarks"
 	"mu/service/browser"
@@ -50,6 +51,7 @@ var specs = []service.Spec{
 	alerts.Spec,
 	apps.Spec,
 	archive.Spec,
+	audio.Spec,
 	blog.Spec,
 	bookmarks.Spec,
 	browser.Spec,
