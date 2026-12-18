@@ -16,6 +16,7 @@ import (
 	"mu/service/alerts"
 	"mu/service/apps"
 	"mu/service/archive"
+	"mu/service/audio"
 	"mu/service/blog"
 	"mu/service/bookmarks"
 	"mu/service/browser"
@@ -135,6 +136,7 @@ func boot() {
 	// Counters behind /admin/traffic: what this instance is being asked to do.
 	startupStep("usage.Load", usage.Load)
 	startupStep("files.Load", files.Load)
+	startupStep("audio.Load", audio.Load)
 
 	// load flights
 	startupStep("flights.Load", flights.Load)

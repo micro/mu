@@ -40,14 +40,14 @@ func shellHTML(title, body string, acc *auth.Account, returnTo ...string) string
 	links := `<a href="` + html.EscapeString(login) + `">Sign in</a>`
 	if acc != nil {
 		links = `<details class="account-menu"><summary aria-label="Main menu" title="` + html.EscapeString(acc.ID) + `">` + Avatar(acc) + `</summary><div class="account-menu-links">` +
-			mobileDestination("/home?view=kids", "Kids", kidsShape, here) +
-			mobileDestination("/studio", "Studio", studioShape, here) +
 			menuLink("/account", "Account", "M4 6h16M4 12h16M4 18h16M8 4v4M16 10v4M10 16v4") +
 			menuLink("/@"+acc.ID, "Profile", "M16 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM4 21v-2a8 5 0 0 1 16 0v2")
 		if acc.Admin {
 			links += menuLink("/admin", "Admin", "M12 2 4 5v6c0 5 4 9 8 11 4-2 8-6 8-11V5ZM8 11l3 3 5-5")
 		}
-		links += menuLink("/logout", "Logout", "M10 3H4v18h6M10 12h11m-5-5 5 5-5 5") + `</div></details>`
+		links += mobileDestination("/studio", "Studio", studioShape, here) +
+			mobileDestination("/home?view=kids", "Kids", kidsShape, here) +
+			menuLink("/logout", "Logout", "M10 3H4v18h6M10 12h11m-5-5 5 5-5 5") + `</div></details>`
 	}
 	navigation := ""
 
