@@ -62,6 +62,10 @@ type Event struct {
 	Title          string    `json:"title"`
 	When           time.Time `json:"when"`
 	Note           string    `json:"note,omitempty"`
+	// Source is a stable, owner-scoped route back to the record this event was
+	// deliberately created from. It is only set by trusted product composition,
+	// never by the public Events service.
+	Source string `json:"source,omitempty"`
 	// Minutes is how long the event lasts. Zero means the half hour the .ics
 	// export has always assumed, so events stored before this existed keep the
 	// meaning they were saved with.
@@ -137,6 +141,20 @@ func CreateStanding(owner, title string, when time.Time, note string, minutes in
 }
 
 func CreateScheduled(owner, title string, when time.Time, note string, minutes int, repeat, prompt string, advance Advance, zones ...string) (*Event, error) {
+	return createScheduled(owner, title, when, note, "", minutes, repeat, prompt, advance, zones...)
+}
+
+// CreateWithSource schedules an ordinary event while preserving a same-origin
+// source route. The composing product validates ownership before this is
+// reached; Events only owns the generic source reference it persists.
+func CreateWithSource(owner, title string, when time.Time, note, source string) (*Event, error) {
+	if !validSource(source) {
+		return nil, fmt.Errorf("a valid source is required")
+	}
+	return createScheduled(owner, title, when, note, source, 0, "", "", Advance{})
+}
+
+func createScheduled(owner, title string, when time.Time, note, source string, minutes int, repeat, prompt string, advance Advance, zones ...string) (*Event, error) {
 	if err := validAdvance(advance, prompt); err != nil {
 		return nil, err
 	}
@@ -158,6 +176,7 @@ func CreateScheduled(owner, title string, when time.Time, note string, minutes i
 		Title:   title,
 		When:    when.UTC(),
 		Note:    strings.TrimSpace(note),
+		Source:  source,
 		Minutes: minutes,
 		Repeat:  ParseRepeat(repeat),
 		Prompt:  strings.TrimSpace(prompt),

@@ -19,6 +19,18 @@ const calendarSettingsURL = "/events?view=settings"
 // and cancel. GET with an Accept: application/json header returns the caller's
 // upcoming events as JSON.
 func Handler(w http.ResponseWriter, r *http.Request) {
+	handler(w, r, nil)
+}
+
+// HandlerWithDraft serves Events with a source handoff already validated by
+// the product server. Keeping thread lookup out of the Events service preserves
+// the service boundary: Events owns schedules; the server composes Inbox with
+// the editor.
+func HandlerWithDraft(w http.ResponseWriter, r *http.Request, draft *Draft) {
+	handler(w, r, draft)
+}
+
+func handler(w http.ResponseWriter, r *http.Request, draft *Draft) {
 	sess, _ := auth.TrySession(r)
 	if sess == nil {
 		http.Redirect(w, r, "/login?next=/events", http.StatusSeeOther)
@@ -27,12 +39,12 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 	owner := sess.Account
 
 	if r.Method == http.MethodPost {
+		if !auth.StrictCSRF(r) {
+			app.Forbidden(w, r, "Invalid form token")
+			return
+		}
 		switch r.FormValue("action") {
 		case "calendars":
-			if !auth.StrictCSRF(r) {
-				http.Error(w, "Invalid form token", http.StatusForbidden)
-				return
-			}
 			if err := google.SetCalendars(owner, r.PostForm["calendars"]); err != nil {
 				http.Redirect(w, r, calendarSettingsURL+"&calendar=failed", http.StatusSeeOther)
 				return
@@ -40,10 +52,6 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 			http.Redirect(w, r, calendarSettingsURL+"&calendar=saved", http.StatusSeeOther)
 			return
 		case "calendar-reminders":
-			if !auth.StrictCSRF(r) {
-				app.Forbidden(w, r, "Invalid form token")
-				return
-			}
 			status := "reminders-saved"
 			if err := google.SetCalendarReminders(owner, r.PostFormValue("enabled") == "yes"); err != nil {
 				status = "failed"
@@ -54,9 +62,22 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 			Cancel(owner, r.FormValue("id"))
 		case "create":
 			when, err := parseWhen(r.FormValue("when"))
-			if err == nil {
-				Create(owner, r.FormValue("title"), when, r.FormValue("note"))
+			if err != nil {
+				app.BadRequest(w, r, "Enter a valid date and time")
+				return
 			}
+			var event *Event
+			if draft != nil {
+				event, err = CreateWithSource(owner, r.FormValue("title"), when, r.FormValue("note"), draft.SourceURL)
+			} else {
+				event, err = Create(owner, r.FormValue("title"), when, r.FormValue("note"))
+			}
+			if err != nil {
+				app.BadRequest(w, r, err.Error())
+				return
+			}
+			http.Redirect(w, r, eventURL(event.ID), http.StatusSeeOther)
+			return
 		}
 		http.Redirect(w, r, "/events", http.StatusSeeOther)
 		return
@@ -95,7 +116,7 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if r.URL.Query().Get("new") == "1" {
-		app.Respond(w, r, app.Response{Title: "New event", HTML: eventForm(csrf)})
+		app.Respond(w, r, app.Response{Title: "New event", HTML: eventForm(csrf, draft)})
 		return
 	}
 	b.WriteString(`<div class="page-col page-stack">` + app.PageControls(Spec.Description, "", `<div class="form-actions"><a class="btn" href="/events?new=1">New event</a><a class="btn btn-quiet" href="`+calendarSettingsURL+`">Calendar settings</a></div>`))

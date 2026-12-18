@@ -359,6 +359,7 @@ type Event struct {
 	Title            string                 `protobuf:"bytes,17,opt,name=title,proto3" json:"title,omitempty"`
 	When             *timestamppb.Timestamp `protobuf:"bytes,18,opt,name=when,proto3" json:"when,omitempty"`
 	Note             string                 `protobuf:"bytes,19,opt,name=note,proto3" json:"note,omitempty"`
+	Source           string                 `protobuf:"bytes,34,opt,name=source,proto3" json:"source,omitempty"`
 	Minutes          int64                  `protobuf:"varint,20,opt,name=minutes,proto3" json:"minutes,omitempty"`
 	Repeat           string                 `protobuf:"bytes,21,opt,name=repeat,proto3" json:"repeat,omitempty"`
 	Prompt           string                 `protobuf:"bytes,22,opt,name=prompt,proto3" json:"prompt,omitempty"`
@@ -584,6 +585,13 @@ func (x *Event) GetWhen() *timestamppb.Timestamp {
 func (x *Event) GetNote() string {
 	if x != nil {
 		return x.Note
+	}
+	return ""
+}
+
+func (x *Event) GetSource() string {
+	if x != nil {
+		return x.Source
 	}
 	return ""
 }
@@ -1335,7 +1343,8 @@ const file_service_events_v1_events_proto_rawDesc = "" +
 	"\rDeleteRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\"(\n" +
 	"\x0eDeleteResponse\x12\x16\n" +
-	"\x06status\x18\x01 \x01(\tR\x06status\"\xee\t\n" +
+	"\x06status\x18\x01 \x01(\tR\x06status\"\x86\n" +
+	"\n" +
 	"\x05Event\x12\"\n" +
 	"\fworkflow_ref\x18\x1a \x01(\tR\fworkflow_ref\x12,\n" +
 	"\x11workflow_revision\x18\x1b \x01(\tR\x11workflow_revision\x12*\n" +
@@ -1368,7 +1377,8 @@ const file_service_events_v1_events_proto_rawDesc = "" +
 	"\x05owner\x18\x10 \x01(\tR\x05owner\x12\x14\n" +
 	"\x05title\x18\x11 \x01(\tR\x05title\x12.\n" +
 	"\x04when\x18\x12 \x01(\v2\x1a.google.protobuf.TimestampR\x04when\x12\x12\n" +
-	"\x04note\x18\x13 \x01(\tR\x04note\x12\x18\n" +
+	"\x04note\x18\x13 \x01(\tR\x04note\x12\x16\n" +
+	"\x06source\x18\" \x01(\tR\x06source\x12\x18\n" +
 	"\aminutes\x18\x14 \x01(\x03R\aminutes\x12\x16\n" +
 	"\x06repeat\x18\x15 \x01(\tR\x06repeat\x12\x16\n" +
 	"\x06prompt\x18\x16 \x01(\tR\x06prompt\x124\n" +

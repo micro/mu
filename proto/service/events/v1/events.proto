@@ -93,6 +93,7 @@ message Event {
   string title = 17 [json_name = "title"];
   google.protobuf.Timestamp when = 18 [json_name = "when"];
   string note = 19 [json_name = "note"];
+  string source = 34 [json_name = "source"];
   int64 minutes = 20 [json_name = "minutes"];
   string repeat = 21 [json_name = "repeat"];
   string prompt = 22 [json_name = "prompt"];

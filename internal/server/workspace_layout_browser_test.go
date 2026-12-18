@@ -79,10 +79,14 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer auth.EndSession(session.Token)
+	var eventSourceThread string
 	for i, subject := range []string{"Your morning brief", "Train tickets for Saturday", "School trip confirmation"} {
 		th := thread.OpenAt(owner, "mail", fmt.Sprintf("ui-mail-%d", i), time.Now().Add(-time.Duration(i+1)*time.Hour))
 		thread.Name(owner, th.ID, subject)
 		thread.Add(thread.Message{Account: owner, Thread: th.ID, From: "alex@example.test", Role: thread.RolePerson, Text: "Here are the details for your upcoming plans. Everything is ready for you to review."})
+		if subject == "School trip confirmation" {
+			eventSourceThread = th.ID
+		}
 	}
 	request, err := userdb.Create(apps.StudioRequestsNamespace, owner, "posts", map[string]interface{}{"title": "Shared recipe planner", "body": "Plan family meals together."}, true)
 	if err != nil {
@@ -137,7 +141,7 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 		case "/mail":
 			mail.Handler(w, r)
 		case "/events":
-			events.Handler(w, r)
+			eventsPageHandler(w, r)
 		case "/agent", "/agent/micro":
 			if r.Method == http.MethodPost {
 				// A deterministic accepted request: no provider or payment call
@@ -195,7 +199,7 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 		}
 	}
 	for _, width := range []int64{320, 390, 768, 1440} {
-		for _, route := range []string{"/@" + owner, "/apps", "/home", "/home?ask=" + chat.ID, "/home?view=kids", "/studio", "/studio?view=builds", "/studio?view=sales", "/studio?view=agents", "/studio?view=workflows", "/studio?view=workflows&mode=new", workflowRoute, workflowRoute + "&mode=edit", "/studio?view=requests", "/studio?view=requests&request=" + request.ID, build.URL, "/home?view=feed&edit=1", "/account", "/services", "/agents", "/inbox", "/inbox?view=junk", "/mail", "/mail?view=settings", "/events?view=settings", "/docs", "/files", "/agent/micro?new=1", "/admin/x402", "/admin/config#x402", "/admin/log?tab=x402", "/admin/activity?surface=x402", "/admin/traffic"} {
+		for _, route := range []string{"/@" + owner, "/apps", "/home", "/home?ask=" + chat.ID, "/home?view=kids", "/studio", "/studio?view=builds", "/studio?view=sales", "/studio?view=agents", "/studio?view=workflows", "/studio?view=workflows&mode=new", workflowRoute, workflowRoute + "&mode=edit", "/studio?view=requests", "/studio?view=requests&request=" + request.ID, build.URL, "/home?view=feed&edit=1", "/account", "/services", "/agents", "/inbox", "/inbox?view=junk", "/inbox?id=" + eventSourceThread, "/mail", "/mail?view=settings", "/events?view=settings", "/docs", "/files", "/agent/micro?new=1", "/admin/x402", "/admin/config#x402", "/admin/log?tab=x402", "/admin/activity?surface=x402", "/admin/traffic"} {
 			if err := chromedp.Run(ctx, emulation.SetDeviceMetricsOverride(width, 900, 1, width < 600), chromedp.Navigate(srv.URL+route), chromedp.WaitVisible("main", chromedp.ByQuery)); err != nil {
 				t.Fatal(err)
 			}
@@ -261,6 +265,19 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 				expr := `(()=>{const main=document.querySelector('main'),form=main.querySelector('form.search-bar');return !!form && form.method==='post' && !!form.querySelector('input[name=q]') && ['/inbox/new','/agent?view=new-chat','/mail?view=settings'].every(x=>main.querySelector('a[href="'+x+'"]')) && (location.search!=='?view=junk'||form.getAttribute('action')==='/inbox?view=junk')})()`
 				if err := chromedp.Run(ctx, chromedp.Evaluate(expr, &ok)); err != nil || !ok {
 					t.Fatalf("Inbox controls missing on %s at %dpx: %v", route, width, err)
+				}
+			}
+			if route == "/inbox?id="+eventSourceThread {
+				if err := chromedp.Run(ctx,
+					chromedp.WaitVisible(`main a[href^="/events?new=1&source="]`, chromedp.ByQuery),
+					chromedp.Click(`main a[href^="/events?new=1&source="]`, chromedp.ByQuery),
+					chromedp.WaitVisible(`main form.record-editor input[name="whenlocal"]`, chromedp.ByQuery),
+				); err != nil {
+					t.Fatalf("Inbox event handoff failed at %dpx: %v", width, err)
+				}
+				var ok bool
+				if err := chromedp.Run(ctx, chromedp.Evaluate(`(()=>{const main=document.querySelector('main'),title=main.querySelector('input[name=title]'),source=main.querySelector('form.record-editor a[href^="/inbox?id="]');return title?.value==='School trip confirmation' && source?.textContent==='View source' && !main.querySelector('input[name=whenlocal]').value && document.documentElement.scrollWidth<=innerWidth+1})()`, &ok)); err != nil || !ok {
+					t.Fatalf("Inbox event draft incomplete at %dpx: %t (%v)", width, ok, err)
 				}
 			}
 			if route == "/studio" || route == "/studio?view=apps" || route == "/studio?view=builds" || route == "/studio?view=sales" {

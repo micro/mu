@@ -39,12 +39,15 @@ func TestComposeChoiceAndReply(t *testing.T) {
 		{"agent@unrelated.example", true},
 		{"friend@example.com", true},
 	} {
-		bar := actionBar(&thread.Thread{Client: "mail"}, tc.to, true)
+		bar := actionBar(&thread.Thread{ID: "thread-1", Client: "mail"}, tc.to, true)
 		if strings.Contains(bar, "Ask Micro") != tc.ask {
 			t.Errorf("wrong action for %s", tc.to)
 		}
 		if !strings.Contains(bar, ">Reply</a>") {
 			t.Errorf("reply missing for %s", tc.to)
+		}
+		if !strings.Contains(bar, `href="/events?new=1&amp;source=thread-1"`) || !strings.Contains(bar, ">Add event</a>") {
+			t.Errorf("event handoff missing for %s", tc.to)
 		}
 	}
 }
