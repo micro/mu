@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"regexp"
 	"strings"
+	"sync"
 	"time"
 
 	"mu/internal/blob"
@@ -14,6 +15,7 @@ import (
 )
 
 var restoreFileID = regexp.MustCompile(`^[A-Za-z0-9_-]{1,128}$`)
+var restoreMu sync.Mutex
 
 // ArchivedFile pairs verified export metadata with its checked archive bytes.
 // Owner, URL and Public in Metadata are informational and never trusted.
@@ -30,6 +32,13 @@ func Restore(owner string, archived []ArchivedFile) (int, error) {
 	if owner == "" {
 		return 0, fmt.Errorf("destination account required")
 	}
+	// Keep preflight, deterministic blob writes, the metadata commit and any
+	// rollback in one critical section. Otherwise two retries can both pass
+	// preflight and one rollback can delete the other's successfully committed
+	// blob. Imports are rare, so a process-wide lock is deliberately simpler
+	// and safer than a lifecycle-managed per-owner lock map.
+	restoreMu.Lock()
+	defer restoreMu.Unlock()
 	seen := make(map[string]bool, len(archived))
 	records := make([]userdb.Record, 0, len(archived))
 	contents := make(map[string]ArchivedFile, len(archived))
