@@ -1232,6 +1232,24 @@ func PostsByAuthorID(authorID, authorName string) []*Post {
 	return userPosts
 }
 
+// PostsOwnedByID is the account ownership view used by private data export.
+// Legacy name-only attribution is deliberately excluded: display names are
+// editable and therefore cannot grant access to another person's private post.
+func PostsOwnedByID(authorID string) []*Post {
+	mutex.RLock()
+	defer mutex.RUnlock()
+
+	var owned []*Post
+	for _, post := range posts {
+		if post.AuthorID != authorID {
+			continue
+		}
+		copy := *post
+		owned = append(owned, &copy)
+	}
+	return owned
+}
+
 // FindTodayDigest returns today's digest post if one exists, or nil.
 // It looks for a post tagged "digest" by the system user created today.
 func FindTodayDigest() *Post {

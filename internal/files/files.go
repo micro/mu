@@ -229,6 +229,35 @@ func List(owner string) []*File {
 	return out
 }
 
+// Export visits every file an owner has, including records beyond the normal
+// 200-row UI/API listing cap. Metadata and bytes are read together so account
+// export cannot silently produce an index entry without its stored contents.
+func Export(owner string, visit func(*File, []byte) error) ([]*File, error) {
+	if owner == "" {
+		return nil, fmt.Errorf("sign in to export files")
+	}
+	var out []*File
+	err := userdb.ExportOwnerEach(owner, func(current userdb.ExportCollection) error {
+		if current.Namespace != ns || current.Collection != collection {
+			return nil
+		}
+		for _, record := range current.Records {
+			metadata := toFile(owner, record.ID, record.Data, record.Public)
+			content, err := blob.Get(BlobKey(owner, record.ID))
+			if err != nil {
+				return fmt.Errorf("file %s is missing its contents", record.ID)
+			}
+			out = append(out, metadata)
+			if err := visit(metadata, content); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+	sort.Slice(out, func(i, j int) bool { return out[i].Created.After(out[j].Created) })
+	return out, err
+}
+
 // Delete removes a file and its bytes.
 func Delete(owner, id string) error {
 	if _, err := meta(owner, id); err != nil {

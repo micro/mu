@@ -1,6 +1,7 @@
 package agent
 
 import (
+	"encoding/json"
 	"sort"
 	"sync"
 	"time"
@@ -218,6 +219,30 @@ func ListFlows(accountID string) []*Flow {
 		return out[i].CreatedAt.After(out[j].CreatedAt)
 	})
 	return out
+}
+
+// ExportFlows returns a deep snapshot of every retained run for one account.
+// Active runs mutate status and steps under flowMu, so serializing live
+// pointers after releasing the lock would race and could mix two moments.
+func ExportFlows(accountID string) ([]Flow, error) {
+	flowMu.RLock()
+	selected := make([]*Flow, 0)
+	for _, flow := range flowStore {
+		if flow.AccountID == accountID {
+			selected = append(selected, flow)
+		}
+	}
+	data, err := json.Marshal(selected)
+	flowMu.RUnlock()
+	if err != nil {
+		return nil, err
+	}
+	var out []Flow
+	if err := json.Unmarshal(data, &out); err != nil {
+		return nil, err
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].CreatedAt.After(out[j].CreatedAt) })
+	return out, nil
 }
 
 // deleteFlow removes a flow owned by accountID.

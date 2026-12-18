@@ -127,6 +127,40 @@ func ListKeys(prefix string) ([]string, error) {
 	return out, nil
 }
 
+// WalkKeys returns every file key below prefix, recursively, using slash
+// separators regardless of the host filesystem. It is for cold-path inventory
+// work such as account export; callers that know their store should keep using
+// ListKeys rather than walking the whole data tree.
+func WalkKeys(prefix string) ([]string, error) {
+	root, err := dataPath(prefix)
+	if err != nil {
+		return nil, err
+	}
+	var out []string
+	err = filepath.WalkDir(root, func(path string, entry os.DirEntry, walkErr error) error {
+		if walkErr != nil {
+			if os.IsNotExist(walkErr) {
+				return nil
+			}
+			return walkErr
+		}
+		if entry.IsDir() {
+			return nil
+		}
+		rel, err := filepath.Rel(dir.Data(), path)
+		if err != nil || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
+			return fmt.Errorf("data: invalid walked path %q", path)
+		}
+		out = append(out, filepath.ToSlash(rel))
+		return nil
+	})
+	if os.IsNotExist(err) {
+		return nil, nil
+	}
+	sort.Strings(out)
+	return out, err
+}
+
 func DeleteFile(key string) error {
 	file, err := dataPath(key)
 	if err != nil {

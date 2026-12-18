@@ -1867,6 +1867,61 @@ func OwnedBy(authorID string) []*App {
 	return list
 }
 
+// ExportOwnedBy returns a deep snapshot of every app an account owns. App
+// edits mutate nested versions and framework specs under mutex, so account
+// export must not serialize the live pointers after releasing it.
+func ExportOwnedBy(authorID string) ([]App, error) {
+	mutex.RLock()
+	var selected []*App
+	for _, current := range apps {
+		if current.AuthorID == authorID {
+			selected = append(selected, current)
+		}
+	}
+	data, err := json.Marshal(selected)
+	mutex.RUnlock()
+	if err != nil {
+		return nil, err
+	}
+	var out []App
+	if err := json.Unmarshal(data, &out); err != nil {
+		return nil, err
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].Name < out[j].Name })
+	return out, nil
+}
+
+// ExportStores visits the legacy key-value state used by mu.store for one
+// account, one app at a time. The owner is encoded in the file name; exact
+// matching prevents another account's state from entering the archive.
+func ExportStores(owner string, visit func(slug string, store map[string]interface{}) error) error {
+	if owner == "" {
+		return fmt.Errorf("authentication required")
+	}
+	keys, err := data.WalkKeys("apps")
+	if err != nil {
+		return err
+	}
+	for _, key := range keys {
+		parts := strings.Split(key, "/")
+		if len(parts) != 3 || parts[0] != "apps" || !slugRe.MatchString(parts[1]) || parts[2] != owner+".json" {
+			continue
+		}
+		content, err := data.LoadFile(key)
+		if err != nil {
+			return err
+		}
+		var store map[string]interface{}
+		if err := json.Unmarshal(content, &store); err != nil {
+			return fmt.Errorf("app %s has invalid stored data: %w", parts[1], err)
+		}
+		if err := visit(parts[1], store); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 // SearchApps searches for apps by query string.
 func SearchApps(query string) []*App {
 	query = normalizeAppSearch(query)

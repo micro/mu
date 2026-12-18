@@ -605,6 +605,73 @@ type Collection struct {
 	Updated time.Time `json:"updated"`
 }
 
+// ExportCollection is one account-owned collection in a portable workspace
+// export. Namespace remains explicit because app SDK records deliberately use
+// dynamic namespaces such as apps/<slug>.
+type ExportCollection struct {
+	Namespace  string   `json:"namespace"`
+	Collection string   `json:"collection"`
+	Records    []Record `json:"records"`
+}
+
+// ExportOwner returns every userdb record owned by owner across every
+// namespace. This is a cold-path account portability operation, not a client
+// query: dynamic app namespaces mean the only complete inventory is the data
+// tree itself. Records belonging to other accounts are never returned, even
+// when they share the same collection file.
+func ExportOwner(owner string) ([]ExportCollection, error) {
+	var out []ExportCollection
+	err := ExportOwnerEach(owner, func(collection ExportCollection) error {
+		out = append(out, collection)
+		return nil
+	})
+	return out, err
+}
+
+// ExportOwnerEach visits one owned collection at a time. Account export uses
+// this form so a workspace with many dynamic app collections is serialized
+// against its cumulative byte budget without first accumulating all records in
+// a second aggregate slice.
+func ExportOwnerEach(owner string, visit func(ExportCollection) error) error {
+	if owner == "" {
+		return ErrAuth
+	}
+	keys, err := data.WalkKeys("")
+	if err != nil {
+		return err
+	}
+	for _, k := range keys {
+		parts := strings.Split(k, "/")
+		if len(parts) < 3 || parts[len(parts)-2] != "db" || !strings.HasSuffix(parts[len(parts)-1], ".json") {
+			continue
+		}
+		ns := strings.Join(parts[:len(parts)-2], "/")
+		collection := strings.TrimSuffix(parts[len(parts)-1], ".json")
+		if !safeSegment.MatchString(ns) || strings.Contains(ns, "..") || !collectionRe.MatchString(collection) {
+			continue
+		}
+
+		mu.Lock()
+		records, readErr := loadChecked(k)
+		mu.Unlock()
+		if readErr != nil {
+			return readErr
+		}
+		owned := make([]Record, 0)
+		for _, record := range records {
+			if record.Owner == owner {
+				owned = append(owned, record)
+			}
+		}
+		if len(owned) > 0 {
+			if err := visit(ExportCollection{Namespace: ns, Collection: collection, Records: owned}); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
 // DeleteOwner removes every record an owner has in a namespace, across all
 // collections, and reports how many went.
 //

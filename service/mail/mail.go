@@ -1738,6 +1738,33 @@ func ListMessages(userID string, limit int) []*Message {
 	return out
 }
 
+// ExportMessages returns every retained message sent or received by an
+// account, including Junk. The returned values are copies so building an
+// archive cannot race with read-state changes.
+func ExportMessages(userID string) []*Message {
+	if userID == "" {
+		return nil
+	}
+	mutex.RLock()
+	defer mutex.RUnlock()
+	var out []*Message
+	for _, message := range messages {
+		if message.FromID != userID && message.ToID != userID {
+			continue
+		}
+		copy := *message
+		copy.SpamReasons = append([]string(nil), message.SpamReasons...)
+		out = append(out, &copy)
+	}
+	sort.Slice(out, func(i, j int) bool {
+		if out[i].CreatedAt.Equal(out[j].CreatedAt) {
+			return out[i].ID < out[j].ID
+		}
+		return out[i].CreatedAt.Before(out[j].CreatedAt)
+	})
+	return out
+}
+
 // SpamMessages returns spam-flagged messages for a user
 func SpamMessages(userID string) []*Message {
 	mutex.RLock()
