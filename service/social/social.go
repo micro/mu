@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"net/url"
 	"regexp"
+	"sort"
 	"strings"
 	"sync"
 	"time"
@@ -1196,6 +1197,29 @@ func DeleteByAuthor(authorID string) {
 	updateCacheLocked()
 	mutex.Unlock()
 	save()
+}
+
+// ByAuthor returns copies of every retained post or reply written by one
+// account, oldest first. Public visibility is not an ownership filter: hidden
+// or reported content still belongs in that account's own export.
+func ByAuthor(authorID string) []*Message {
+	mutex.RLock()
+	defer mutex.RUnlock()
+	var out []*Message
+	for _, message := range messages {
+		if message.AuthorID != authorID {
+			continue
+		}
+		copy := *message
+		out = append(out, &copy)
+	}
+	sort.Slice(out, func(i, j int) bool {
+		if out[i].PostedAt.Equal(out[j].PostedAt) {
+			return out[i].ID < out[j].ID
+		}
+		return out[i].PostedAt.Before(out[j].PostedAt)
+	})
+	return out
 }
 
 func visibleMessage(m *Message) bool {

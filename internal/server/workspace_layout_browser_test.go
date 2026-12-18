@@ -416,12 +416,16 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 				}
 			}
 			if route == "/account" {
-				var flat bool
-				if err := chromedp.Run(ctx, chromedp.Evaluate(`[...document.querySelectorAll('.account-group>.card')].every(e=>getComputedStyle(e).boxShadow==='none')`, &flat)); err != nil {
+				var accountLayout bool
+				if err := chromedp.Run(ctx, chromedp.Evaluate(`(() => {
+					const exportButton = document.querySelector('form[action="/account/export"] button');
+					return [...document.querySelectorAll('.account-group>.card')].every(e=>getComputedStyle(e).boxShadow==='none') &&
+						!!exportButton && exportButton.getBoundingClientRect().right <= innerWidth;
+				})()`, &accountLayout)); err != nil {
 					t.Fatal(err)
 				}
-				if !flat {
-					t.Fatal("Account settings must not nest raised cards")
+				if !accountLayout {
+					t.Fatal("Account settings or data export do not fit the shared layout")
 				}
 			}
 		}

@@ -24,7 +24,7 @@ func TestAccountDestinations(t *testing.T) {
 		want   []string
 		absent []string
 	}{
-		{"/account", []string{"Account", "Email", "Password", "Notifications", "Tokens", "Balance", "Usage"}, []string{"Your mail and chat apps", "Developer billing"}},
+		{"/account", []string{"Account", "Email", "Password", "Notifications", "Tokens", "Balance", "Usage", "Your data", "Download export"}, []string{"Your mail and chat apps", "Developer billing"}},
 		{"/account/usage", []string{"Usage", "History", "No transactions yet."}, []string{"API tokens"}},
 	} {
 		r := httptest.NewRequest("GET", tc.path, nil)

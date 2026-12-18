@@ -670,6 +670,35 @@ func List(account string, limit int) []Thread {
 	return out
 }
 
+// ExportThread is one complete account-owned conversation. Unlike List it
+// includes held and canonical projection threads: an account export is an
+// inventory, not a navigation view.
+type ExportThread struct {
+	Thread   Thread    `json:"thread"`
+	Messages []Message `json:"messages"`
+}
+
+// Export returns every conversation owned by account with its full retained
+// message history. Copies are made while the store lock is held so the archive
+// cannot observe a thread from one moment and its messages from another.
+func Export(account string) []ExportThread {
+	ensure()
+	mu.RLock()
+	defer mu.RUnlock()
+	result := make([]ExportThread, 0, len(owned[account]))
+	for _, current := range owned[account] {
+		item := ExportThread{Thread: *current}
+		for _, message := range messages[current.ID] {
+			item.Messages = append(item.Messages, *message)
+		}
+		result = append(result, item)
+	}
+	sort.Slice(result, func(i, j int) bool {
+		return result[i].Thread.ID < result[j].Thread.ID
+	})
+	return result
+}
+
 // sortByUpdated is newest first, which every list of these is.
 func sortByUpdated(out []Thread) {
 	sort.Slice(out, func(i, j int) bool {
