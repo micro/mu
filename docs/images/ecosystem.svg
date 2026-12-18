@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="720" height="922" viewBox="0 0 760 974" role="img" aria-labelledby="title description">
   <title id="title">Mu product architecture</title>
-  <desc id="description">Home is for using and discovering, with Feed, Inbox and Calendar. Studio is for creating and publishing: build, test and iterate. Both use apps, agents and workflows, which share services and platform capabilities in Mu.</desc>
+  <desc id="description">Home is for using and discovering, with Feed, Inbox and Calendar. Studio is for creating and publishing: build, test and iterate. Both use apps, agents and workflows, which share services (Mail, Events, News, Search, Weather and Video) and platform controls (Account, Admin, Backups, Config, Activity, Logs, Usage and Status) in Mu.</desc>
   <style>
     .frame { fill: #fff; stroke: #e1e1e1; }
     .card { fill: #f8f8f8; stroke: #e1e1e1; }
@@ -64,12 +64,11 @@
   </g>
   <rect class="panel" x="33" y="433" width="694" height="194" rx="17" stroke-width="2.5"/>
   <text class="label" x="380" y="496" text-anchor="middle">Services</text>
-  <text class="detail" x="58" y="550">Mail · Events · News · Search · Weather ·</text>
-  <text class="detail" x="58" y="591">Notifications</text>
+  <text class="detail" x="58" y="570">Mail · Events · News · Search · Weather · Video</text>
   <rect class="panel" x="33" y="643" width="694" height="194" rx="17" stroke-width="2.5"/>
   <text class="label" x="380" y="706" text-anchor="middle">Platform</text>
-  <text class="detail" x="58" y="760">Identity · Database · Storage · Execution ·</text>
-  <text class="detail" x="58" y="801">Permissions</text>
+  <text class="detail" x="58" y="760">Account · Admin · Backups · Config</text>
+  <text class="detail" x="58" y="801">Activity · Logs · Usage · Status</text>
   <rect class="base" x="33" y="853" width="694" height="86" rx="17"/>
   <text class="label" x="380" y="909" text-anchor="middle">Mu</text>
 </svg>
