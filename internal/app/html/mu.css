@@ -1517,7 +1517,7 @@ body:not(.signed-in) .desktop-navigation{flex-wrap:wrap}
 /* Shared page introduction, tabs and filters. Keep controls separate from results. */
 .page-controls{display:flex;flex-direction:column;gap:12px;min-width:0;margin-bottom:var(--space-4)}
 .view-controls{display:flex;flex-direction:column;gap:12px;min-width:0}
-.page-controls>*,.view-controls>*{margin-block:0}
+.page-controls>*,.view-controls>*,.page-controls>.view-tabs{margin-block:0}
 .page-stack>.page-controls,.section-stack>.page-controls{margin-bottom:0}
 .page-controls .form-actions{gap:var(--control-gap)}
 .btn-primary,.btn-primary:hover{background:#171717;color:#fff;border-color:#171717}
