@@ -195,12 +195,7 @@ func archiveFiles(home string) ([]archiveFile, func(), error) {
 			return err
 		}
 		path := tmp.Name()
-		if err := tmp.Chmod(0600); err == nil {
-			_, err = tmp.Write(content)
-		}
-		if closeErr := tmp.Close(); err == nil {
-			err = closeErr
-		}
+		err = stageObject(tmp, content)
 		if err != nil {
 			_ = os.Remove(path)
 			return fmt.Errorf("stage object-store backup %s: %w", key, err)
@@ -256,6 +251,25 @@ func archiveFiles(home string) ([]archiveFile, func(), error) {
 		return nil, func() {}, fmt.Errorf("nothing to back up under %s", home)
 	}
 	return files, cleanup, nil
+}
+
+type stagedObject interface {
+	Chmod(os.FileMode) error
+	Write([]byte) (int, error)
+	Close() error
+}
+
+func stageObject(file stagedObject, content []byte) (err error) {
+	defer func() {
+		if closeErr := file.Close(); err == nil {
+			err = closeErr
+		}
+	}()
+	if err = file.Chmod(0600); err != nil {
+		return err
+	}
+	_, err = file.Write(content)
+	return err
 }
 
 func addArchiveFile(tw *tar.Writer, path, name string) (ManifestEntry, error) {
