@@ -1,8 +1,7 @@
 # Clients
 
 Clients provide different ways into a Mu personal space. The full web interface
-includes Home, Inbox, Chats, Apps and Studio. Services remain directly usable from
-the account menu. Android, desktop and the standalone
+includes Home, Inbox, Agents, Apps, Studio and Services. Android, desktop and the standalone
 web client currently focus on agents and selected views; mail clients use the mail
 service directly. These interfaces are not yet feature-equivalent.
 
@@ -75,7 +74,7 @@ Android releases provide the signed `mu-android.apk`. The React/TypeScript web c
 or from `mu-web.zip` using `node serve.mjs`. Mu also serves its build at `/app/`. The existing full-web Mu PWA starts at `/home` and keeps its original
 installation identity. `/assistant` is removed.
 
-The runtime PWA is the full Home/Inbox/Chats/Apps/Studio experience. The web app
+The runtime PWA is the full Home/Inbox/Agents/Apps/Studio/Services experience. The web app
 has no PWA manifest. Hosted `/app/` reuses the website session with CSRF protection;
 independent apps use browser OAuth with S256 PKCE and scoped tokens. Server selection
 lives in Settings, with micro.mu as the independent-app default.

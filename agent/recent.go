@@ -174,14 +174,18 @@ func chatsPage(w http.ResponseWriter, r *http.Request, acc *auth.Account) {
 	}
 	actions := `<div class="form-actions"><a class="btn" href="` + html.EscapeString(newURL) + `">New chat</a>`
 	if r.URL.Query().Has("agent") || groupID != "" {
-		actions += `<a href="/chats">All chats</a>`
+		actions += `<a href="/inbox?view=chats">All chats</a>`
 	}
 	if groupID != "" {
 		actions += `<a href="/groups?id=` + url.QueryEscape(groupID) + `&amp;tab=details">Group details</a>`
 	}
 	actions += `</div>`
+	views := app.InboxSections("chats")
+	if selected != "" {
+		views = app.AgentViews("agents")
+	}
 	var b strings.Builder
-	b.WriteString(app.PageControls(description, "", actions))
+	b.WriteString(app.PageControls(description, views, actions))
 	if len(chats) == 0 {
 		b.WriteString(`<p class="text-muted">Start a chat with Micro, another agent or a person.</p>`)
 	}
@@ -189,7 +193,13 @@ func chatsPage(w http.ResponseWriter, r *http.Request, acc *auth.Account) {
 		b.WriteString(inbox.ChatRow(c))
 	}
 	listURL := "/chats"
-	if query := r.URL.Query().Encode(); query != "" {
+	params := r.URL.Query()
+	params.Del("view")
+	if selected == "" {
+		listURL = "/inbox"
+		params.Set("view", "chats")
+	}
+	if query := params.Encode(); query != "" {
 		listURL += "?" + query
 	}
 	b.WriteString(pager.Nav(listURL))

@@ -343,10 +343,11 @@ func RecentSearches(formID, storageKey string) string {
 	return `<div id="recent-searches-container" class="page-stack compact-stack" data-recent-searches="` + htmlpkg.EscapeString(formID) + `" data-storage-key="` + htmlpkg.EscapeString(storageKey) + `"></div>`
 }
 
-// AgentViews keeps the two primary agent destinations consistent.
+// AgentViews keeps the agent execution views consistent.
 func AgentViews(active string) string {
 	return ViewNavigation("Agent views", active, []ViewLink{
 		{Key: "agents", Label: "Agents", URL: "/agents"},
+		{Key: "work", Label: "Work", URL: "/work"},
 		{Key: "scheduled", Label: "Scheduled", URL: "/agents?view=scheduled"},
 	}, false)
 }

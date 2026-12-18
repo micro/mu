@@ -142,7 +142,7 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 		case "/files":
 			files.Handler(w, r)
 		case "/inbox":
-			inbox.Handler(w, r)
+			inboxPageHandler(w, r)
 		case "/mail":
 			mail.Handler(w, r)
 		case "/events":
@@ -204,7 +204,7 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 		}
 	}
 	for _, width := range []int64{320, 390, 768, 1440} {
-		for _, route := range []string{"/@" + owner, "/apps", "/home", "/home?ask=" + chat.ID, "/home?view=kids", "/studio", "/studio?view=builds", "/studio?view=sales", "/studio?view=agents", "/studio?view=workflows", "/studio?view=workflows&mode=new", workflowRoute, workflowRoute + "&mode=edit", "/studio?view=requests", "/studio?view=requests&request=" + request.ID, build.URL, "/home?view=feed&edit=1", "/account", "/services", "/agents", "/chats", "/chats/new", "/inbox", "/inbox?view=junk", "/inbox?id=" + eventSourceThread, "/mail", "/mail?view=settings", "/events?view=settings", "/docs", "/files", "/agent/micro?new=1", "/admin/x402", "/admin/config#x402", "/admin/log?tab=x402", "/admin/activity?surface=x402", "/admin/traffic"} {
+		for _, route := range []string{"/@" + owner, "/apps", "/home", "/home?ask=" + chat.ID, "/home?view=kids", "/studio", "/studio?view=new-app", "/studio?view=builds", "/studio?view=sales", "/studio?view=agents", "/studio?view=workflows", "/studio?view=workflows&mode=new", workflowRoute, workflowRoute + "&mode=edit", "/studio?view=requests", "/studio?view=requests&request=" + request.ID, build.URL, "/home?view=feed&edit=1", "/account", "/services", "/agents", "/inbox", "/inbox?view=chats", "/chats", "/chats/new", "/inbox?view=junk", "/inbox?id=" + eventSourceThread, "/mail", "/mail?view=settings", "/events?view=settings", "/docs", "/files", "/agent/micro?new=1", "/admin/x402", "/admin/config#x402", "/admin/log?tab=x402", "/admin/activity?surface=x402", "/admin/traffic"} {
 			if err := chromedp.Run(ctx, emulation.SetDeviceMetricsOverride(width, 900, 1, width < 600), chromedp.Navigate(srv.URL+route), chromedp.WaitVisible("main", chromedp.ByQuery)); err != nil {
 				t.Fatal(err)
 			}
@@ -219,12 +219,18 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 				}
 			}
 			check()
+			if route == "/home" || route == "/apps" || route == "/inbox" || route == "/agents" || route == "/studio" {
+				var consistent bool
+				if err := chromedp.Run(ctx, chromedp.Evaluate(`(()=>{const tabs=document.querySelector('main .view-tabs'), active=tabs?.querySelector('[aria-current="page"]'); if(!active)return false;const style=getComputedStyle(active);return getComputedStyle(document.body).backgroundColor==='rgb(245, 245, 245)' && style.borderBottomWidth==='2px' && style.borderBottomColor==='rgb(23, 23, 23)' && style.backgroundColor==='rgba(0, 0, 0, 0)' && !tabs.querySelector('.btn,button')})()`, &consistent)); err != nil || !consistent {
+					t.Fatalf("shared neutral tabs on %s at %dpx: %v", route, width, err)
+				}
+			}
 			if route == "/home?ask="+chat.ID {
 				var ok bool
 				if err := chromedp.Run(ctx, chromedp.Evaluate(`(() => {
 					const log=document.querySelector('#responses'), c=document.querySelector('.composer');
 					return log.textContent.includes('Help me plan') && c.getBoundingClientRect().top-log.getBoundingClientRect().bottom>=12 &&
-						!!document.querySelector('.home-ask-heading a[href="/chats"]') &&
+						!!document.querySelector('.home-ask-heading a[href="/inbox?view=chats"]') &&
 						!document.querySelector('[data-home-open-chat]').hidden && !!document.querySelector('#home-apps');
 				})()`, &ok)); err != nil || !ok {
 					t.Fatalf("Home quick ask layout at %dpx: %t (%v)", width, ok, err)
@@ -232,8 +238,8 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 			}
 			if route == "/agents" {
 				var ok bool
-				if err := chromedp.Run(ctx, chromedp.Evaluate(`!!document.querySelector('main a[href="/chats"]')`, &ok)); err != nil || !ok {
-					t.Fatalf("Agents lacks direct All chats link at %dpx", width)
+				if err := chromedp.Run(ctx, chromedp.Evaluate(`!document.querySelector('main a[href="/inbox?view=chats"]') && !!document.querySelector('main nav[aria-label="Agent views"] a[aria-current="page"]')`, &ok)); err != nil || !ok {
+					t.Fatalf("Agents has redundant All chats link or missing active view at %dpx", width)
 				}
 			}
 			if route == "/admin/x402" || route == "/admin/config#x402" {
@@ -259,7 +265,7 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 			}
 			if route == build.URL || route == "/studio" || route == "/studio?view=builds" {
 				var valid bool
-				if err := chromedp.Run(ctx, chromedp.Evaluate(`getComputedStyle(document.body).backgroundColor === 'rgb(250, 247, 239)' && getComputedStyle(document.querySelector('.record-card')).backgroundColor === 'rgb(255, 255, 255)' &&
+				if err := chromedp.Run(ctx, chromedp.Evaluate(`getComputedStyle(document.body).backgroundColor === 'rgb(245, 245, 245)' && getComputedStyle(document.querySelector('.record-card')).backgroundColor === 'rgb(255, 255, 255)' &&
 					(location.pathname === '/studio' && !location.search ||
 					!!document.querySelector('.studio-updates a[href="/inbox"]') && !!document.querySelector('#push-go') && [...document.querySelectorAll('.studio-updates button, .studio-updates a[href="/account#notifications"]')].some(el=>el.offsetWidth>0))`, &valid)); err != nil || !valid {
 					t.Fatalf("Studio canvas or build updates missing on %s: %v", route, err)
@@ -285,7 +291,7 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 					t.Fatalf("Inbox event draft incomplete at %dpx: %t (%v)", width, ok, err)
 				}
 			}
-			if route == "/studio" || route == "/studio?view=apps" || route == "/studio?view=builds" || route == "/studio?view=sales" {
+			if route == "/studio" || route == "/studio?view=new-app" || route == "/studio?view=apps" || route == "/studio?view=builds" || route == "/studio?view=sales" {
 				var ok bool
 				expr := `(()=>{const main=document.querySelector('main');return [...main.querySelectorAll('nav[aria-label="Studio views"] a')].map(a=>a.textContent).join(' ')==='Apps Agents Workflows Requests' && !!main.querySelector('nav[aria-label="Studio views"] a[href="/studio?view=apps"][aria-current="page"]') && (location.search==='?view=sales'?main.textContent.includes('Publish apps') && main.textContent.includes('Sales and payouts'):!!main.querySelector('a[href="/studio?view=sales"]') && main.querySelector('a[href="/studio?view=sales"]').textContent==='Publish')})()`
 				if err := chromedp.Run(ctx, chromedp.Evaluate(expr, &ok)); err != nil || !ok {
@@ -369,8 +375,8 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 			if route == "/home" || route == "/services" {
 				var verified bool
 				expression := `(() => {
-					const icons = [...document.querySelectorAll('.runtime-navigation svg')].filter(icon => icon.closest("a").getClientRects().length);
-					if (icons.length !== (innerWidth <= 700 ? 4 : 5) || icons.some(icon => getComputedStyle(icon).color !== getComputedStyle(icon.closest("a")).color)) return false;
+					const icons = [...document.querySelectorAll('.runtime-navigation > a > svg, .runtime-navigation > details > summary > svg')].filter(icon => icon.closest("a,summary").getClientRects().length);
+					if (icons.length !== (innerWidth <= 700 ? 5 : 6) || icons.some(icon => getComputedStyle(icon).color !== getComputedStyle(icon.closest("a,summary")).color)) return false;
 					const apps = document.querySelector('#home-apps');
 					if (apps) {
 						const upcoming = document.querySelector('#home-events-card');
@@ -379,18 +385,18 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 						return visibleApps.length === expected && !!apps.querySelector('h4 a[href="/apps"]') &&
 							!!upcoming?.querySelector('h4 a[href="/events"]') &&
 							!upcoming.querySelector('a[href="/events?view=settings"]') &&
-							!!apps.querySelector('.section-more[href="/studio"]') && !apps.querySelector('.section-link');
+							!!apps.querySelector('.section-more[href="/studio?view=new-app"]') && !apps.querySelector('.section-link');
 					}
 					const directory = [...document.querySelectorAll('.directory-card .service-icon')];
 					return directory.length >= 5 &&
-						new Set(directory.map(icon => getComputedStyle(icon).backgroundColor)).size >= 3;
+						new Set(directory.map(icon => getComputedStyle(icon).backgroundColor)).size === 1 && getComputedStyle(directory[0]).backgroundColor === 'rgb(238, 238, 238)';
 				})()`
 				if err := chromedp.Run(ctx, chromedp.Evaluate(expression, &verified)); err != nil || !verified {
 					t.Fatalf("%s at %dpx: icon colors or card links differ from expected (%v)", route, width, err)
 				}
 			}
 			if route == "/apps" {
-				if err := chromedp.Run(ctx, chromedp.WaitVisible(`main a[href="/apps/generate"]`, chromedp.ByQuery)); err != nil {
+				if err := chromedp.Run(ctx, chromedp.WaitVisible(`main nav[aria-label="App views"] a[href="/apps"][aria-current="page"]`, chromedp.ByQuery)); err != nil {
 					t.Fatal(err)
 				}
 				if err := chromedp.Run(ctx, chromedp.Click(".app-directory-card .action-menu summary", chromedp.ByQuery), chromedp.WaitVisible(".app-directory-card .action-menu-items", chromedp.ByQuery)); err != nil {

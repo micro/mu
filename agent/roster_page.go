@@ -122,7 +122,7 @@ func RosterHandler(w http.ResponseWriter, r *http.Request) {
 	//
 	// The button is the standard one, in the standard place: the top, where
 	// every other page in this product puts its primary action.
-	b.WriteString(app.PageControls(agentsDescription, scheduledTabs(false), `<div class="form-actions">`+newAgentAction(owner)+`<a href="/chats/new">New chat</a><a href="/chats">All chats</a></div>`))
+	b.WriteString(app.PageControls(agentsDescription, scheduledTabs(false), `<div class="form-actions">`+newAgentAction(owner)+`</div>`))
 
 	if msg := r.URL.Query().Get("error"); msg != "" {
 		// The way out is a link, because it reads as one. Hitting the agent limit
@@ -245,7 +245,7 @@ func RosterHandler(w http.ResponseWriter, r *http.Request) {
 	// into a 720px div and rendered halfway up the page: #content is a flex
 	// child sized to hold the footer at the bottom, and an unclosed div puts
 	// the footer inside the content instead of after it.
-	b.WriteString(`<div class="form-actions"><a href="/work">Work history</a></div></div>`)
+	b.WriteString(`</div>`)
 	app.Respond(w, r, app.Response{Title: "Agents", Description: "The agents that act for you, and what each one may reach", HTML: b.String()})
 }
 
@@ -256,12 +256,15 @@ func RosterHandler(w http.ResponseWriter, r *http.Request) {
 // answer.
 func newAgentAction(owner string) string {
 	acc, err := auth.GetAccount(owner)
-	if err != nil || !acc.Admin {
+	if err != nil {
 		return ""
+	}
+	if !acc.Admin {
+		return app.ActionLink("/studio?view=agents", "Manage agents")
 	}
 	full, have, max := AtAgentLimit(owner)
 	if !full {
-		return app.ActionLink("/agent/new", "New agent")
+		return app.ActionLink("/studio?view=agents&new=1", "New agent")
 	}
 	return app.ActionLink("/account/topup", "Top up to lift the limit") +
 		fmt.Sprintf(`<p class="text-sm text-secondary mt-2 m-0">Your plan runs %d agent%s and `+

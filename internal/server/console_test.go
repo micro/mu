@@ -144,3 +144,39 @@ func TestHomePinsRequireOwnerSessionAndCSRF(t *testing.T) {
 		t.Fatal("pin ownership violated")
 	}
 }
+
+// The mixed history has a real Inbox route and keeps the old agent route
+// functional; neither route is a way to read another account's threads.
+func TestInboxChatHistoryRoute(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	const owner = "navigation-history-owner"
+	auth.SetAccountForTest(&auth.Account{ID: owner, Approved: true})
+	defer auth.RemoveAccountForTest(owner)
+	session, err := auth.CreateSession(owner)
+	if err != nil {
+		t.Fatal(err)
+	}
+	mine := thread.Open(owner, thread.WebClient, "navigation-history")
+	thread.Name(owner, mine.ID, "My chat history")
+	foreign := thread.Open("other-history-owner", thread.WebClient, "navigation-history")
+	thread.Name("other-history-owner", foreign.ID, "Foreign chat history")
+	for _, route := range []string{"/inbox?view=chats", "/agent?view=chats"} {
+		r := httptest.NewRequest("GET", route, nil)
+		r.AddCookie(&http.Cookie{Name: "session", Value: session.Token})
+		w := httptest.NewRecorder()
+		if r.URL.Path == "/inbox" {
+			inboxPageHandler(w, r)
+		} else {
+			agent.Handler(w, r)
+		}
+		body := w.Body.String()
+		if w.Code != 200 || !strings.Contains(body, "My chat history") || strings.Contains(body, "Foreign chat history") || !strings.Contains(body, `href="/inbox?view=chats" aria-current="page"`) {
+			t.Fatalf("mixed chat route %s: status %d", route, w.Code)
+		}
+	}
+	w := httptest.NewRecorder()
+	inboxPageHandler(w, httptest.NewRequest("GET", "/inbox?view=chats", nil))
+	if w.Code == 200 || strings.Contains(w.Body.String(), "My chat history") {
+		t.Fatal("signed-out chat history exposed")
+	}
+}

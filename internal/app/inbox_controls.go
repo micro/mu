@@ -2,16 +2,26 @@ package app
 
 import "html"
 
+// InboxSections distinguishes communication destinations from message filters.
+func InboxSections(active string) string {
+	return ViewNavigation("Inbox sections", active, []ViewLink{
+		{Key: "messages", Label: "Messages", URL: "/inbox"},
+		{Key: "chats", Label: "Chats", URL: "/inbox?view=chats"},
+		{Key: "contacts", Label: "Contacts", URL: "/contacts"},
+		{Key: "groups", Label: "Groups", URL: "/groups"},
+	}, false)
+}
+
 // InboxViewNavigation is shared by the conversation inbox and its mail
 // folders. The agent mailbox path is retained for its normal filters.
 func InboxViewNavigation(path, active string) string {
-	return ViewNavigation("Inbox views", active, []ViewLink{
+	return InboxSections("messages") + ViewNavigation("Message filters", active, []ViewLink{
 		{Key: "all", Label: "All", URL: path},
 		{Key: "unread", Label: "Unread", URL: path + "?filter=unread"},
 		{Key: "saved", Label: "Saved", URL: path + "?filter=saved"},
 		{Key: "sent", Label: "Sent", URL: path + "?filter=sent"},
 		{Key: "junk", Label: "Junk", URL: "/inbox?view=junk"},
-	}, false)
+	}, true)
 }
 
 // InboxControls keeps actions and a private POST search consistent across

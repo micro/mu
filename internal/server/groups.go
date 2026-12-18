@@ -200,7 +200,7 @@ func groupsHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	var b strings.Builder
 	b.WriteString(`<div class="page-stack">`)
-	b.WriteString(`<div class="form-actions"><a href="/home">Home</a><a href="/groups">All groups</a></div>`)
+	b.WriteString(`<div class="form-actions"><a href="/groups">All groups</a></div>`)
 	fmt.Fprintf(&b, `<p class="text-muted">%d members · Shared group context. Your personal messages stay private.</p>`, len(g.Members))
 	b.WriteString(`<div class="form-actions"><a class="btn" href="/chat?id=` + group.General(g).ID + `">Open chat</a>`)
 	if group.Admin(id, acc.ID) {
@@ -216,7 +216,7 @@ func groupsHandler(w http.ResponseWriter, r *http.Request) {
 		{Label: "Events", URL: base + "&tab=events", Key: "events"},
 		{Label: "About", URL: base + "&tab=details", Key: "details"},
 		{Label: "Members", URL: base + "&tab=members", Key: "members"},
-		{Label: "Assistants", URL: base + "&tab=agents", Key: "agents"},
+		{Label: "Agents", URL: base + "&tab=agents", Key: "agents"},
 		{Label: "Settings and budget", URL: base + "&tab=settings", Key: "settings"},
 	}, false))
 	if notice != "" {
@@ -343,7 +343,7 @@ func groupsHandler(w http.ResponseWriter, r *http.Request) {
 		b.WriteString(`</div><section class="record-card"><h2>New chat</h2>` + form("conversation", `<label>Name<input name="name" required maxlength="100"></label>`+groupAgentPicker(scope, g.Encrypted)+`<button>Create chat</button>`) + `</section>`)
 	}
 	b.WriteString(`</div>`)
-	app.Respond(w, r, app.Response{Title: g.Name, HTML: b.String()})
+	app.Respond(w, r, app.Response{Title: g.Name, HTML: app.InboxSections("groups") + b.String()})
 }
 func groupZoneField() string {
 	return `<label>Timezone<input name="zone" value="Europe/London" required placeholder="Europe/London"></label>`

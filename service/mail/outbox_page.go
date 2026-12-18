@@ -83,7 +83,7 @@ func outboxPage(w http.ResponseWriter, r *http.Request, owner string) {
 		b.WriteString(`</div>`)
 	}
 	b.WriteString(`</div>`)
-	page := app.Page(app.PageOpts{Filters: `<div class="mail-tabs"><a href="/mail" class="mail-tab">Inbox</a><a href="/mail?view=sent" class="mail-tab">Sent</a><a href="/mail?view=outbox" class="mail-tab active">Outbox</a></div>`, Content: b.String()})
+	page := app.PageControls("", app.InboxSections("messages"), app.ViewNavigation("Mail folders", "outbox", []app.ViewLink{{Key: "inbox", Label: "Inbox", URL: "/mail"}, {Key: "sent", Label: "Sent", URL: "/mail?view=sent"}, {Key: "outbox", Label: "Outbox", URL: "/mail?view=outbox"}}, true)) + b.String()
 	app.Respond(w, r, app.Response{Title: "Outbox", HTML: page})
 }
 

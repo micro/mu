@@ -72,7 +72,7 @@ func AppsHandler(w http.ResponseWriter, r *http.Request) {
 		app.NotFound(w, r, "App not found")
 		return
 	}
-	body := tabs("") + `<div class="form-actions"><a href="/home/library">Library</a><a href="/agent/micro">Ask Micro</a><a href="/apps">Browse apps</a><a href="/work">Work</a></div>`
+	body := app.PageControls("", app.AppViews("mine"), `<div class="form-actions">`+app.ActionLink("/apps/-/catalog", "Install apps")+`</div>`)
 	if len(collection.Items) == 0 {
 		body += `<p>Your saved apps will appear here. Ask Micro to build a small tool you need.</p>`
 	}

@@ -16,7 +16,7 @@ func TestMeteredWorkspaceHeader(t *testing.T) {
 	page := ConsoleHTML("Studio", "", &auth.Account{ID: "reader"}, "/studio")
 	_, rest, ok := strings.Cut(page, "<header>")
 	header, _, end := strings.Cut(rest, "</header>")
-	if !ok || !end || !strings.Contains(header, `class="brand"`) || !strings.Contains(header, `class="account-menu"`) || strings.Contains(header, "/account/topup") || !strings.Contains(header, `href="/studio" class="mobile-destination"`) {
+	if !ok || !end || !strings.Contains(header, `class="brand"`) || !strings.Contains(header, `class="account-menu"`) || strings.Contains(header, "/account/topup") || strings.Contains(header, `href="/studio"`) {
 		t.Fatal("expected a simple brand and avatar header")
 	}
 	if !strings.Contains(page, `href="/studio" aria-current="page"`) {

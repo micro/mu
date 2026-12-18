@@ -10,7 +10,7 @@ import (
 	"strings"
 )
 
-const agentsDescription = "Talk to an agent, create your own, or choose scheduled updates from Micro."
+const agentsDescription = "Talk to your agents, track delegated work and manage scheduled prompts."
 
 func scheduledTabs(scheduled bool) string {
 	active := "agents"

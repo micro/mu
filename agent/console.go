@@ -251,7 +251,7 @@ func HomeConversation(owner, id string) *thread.Thread {
 
 // HomeChatActions provides direct history access, whether or not the owner has credit.
 func HomeChatActions() string {
-	return `<div class="home-ask-heading"><h2>Ask Micro</h2><a href="/chats">All chats</a></div>`
+	return `<div class="home-ask-heading"><h2>Ask Micro</h2><a href="/inbox?view=chats">All chats</a></div>`
 }
 
 // HomePrompt embeds the same request-driven composer and saved conversation

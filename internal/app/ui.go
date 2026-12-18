@@ -63,7 +63,7 @@ func SearchBar(action, placeholder, query, csrf string) string {
 
 // ActionLink renders a primary action link (e.g. "New note").
 func ActionLink(href, label string) string {
-	return `<a href="` + html.EscapeString(href) + `" class="btn">` + html.EscapeString(label) + `</a>`
+	return `<a href="` + html.EscapeString(href) + `" class="btn btn-primary">` + html.EscapeString(label) + `</a>`
 }
 
 // List wraps content in a card-list container
@@ -151,10 +151,11 @@ func CollectionControls(search, actions, filters string) string {
 	if search == "" && actions == "" && filters == "" {
 		return ""
 	}
-	body := `<div class="collection-head">` + search
+	body := `<div class="collection-head">`
 	if actions != "" {
 		body += `<div class="form-actions">` + actions + `</div>`
 	}
+	body += search
 	if filters != "" {
 		body += `<div class="collection-filters">` + filters + `</div>`
 	}

@@ -105,7 +105,7 @@ func handleShare(w http.ResponseWriter, r *http.Request, slug string) {
 		}
 		body += fmt.Sprintf(`<label><input type="radio" name="visibility" value="%s"%s><span><strong>%s</strong><span class="text-muted">%s</span></span></label>`, o[0], checked, o[1], o[2])
 	}
-	body += `</fieldset>` + pricingFields(a) + `<div class="form-actions"><button>Save settings</button><a href="/apps">Back to apps</a></div></form>`
+	body += `</fieldset>` + pricingFields(a) + `<div class="form-actions"><button>Save settings</button><a href="/studio?view=sales">Back to Publish</a></div></form>`
 	if originalApp(a) {
 		items := "/apps/" + url.PathEscape(slug) + "/items"
 		body += `<section class="record-card"><h2>In-app pricing</h2>`

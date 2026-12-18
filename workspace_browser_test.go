@@ -151,7 +151,7 @@ func TestWorkspaceOnboardingBrowser(t *testing.T) {
 		chromedp.Poll(`location.pathname === '/home' && document.querySelector('[data-home-workspace]').innerText.includes('No model is configured') && !document.querySelector('#command-form')`, nil, chromedp.WithPollingTimeout(5*time.Second)))
 	screenshot("home-mobile")
 	for _, entry := range []struct{ url, path, label string }{
-		{"/inbox", "/inbox", "Inbox"}, {"/chats", "/chats", "Chats"}, {"/apps", "/apps", "Apps"},
+		{"/inbox", "/inbox", "Inbox"}, {"/agents", "/agents", "Agents"}, {"/apps", "/apps", "Apps"},
 	} {
 		run("open "+entry.label, chromedp.Click(nav(entry.url), chromedp.ByQuery),
 			chromedp.WaitVisible(nav(entry.url)+"[aria-current=page]", chromedp.ByQuery),
@@ -159,7 +159,7 @@ func TestWorkspaceOnboardingBrowser(t *testing.T) {
 		screenshot(strings.ToLower(entry.label) + "-mobile")
 	}
 	run("preserve legacy Chats deep links", chromedp.Navigate(origin+"/agent?view=chats&agent=micro"),
-		chromedp.WaitVisible(nav("/chats")+"[aria-current=page]", chromedp.ByQuery),
+		chromedp.WaitVisible(nav("/agents")+"[aria-current=page]", chromedp.ByQuery),
 		chromedp.Poll(`location.pathname === '/chats' && new URLSearchParams(location.search).get('agent') === 'micro' && !new URLSearchParams(location.search).has('view')`, nil, chromedp.WithPollingTimeout(5*time.Second)))
 	run("preserve legacy New chat deep links", chromedp.Navigate(origin+"/agent?view=new-chat&group=new"),
 		chromedp.WaitVisible("input[name=name]", chromedp.ByQuery),
@@ -200,7 +200,7 @@ func TestWorkspaceOnboardingBrowser(t *testing.T) {
 		chromedp.Click("form#signup button:not([type=button])", chromedp.ByQuery),
 		chromedp.WaitVisible("[data-home-workspace]", chromedp.ByQuery),
 		chromedp.Poll(`location.pathname === '/home' && !document.querySelector('.account-menu-links a[href="/admin"]')`, nil, chromedp.WithPollingTimeout(5*time.Second)))
-	run("start a direct conversation", chromedp.Click(nav("/chats"), chromedp.ByQuery),
+	run("start a direct conversation", chromedp.Click(nav("/inbox"), chromedp.ByQuery), chromedp.Click(`main a[href="/inbox?view=chats"]`, chromedp.ByQuery),
 		chromedp.WaitVisible("a[href='/chats/new']", chromedp.ByQuery),
 		chromedp.Click("a[href='/chats/new']", chromedp.ByQuery),
 		chromedp.WaitVisible("input[name=person]", chromedp.ByQuery),
@@ -208,10 +208,10 @@ func TestWorkspaceOnboardingBrowser(t *testing.T) {
 		chromedp.Click("button[value=person]", chromedp.ByQuery),
 		chromedp.WaitVisible("#chat-form", chromedp.ByQuery),
 		chromedp.Poll(`location.pathname === '/chat' && new URLSearchParams(location.search).get('id')?.startsWith('dm_')`, nil, chromedp.WithPollingTimeout(5*time.Second)),
-		chromedp.WaitVisible(nav("/chats")+"[aria-current=page]", chromedp.ByQuery))
+		chromedp.WaitVisible(nav("/inbox")+"[aria-current=page]", chromedp.ByQuery))
 	run("unapproved member sees the existing posting boundary",
 		chromedp.Poll(`document.body.innerText.includes('ask the server administrator to approve your account')`, nil, chromedp.WithPollingTimeout(5*time.Second)))
-	run("return to the saved direct conversation", chromedp.Click(nav("/chats"), chromedp.ByQuery),
+	run("return to the saved direct conversation", chromedp.Click(nav("/inbox"), chromedp.ByQuery), chromedp.Click(`main a[href="/inbox?view=chats"]`, chromedp.ByQuery),
 		chromedp.WaitVisible("a.conversation-row[href^='/chat?id=dm_']", chromedp.ByQuery))
 	screenshot("chats-member-mobile")
 	run("member cannot author apps by default", chromedp.Navigate(origin+"/apps/new"),

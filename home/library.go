@@ -105,7 +105,7 @@ func libraryView(w http.ResponseWriter, r *http.Request, acc *auth.Account) {
 		{Key: "app", Label: "Apps", URL: "/home/library?type=app"},
 		{Key: "file", Label: "Files", URL: "/home/library?type=file"},
 	}, true)
-	b.WriteString(app.PageControls(libraryDescription, tabs(""), controls))
+	b.WriteString(app.PageControls(libraryDescription, tabs("library"), controls))
 	sort.SliceStable(items, func(i, j int) bool {
 		if items[i].updated.Equal(items[j].updated) {
 			return items[i].href < items[j].href
@@ -187,7 +187,7 @@ func filePreview(w http.ResponseWriter, r *http.Request, acc *auth.Account) {
 		app.BadRequest(w, r, "Cannot open this file. The workspace may be asleep or the file may have been removed.")
 		return
 	}
-	body := app.PageControls(libraryDescription, tabs(""), "") + `<a href="/home/library?type=file">Back to files</a><h2>` + html.EscapeString(name) + `</h2>`
+	body := app.PageControls(libraryDescription, tabs("library"), "") + `<a href="/home/library?type=file">Back to files</a><h2>` + html.EscapeString(name) + `</h2>`
 	if strings.ContainsRune(text, 0) || !utf8.ValidString(text) {
 		body += `<p>This file has no text preview. Use your workspace to retrieve it.</p>`
 	} else {

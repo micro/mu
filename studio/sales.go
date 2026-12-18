@@ -43,12 +43,12 @@ func sales(w http.ResponseWriter, r *http.Request, owner string) {
 		return
 	}
 	var b strings.Builder
-	b.WriteString(tabs("sales") + appActions("sales") + `<div class="page-stack"><section class="record-card"><h2>Publish apps</h2><p>Choose an app to manage its listing, visibility and pricing.</p>`)
+	b.WriteString(app.PageControls("", tabs("sales"), appActions("sales")) + `<div class="page-stack"><section class="record-card"><h2>Publish apps</h2><p>Choose an app to manage its listing, visibility and pricing.</p>`)
 	var saved apps.CollectionResponse
 	if err := (apps.Server{}).Collection(service.WithAccount(r.Context(), owner), &apps.CollectionRequest{}, &saved); err != nil {
 		b.WriteString(`<p>Your apps are unavailable. Try refreshing this page.</p>`)
 	} else if len(saved.Items) == 0 {
-		b.WriteString(`<p><a href="/studio">Build an app</a> to publish it.</p>`)
+		b.WriteString(`<p><a href="/studio?view=new-app">Build an app</a> to publish it.</p>`)
 	} else {
 		for _, a := range saved.Items {
 			fmt.Fprintf(&b, `<div class="list-row"><div class="grow"><a href="/apps/%s/share">%s</a><div class="text-muted">%d launches · %d credits earned</div></div>%s<a href="/apps/%s/share">Manage listing</a></div>`, a.Slug, html.EscapeString(a.Name), a.Launches, a.Earnings, apps.ListingLabels(a.Visibility, a.Pricing), a.Slug)

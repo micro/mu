@@ -35,7 +35,8 @@ func draftsHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var b strings.Builder
-	b.WriteString(`<div id="blog" class="editorial-page"><p class="text-muted">Your unfinished posts. Open a draft to read or edit it; choose Public in the editor when it is ready.</p><nav class="section-actions view-tabs" aria-label="Blog"><a href="/blog">Editorial</a><a href="/blog?view=community">Community</a><a href="/blog?view=archive">Archive</a><a href="/blog?view=drafts" aria-current="page">Drafts</a><a class="btn" href="/blog?write=true">New post</a></nav><div id="posts-list">`)
+	b.WriteString(`<div id="blog" class="editorial-page">` + app.PageControls("Your unfinished posts. Open a draft to read or edit it; choose Public in the editor when it is ready.", blogViews("drafts", true), `<div class="form-actions">`+app.ActionLink("/blog?write=true", "New post")+`</div>`) + `<div id="posts-list">`)
+
 	if len(drafts) == 0 {
 		b.WriteString(`<p class="text-muted">No drafts yet. Choose Private (draft) when saving a post to keep it here.</p>`)
 	}

@@ -55,7 +55,7 @@ func TestLandingHasOnePrimaryAction(t *testing.T) {
 			t.Fatalf("landing still contains %q", removed)
 		}
 	}
-	for _, link := range []string{`class="landing-areas"`, `>Your personal AI workspace.</h1>`, `id="landing-includes"`, `<dt>Home</dt>`, `<dt>Inbox</dt>`, `<dt>Chats</dt>`, `<dt>Apps</dt>`, `<dt>Studio</dt>`, `src="/workspace-preview.png"`, `href="/signup">Get started</a>`, `href="/install">Install Mu</a>`} {
+	for _, link := range []string{`class="landing-areas"`, `>Your personal AI workspace.</h1>`, `id="landing-includes"`, `<dt>Home</dt>`, `<dt>Inbox</dt>`, `<dt>Agents</dt>`, `<dt>Apps</dt>`, `<dt>Studio</dt>`, `<dt>Services</dt>`, `src="/workspace-preview.png"`, `href="/signup">Get started</a>`, `href="/install">Install Mu</a>`} {
 		if !strings.Contains(body, link) {
 			t.Fatalf("missing entry %s", link)
 		}

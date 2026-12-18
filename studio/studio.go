@@ -59,19 +59,22 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 			app.Respond(w, r, app.Response{Title: "New agent", BodyClass: "studio-page", HTML: agentEditor(r)})
 			return
 		}
-		app.Respond(w, r, app.Response{Title: "Studio", BodyClass: "studio-page", HTML: tabs("agents") + agentsHTML(acc)})
+		app.Respond(w, r, app.Response{Title: "Studio", BodyClass: "studio-page", HTML: app.PageControls("", tabs("agents"), "") + agentsHTML(acc)})
 		return
 	case "original":
 		apps.Original(w, r, acc.ID)
 		return
-	case "apps":
+	case "apps", "":
+		if r.URL.Query().Has("retry") {
+			break
+		}
 		var saved apps.CollectionResponse
 		err := (apps.Server{}).Collection(ctx, &apps.CollectionRequest{}, &saved)
 		body := myApps(saved.Items)
 		if err != nil {
 			body = `<p>Your apps are unavailable. <a href="/studio?view=apps">Refresh</a></p>`
 		}
-		app.Respond(w, r, app.Response{Title: "Studio", BodyClass: "studio-page", HTML: tabs("apps") + appActions("apps") + `<div class="page-stack">` + apps.PurchasedHTML(acc.ID) + body + `</div>`})
+		app.Respond(w, r, app.Response{Title: "Studio", BodyClass: "studio-page", HTML: app.PageControls("", tabs("apps"), appActions("apps")) + `<div class="page-stack">` + apps.PurchasedHTML(acc.ID) + body + `</div>`})
 		return
 	case "builds":
 		var history apps.BuildsResponse
@@ -80,10 +83,10 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 		if err != nil {
 			body = `<p>Build history is unavailable. <a href="/studio?view=builds">Refresh</a></p>`
 		}
-		app.Respond(w, r, app.Response{Title: "Studio", BodyClass: "studio-page", HTML: tabs("builds") + appActions("builds") + body})
+		app.Respond(w, r, app.Response{Title: "Studio", BodyClass: "studio-page", HTML: app.PageControls("", tabs("builds"), appActions("builds")) + body})
 		return
 	}
-	body := tabs("create") + appActions("create") + `<div class="page-stack studio-create">
+	body := app.PageControls("", tabs("create"), appActions("create")) + `<div class="page-stack studio-create">
 <section class="record-card"><h2>Build an app</h2>` + apps.BuildForm(r, acc) + `</section>
 </div>`
 	app.Respond(w, r, app.Response{Title: "Studio", BodyClass: "studio-page", HTML: body})
@@ -155,19 +158,15 @@ func tabs(active string) string {
 // Keep the app lifecycle accessible from every app-management view without
 // making build history and sales peer destinations of agents and workflows.
 func appActions(active string) string {
-	var b strings.Builder
-	b.WriteString(`<nav class="form-actions" aria-label="App management">`)
-	for _, item := range []app.ViewLink{
-		{Key: "create", Label: "New app", URL: "/studio"},
+	views := app.ViewNavigation("App management", active, []app.ViewLink{
+		{Key: "apps", Label: "Manage", URL: "/studio?view=apps"},
 		{Key: "builds", Label: "Builds", URL: "/studio?view=builds"},
 		{Key: "sales", Label: "Publish", URL: "/studio?view=sales"},
-	} {
-		if item.Key == active {
-			continue
-		}
-		b.WriteString(`<a href="` + html.EscapeString(item.URL) + `">` + html.EscapeString(item.Label) + `</a>`)
+	}, true)
+	if active == "create" {
+		return views
 	}
-	return b.String() + `</nav>`
+	return views + `<div class="form-actions">` + app.ActionLink("/studio?view=new-app", "New app") + `</div>`
 }
 
 func buildHistory(items []apps.BuildStatusResponse) string {
@@ -207,7 +206,7 @@ func myApps(items []apps.SavedApp) string {
 	var b strings.Builder
 	b.WriteString(`<section class="record-card" id="my-apps"><h2>Apps</h2>`)
 	if len(items) == 0 {
-		b.WriteString(`<p><a href="/studio">Create an app</a> or save one from a connected assistant.</p>`)
+		b.WriteString(`<p><a href="/studio?view=new-app">Create an app</a> or save one from a connected assistant.</p>`)
 	}
 	for _, item := range items {
 		link := "/apps/" + html.EscapeString(url.PathEscape(item.Slug))

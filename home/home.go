@@ -72,7 +72,7 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 			app.RespondJSON(w, map[string]any{"html": content, "pending": false})
 			return
 		}
-		app.Respond(w, r, app.Response{Title: "Kids", HTML: content})
+		app.Respond(w, r, app.Response{Title: "Kids", HTML: app.PageControls("", app.AppViews("kids"), "") + content})
 		return
 	}
 	view := "overview"
@@ -92,7 +92,7 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 		}
 		now := account.LocalNow(acc.ID)
 		header := `<div class="home-date"><time datetime="` + now.Format("2006-01-02") + `">` + now.Format("Monday, 2 January") + `</time><span id="home-weather">` + weatherLine(acc.ID) + `</span></div>`
-		app.Respond(w, r, app.Response{Title: "Home", HTML: header + tabs("overview") + workspace(acc.ID, prompt)})
+		app.Respond(w, r, app.Response{Title: "Home", HTML: app.PageControls("", tabs("overview"), header) + workspace(acc.ID, prompt)})
 		return
 	}
 	snapshot, pending := overview(acc)
@@ -109,24 +109,27 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 	}
 	now := account.LocalNow(acc.ID)
 	header := `<div data-home-overview class="home-date"><time datetime="` + now.Format("2006-01-02") + `">` + now.Format("Monday, 2 January") + `</time><span id="home-weather">` + weatherLine(acc.ID) + `</span></div>`
-	body := `<div class="section-body"><div data-home-overview>` + tabs(view) + `</div>`
+	controls := header
+	if view == "feed" {
+		controls += `<div class="form-actions">` + app.ActionLink(feedURL+"&edit=1", "Edit feed") + `</div>`
+	}
+	body := `<div class="section-body">` + app.PageControls("", tabs(view), controls)
 	if view == "overview" {
 		if quota.Charging() && !acc.Admin && !acc.Agent && quota.Available(acc.ID) < quota.OperationCost(quota.OpAgentRun) {
 			body += `<section class="record-card"><h2>Activate your assistant</h2><p>Choose a monthly plan or add prepaid credits for personal chat and tools.</p><div class="form-actions"><a class="btn" href="/pricing">Choose a plan</a><a href="/account/topup">Add credit</a></div></section>`
 		} else {
 			body += workspace(acc.ID, agent.Prompt(acc.ID))
 		}
-	} else {
-		body += `<div class="form-actions">` + app.TextLink("Edit feed", editFeedURL) + `</div>`
 	}
 	body += `</div><div data-home-overview id="home-overview-content" data-source="` + html.EscapeString(source) + `" data-pending="` + fmt.Sprint(pending) + `">` + content + `</div>`
-	app.Respond(w, r, app.Response{Title: "Home", HTML: header + `<div class="page-stack">` + body + `</div>`})
+	app.Respond(w, r, app.Response{Title: "Home", HTML: `<div class="page-stack">` + body + `</div>`})
 }
 
 func tabs(active string) string {
 	return app.ViewNavigation("Home views", active, []app.ViewLink{
 		{Key: "overview", Label: "Overview", URL: "/home"},
 		{Key: "feed", Label: "Feed", URL: "/home?view=feed"},
+		{Key: "library", Label: "Library", URL: "/home/library"},
 	}, false)
 }
 

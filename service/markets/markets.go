@@ -909,14 +909,14 @@ func generateMarketsPage(priceData map[string]PriceData, activeCategory, convert
 	sb.WriteString(`<div class="markets-page">`)
 	sb.WriteString(`<p class="description">Live market data for stocks, cryptocurrencies, futures, commodities, and currencies</p>`)
 
-	// Category tabs
-	sb.WriteString(`<div class="markets-tabs">`)
-	sb.WriteString(generateTab("Crypto", CategoryCrypto, activeCategory))
-	sb.WriteString(generateTab("Stocks", CategoryStocks, activeCategory))
-	sb.WriteString(generateTab("Futures", CategoryFutures, activeCategory))
-	sb.WriteString(generateTab("Commodities", CategoryCommodities, activeCategory))
-	sb.WriteString(generateTab("Currencies", CategoryCurrencies, activeCategory))
-	sb.WriteString(`</div>`)
+	// Categories are views over the same market data.
+	sb.WriteString(app.ViewNavigation("Market categories", activeCategory, []app.ViewLink{
+		{Key: CategoryCrypto, Label: "Crypto", URL: "/markets?category=" + CategoryCrypto},
+		{Key: CategoryStocks, Label: "Stocks", URL: "/markets?category=" + CategoryStocks},
+		{Key: CategoryFutures, Label: "Futures", URL: "/markets?category=" + CategoryFutures},
+		{Key: CategoryCommodities, Label: "Commodities", URL: "/markets?category=" + CategoryCommodities},
+		{Key: CategoryCurrencies, Label: "Currencies", URL: "/markets?category=" + CategoryCurrencies},
+	}, false))
 
 	sb.WriteString(converter)
 
@@ -947,16 +947,6 @@ func generateMarketsPage(priceData map[string]PriceData, activeCategory, convert
 	sb.WriteString(`</div>`)
 
 	return sb.String()
-}
-
-// generateTab generates HTML for a category tab
-func generateTab(label, category, activeCategory string) string {
-	activeClass := ""
-	if category == activeCategory {
-		activeClass = " active"
-	}
-	return fmt.Sprintf(`<a href="/markets?category=%s" class="markets-tab%s">%s</a>`,
-		category, activeClass, label)
 }
 
 // generateMarketRow generates HTML for a single market table row

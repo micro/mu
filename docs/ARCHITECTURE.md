@@ -1,7 +1,7 @@
 # Architecture and development
 
-Mu provides a personal space on a server you control. Home, Inbox and apps are
-the interfaces people use; services hold capabilities and data; agents help with
+Mu provides a personal space on a server you control. Home, Inbox, Agents, Apps, Studio and Services are
+the workspace destinations people use; services hold capabilities and data; agents help with
 requests using permitted tools. Micro is the built-in general-purpose assistant,
 one part of that space.
 
@@ -50,7 +50,7 @@ service use and account management. These activities do not require a model call
 | `service/` | Bottom-layer capabilities and their data; independently callable through authorised interfaces |
 | `internal/` | Shared substrate including identity, threads, quota and storage |
 | Hosted apps and Apps SDK | Sandboxed interfaces and permission-checked access to services |
-| Home / Inbox / Agents / Apps / Services views | Compose the personal space over those capabilities |
+| Home / Inbox / Agents / Apps / Studio / Services views | Compose the personal space over those capabilities |
 
 The assistant is the client-facing interface to agents, not an additional service
 beneath them. There is no `service/assistant` wrapper calling upward into `agent/`.
@@ -63,6 +63,85 @@ both layers; that does not authorise upward dependencies from services.
 Groups, Notes and Tasks have direct bindings through the existing gateway. Other
 services migrate incrementally, with typed adapters and permission tests. The
 existing Specs remain authoritative for current APIs and agent tools.
+
+## Workspace information architecture
+
+Navigation is a projection of the runtime's ownership model, not an independent
+taxonomy of features. The full server-rendered console has these destinations:
+
+| Destination | Canonical web entry | Ownership and subordinate views |
+| --- | --- | --- |
+| Home | `/home` | `home/`: Overview, Feed, Library. Compose personal context, recent activity, pinned apps and service shortcuts. |
+| Inbox | `/inbox` | `inbox/`: Messages (All, Unread, Saved, Sent, Junk filters), Chats, Contacts, Groups. Projections over existing records. |
+| Agents | `/agents` | `agent/`: Agents, Work (`/work`), Scheduled (`/agents?view=scheduled`). Agent-specific conversations use `/agent/<name>`. |
+| Apps | `/apps` | `service/apps/` and personal projections in `home/`: My apps (`/home/apps`), Explore (`/apps`), Kids (`/home?view=kids`). |
+| Studio | `/studio` | `studio/`: Apps (default collection), Agents, Workflows, Requests. New app, Builds and Publish are actions or subordinate views of Apps. |
+| Services | `/services` | Registry-backed discovery in `internal/api/`, grouped by personal tools, information and integrations. Each service owns its own API and optional page. |
+
+The desktop sidebar displays all six in this order. Mobile displays Home,
+Inbox, Agents, Apps, More; More opens Studio and Services. The avatar menu
+is exclusively Account, Profile, Admin (authorised administrators only), Logout.
+Public discovery and the focused MUCP client have their own intentionally scoped
+navigation. They do not define the hierarchy of the full runtime.
+
+### Ownership rules
+
+- A service owns its capabilities and canonical data. A composition reads,
+  links and acts on the same records with their existing permission checks;
+  it must not introduce a duplicate store or a second implementation.
+- Communication is not execution. Mixed chat history is an Inbox view at
+  `/inbox?view=chats`; the existing renderer composes chat and agent threads
+  with work status. Direct/group chat and contacts stay in their own services.
+  Agents own their conversation execution; Work and Scheduled belong to Agents,
+  with their outcomes linked to the source conversation and Inbox.
+- Apps are used in Apps, configured and published in Studio. Both use the same
+  app service and canonical app URLs. Kids is a curated Apps experience, not
+  an identity or a separate app store.
+- Home is a launcher and context view, not another Inbox, agent roster,
+  calendar or app catalogue. Library composes personal records; service pins
+  are references, not copies.
+- Use a view tab for a sibling view within a product area, a filter for a
+  subset of its records, and an action for creation or mutation. Detail pages
+  must link back to their parent. No new top-level item without a demonstrated
+  user journey that cannot fit an existing area.
+- A visible label, route, owning package, page title and active navigation
+  state must describe the same concept. Legacy route paths (including /chats and /chats/new), API methods,
+  identifiers, permissions, JSON and public links remain compatible. Existing
+  `/agent?view=chats`, `/home/apps`, `/home?view=kids`, `/work`,
+  `/apps/<slug>` and service pages are not data migrations.
+- Directory ownership does not require every service to be a global navigation
+  item. For example, calendar is a human-friendly label for `service/events`;
+  the canonical service page stays `/events`.
+
+### Shared page presentation
+
+The page heading is followed by the shared `ViewNavigation` tabs, with a
+single neutral underline for the active sibling view. Filters have separate
+compact controls; creation and mutation are actions, never tabs. Use
+`PageControls` for page-level controls, with the primary action in a separate
+left-aligned row and search/filter controls below. Do not repeat destinations
+already present in the local or global navigation unless the link provides a
+contextual return path or a distinct journey. Keep detail actions local to the
+record and use the common editor return and form actions.
+
+The shell uses a light-grey canvas, white content surfaces, black text and
+primary actions, grey borders and flat controls. Reserve colour for meaningful
+status, data visualisations and app content; no decorative page tint or
+elevated navigation. Maintain keyboard focus and touch targets.
+
+### Navigation change gate
+
+`internal/app/console.go` owns the shared signed-in shell and active destination
+mapping. `internal/app/page_controls.go`, `form.go` and `inbox_controls.go`
+own reusable local navigation; `internal/server/routes.go` composes route
+handlers. Do not create isolated navigation copies. On any change, review
+desktop/mobile visibility, avatar/More menu, primary and local links,
+active states on detail/legacy paths, page headings, direct links and
+authorisation. Update this table and AGENTS.md together when changing the
+product model; test the actual journeys at phone and desktop widths, including
+empty/populated states and keyboard dismissal. Keep the architecture and
+tests aligned before merging. A label-only change that leaves routing or
+ownership inconsistent is not an acceptable navigation refactor.
 
 ## One assistant interaction
 

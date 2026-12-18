@@ -17,10 +17,10 @@ Mu hosts apps, agents, workflows and the services they use together. [Micro.mu](
 | Feature | What you can do |
 | --- | --- |
 | Home | Use your personal workspace, check the feed and keep up with your day. |
-| Inbox | Read email, including connected Gmail, follow conversations and receive agent updates. |
+| Inbox | Read email, including connected Gmail, browse chats and contacts, and receive agent updates. |
 | Studio | Build, test, iterate and publish apps; create agents and manage workflows. |
 | Apps | Discover, open or install interactive experiences. |
-| Agents | Talk to Micro or configure focused assistants with permitted tools. |
+| Agents | Talk to Micro and other agents, track delegated work and schedule prompts. |
 | Workflows | Run repeatable processes executed by agents from installed templates. |
 | Services | Use mail, events, tasks, docs, files, search and other tools and integrations. |
 

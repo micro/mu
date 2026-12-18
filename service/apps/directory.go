@@ -167,13 +167,13 @@ func appDirectory(w http.ResponseWriter, r *http.Request, list []*App, viewer *a
 	}
 	actions := ""
 	if owner != "" {
-		actions = `<div class="form-actions mb-3">` + app.ActionLink("/apps/generate", "Build an app") + `</div>`
+		actions = app.PageControls("", app.AppViews("explore"), "")
 	}
 	var search strings.Builder
 	fmt.Fprintf(&search, `<div class="search-bar"><input type="search" name="q" value="%s" placeholder="Search apps" aria-label="Search apps"><button type="submit">Search</button></div>`, html.EscapeString(v.query))
 	var filters strings.Builder
 	filters.WriteString(`<div class="app-directory-toolbar"><div class="form-actions view-switch" role="group" aria-label="App categories">`)
-	for _, category := range [][2]string{{"", "Apps"}, {"kids", "Kids"}, {"utilities", "Utilities"}} {
+	for _, category := range [][2]string{{"", "All categories"}, {"kids", "Kids"}, {"utilities", "Utilities"}} {
 		fmt.Fprintf(&filters, `<button type="submit" name="category" value="%s" aria-pressed="%t">%s</button>`, category[0], category[0] == v.category || category[0] == "" && v.category == "other", category[1])
 	}
 	filters.WriteString(`</div><div class="app-directory-sort">` + selectHTML("Sort apps", "sort", v.order, [][2]string{{"", "Recently updated"}, {"name", "Name A–Z"}, {"newest", "Newest created"}, {"popular", "Most launched"}}) + `<noscript><button type="submit">Apply sort</button></noscript></div></div>`)
@@ -187,11 +187,8 @@ func appDirectory(w http.ResponseWriter, r *http.Request, list []*App, viewer *a
 		}
 	}
 	fmt.Fprintf(&b, `<input type="hidden" name="category" value="%s"></form>`, html.EscapeString(v.category))
-	if v.category == "kids" {
+	if v.category == "kids" && owner == "" {
 		kidsPath := "/?view=kids"
-		if owner != "" {
-			kidsPath = "/home?view=kids"
-		}
 		b.WriteString(`<p>Small apps for learning and play. <a href="` + kidsPath + `">Open Kids space</a>.</p>`)
 	}
 	shown := directoryApps(list, owner, v)

@@ -216,11 +216,12 @@ func UsersHandler(w http.ResponseWriter, r *http.Request) {
 	// this page said "Admin" up there and "Users" directly under it — the same
 	// heading twice, one of them wrong. Every admin page did it.
 	sb.WriteString(`<p><a href="/admin/invite">Invites` + pendingInvites() + ` &rarr;</a></p>`)
-	sb.WriteString(`<div class="view-switch">`)
+	var views []app.ViewLink
 	for _, t := range []struct{ id, label string }{{"all", "All"}, {"banned", "Banned"}, {"new", "New (24h)"}} {
-		sb.WriteString(app.PillLink(t.label, "/admin/users?tab="+t.id+"&size="+userPageChoice(r), t.id == tab))
+		views = append(views, app.ViewLink{Key: t.id, Label: t.label, URL: "/admin/users?tab=" + t.id + "&size=" + userPageChoice(r)})
 	}
-	sb.WriteString(`</div>`)
+	sb.WriteString(app.ViewNavigation("User filters", tab, views, true))
+
 	sb.WriteString(userSearchForm(r, tab, query, 1, "Search"))
 	var filtered []*auth.Account
 	for _, u := range users {

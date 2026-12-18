@@ -885,18 +885,18 @@ func handleGetBlog(w http.ResponseWriter, r *http.Request) {
 			</script>
 		</div>`
 	} else {
-		var actions string
 		_, acc := auth.TrySession(r)
-		if acc != nil {
-			actions = `<a href="/blog?view=drafts">Drafts</a><a class="btn" href="/blog?write=true">New post</a>`
+		active := view
+		if matchesBlogView("updates", view) {
+			active = "latest"
 		}
-		var nav string
-		for _, tab := range []struct{ view, label, href string }{{"latest", "Latest", "/blog"}, {"reading", "Editorial", "/blog?view=editorial"}, {"archive", "Archive", "/blog?view=archive"}} {
-			current := ""
-			if (view == tab.view || tab.view == "latest" && matchesBlogView("updates", view)) && (tag == "" || r.URL.Query().Has("view")) {
-				current = ` aria-current="page"`
-			}
-			nav += `<a href="` + tab.href + `"` + current + `>` + tab.label + `</a>`
+		if tag != "" && !r.URL.Query().Has("view") {
+			active = ""
+		}
+		nav := blogViews(active, acc != nil)
+		actions := ""
+		if acc != nil {
+			actions = `<div class="form-actions">` + app.ActionLink("/blog?write=true", "New post") + `</div>`
 		}
 		description := "Posts and editorial from this instance."
 		if view == "reading" {
@@ -923,10 +923,23 @@ func handleGetBlog(w http.ResponseWriter, r *http.Request) {
 		if tag != "" {
 			search += `<p class="metadata-row">Tag: ` + stdhtml.EscapeString(tag) + ` <a href="/blog">Clear filter</a></p>`
 		}
-		content = `<div id="blog" class="editorial-page"><p class="text-muted">` + stdhtml.EscapeString(description) + `</p><nav class="section-actions view-tabs" aria-label="Blog">` + nav + actions + `</nav>` + search + `<div id="posts-list">` + list + `</div></div>`
+		content = `<div id="blog" class="editorial-page">` + app.PageControls(description, nav, actions+search) + `<div id="posts-list">` + list + `</div></div>`
 	}
 
 	app.Respond(w, r, app.Response{Title: "Blog", Description: "Writing about Micro and the ideas behind it.", BodyClass: "reading-page editorial-reading", HTML: content})
+}
+
+// blogViews keeps public posts and signed-in drafts on the same navigation.
+func blogViews(active string, signedIn bool) string {
+	links := []app.ViewLink{
+		{Key: "latest", Label: "Latest", URL: "/blog"},
+		{Key: "reading", Label: "Editorial", URL: "/blog?view=editorial"},
+		{Key: "archive", Label: "Archive", URL: "/blog?view=archive"},
+	}
+	if signedIn {
+		links = append(links, app.ViewLink{Key: "drafts", Label: "Drafts", URL: "/blog?view=drafts"})
+	}
+	return app.ViewNavigation("Blog", active, links, false)
 }
 
 // CreatePost creates a new post and returns error if any
