@@ -280,6 +280,9 @@ func UsersHandler(w http.ResponseWriter, r *http.Request) {
 		actions = append(actions, fmt.Sprintf(`<form method="POST" class="form-action"><input type="hidden" name="action" value="toggle_agent"><input type="hidden" name="user_id" value="%s"><input type="hidden" name="tab" value="%s"><button type="submit" title="%s" class="mini-btn">%s</button></form>`,
 			u.ID, tab, agentTitle, agentLabel))
 		if u.ID != acc.ID {
+			if !u.Approved && !u.Admin && !u.Banned && !u.System {
+				actions = append(actions, fmt.Sprintf(`<form method="POST" class="form-action" data-confirm="Approve this account? Only approve people you trust. They can post and send mail without verifying an email address."><input type="hidden" name="action" value="approve"><input type="hidden" name="user_id" value="%s"><input type="hidden" name="tab" value="%s"><button type="submit" class="mini-btn good">Approve account</button></form>`, u.ID, tab))
+			}
 			if u.Banned {
 				actions = append(actions, fmt.Sprintf(`<form method="POST" class="form-action"><input type="hidden" name="action" value="unban"><input type="hidden" name="user_id" value="%s"><input type="hidden" name="tab" value="%s"><button type="submit" class="mini-btn good">Unban</button></form>`, u.ID, tab))
 			} else {
