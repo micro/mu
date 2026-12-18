@@ -9,6 +9,7 @@ import (
 	"mu/internal/persist"
 	"mu/internal/service"
 	"mu/internal/thread"
+	"mu/service/mail"
 	"os"
 	"strings"
 	"sync"
@@ -19,7 +20,10 @@ import (
 // The checkpoint follows Flush, so a restart cannot acknowledge an unsaved index.
 func Load() {
 	thread.Load()
-	go reconcileSources()
+	go func() {
+		reconcileSources()
+		repairMailHTML()
+	}()
 	go func() {
 		for {
 			err := event.Consume(context.Background(), "inbox", []string{"mail.received", event.ChatRecorded, "sms.created", "sms.updated", "sms.deleted", "mail.deleted"}, indexArrival)
@@ -149,4 +153,60 @@ func reconcileSources() {
 		}
 	}
 
+}
+
+// Repair only cached mail documents affected by the old HTML renderer. Keep
+// source records, message IDs, user state and the original IMAP content intact.
+func repairMailHTML() {
+	const marker = "inbox/mail-html-v1.json"
+	if _, err := persist.Read(marker); err == nil {
+		return
+	} else if !os.IsNotExist(err) {
+		app.Log("inbox", "could not read mail repair state: %v", err)
+		return
+	}
+	complete := true
+	for _, account := range auth.AllAccounts() {
+		if err := repairAccountMailHTML(account.ID); err != nil {
+			app.Log("inbox", "could not repair cached mail: %v", err)
+			complete = false
+		}
+	}
+	if complete {
+		if err := persist.Write(marker, []byte(`true`)); err != nil {
+			app.Log("inbox", "could not save mail repair state: %v", err)
+		}
+	}
+}
+
+func repairAccountMailHTML(account string) error {
+	var firstErr error
+	for _, conversation := range thread.Export(account) {
+		for _, m := range conversation.Messages {
+			if m.Source == nil || m.Source.Service != "mail" || m.Source.ID == "" ||
+				!(mail.NeedsHTMLRepair(m.SourceHTML) || mail.NeedsHTMLRepair(m.Text)) {
+				continue
+			}
+			projectionMu.Lock()
+			ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+			item, err := readSource(ctx, account, *m.Source)
+			cancel()
+			if err != nil {
+				if firstErr == nil {
+					firstErr = err
+				}
+			} else if item != nil {
+				text := item.Text
+				if text == "" {
+					text = "(message)"
+				}
+				thread.RefreshSourceBody(account, conversation.Thread.ID, m.ID, *m.Source, text, item.HTML)
+			}
+			projectionMu.Unlock()
+		}
+	}
+	if err := thread.Flush(); err != nil {
+		return err
+	}
+	return firstErr
 }

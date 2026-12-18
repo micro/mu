@@ -5,6 +5,8 @@ import (
 	"mu/internal/service"
 	"mu/internal/thread"
 	"mu/service/chat"
+	"mu/service/mail"
+	"strings"
 	"testing"
 	"time"
 )
@@ -79,5 +81,50 @@ func TestArrivalReadsThroughServiceAPIOnlyDuringIndexing(t *testing.T) {
 	chat.Forget("project-owner")
 	if got := thread.Messages("project-owner", th.ID, 0); len(got) != 1 || got[0].Text != "stored source" {
 		t.Fatalf("%+v", got)
+	}
+}
+
+func TestRepairCachedHTMLMailInPlace(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	const owner = "repair-html-owner"
+	const ref = "<repair-html-fixture@example.test>"
+	const body = `<!-- mailer --><!doctype html><html xmlns="http://www.w3.org/1999/xhtml"><head><style>hidden CSS</style></head><body><p>Actual email content</p></body></html>`
+	if err := service.Register(mail.Spec); err != nil {
+		t.Fatal(err)
+	}
+	if err := mail.SendMessageTo(mail.Delivery{ToID: owner, FromID: "sender@example.test", Body: body, MessageID: ref}); err != nil {
+		t.Fatal(err)
+	}
+	stored := mail.FindMessageByMessageID(ref)
+	if stored == nil {
+		t.Fatal("missing source")
+	}
+	at := time.Now().Add(-time.Hour)
+	e := event.Record{Service: "mail", Account: owner, Resource: stored.ID, Version: "1"}
+	if err := cacheArrival(e, &service.SourceMessage{Ref: ref, Conversation: "old-html", Text: "hidden CSS Actual email content", HTML: `<p>&lt;!DOCTYPE html&gt; xmlns=“http://www.w3.org/1999/xhtml”</p>`, Subject: "Security notification", From: "sender@example.test", At: at}, true); err != nil {
+		t.Fatal(err)
+	}
+	th := thread.ByRef(owner, ref)
+	thread.MarkSeen(owner, th.ID)
+	if err := thread.SetSaved(owner, th.ID, true); err != nil {
+		t.Fatal(err)
+	}
+	before := thread.Messages(owner, th.ID, 0)[0]
+	if err := repairAccountMailHTML(owner); err != nil {
+		t.Fatal(err)
+	}
+	messages := thread.Messages(owner, th.ID, 0)
+	if len(messages) != 1 || messages[0].ID != before.ID || messages[0].SourceHTML != "<p>Actual email content</p>" || strings.TrimSpace(messages[0].Text) != "Actual email content" || messages[0].Source.Version != "1" {
+		t.Fatalf("unexpected repair: %+v", messages)
+	}
+	after := thread.Get(owner, th.ID)
+	if !after.Saved || thread.Unread(*after) || !after.Updated.Equal(at) || after.Subject != "Security notification" || stored.Body != body {
+		t.Fatalf("repair changed retained state: %+v", after)
+	}
+	if got := mailBody("other", messages[0]); got != "" {
+		t.Fatal("foreign cached mail exposed")
+	}
+	if got := mailBody(owner, messages[0]); got != "<p>Actual email content</p>" {
+		t.Fatalf("web body: %q", got)
 	}
 }

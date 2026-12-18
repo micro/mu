@@ -18,6 +18,7 @@ import (
 	"mu/internal/app"
 	"mu/internal/auth"
 	"mu/internal/thread"
+	"mu/service/mail"
 	host402 "mu/x402"
 )
 
@@ -39,6 +40,12 @@ func TestConversationSurfacesBrowser(t *testing.T) {
 		thread.Name(owner, th.ID, subject)
 		thread.Add(thread.Message{Account: owner, Thread: th.ID, From: "alex@example.test", Role: thread.RolePerson, Text: "Here are the details for your upcoming plans. Everything is ready for you to review."})
 	}
+	// Full HTML from an external mailer must not become page-level HTML or
+	// raw source, and its table must fit a small screen.
+	htmlMail := thread.OpenAt(owner, "mail", "ui-html-mail", time.Now().Add(-4*time.Hour))
+	thread.Name(owner, htmlMail.ID, "HTML security notification")
+	htmlBody := mail.Rendered(&mail.Message{Body: `<!-- mailer --><!doctype html><html xmlns="http://www.w3.org/1999/xhtml"><head><style>body{display:none}</style></head><body><table width="1200"><tr><td><h2>Review your account</h2><p><a href="https://example.test/security">Review activity</a></p></td><td><img src="https://tracker.invalid/pixel" alt="Logo"><script>window.badMail=true</script></td></tr></table></body></html>`})
+	thread.Add(thread.Message{Account: owner, Thread: htmlMail.ID, From: "security@example.test", Role: thread.RolePerson, Text: "Review your account", Ref: "ui-html-mail-ref", Source: &thread.Source{Service: "mail", ID: "ui-html-mail-source"}, SourceHTML: htmlBody})
 	chat := thread.Open(owner, thread.WebClient, "ui-chat")
 	thread.Name(owner, chat.ID, "Planning Saturday")
 	thread.Add(thread.Message{Account: owner, Thread: chat.ID, Role: thread.RolePerson, Text: "Help me plan a day out by train."})
@@ -94,6 +101,17 @@ func TestConversationSurfacesBrowser(t *testing.T) {
 		}
 		if layout.Gap < 12 || !layout.Forms || layout.Overflow {
 			t.Fatalf("width %d inbox layout: %+v", width, layout)
+		}
+		if err := chromedp.Run(ctx, chromedp.Navigate(srv.URL+"/inbox?id="+htmlMail.ID), chromedp.WaitVisible(".ib-body h2", chromedp.ByQuery)); err != nil {
+			t.Fatal(err)
+		}
+		capture(fmt.Sprintf("inbox-html-%d", width))
+		var readable bool
+		if err := chromedp.Run(ctx, chromedp.Evaluate(`(()=>{const body=document.querySelector('.ib-body');return body.innerText.includes('Review your account')&&!!body.querySelector('a[href="https://example.test/security"]')&&!body.innerText.includes('xmlns')&&!body.querySelector('script,style,img[src*=tracker]')&&!window.badMail&&document.documentElement.scrollWidth<=innerWidth+1})()`, &readable)); err != nil {
+			t.Fatal(err)
+		}
+		if !readable {
+			t.Fatalf("width %d: HTML email not safely readable or overflows page", width)
 		}
 		if err := chromedp.Run(ctx, chromedp.Navigate(srv.URL+"/agent/micro?session="+chat.ID), chromedp.WaitVisible(".assistant-toolbar", chromedp.ByQuery)); err != nil {
 			t.Fatal(err)

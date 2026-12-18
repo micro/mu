@@ -628,6 +628,9 @@ func mailBody(accountID string, m thread.Message) string {
 	if m.Account != accountID {
 		return ""
 	}
+	if (m.Source != nil && m.Source.Service == "mail" && m.From != "agent@"+mail.ConfiguredDomain()) || mail.NeedsHTMLRepair(m.SourceHTML) {
+		return mail.SafeEmailHTML(m.SourceHTML)
+	}
 	return m.SourceHTML
 }
 

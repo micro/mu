@@ -345,39 +345,6 @@ func looksLikeQuotedPrintable(text string) bool {
 	return softBreaks > 5
 }
 
-// looksLikeHTML detects if content is HTML (from external emails)
-func looksLikeHTML(text string) bool {
-	text = strings.TrimSpace(text)
-
-	// Check for common HTML indicators
-	htmlIndicators := []string{
-		"<!DOCTYPE html",
-		"<!doctype html",
-		"<html",
-		"<HTML",
-	}
-
-	for _, indicator := range htmlIndicators {
-		if strings.HasPrefix(strings.ToLower(text), strings.ToLower(indicator)) {
-			return true
-		}
-	}
-
-	// Check if it starts with common HTML tags
-	if strings.HasPrefix(text, "<") {
-		// Look for typical HTML structure tags
-		htmlTags := []string{"<html", "<head", "<body", "<div", "<p", "<table", "<span"}
-		textLower := strings.ToLower(text)
-		for _, tag := range htmlTags {
-			if strings.HasPrefix(textLower, tag) {
-				return true
-			}
-		}
-	}
-
-	return false
-}
-
 // linkifyURLs converts URLs in text to clickable links and preserves line breaks
 func linkifyURLs(text string) string {
 	result := ""
@@ -427,7 +394,7 @@ func isURLTerminator(c byte) bool {
 }
 
 // renderEmailBody processes email body - renders markdown if detected, otherwise linkifies URLs
-func renderEmailBody(body string, isAttachment bool) string {
+func renderEmailBody(body string, isAttachment, htmlMIME bool) string {
 	if isAttachment {
 		return body
 	}
@@ -464,7 +431,7 @@ func renderEmailBody(body string, isAttachment bool) string {
 	}
 
 	// Check if body is HTML (from external emails)
-	if looksLikeHTML(body) {
+	if htmlMIME || looksLikeHTML(body) {
 		// Extract body content and clean up email-specific HTML
 		return extractHTMLBody(body)
 	}
@@ -506,21 +473,7 @@ func extractHTMLBody(htmlContent string) string {
 		}
 	}
 
-	// Remove Outlook/MSO conditional comments (they break rendering)
-	for strings.Contains(htmlContent, "<!--[if") {
-		start := strings.Index(htmlContent, "<!--[if")
-		if start == -1 {
-			break
-		}
-		end := strings.Index(htmlContent[start:], "<![endif]-->")
-		if end == -1 {
-			break
-		}
-		htmlContent = htmlContent[:start] + htmlContent[start+end+12:]
-	}
-
-	// Return the HTML as-is - let the email's own styling work
-	return strings.TrimSpace(htmlContent)
+	return SafeEmailHTML(htmlContent)
 }
 
 // convertPlainTextToHTML converts plain text to HTML for email

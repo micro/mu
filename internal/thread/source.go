@@ -54,3 +54,24 @@ func LatestTo(account, localPart string) *Message {
 	out := *latest
 	return &out
 }
+
+// RefreshSourceBody repairs the materialized body in place. A concurrent
+// deletion or source change must not resurrect a message or stale content.
+func RefreshSourceBody(account, threadID, messageID string, source Source, text, rendered string) {
+	ensure()
+	mu.Lock()
+	defer mu.Unlock()
+	t := owned[account][threadID]
+	if t == nil {
+		return
+	}
+	for _, m := range messages[threadID] {
+		if m.ID == messageID && m.Source != nil && *m.Source == source && m.Text != "(message deleted)" {
+			if m.Text != text || m.SourceHTML != rendered {
+				m.Text, m.SourceHTML = text, rendered
+				save()
+			}
+			return
+		}
+	}
+}

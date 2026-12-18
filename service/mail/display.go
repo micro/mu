@@ -180,6 +180,6 @@ threadSkipBodyProcessing:
 	}
 
 	// Process email body - renders markdown if detected, otherwise linkifies URLs
-	body = renderEmailBody(body, isAttachment)
+	body = renderEmailBody(body, isAttachment, declaredHTML(msg.RawHeaders))
 	return body
 }
