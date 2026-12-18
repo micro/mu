@@ -315,7 +315,7 @@ func consoleBody(owner, selected, session, agentName, description, initial, head
 		if account, err := auth.GetAccount(owner); err == nil && account.Admin {
 			action = `<div class="form-actions"><a class="btn" href="/admin/config">Add a model provider</a></div>`
 		}
-		prompt = `<div class="prompt-panel"><div class="prompt-welcome" data-agent-unavailable><h1>` + html.EscapeString(agentName) + `</h1>` + description + `<p>No model is configured, so the agent cannot answer yet. Home, Inbox, apps and services still work without one.</p>` + action + `</div></div>`
+		prompt = `<div class="prompt-panel" data-agent-unavailable><div class="notice"><h2>` + html.EscapeString(agentName) + ` is not configured yet</h2>` + description + `<p>No model is configured, so the agent cannot answer yet. Home, Inbox, apps and services still work without one.</p>` + action + `</div></div>`
 	}
 
 	return `<div class="assistant-workspace"><div class="` + state + `">` + toolbar + heading + attached + `<div id="responses" role="log" aria-label="Chat">` + initial + `</div>` + prompt + `</div></div>`
