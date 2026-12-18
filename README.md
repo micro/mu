@@ -8,7 +8,7 @@ Mu is a personal AI workspace for building and using apps, agents and workflows.
 
 Mu hosts apps, agents, workflows and the services they use together. [Micro.mu](https://micro.mu) is the live hosted site, with Micro as a built-in assistant. 
 
-[XYZ](https://github.com/micro/xyz) is a catalogue of apps and other installable packages. 
+[XYZ](https://github.com/micro/xyz) is a catalogue of apps and other installable packages on GitHub.
 
 ![Mu product architecture: Home includes Feed, Inbox and Calendar; Studio is where you build, test and iterate. They share apps, agents, workflows, services and platform capabilities in Mu.](docs/images/ecosystem.svg)
 
