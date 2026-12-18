@@ -26,6 +26,7 @@ import (
 	"mu/internal/group"
 	"mu/internal/model"
 	"mu/internal/privacy"
+	"mu/internal/result"
 	"mu/internal/service"
 	"mu/internal/settings"
 )
@@ -284,6 +285,7 @@ type nativeRun struct {
 	agent    gmagent.Agent
 	question string
 	provider string
+	key      string
 	model    string
 	baseURL  string
 	// name is the per-request agent name the timeline is filed under.
@@ -446,7 +448,7 @@ func buildNativeAgent(accountID, prompt string, opts QueryOpts, wrappers ...gmai
 	}
 	name := nativeAgentInstanceName()
 	a := service.NewAgent(name, sys, provider, key, services, agentOpts...)
-	return nativeRun{agent: a, question: question, name: name, runs: runs, provider: provider, model: model, baseURL: baseURL}, true
+	return nativeRun{agent: a, question: question, name: name, runs: runs, provider: provider, key: key, model: model, baseURL: baseURL}, true
 }
 
 // nativeLLM picks the go-micro provider the native agent talks to.
@@ -717,6 +719,12 @@ func runNative(accountID, prompt string, opts QueryOpts) (answer string, runErr 
 		return "", err
 	}
 	defer release()
+	if reply := flag.DirectSafetyReply(prompt); reply != "" {
+		if opts.RawReply {
+			return "", fmt.Errorf("request blocked by content safety policy")
+		}
+		return reply, nil
+	}
 
 	started := time.Now()
 	defer func() {
@@ -730,27 +738,49 @@ func runNative(accountID, prompt string, opts QueryOpts) (answer string, runErr 
 			if text != "" {
 				startedWork.Store(true)
 			}
-			originalToken(text)
 		}
+		defer func() {
+			if runErr == nil && answer != "" {
+				originalToken(answer)
+			}
+		}()
 	}
 	defer func() {
 		if runErr != nil && !startedWork.Load() {
 			runErr = retryableModelFailure{runErr}
 		}
 	}()
+	var run nativeRun
 	guard := func(next gmai.ToolHandler) gmai.ToolHandler {
 		return func(ctx context.Context, c gmai.ToolCall) gmai.ToolResult {
 			startedWork.Store(true)
+			if draft := safetyToolDraft(c); draft != "" {
+				if err := reviewNativeSafety(ctx, run, opts, prompt, draft); err != nil {
+					return gmai.ToolResult{ID: c.ID, Refused: "not_permitted", Content: `{"error":"The proposed action did not pass content safety review."}`}
+				}
+			}
 			return next(ctx, c)
 		}
 	}
 	recorder := newNativeToolRecorder()
 	wrappers := []gmai.ToolWrapper{guard, recorder.wrap}
-	if opts.OnStep != nil {
-		wrappers = append(wrappers, detailedStepReporter(opts.OnStepStart, opts.OnStep))
+	var presentationMu sync.Mutex
+	var presentation []result.Item
+	if opts.OnStep != nil || opts.onResults != nil {
+		wrappers = append(wrappers, detailedStepReporter(opts.OnStepStart, func(step Step) {
+			if opts.OnStep != nil {
+				opts.OnStep(step)
+			}
+			if opts.onResults != nil {
+				presentationMu.Lock()
+				presentation = mergeResults(presentation, resultItems(step))
+				presentationMu.Unlock()
+			}
+		}))
 	}
 	prepareStart := time.Now()
-	run, ok := buildNativeAgent(accountID, prompt, opts, wrappers...)
+	var ok bool
+	run, ok = buildNativeAgent(accountID, prompt, opts, wrappers...)
 	app.Log("timing", "phase=agent_prepare run=%s duration_ms=%.3f", run.name, float64(time.Since(prepareStart))/float64(time.Millisecond))
 	if !ok {
 		return "", ErrNoProvider
@@ -822,6 +852,21 @@ func runNative(accountID, prompt string, opts QueryOpts) (answer string, runErr 
 	// Failed runs still incurred provider costs.
 	defer recordRunCost(run.runs, run.name, costCaller(opts), accountID, run.provider, meter)
 
+	if err := reviewNativeSafety(ctx, run, opts, prompt, ""); err != nil {
+		return safetyReply(opts, prompt, err)
+	}
+	checkedAnswer := func(final string) (string, error) {
+		answer, err := nativeAnswer(final, recorder, opts)
+		if err != nil {
+			return "", err
+		}
+		presentationMu.Lock()
+		items := append([]result.Item(nil), presentation...)
+		presentationMu.Unlock()
+		return checkedPresentation(opts, prompt, answer, items, func(draft string) error {
+			return reviewNativeSafety(ctx, run, opts, prompt, draft)
+		})
+	}
 	final := ""
 	if opts.Stream.Token != nil || opts.Stream.Start != nil {
 		if run.provider == "codex" {
@@ -834,7 +879,7 @@ func runNative(accountID, prompt string, opts QueryOpts) (answer string, runErr 
 			if err != nil {
 				return "", fmt.Errorf("agent: %w", err)
 			}
-			return nativeAnswer(resp.Reply, recorder, opts)
+			return checkedAnswer(resp.Reply)
 		}
 		liveCtx, live := model.LiveTokens(ctx, run.provider, run.baseURL, opts.Stream.Start, func(tok string) {
 			if !shouldBufferNativeToken(recorder) && opts.Stream.Token != nil {
@@ -864,7 +909,7 @@ func runNative(accountID, prompt string, opts QueryOpts) (answer string, runErr 
 		final = resp.Reply
 	}
 
-	return nativeAnswer(final, recorder, opts)
+	return checkedAnswer(final)
 }
 
 // composedModel adapts existing agent settings to the shared definition.

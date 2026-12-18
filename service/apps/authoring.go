@@ -51,6 +51,9 @@ func CreateApp(authorID, name, slug, description, tags, html, icon string, price
 	if len(html) > MaxHTMLSize {
 		return nil, fmt.Errorf("html exceeds the 256KB limit")
 	}
+	if err := checkAppSafety(name, description, tags, html, icon); err != nil {
+		return nil, err
+	}
 	if issues := runtimeIssues(html); len(issues) > 0 {
 		return nil, fmt.Errorf("app cannot run: %s", strings.Join(issues, "; "))
 	}

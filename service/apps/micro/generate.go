@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"strings"
 
+	"mu/internal/flag"
 	"mu/internal/model"
 )
 
@@ -13,7 +14,7 @@ import (
 // The model never writes markup or code — it picks one of a few known shapes
 // and fills in the fields. That is the whole point: a tiny, checkable output
 // the renderer can always turn into a working app.
-const systemPrompt = `You design small single-purpose "micro apps". Given a description, you output ONLY a JSON spec — no prose, no markdown, no code fences.
+const systemPrompt = flag.SafetyPolicy + "\n\n" + `You design small single-purpose "micro apps". Given a description, you output ONLY a JSON spec — no prose, no markdown, no code fences.
 
 Pick exactly one of three types:
 

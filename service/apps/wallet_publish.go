@@ -59,6 +59,9 @@ func publishWalletApp(name, description, doc string, settle func() (string, stri
 	if name == "" || len(name) > 100 || len(description) > 512 || strings.TrimSpace(doc) == "" || len(doc) > MaxHTMLSize {
 		return "", errors.New("provide a name (100 bytes), optional description (512 bytes) and self-contained HTML (256 KiB maximum)")
 	}
+	if err := checkAppSafety(name, description, doc); err != nil {
+		return "", err
+	}
 	if issues := append(ScanApp(doc), runtimeIssues(doc)...); len(issues) > 0 {
 		return "", errors.New(strings.Join(issues, ". "))
 	}

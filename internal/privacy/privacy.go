@@ -216,6 +216,25 @@ func decode(text string, value *any) error {
 	return nil
 }
 
+// ExactReviewJSON checks the representation that the privacy-wrapped provider
+// will actually receive. Moderation must not authorise content hidden by an
+// alias or credential redaction. JSON field ordering is not content.
+func ExactReviewJSON(ctx context.Context, system, input string) bool {
+	session := From(ctx)
+	if session == nil {
+		session = From(With(ctx))
+	}
+	if session.Protect(system) != system {
+		return false
+	}
+	var original, filtered any
+	if decode(input, &original) != nil {
+		return false
+	}
+	protected, ok := session.Value(input, false).(string)
+	return ok && decode(protected, &filtered) == nil && reflect.DeepEqual(original, filtered)
+}
+
 // Mail removes standard reply tails/signatures and learns display names from
 // address headers before masking subjects and bodies. It only touches the
 // model's copy, never the stored mail or the service API response.

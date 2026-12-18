@@ -84,6 +84,9 @@ func restoreVersion(owner, slug string, number, current int) (int, error) {
 		if number == last {
 			return last, nil
 		}
+		if err := checkAppSafety(v.Name, v.HTML, v.Icon); err != nil {
+			return 0, err
+		}
 		next := installedCopy(a)
 		if next.Installation != nil {
 			next.Installation.Auto = false

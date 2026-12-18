@@ -30,6 +30,9 @@ func EditMicroApp(accountID, slug, instruction string) (*App, error) {
 		return nil, fmt.Errorf("say what you want changed")
 	}
 
+	if err := checkAppSafety(instruction); err != nil {
+		return nil, err
+	}
 	mutex.RLock()
 	a := apps[slug]
 	var original *micro.Spec
@@ -59,6 +62,9 @@ func EditMicroApp(accountID, slug, instruction string) (*App, error) {
 		return nil, fmt.Errorf("the change did not produce a working app: %w", err)
 	}
 
+	if err := reviewLegacyGeneratedApp(accountID, instruction, written{Title: spec.Title, HTML: html}); err != nil {
+		return nil, err
+	}
 	mutex.Lock()
 	if apps[slug] != a || a.Spec != original || !a.UpdatedAt.Equal(updated) {
 		mutex.Unlock()

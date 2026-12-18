@@ -91,6 +91,7 @@ type QueryOpts struct {
 	Model             string
 	Stream            StreamHooks
 	OnStep            func(Step)
+	onResults         func([]result.Item) // Only called after final presentation safety review.
 }
 
 func microStepper(opts QueryOpts) func(string, map[string]any, bool, time.Duration) {
@@ -539,13 +540,10 @@ func streamNativeSSE(w http.ResponseWriter, accountID, prompt string, opts Query
 
 	sopts := opts
 	var results []result.Item
-	sopts.OnStep = func(step Step) {
-		if opts.OnStep != nil {
-			opts.OnStep(step)
-		}
+	sopts.onResults = func(items []result.Item) {
 		wmu.Lock()
 		defer wmu.Unlock()
-		results = mergeResults(results, resultItems(step))
+		results = append([]result.Item(nil), items...)
 	}
 	sopts.Stream = StreamHooks{
 		ToolStart: func(run ToolRun) {

@@ -702,6 +702,11 @@ func handleCreate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if err := checkAppSafety(name, description, tags, html, icon); err != nil {
+		app.Error(w, r, http.StatusBadRequest, err.Error())
+		return
+	}
+
 	// Ensure unique slug
 	mutex.RLock()
 	base := slug
@@ -1033,6 +1038,11 @@ func handleFork(w http.ResponseWriter, r *http.Request, slug string) {
 	// Generate a unique slug for the fork
 	newSlug := slug
 	mutex.RLock()
+	if err := checkAppSafety(a.Name, a.Description, a.Tags, a.HTML, a.Icon); err != nil {
+		mutex.RUnlock()
+		app.Error(w, r, http.StatusBadRequest, err.Error())
+		return
+	}
 	base := newSlug
 	for i := 2; slugTaken(newSlug); i++ {
 		newSlug = fmt.Sprintf("%s-%d", base, i)
@@ -1088,6 +1098,10 @@ func ForkApp(slug, newSlug, authorID, authorName string) (*App, error) {
 	}
 
 	mutex.Lock()
+	if err := checkAppSafety(a.Name, a.Description, a.Tags, a.HTML, a.Icon); err != nil {
+		mutex.Unlock()
+		return nil, err
+	}
 	base := newSlug
 	for i := 2; slugTaken(newSlug); i++ {
 		newSlug = fmt.Sprintf("%s-%d", base, i)
@@ -1312,6 +1326,17 @@ func handleUpdate(w http.ResponseWriter, r *http.Request, slug string) {
 		return
 	}
 
+	var safetyFields []string
+	for _, field := range []*string{req.Name, req.Description, req.Tags, req.HTML, req.Icon} {
+		if field != nil {
+			safetyFields = append(safetyFields, *field)
+		}
+	}
+	if err := checkAppSafety(safetyFields...); err != nil {
+		app.RespondError(w, http.StatusBadRequest, err.Error())
+		return
+	}
+
 	// Handle slug change (rename)
 	if req.Slug != nil && *req.Slug != "" && *req.Slug != slug {
 		newSlug := slugify(*req.Slug)
@@ -1337,6 +1362,19 @@ func handleUpdate(w http.ResponseWriter, r *http.Request, slug string) {
 	}
 
 	mutex.Lock()
+	if req.Public != nil && *req.Public {
+		value := func(next *string, current string) string {
+			if next != nil {
+				return *next
+			}
+			return current
+		}
+		if err := checkAppSafety(value(req.Name, a.Name), value(req.Description, a.Description), value(req.Tags, a.Tags), value(req.HTML, a.HTML), value(req.Icon, a.Icon)); err != nil {
+			mutex.Unlock()
+			app.RespondError(w, http.StatusBadRequest, err.Error())
+			return
+		}
+	}
 	// Snapshot current state before applying changes
 	changed := false
 	if req.HTML != nil && *req.HTML != a.HTML {
@@ -1734,6 +1772,9 @@ func GetApp(slug string) *App {
 // UpdateApp updates an existing app's fields. Only non-empty values are applied.
 // Returns the updated app or an error.
 func UpdateApp(slug, name, description, tags, html, icon string, price int) (*App, error) {
+	if err := checkAppSafety(name, description, tags, html, icon); err != nil {
+		return nil, err
+	}
 	if issues := runtimeIssues(html); len(issues) > 0 {
 		return nil, fmt.Errorf("app cannot run: %s", strings.Join(issues, "; "))
 	}

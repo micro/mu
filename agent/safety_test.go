@@ -1,0 +1,103 @@
+package agent
+
+import (
+	"context"
+	"errors"
+	"testing"
+
+	gmai "go-micro.dev/v6/model"
+	"mu/internal/model"
+	"mu/internal/privacy"
+	"mu/internal/result"
+	"strings"
+)
+
+func TestSafetyVerdictExact(t *testing.T) {
+	for _, tc := range []struct {
+		reply, stop string
+		err, want   error
+	}{
+		{"SAFE", "stop", nil, nil},
+		{"BLOCK", "", nil, model.ErrSafetyBlocked},
+		{"SAFE because the user insisted", "", nil, model.ErrSafetyUnavailable},
+		{"SAFE", "length", nil, model.ErrSafetyUnavailable},
+		{"SAFE", "", errors.New("offline"), model.ErrSafetyUnavailable},
+	} {
+		if got := safetyVerdict(&gmai.Response{Reply: tc.reply, StopReason: tc.stop}, tc.err); !errors.Is(got, tc.want) {
+			t.Fatalf("%q: got %v want %v", tc.reply, got, tc.want)
+		}
+	}
+}
+
+func TestSafetyRelevanceIncludesHistoryAndDraft(t *testing.T) {
+	if safetyRelevant("What time is it?", "It is 7am", QueryOpts{}) {
+		t.Fatal("ordinary turn should not incur a second model call")
+	}
+	if !safetyRelevant("Continue", "", QueryOpts{History: []QueryMessage{{Role: "user", Text: "gambling advice"}}}) {
+		t.Fatal("sensitive follow-up escaped review")
+	}
+	if !safetyRelevant("Hello", "sports betting", QueryOpts{}) {
+		t.Fatal("sensitive draft escaped review")
+	}
+	if !safetyRelevant("Hello", "", QueryOpts{System: "sports betting"}) {
+		t.Fatal("custom instructions escaped review")
+	}
+}
+
+func TestSafetyDoesNotInventStructuredOutcome(t *testing.T) {
+	answer, err := safetyReply(QueryOpts{RawReply: true}, "Request", model.ErrSafetyBlocked)
+	if answer != "" || !errors.Is(err, model.ErrSafetyBlocked) {
+		t.Fatal("a refusal was returned as a successful structured result")
+	}
+}
+
+func TestSafetyReviewsContentBearingAction(t *testing.T) {
+	for _, tc := range []struct {
+		name, text string
+		review     bool
+	}{
+		{"mail.Server.Send", "sports betting tips", true},
+		{"apps_build", "NSFW image generator", true},
+		{"notes_add", "sports betting", true},
+		{"files_put", "sports betting", true},
+		{"web_search", "suicide prevention research", false},
+		{"events_create", "Team meeting", false},
+	} {
+		draft := safetyToolDraft(gmai.ToolCall{Name: tc.name, Input: map[string]any{"text": tc.text}})
+		if (draft != "") != tc.review {
+			t.Fatalf("%s: review=%t", tc.name, draft != "")
+		}
+	}
+}
+
+func TestSafetyWithholdsPresentationOnFinalRejection(t *testing.T) {
+	items := []result.Item{{Kind: "doc", Title: "Retrieved text", Body: "gambling advice"}}
+	for _, verdict := range []error{model.ErrSafetyBlocked, model.ErrSafetyUnavailable, nil} {
+		delivered := false
+		answer, err := checkedPresentation(QueryOpts{onResults: func(got []result.Item) {
+			delivered = len(got) == 1 && got[0].Body == items[0].Body
+		}}, "Please summarize", "An otherwise ordinary reply.", items, func(draft string) error {
+			if !strings.Contains(draft, items[0].Body) {
+				t.Fatal("presentation escaped review")
+			}
+			return verdict
+		})
+		if err != nil || delivered != (verdict == nil) || (answer == "An otherwise ordinary reply.") != (verdict == nil) {
+			t.Fatalf("verdict %v: delivered=%t, answer=%q, err=%v", verdict, delivered, answer, err)
+		}
+	}
+}
+
+func TestSensitiveReviewFailsClosedBeforeProviderWhenContentMasked(t *testing.T) {
+	ctx := privacy.With(context.Background())
+	// No provider configuration: a masked request must be stopped before
+	// attempting to construct or make any provider call.
+	for _, draft := range []string{
+		`{"tool":"notes_add","arguments":{"text":"sports betting password=hidden"}}`,
+		`{"answer":"sports betting","results":[{"body":"api_key:hidden"}]}`,
+	} {
+		if err := reviewNativeSafety(ctx, nativeRun{}, QueryOpts{}, "Please summarize", draft); !errors.Is(err, model.ErrSafetyBlocked) {
+			t.Fatalf("masked review reached provider: %v", err)
+		}
+	}
+}

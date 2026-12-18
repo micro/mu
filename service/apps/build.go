@@ -9,6 +9,7 @@ import (
 	"slices"
 	"strings"
 
+	"mu/internal/flag"
 	"mu/internal/model"
 )
 
@@ -67,7 +68,16 @@ type refinement struct {
 
 // run asks until the checks pass, and reports how many turns that took.
 func (rf refinement) run() (written, int, error) {
-	return rf.runWith(model.AskHTMLApp)
+	return rf.runWith(func(owner string, p *model.Prompt) (string, error) {
+		raw, err := model.AskHTMLApp(owner, p)
+		if err != nil {
+			return "", err
+		}
+		if err := reviewGeneratedApp(owner, rf.describes, splitHeader(raw, rf.describes), model.AskHTMLApp); err != nil {
+			return "", err
+		}
+		return raw, nil
+	})
 }
 
 func (rf refinement) runWith(ask func(string, *model.Prompt) (string, error)) (written, int, error) {
@@ -123,6 +133,9 @@ func writeApp(description, authorID string) (written, error) {
 	if description == "" {
 		return written{}, fmt.Errorf("description is required")
 	}
+	if err := checkAppSafety(description); err != nil {
+		return written{}, err
+	}
 	out, _, err := refinement{
 		system:    buildSystem,
 		caller:    "app-build",
@@ -151,6 +164,9 @@ func writeApp(description, authorID string) (written, error) {
 // calls for real. Neither is new — see the package comment on why they were
 // both sitting unused.
 func buildProblems(html, authorID string) []string {
+	if err := checkAppSafety(html); err != nil {
+		return []string{err.Error()}
+	}
 	var out []string
 	out = append(out, ScanApp(html)...)
 
@@ -251,7 +267,7 @@ var (
 // buildSystem is what the model is told. It carries the API surface, because
 // an app that invents mu.calendar() is one TestHTML will reject and a fault the
 // prompt could have prevented.
-const buildSystem = `You write small, self-contained web apps. Each one is a private, single-page micro app embedded in a conversation that does one thing well. Do not build a website, landing page, navigation shell, marketplace or multi-page application. Keep the primary interaction immediately visible in a compact widget.
+const buildSystem = flag.SafetyPolicy + "\n\n" + `You write small, self-contained web apps. Each one is a private, single-page micro app embedded in a conversation that does one thing well. Do not build a website, landing page, navigation shell, marketplace or multi-page application. Keep the primary interaction immediately visible in a compact widget.
 
 Answer with the metadata line, then the document, and nothing else — no prose, no explanation, no markdown fences:
 
