@@ -162,7 +162,7 @@ func WalkPortable(visit func(key string, content []byte) error) error {
 			return err
 		}
 		for _, key := range listed {
-			if key == "" || strings.HasSuffix(key, ".thumb640.jpg") || seen[key] {
+			if key == "" || strings.HasSuffix(key, "/") || strings.HasSuffix(key, ".thumb640.jpg") || seen[key] {
 				continue
 			}
 			seen[key] = true
