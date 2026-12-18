@@ -358,7 +358,13 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 			w.Header().Set("X-Robots-Tag", "noindex, nofollow")
 		}
 		_, acc := auth.TrySession(r)
-		if (acc == nil || acc.ID != a.AuthorID) && !(a.Unlisted && r.Method == "GET" && (path == "/"+slug || path == "/"+slug+"/icon.svg")) {
+		// An unlisted share link must still run as an app. The SDK handlers
+		// independently enforce sessions, CSRF, scoped permissions and quotas;
+		// visibility should hide author controls and directory placement, not
+		// disable the app's runtime.
+		unlistedRuntime := a.Unlisted && strings.HasPrefix(path, "/"+slug+"/sdk/")
+		unlistedRead := a.Unlisted && r.Method == "GET" && (path == "/"+slug || path == "/"+slug+"/icon.svg")
+		if (acc == nil || acc.ID != a.AuthorID) && !unlistedRead && !unlistedRuntime {
 			http.NotFound(w, r)
 			return
 		}
