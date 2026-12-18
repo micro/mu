@@ -37,6 +37,7 @@ import (
 	"mu/service/alerts"
 	"mu/service/apps"
 	"mu/service/archive"
+	"mu/service/audio"
 	"mu/service/blog"
 	"mu/service/bookmarks"
 	"mu/service/browser"
@@ -122,6 +123,7 @@ func authRequired() map[string]bool {
 		"/agents":                     false, // Public — the instance's own agents; yours needs a session, checked in the handler
 		"/agents/data":                true,  // JSON behind the chat's agent picker
 		"/oauth2/callback":            false, // Google sign-in callback (no session yet)
+		"/audio":                      false, // List requires a session; playback checks Files visibility.
 		"/images":                     false, // Public daily image; generation needs login
 		"/img":                        false, // Public — cached article images (a prefix of /images, same answer)
 		"/events":                     true,  // Personal scheduled reminders — sign-in required
@@ -618,6 +620,8 @@ func registerRoutes() {
 	// to it is worthless.
 	http.HandleFunc("/files", files.Handler)
 	http.HandleFunc("/files/", files.Handler)
+	http.HandleFunc("/audio", audio.Handler)
+	http.HandleFunc("/audio/play/", audio.Handler)
 
 	// serve social page
 	http.HandleFunc("/social", social.Handler)

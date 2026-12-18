@@ -40,3 +40,30 @@ func TestSignedInShellPreservesContentLayoutClasses(t *testing.T) {
 		t.Fatal("expected one shared Mu header mark")
 	}
 }
+
+// Keep core account operations ahead of secondary destinations on phones.
+func TestAccountMenuOrder(t *testing.T) {
+	for _, admin := range []bool{false, true} {
+		page := ConsoleHTML("Home", "", &auth.Account{ID: "menu-reader", Admin: admin}, "/home")
+		_, menu, ok := strings.Cut(page, `class="account-menu-links"`)
+		menu, _, end := strings.Cut(menu, "</details>")
+		if !ok || !end {
+			t.Fatal("account menu missing")
+		}
+		want := []string{`href="/account"`, `href="/@menu-reader"`}
+		if admin {
+			want = append(want, `href="/admin"`)
+		} else if strings.Contains(menu, `href="/admin"`) {
+			t.Fatal("Admin link exposed to non-admin")
+		}
+		want = append(want, `href="/studio"`, `href="/home?view=kids"`, `href="/logout"`)
+		last := -1
+		for _, link := range want {
+			i := strings.Index(menu, link)
+			if i <= last {
+				t.Fatalf("menu link absent/out of order: %s", link)
+			}
+			last = i
+		}
+	}
+}

@@ -12,7 +12,7 @@ func ServiceIcon(spec service.Spec) string {
 	switch spec.Name {
 	case "mail", "chat", "contacts", "groups", "notify", "sms", "social", "stream", "users", "whatsapp":
 		tone = "blue"
-	case "apps", "browser", "images", "video", "web":
+	case "apps", "audio", "browser", "images", "video", "web":
 		tone = "violet"
 	case "events", "files", "docs", "notes", "tasks", "bookmarks":
 		tone = "amber"
