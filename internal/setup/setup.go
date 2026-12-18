@@ -56,7 +56,7 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	w.Write([]byte(render("")))
+	w.Write([]byte(render("", "", "later")))
 }
 
 func applySetup(w http.ResponseWriter, r *http.Request) {
@@ -70,18 +70,18 @@ func applySetup(w http.ResponseWriter, r *http.Request) {
 	baseURL := strings.TrimSpace(r.FormValue("base_url"))
 
 	if id == "" {
-		w.Write([]byte(render("Choose a username for your admin account.")))
+		w.Write([]byte(render("Choose a username for your admin account.", id, provider)))
 		return
 	}
 	if len(secret) < 6 {
-		w.Write([]byte(render("Password must be at least 6 characters.")))
+		w.Write([]byte(render("Password must be at least 6 characters.", id, provider)))
 		return
 	}
 
 	// Only when one was chosen. "later" is a real answer and the default.
 	if provider != "" && provider != "later" {
 		if err := ApplyProvider(provider, key, baseURL); err != nil {
-			w.Write([]byte(render(err.Error())))
+			w.Write([]byte(render(err.Error(), id, provider)))
 			return
 		}
 	}
@@ -96,7 +96,7 @@ func applySetup(w http.ResponseWriter, r *http.Request) {
 	if err := auth.Create(&auth.Account{
 		ID: id, Name: id, Secret: secret, SecretSet: true, Created: time.Now(),
 	}); err != nil {
-		w.Write([]byte(render(err.Error())))
+		w.Write([]byte(render(err.Error(), id, provider)))
 		return
 	}
 	if acc, err := auth.GetAccount(id); err == nil && !acc.Admin {
@@ -173,39 +173,54 @@ func ApplyProvider(provider, key, baseURL string) error {
 	return nil
 }
 
-func render(errMsg string) string {
+func render(errMsg, username, provider string) string {
 	errHTML := ""
 	if errMsg != "" {
-		errHTML = `<p class="text-error m-0 mb-3">` + html.EscapeString(errMsg) + `</p>`
+		errHTML = `<p role="alert" class="text-error m-0 mb-3">` + html.EscapeString(errMsg) + `</p>`
+	}
+	switch provider {
+	case "aimlapi", "claude", "atlas", "openrouter", "ollama":
+	default:
+		provider = "later"
+	}
+	checked := func(value string) string {
+		if value == provider {
+			return " checked"
+		}
+		return ""
+	}
+	open := ""
+	if provider != "later" {
+		open = " open"
 	}
 	body := `<div class="card form-col">
   <h1 class="m-0 mb-2">Welcome to Mu</h1>
-  <p class="text-secondary m-0 mb-5">One thing and you're running your own instance.</p>
+  <p class="text-secondary m-0 mb-5">Create your administrator account to start using your workspace.</p>
   ` + errHTML + `
   <form class="form" method="POST" action="/setup">
-    <h3 class="m-0 mb-2 text-1em">1 · Admin account</h3>
-    <input name="username" placeholder="username" autocomplete="username" required
-      class="form-input w-full lead-15 mb-2">
-    <input name="password" type="password" placeholder="password (min 6 chars)" autocomplete="new-password" required
-      class="form-input w-full lead-15 mb-5">
+    <label class="field-label">Username<input name="username" value="` + html.EscapeString(username) + `" autocomplete="username" minlength="4" maxlength="24" pattern="[a-z][a-z0-9_]{3,23}" aria-describedby="setup-username-help" required class="form-input w-full"></label>
+    <small id="setup-username-help" class="text-muted">4–24 characters. Start with a letter; use lowercase letters, numbers or underscores.</small>
+    <label class="field-label">Password<input name="password" type="password" autocomplete="new-password" minlength="6" aria-describedby="setup-password-help" required class="form-input w-full"></label>
+    <small id="setup-password-help" class="text-muted">At least 6 characters.</small>
 
-    <h3 class="m-0 mb-2 text-1em">2 · AI provider <span class="text-muted text-sm">— optional</span></h3>
-    <p class="text-muted text-sm m-0 mb-3">Mail, chat, files, notes and your inbox work without one.
-      A model is what lets the agent answer; add it now or at <code>/admin/config</code> later.</p>
-    <label class="d-block m-0 mb-2"><input type="radio" name="provider" value="later" checked> Not yet — start without an agent</label>
-    <label class="d-block m-0 mb-2"><input type="radio" name="provider" value="aimlapi"> AI/ML API <span class="text-muted text-sm">— one key, many models · <a href="https://aimlapi.com/app/keys" target="_blank" rel="noopener">get a key</a></span></label>
-    <label class="d-block m-0 mb-2"><input type="radio" name="provider" value="claude"> Anthropic Claude</label>
-    <label class="d-block m-0 mb-2"><input type="radio" name="provider" value="atlas"> Atlas Cloud / DeepSeek</label>
-    <label class="d-block m-0 mb-2"><input type="radio" name="provider" value="openrouter"> OpenRouter</label>
-    <label class="d-block m-0 mb-3"><input type="radio" name="provider" value="ollama"> Ollama / OpenAI-compatible (local)</label>
-    <input name="key" placeholder="API key (AI/ML API, Claude, Atlas or OpenRouter)"
-      class="form-input w-full lead-15 mb-2">
-    <input name="base_url" placeholder="Ollama base URL (default http://localhost:11434/v1)"
-      class="form-input w-full lead-15 mb-5">
+    <details class="my-3"` + open + `>
+      <summary>Connect an AI model (optional)</summary>
+      <div class="form-group">
+        <p class="text-muted text-sm m-0">Mail, chat, apps and your inbox work without a model. You can connect one now or in Admin settings later.</p>
+        <label class="d-block"><input type="radio" name="provider" value="later"` + checked("later") + `> Set up later</label>
+        <label class="d-block"><input type="radio" name="provider" value="aimlapi"` + checked("aimlapi") + `> AI/ML API <a href="https://aimlapi.com/app/keys" target="_blank" rel="noopener">Get a key</a></label>
+        <label class="d-block"><input type="radio" name="provider" value="claude"` + checked("claude") + `> Anthropic Claude</label>
+        <label class="d-block"><input type="radio" name="provider" value="atlas"` + checked("atlas") + `> Atlas Cloud / DeepSeek</label>
+        <label class="d-block"><input type="radio" name="provider" value="openrouter"` + checked("openrouter") + `> OpenRouter</label>
+        <label class="d-block"><input type="radio" name="provider" value="ollama"` + checked("ollama") + `> Ollama / OpenAI-compatible (local)</label>
+        <label class="field-label">API key (hosted providers)<input name="key" type="password" autocomplete="off" class="form-input w-full"></label>
+        <label class="field-label">Ollama base URL (optional)<input name="base_url" placeholder="http://localhost:11434/v1" class="form-input w-full"></label>
+      </div>
+    </details>
 
     <button type="submit" class="btn w-full lead-15">Start Mu</button>
   </form>
-  <p class="text-muted text-sm mt-4 m-0">You can change any of this later at <code>/admin/config</code>. Prefer the terminal? Run <code>mu setup</code>.</p>
+  <p class="text-muted text-sm mt-4 m-0">Prefer the terminal? Run <code>mu setup</code>.</p>
 </div>`
 	return app.RenderHTML("Setup", "Set up your Mu instance", body, nil)
 }

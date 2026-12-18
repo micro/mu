@@ -41,3 +41,20 @@ Git hooks in `.git/hooks/` are not tracked by git. By keeping our hooks in `scri
 - Version control our hooks
 - Share them with all developers
 - Make updates easy to deploy
+
+## Fresh workspace browser test
+
+Install Go and Chrome/Chromium (or Chrome for Testing's headless shell). From
+the repository root, run:
+
+```sh
+CHROME_PATH=/path/to/chrome ./scripts/test-workspace.sh
+```
+
+The test builds Mu and starts a real loopback server with a disposable home
+directory, no external credentials and no AI model. It exercises first-run setup,
+mobile and desktop navigation, private app creation and ownership, member
+signup, explicit administrator account approval, two-way direct messaging,
+sign-in with a return destination after restarting the server, and discovery of
+account exports and server backups. It does not touch your existing account or workspace.
+Set `UI_SCREENSHOTS` to a directory to retain screenshots of the tested states.

@@ -23,14 +23,14 @@ func TestApplyProviderAIMLAPI(t *testing.T) {
 }
 
 func TestSetupPageOffersAIMLAPI(t *testing.T) {
-	page := render("")
+	page := render("", "", "later")
 	if !strings.Contains(page, `value="aimlapi"`) || !strings.Contains(page, "https://aimlapi.com/app/keys") {
 		t.Fatal("setup page has no AI/ML API choice")
 	}
 }
 
 func TestSetupPageListsAIMLAPIFirst(t *testing.T) {
-	page := render("")
+	page := render("", "", "later")
 	aiml, claude := strings.Index(page, `value="aimlapi"`), strings.Index(page, `value="claude"`)
 	if aiml < 0 || claude < 0 || aiml > claude {
 		t.Fatal("AI/ML API is not the first provider on the setup page")
@@ -38,5 +38,17 @@ func TestSetupPageListsAIMLAPIFirst(t *testing.T) {
 	// Choosing a provider stays optional on the first run.
 	if !strings.Contains(page, `value="later" checked`) {
 		t.Fatal("setup no longer starts without a provider by default")
+	}
+}
+
+func TestSetupRetainsProviderOnError(t *testing.T) {
+	page := render("Enter your API key", "workspace_admin", "aimlapi")
+	for _, value := range []string{`role="alert"`, `name="username" value="workspace_admin"`, `<details class="my-3" open>`, `value="aimlapi" checked`, `name="key" type="password"`} {
+		if !strings.Contains(page, value) {
+			t.Fatalf("missing %s", value)
+		}
+	}
+	if strings.Contains(page, `value="later" checked`) {
+		t.Fatal("provider reset after error")
 	}
 }
