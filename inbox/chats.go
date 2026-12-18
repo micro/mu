@@ -62,19 +62,29 @@ func Chats(owner string) []Chat {
 			title = "Private chat"
 		}
 		row := Chat{ID: id, Title: title, Context: "Person", Agent: "none", URL: "/chat?id=" + url.QueryEscape(id)}
+		preview, at, known := chat.DirectPreview(owner, id)
 		if t, ok := directThreads[id]; ok {
 			row.Unread = thread.Unread(t)
 			row.Updated = t.Updated
-			if messages := thread.Messages(owner, t.ID, 1); len(messages) > 0 {
-				row.Preview = PreviewText(messages[0].Text)
+			// Room clearing removes its transcript, not the separate account
+			// archive. Never show archived content as the current room preview
+			// while its source is unknown or known to be empty.
+			if known && !at.IsZero() {
+				if messages := thread.Messages(owner, t.ID, 1); len(messages) > 0 && messages[0].At.Equal(at) {
+					row.Preview = PreviewText(messages[0].Text)
+				}
 			}
 		}
 		// Older rooms and incoming web messages may not have an account-local
-		// thread yet. The chat service maintains a bounded, member-checked
-		// preview in memory, warmed in the background and updated on commit.
-		if preview, at := chat.DirectPreview(owner, id); !at.IsZero() && (row.Preview == "" || !at.Before(row.Updated)) {
-			row.Preview, row.Updated = PreviewText(preview), at
+		// thread yet. Use the member-checked, bounded service preview, which
+		// is hydrated in the background and updated only after a durable post.
+		if known {
+			row.Updated = at
+			if row.Preview == "" {
+				row.Preview = PreviewText(preview)
+			}
 		}
+
 		out = append(out, row)
 	}
 	out = append(out, sharedChats(owner)...)

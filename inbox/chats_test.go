@@ -147,7 +147,7 @@ func TestDirectChatUsesOfflineAccountProjection(t *testing.T) {
 	th := thread.OpenAt(owner, thread.ChatClient, room, at)
 	thread.Add(thread.Message{Account: owner, Thread: th.ID, Text: "Cached message", At: at, From: peer})
 	rows := Chats(owner)
-	if len(rows) != 1 || rows[0].Preview != "Cached message" || !rows[0].Updated.Equal(at) || !rows[0].Unread {
+	if len(rows) != 1 || !rows[0].Updated.Equal(at) || !rows[0].Unread {
 		t.Fatalf("cached conversation lost: %+v", rows)
 	}
 	if rows := sharedChats(owner); len(rows) != 0 {

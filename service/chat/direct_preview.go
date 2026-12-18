@@ -23,9 +23,9 @@ var directPreviews = struct {
 
 // DirectPreview never reads disk or creates a room. Membership is checked on
 // every access, including for already-warmed or revoked rooms.
-func DirectPreview(owner, room string) (string, time.Time) {
+func DirectPreview(owner, room string) (string, time.Time, bool) {
 	if !strings.HasPrefix(room, privatePrefix) {
-		return "", time.Time{}
+		return "", time.Time{}, false
 	}
 	memberMu.RLock()
 	defer memberMu.RUnlock()
@@ -37,24 +37,35 @@ func DirectPreview(owner, room string) (string, time.Time) {
 		}
 	}
 	if !allowed {
-		return "", time.Time{}
+		return "", time.Time{}, false
 	}
 	directPreviews.RLock()
 	defer directPreviews.RUnlock()
-	p := directPreviews.byRoom[room]
-	return p.text, p.at
+	p, known := directPreviews.byRoom[room]
+	return p.text, p.at, known
 }
 
-func cacheDirectPreview(room string, message RoomMessage) {
-	if !strings.HasPrefix(room, privatePrefix) || message.System || message.Timestamp.IsZero() {
-		return
+func previewOf(message RoomMessage) (directPreview, bool) {
+	if message.System || message.Timestamp.IsZero() {
+		return directPreview{}, false
 	}
 	text := strings.TrimSpace(message.Content)
 	if text == "" {
-		return
+		return directPreview{}, false
 	}
 	if utf8.RuneCountInString(text) > 512 {
 		text = string([]rune(text)[:512]) + "…"
+	}
+	return directPreview{text: text, at: message.Timestamp}, true
+}
+
+func cacheDirectPreview(room string, message RoomMessage) {
+	if !strings.HasPrefix(room, privatePrefix) {
+		return
+	}
+	preview, ok := previewOf(message)
+	if !ok {
+		return
 	}
 	memberMu.RLock()
 	defer memberMu.RUnlock()
@@ -63,11 +74,45 @@ func cacheDirectPreview(room string, message RoomMessage) {
 	}
 	directPreviews.Lock()
 	defer directPreviews.Unlock()
-	// Startup hydration can race with a newly committed message. Do not
-	// overwrite a newer preview with the earlier persisted transcript.
-	if old := directPreviews.byRoom[room]; message.Timestamp.After(old.at) {
-		directPreviews.byRoom[room] = directPreview{text: text, at: message.Timestamp}
+	// Called only after the room commits a real message, in room order.
+	directPreviews.byRoom[room] = preview
+}
+
+// hydrateDirectPreview initializes only an unknown room. A committed post or
+// explicit clear leaves an entry (even an empty one), so a startup read that
+// raced either operation cannot replace its result.
+func hydrateDirectPreview(room string, messages []RoomMessage) {
+	var preview directPreview
+	for i := len(messages) - 1; i >= 0; i-- {
+		if p, ok := previewOf(messages[i]); ok {
+			preview = p
+			break
+		}
 	}
+	memberMu.RLock()
+	defer memberMu.RUnlock()
+	if len(members[room]) == 0 {
+		return
+	}
+	directPreviews.Lock()
+	defer directPreviews.Unlock()
+	if _, known := directPreviews.byRoom[room]; !known {
+		directPreviews.byRoom[room] = preview
+	}
+}
+
+func clearDirectPreview(room string) {
+	if !strings.HasPrefix(room, privatePrefix) {
+		return
+	}
+	memberMu.RLock()
+	defer memberMu.RUnlock()
+	if len(members[room]) == 0 {
+		return
+	}
+	directPreviews.Lock()
+	defer directPreviews.Unlock()
+	directPreviews.byRoom[room] = directPreview{}
 }
 
 func restoreDirectPreviews() {
@@ -80,10 +125,7 @@ func restoreDirectPreviews() {
 	}
 	memberMu.RUnlock()
 	for _, id := range ids {
-		messages := loadRoomMessages(id)
-		for _, message := range messages {
-			cacheDirectPreview(id, message)
-		}
+		hydrateDirectPreview(id, loadRoomMessages(id))
 	}
 }
 

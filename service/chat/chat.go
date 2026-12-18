@@ -9,6 +9,7 @@ import (
 	htmlpkg "html"
 	"net/http"
 	"net/url"
+	"os"
 	"sort"
 	"strings"
 	"sync"
@@ -1220,18 +1221,29 @@ func handleClearChat(w http.ResponseWriter, r *http.Request, roomID string) {
 	}
 
 	if roomID != "" {
-		// Clear room messages
+		// Serialize transcript removal and preview invalidation with room posts
+		// and creation. A failed removal must not report a completed clear.
 		roomsMutex.Lock()
-		if room, exists := rooms[roomID]; exists {
+		room := rooms[roomID]
+		if room != nil {
 			room.mutex.Lock()
-			room.Messages = nil
+		}
+		filename := "room_" + strings.ReplaceAll(roomID, "/", "_") + ".json"
+		err := data.DeleteFile(filename)
+		if err == nil || os.IsNotExist(err) {
+			if room != nil {
+				room.Messages = nil
+			}
+			clearDirectPreview(roomID)
+		}
+		if room != nil {
 			room.mutex.Unlock()
 		}
 		roomsMutex.Unlock()
-
-		// Delete persisted messages
-		filename := "room_" + strings.ReplaceAll(roomID, "/", "_") + ".json"
-		data.DeleteFile(filename)
+		if err != nil && !os.IsNotExist(err) {
+			http.Error(w, "Unable to clear chat history", http.StatusInternalServerError)
+			return
+		}
 		app.Log("chat", "Admin cleared messages for room %s", roomID)
 	}
 
