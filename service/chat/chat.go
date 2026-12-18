@@ -49,6 +49,10 @@ var Template = `
 <button>Send</button>
 </form></div></div>`
 
+// DirectRoomOpened is wired by the server to the inbox read projection.
+// Chat owns membership and delivery; it does not own account thread state.
+var DirectRoomOpened func(account, room string)
+
 var mutex sync.RWMutex
 
 var prompts = map[string]string{}
@@ -1310,6 +1314,9 @@ func handleGetChat(w http.ResponseWriter, r *http.Request, roomID string) {
 	roomData["authenticated"] = viewer != nil
 	if viewer != nil {
 		roomData["username"] = viewer.ID
+		if roomData["id"] == roomID && Private(roomID) && !isGroup(roomID) && Member(roomID, viewer.ID) && DirectRoomOpened != nil {
+			DirectRoomOpened(viewer.ID, roomID)
+		}
 	}
 	roomJSON, _ := json.Marshal(roomData)
 	title := "Chat"

@@ -101,6 +101,17 @@ func Chats(owner string) []Chat {
 	return out
 }
 
+// MarkDirectRoomSeen updates the existing inbox thread when its member opens
+// the room in the web UI. It never creates a thread or changes another member.
+func MarkDirectRoomSeen(owner, room string) {
+	if !chat.Private(room) || strings.HasPrefix(room, group.RoomPrefix) || !chat.Member(room, owner) {
+		return
+	}
+	if t := thread.Find(owner, thread.ChatClient, room); t != nil {
+		thread.MarkSeen(owner, t.ID)
+	}
+}
+
 func ChatRow(c Chat) string {
 	unread := ""
 	if c.Unread {

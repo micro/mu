@@ -1,9 +1,12 @@
 package inbox
 
 import (
+	"mu/internal/auth"
 	"mu/internal/group"
 	"mu/internal/thread"
 	"mu/service/chat"
+	"net/http"
+	"net/http/httptest"
 	"testing"
 	"time"
 )
@@ -91,5 +94,43 @@ func TestDirectRoomChatPreservesAccountReadState(t *testing.T) {
 	thread.MarkSeen(owner, first.ID)
 	if rows := Chats(owner); len(rows) != 1 || rows[0].Unread {
 		t.Fatalf("owner read state not reflected: %+v", rows)
+	}
+}
+
+func TestOpeningDirectRoomMarksOnlyViewerSeen(t *testing.T) {
+	owner, peer, outsider := "direct-read-owner", "direct-read-peer", "direct-read-outsider"
+	for _, id := range []string{owner, peer, outsider} {
+		auth.SetAccountForTest(&auth.Account{ID: id, Approved: true})
+		defer auth.RemoveAccountForTest(id)
+		defer chat.Forget(id)
+		defer thread.Forget(id)
+	}
+	room := chat.PairRoom(owner, peer)
+	chat.Open(room, owner, peer)
+	first := thread.Open(owner, thread.ChatClient, room)
+	second := thread.Open(peer, thread.ChatClient, room)
+	prev := chat.DirectRoomOpened
+	chat.DirectRoomOpened = MarkDirectRoomSeen
+	defer func() { chat.DirectRoomOpened = prev }()
+	open := func(account, accept string) int {
+		sess, err := auth.CreateSession(account)
+		if err != nil {
+			t.Fatal(err)
+		}
+		r := httptest.NewRequest(http.MethodGet, "/chat?id="+room, nil)
+		r.AddCookie(&http.Cookie{Name: "session", Value: sess.Token})
+		r.Header.Set("Accept", accept)
+		w := httptest.NewRecorder()
+		chat.Handler(w, r)
+		return w.Code
+	}
+	if code := open(outsider, "text/html"); code != http.StatusNotFound {
+		t.Fatal("outsider got private room", code)
+	}
+	if code := open(owner, "application/json"); code != http.StatusOK || !thread.Unread(*thread.Get(owner, first.ID)) {
+		t.Fatal("read-only room JSON changed read state", code)
+	}
+	if code := open(owner, "text/html"); code != http.StatusOK || thread.Unread(*thread.Get(owner, first.ID)) || !thread.Unread(*thread.Get(peer, second.ID)) {
+		t.Fatal("opening room did not mark only the viewer seen", code)
 	}
 }
