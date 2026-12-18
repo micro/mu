@@ -24,7 +24,7 @@ func InboxControls(path, filter, query, csrf, settingsURL string) string {
 	case "unread", "saved", "sent":
 		action += "?filter=" + filter
 	}
-	controls := `<div class="form-actions"><a class="btn" href="/inbox/new">New message</a><a class="btn" href="/agent?view=new-chat">New chat</a><a class="btn btn-quiet" href="` + html.EscapeString(settingsURL) + `">Mail settings</a></div>`
+	controls := `<div class="form-actions"><a class="btn" href="/inbox/new">New message</a><a class="btn btn-quiet" href="` + html.EscapeString(settingsURL) + `">Mail settings</a></div>`
 	controls += `<form class="search-bar" method="POST" action="` + html.EscapeString(action) + `">` +
 		CSRFField(csrf) +
 		`<input type="search" name="q" placeholder="` + placeholder + `" value="` + html.EscapeString(query) + `" autocomplete="off"><button type="submit">Search</button>`

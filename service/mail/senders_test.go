@@ -320,10 +320,13 @@ func TestJunkSearchRetainsInboxControlsAndIsOwnerScoped(t *testing.T) {
 		return w
 	}
 	get := request("GET", "", false)
-	for _, want := range []string{`href="/inbox/new"`, `href="/agent?view=new-chat"`, `href="/mail?view=settings"`, `action="/inbox?view=junk"`, `method="POST"`, `name="q"`, `href="/inbox?view=junk" aria-current="page"`, "Matching invoice", "Unmatched subject"} {
+	for _, want := range []string{`href="/inbox/new"`, `href="/mail?view=settings"`, `action="/inbox?view=junk"`, `method="POST"`, `name="q"`, `href="/inbox?view=junk" aria-current="page"`, "Matching invoice", "Unmatched subject"} {
 		if get.Code != 200 || !strings.Contains(get.Body.String(), want) {
 			t.Fatalf("Junk list missing %s (status %d)", want, get.Code)
 		}
+	}
+	if strings.Contains(get.Body.String(), `href="/agent?view=new-chat"`) {
+		t.Fatal("Junk list duplicates the Chats navigation action")
 	}
 	if w := request("POST", "needle", false); w.Code != 403 {
 		t.Fatalf("search without CSRF: %d", w.Code)
