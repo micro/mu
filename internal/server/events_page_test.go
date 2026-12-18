@@ -26,7 +26,7 @@ func TestInboxEventDraftIsOwnerScoped(t *testing.T) {
 			t.Fatal(err)
 		}
 		defer auth.EndSession(session.Token)
-		r := httptest.NewRequest(http.MethodGet, "/events?new=1&from="+conversation.ID, nil)
+		r := httptest.NewRequest(http.MethodGet, "/events?new=1&source="+conversation.ID, nil)
 		r.AddCookie(&http.Cookie{Name: "session", Value: session.Token})
 		w := httptest.NewRecorder()
 		eventsPageHandler(w, r)

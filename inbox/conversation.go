@@ -298,7 +298,7 @@ func actionBar(t *thread.Thread, to string, canAssign bool, inline ...bool) stri
 	// owner-scoped thread, prefills only its subject and waits for the user to
 	// choose a time and save.
 	if t.ID != "" && t.Client != thread.WebClient && t.Client != "calendar" {
-		b.WriteString(app.ActionLink("/events?new=1&from="+url.QueryEscape(t.ID), "Add event"))
+		b.WriteString(app.ActionLink("/events?new=1&source="+url.QueryEscape(t.ID), "Add event"))
 	}
 	// Where the reply goes, and only when that is not obvious.
 	//

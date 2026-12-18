@@ -12,9 +12,9 @@ import (
 
 func eventURL(id string) string { return "/events?id=" + url.QueryEscape(id) }
 
-func validInboxSource(source string) bool {
+func validSource(source string) bool {
 	u, err := url.ParseRequestURI(source)
-	return err == nil && !u.IsAbs() && !strings.Contains(source, "#") && u.Path == "/inbox" && u.Query().Get("id") != ""
+	return err == nil && !u.IsAbs() && !strings.Contains(source, "#") && strings.HasPrefix(u.Path, "/") && !strings.HasPrefix(u.Path, "//")
 }
 
 // Only navigation URLs are accepted from an external calendar.
@@ -52,8 +52,8 @@ func detailHandler(w http.ResponseWriter, r *http.Request, owner, id string) {
 	if e.Note != "" {
 		body += `<div class="pre-wrap">` + html.EscapeString(e.Note) + `</div>`
 	}
-	if validInboxSource(e.Source) {
-		body += `<p><a class="link" href="` + html.EscapeString(e.Source) + `">View source conversation</a></p>`
+	if validSource(e.Source) {
+		body += `<p><a class="link" href="` + html.EscapeString(e.Source) + `">View source</a></p>`
 	}
 	if e.Repeat != "" {
 		body += `<p>Repeats: ` + html.EscapeString(e.Repeat) + `</p>`

@@ -25,7 +25,7 @@ func eventsPageHandler(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, destination, http.StatusTemporaryRedirect)
 		return
 	}
-	if sourceID := strings.TrimSpace(r.FormValue("from")); sourceID != "" {
+	if sourceID := strings.TrimSpace(r.FormValue("source")); sourceID != "" {
 		sess, _ := auth.TrySession(r)
 		if sess == nil {
 			events.Handler(w, r)
@@ -50,9 +50,11 @@ func eventsPageHandler(w http.ResponseWriter, r *http.Request) {
 		}
 		sourceURL := "/inbox?id=" + url.QueryEscape(conversation.ID)
 		events.HandlerWithDraft(w, r, &events.Draft{
-			Title:     title,
-			SourceID:  conversation.ID,
-			SourceURL: sourceURL,
+			Title:       title,
+			SourceRef:   conversation.ID,
+			SourceURL:   sourceURL,
+			SourceLabel: "From Inbox",
+			BackLabel:   "Conversation",
 		})
 		return
 	}

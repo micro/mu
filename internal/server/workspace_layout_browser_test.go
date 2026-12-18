@@ -269,14 +269,14 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 			}
 			if route == "/inbox?id="+eventSourceThread {
 				if err := chromedp.Run(ctx,
-					chromedp.WaitVisible(`main a[href^="/events?new=1&from="]`, chromedp.ByQuery),
-					chromedp.Click(`main a[href^="/events?new=1&from="]`, chromedp.ByQuery),
+					chromedp.WaitVisible(`main a[href^="/events?new=1&source="]`, chromedp.ByQuery),
+					chromedp.Click(`main a[href^="/events?new=1&source="]`, chromedp.ByQuery),
 					chromedp.WaitVisible(`main form.record-editor input[name="whenlocal"]`, chromedp.ByQuery),
 				); err != nil {
 					t.Fatalf("Inbox event handoff failed at %dpx: %v", width, err)
 				}
 				var ok bool
-				if err := chromedp.Run(ctx, chromedp.Evaluate(`(()=>{const main=document.querySelector('main'),title=main.querySelector('input[name=title]'),source=main.querySelector('a[href^="/inbox?id="]');return title?.value==='School trip confirmation' && source?.textContent==='View conversation' && !main.querySelector('input[name=whenlocal]').value && document.documentElement.scrollWidth<=innerWidth+1})()`, &ok)); err != nil || !ok {
+				if err := chromedp.Run(ctx, chromedp.Evaluate(`(()=>{const main=document.querySelector('main'),title=main.querySelector('input[name=title]'),source=main.querySelector('a[href^="/inbox?id="]');return title?.value==='School trip confirmation' && source?.textContent==='View source' && !main.querySelector('input[name=whenlocal]').value && document.documentElement.scrollWidth<=innerWidth+1})()`, &ok)); err != nil || !ok {
 					t.Fatalf("Inbox event draft incomplete at %dpx: %t (%v)", width, ok, err)
 				}
 			}

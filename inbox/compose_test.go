@@ -46,7 +46,7 @@ func TestComposeChoiceAndReply(t *testing.T) {
 		if !strings.Contains(bar, ">Reply</a>") {
 			t.Errorf("reply missing for %s", tc.to)
 		}
-		if !strings.Contains(bar, `href="/events?new=1&amp;from=thread-1"`) || !strings.Contains(bar, ">Add event</a>") {
+		if !strings.Contains(bar, `href="/events?new=1&amp;source=thread-1"`) || !strings.Contains(bar, ">Add event</a>") {
 			t.Errorf("event handoff missing for %s", tc.to)
 		}
 	}

@@ -63,8 +63,8 @@ type Event struct {
 	When           time.Time `json:"when"`
 	Note           string    `json:"note,omitempty"`
 	// Source is a stable, owner-scoped route back to the record this event was
-	// deliberately created from. It is only set by trusted product composition
-	// (currently Inbox), never by the public Events service.
+	// deliberately created from. It is only set by trusted product composition,
+	// never by the public Events service.
 	Source string `json:"source,omitempty"`
 	// Minutes is how long the event lasts. Zero means the half hour the .ics
 	// export has always assumed, so events stored before this existed keep the
@@ -144,12 +144,12 @@ func CreateScheduled(owner, title string, when time.Time, note string, minutes i
 	return createScheduled(owner, title, when, note, "", minutes, repeat, prompt, advance, zones...)
 }
 
-// CreateFromInbox schedules an ordinary event while preserving a link to the
-// owner-scoped Inbox conversation that prompted it. The server validates that
-// the conversation belongs to the caller before this is reached.
-func CreateFromInbox(owner, title string, when time.Time, note, source string) (*Event, error) {
-	if !validInboxSource(source) {
-		return nil, fmt.Errorf("a valid inbox source is required")
+// CreateWithSource schedules an ordinary event while preserving a same-origin
+// source route. The composing product validates ownership before this is
+// reached; Events only owns the generic source reference it persists.
+func CreateWithSource(owner, title string, when time.Time, note, source string) (*Event, error) {
+	if !validSource(source) {
+		return nil, fmt.Errorf("a valid source is required")
 	}
 	return createScheduled(owner, title, when, note, source, 0, "", "", Advance{})
 }

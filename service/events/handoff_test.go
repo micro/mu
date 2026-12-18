@@ -12,17 +12,20 @@ import (
 
 func TestInboxDraftFormEscapesAndReturnsToSource(t *testing.T) {
 	body := eventForm("token", &Draft{
-		Title:     `<script>alert("title")</script>`,
-		Note:      `<b>private</b>`,
-		SourceID:  `thread"><script>`,
-		SourceURL: `/inbox?id=thread%22%3E`,
+		Title:       `<script>alert("title")</script>`,
+		Note:        `<b>private</b>`,
+		SourceRef:   `thread"><script>`,
+		SourceURL:   `/inbox?id=thread%22%3E`,
+		SourceLabel: `From <Inbox>`,
+		BackLabel:   "Conversation",
 	})
 	for _, want := range []string{
 		`value="&lt;script&gt;alert(&#34;title&#34;)&lt;/script&gt;"`,
 		`&lt;b&gt;private&lt;/b&gt;`,
-		`name="from" value="thread&#34;&gt;&lt;script&gt;"`,
+		`name="source" value="thread&#34;&gt;&lt;script&gt;"`,
 		`href="/inbox?id=thread%22%3E"`,
 		`aria-label="Back"><a href="/inbox?id=thread%22%3E">Conversation</a>`,
+		`From &lt;Inbox&gt;`,
 	} {
 		if !strings.Contains(body, want) {
 			t.Fatalf("event draft missing %q: %s", want, body)
@@ -44,10 +47,10 @@ func TestInboxEventHandoffRequiresCSRFAndPreservesSource(t *testing.T) {
 	}
 	defer auth.EndSession(session.Token)
 
-	draft := &Draft{Title: "School trip", SourceID: "thread-1", SourceURL: "/inbox?id=thread-1"}
+	draft := &Draft{Title: "School trip", SourceRef: "thread-1", SourceURL: "/inbox?id=thread-1"}
 	values := url.Values{
 		"action": {"create"}, "title": {"School trip"},
-		"when": {"2030-07-22T10:00:00+01:00"}, "note": {"Bring lunch"}, "from": {"thread-1"},
+		"when": {"2030-07-22T10:00:00+01:00"}, "note": {"Bring lunch"}, "source": {"thread-1"},
 	}
 	post := func(withToken bool) *httptest.ResponseRecorder {
 		r := httptest.NewRequest(http.MethodPost, "/events", strings.NewReader(values.Encode()))
@@ -76,13 +79,15 @@ func TestInboxEventHandoffRequiresCSRFAndPreservesSource(t *testing.T) {
 	}
 }
 
-func TestInboxEventSourceIsNarrowlyValidated(t *testing.T) {
-	for _, source := range []string{"", "https://example.com/inbox?id=x", "/events?id=x", "/inbox", "/inbox?id=x#fragment"} {
-		if validInboxSource(source) {
+func TestEventSourceIsSameOrigin(t *testing.T) {
+	for _, source := range []string{"", "events?id=x", "https://example.com/inbox?id=x", "//example.com/inbox?id=x", "/inbox?id=x#fragment"} {
+		if validSource(source) {
 			t.Fatalf("accepted source %q", source)
 		}
 	}
-	if !validInboxSource("/inbox?id=owned-thread") {
-		t.Fatal("valid Inbox source rejected")
+	for _, source := range []string{"/inbox?id=owned-thread", "/apps/planner", "/events?id=source"} {
+		if !validSource(source) {
+			t.Fatalf("valid same-origin source rejected: %q", source)
+		}
 	}
 }

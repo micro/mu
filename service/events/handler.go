@@ -68,7 +68,7 @@ func handler(w http.ResponseWriter, r *http.Request, draft *Draft) {
 			}
 			var event *Event
 			if draft != nil {
-				event, err = CreateFromInbox(owner, r.FormValue("title"), when, r.FormValue("note"), draft.SourceURL)
+				event, err = CreateWithSource(owner, r.FormValue("title"), when, r.FormValue("note"), draft.SourceURL)
 			} else {
 				event, err = Create(owner, r.FormValue("title"), when, r.FormValue("note"))
 			}
