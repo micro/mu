@@ -1,10 +1,11 @@
 """Black-box release and recovery check in a disposable container.
 
 Run with /candidate/mu and optionally /previous/mu (the published v2 binary).
-The first boot has no model or provider credentials. It uses synthetic account
-and app data, restores an actual checksummed backup into a second HOME, and only
-then enables a local model fixture. No personal data or external model
-credentials are used. The catalogue is fetched over real HTTPS.
+The first boot has no model or provider credentials. It uses synthetic account,
+app, mail, file, agent and workflow data, restores an actual checksummed backup
+into a second HOME, and only then enables a local model fixture. No personal
+data or external model credentials are used. The catalogue is fetched over real
+HTTPS.
 """
 import argparse
 import http.cookiejar
@@ -97,6 +98,7 @@ def main(candidate, previous=None):
     web = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(cookies))
     process = None
     token = ''
+    service_token = ''
 
     def request(path, body=None, form=False, html=False):
         headers = {'Origin': origin, 'Accept': 'text/html' if html else 'application/json'}
@@ -115,6 +117,16 @@ def main(candidate, previous=None):
                    'Micro-Id': str(uuid.uuid4()), 'Content-Type': 'application/json'}
         with urllib.request.urlopen(urllib.request.Request(origin + '/', data=json.dumps(body).encode(), headers=headers), timeout=30) as response:
             return json.load(response)
+
+    def service_call(service, endpoint, body):
+        headers = {'Authorization': 'Bearer ' + service_token, 'Content-Type': 'application/json'}
+        path = f'/api/v1/{service}/{endpoint}'
+        try:
+            with urllib.request.urlopen(urllib.request.Request(origin + path, data=json.dumps(body).encode(), headers=headers), timeout=30) as response:
+                result = json.load(response)
+                return result.get('data', result)
+        except urllib.error.HTTPError as error:
+            raise AssertionError(f'{path} returned HTTP {error.code}: {error.read().decode()}') from error
 
     with tempfile.TemporaryDirectory() as work, open('/tmp/release-check.log', 'w+') as log:
         def start(binary, runtime_env):
@@ -148,7 +160,45 @@ def main(candidate, previous=None):
             value = [{'id': 'saved-playlist', 'videos': ['test-video']}]
             request('/apps/upgrade-fixture/sdk/store', {'op': 'set', 'key': 'playlists', 'value': value})
             request('/account/tokens', html=True)
-            token = request('/account/tokens', {'name': 'release-check', 'client': 'api', 'permissions': ['read', 'write', 'api:agent']})['token']
+            token = request('/account/tokens', {
+                'name': 'release-check', 'client': 'api',
+                'permissions': ['read', 'write', 'api:agent'],
+            })['token']
+            if previous is None:
+                service_token = request('/account/tokens', {
+                    'name': 'release-check-services', 'client': 'services',
+                    'services': ['mail', 'files'],
+                })['token']
+
+                # Exercise representative canonical records, not only the Apps
+                # store. These are the records an operator is most likely to learn
+                # were incomplete only after a real disaster: encrypted local mail,
+                # file bytes, an owned agent and a private Studio workflow. The v2
+                # upgrade source predates native workflows, so its existing app-data
+                # fixture remains the forward-compatibility proof for that pass.
+                mail_subject = 'Recovery fixture correspondence'
+                mail_body = 'This private message must survive a staged restore.'
+                sent = service_call('mail', 'send', {'to': username, 'subject': mail_subject, 'body': mail_body})
+                assert sent['state'] == 'delivered' and sent['message_id']
+                file_content = 'fixture,meaning\nrestore,verified\n'
+                stored = service_call('files', 'put', {'name': 'recovery.csv', 'content': file_content})
+                file_id = stored['file']['id']
+                agent_name = 'Recovery fixture agent'
+                created_agent = request('/agents/data', {
+                    'action': 'save', 'name': agent_name,
+                    'description': 'A private recovery fixture.',
+                    'prompt': 'Return only the supplied fixture text.',
+                    'scope_mode': 'all',
+                }, form=True)
+                assert created_agent['id'] and created_agent['name'] == agent_name
+                workflow_name = 'Recovery fixture workflow'
+                request('/studio?view=workflows', {
+                    'action': 'save', 'name': workflow_name,
+                    'description': 'A private workflow recovery fixture.',
+                    'example': 'Synthetic input', 'agent1': 'micro-text',
+                    'step1': 'Summarise the supplied fixture.',
+                }, form=True, html=True)
+                assert workflow_name in request('/studio?view=workflows', html=True)
             stop()
 
             # Exercise the operator-facing recovery commands rather than
@@ -172,6 +222,17 @@ def main(candidate, previous=None):
             assert 'Home, Inbox, apps and services still work without one.' in home
             assert 'id="command-form"' not in home
             assert request('/apps/upgrade-fixture/sdk/store', {'op': 'get', 'key': 'playlists'})['result'] == value
+            if previous is None:
+                restored_file = service_call('files', 'get', {'id': file_id})
+                assert restored_file['content'] == file_content and not restored_file['binary']
+                restored_mail = service_call('mail', 'search', {'query': 'Recovery fixture', 'limit': 10})
+                restored_message = next(item for item in restored_mail['items'] if item['subject'] == mail_subject)
+                restored_message = service_call('mail', 'read', {'id': restored_message['id']})['item']
+                assert restored_message['body'] == mail_body
+                restored_agents = request('/agents/data')
+                assert any(item['id'] == created_agent['id'] and item['name'] == agent_name for item in restored_agents['agents'])
+                restored_workflows = request('/studio?view=workflows', html=True)
+                assert workflow_name in restored_workflows and 'A private workflow recovery fixture.' in restored_workflows
             stop()
 
             # Adding a provider later must make agent work available without
@@ -196,7 +257,7 @@ def main(candidate, previous=None):
             install['action'] = 'install'
             request('/apps/-/catalog', install, form=True, html=True)
             request('/apps/video-playlists', html=True)
-            print('PASS: no-model setup/navigation, private app/data, checksummed backup/verify/staged restore, restored sign-in, provider added later, assistant result, live HTTPS catalogue and checksummed install')
+            print('PASS: no-model setup/navigation, app data, mail, files, agents and workflows, checksummed backup/verify/staged restore, restored sign-in, provider added later, assistant result, live HTTPS catalogue and checksummed install')
         except Exception:
             log.flush()
             log.seek(0)
