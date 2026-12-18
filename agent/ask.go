@@ -32,7 +32,6 @@ import (
 	"mu/internal/app"
 	"mu/internal/result"
 	"strings"
-	"sync"
 	"time"
 
 	"mu/internal/group"
@@ -415,17 +414,11 @@ func Ask(r AskRequest) (Answer, error) {
 	}
 	opts.Stream = recordedProgress(id, opts.Stream)
 
-	var resultMu sync.Mutex
-	var results []result.Item
-	opts.OnStep = func(step Step) {
-		resultMu.Lock()
-		defer resultMu.Unlock()
-		results = mergeResults(results, resultItems(step))
+	var items []result.Item
+	opts.onResults = func(results []result.Item) {
+		items = append([]result.Item(nil), results...)
 	}
 	answer, err := QueryWithOpts(r.Account, r.Text, opts)
-	resultMu.Lock()
-	items := append([]result.Item(nil), results...)
-	resultMu.Unlock()
 
 	updateFlow(id, func(f *Flow) {
 		f.Answer = answer

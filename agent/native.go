@@ -26,6 +26,7 @@ import (
 	"mu/internal/group"
 	"mu/internal/model"
 	"mu/internal/privacy"
+	"mu/internal/result"
 	"mu/internal/service"
 	"mu/internal/settings"
 )
@@ -763,8 +764,19 @@ func runNative(accountID, prompt string, opts QueryOpts) (answer string, runErr 
 	}
 	recorder := newNativeToolRecorder()
 	wrappers := []gmai.ToolWrapper{guard, recorder.wrap}
-	if opts.OnStep != nil {
-		wrappers = append(wrappers, detailedStepReporter(opts.OnStepStart, opts.OnStep))
+	var presentationMu sync.Mutex
+	var presentation []result.Item
+	if opts.OnStep != nil || opts.onResults != nil {
+		wrappers = append(wrappers, detailedStepReporter(opts.OnStepStart, func(step Step) {
+			if opts.OnStep != nil {
+				opts.OnStep(step)
+			}
+			if opts.onResults != nil {
+				presentationMu.Lock()
+				presentation = mergeResults(presentation, resultItems(step))
+				presentationMu.Unlock()
+			}
+		}))
 	}
 	prepareStart := time.Now()
 	var ok bool
@@ -848,10 +860,12 @@ func runNative(accountID, prompt string, opts QueryOpts) (answer string, runErr 
 		if err != nil {
 			return "", err
 		}
-		if err := reviewNativeSafety(ctx, run, opts, prompt, answer); err != nil {
-			return safetyReply(opts, prompt, err)
-		}
-		return answer, nil
+		presentationMu.Lock()
+		items := append([]result.Item(nil), presentation...)
+		presentationMu.Unlock()
+		return checkedPresentation(opts, prompt, answer, items, func(draft string) error {
+			return reviewNativeSafety(ctx, run, opts, prompt, draft)
+		})
 	}
 	final := ""
 	if opts.Stream.Token != nil || opts.Stream.Start != nil {

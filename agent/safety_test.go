@@ -6,6 +6,8 @@ import (
 
 	gmai "go-micro.dev/v6/model"
 	"mu/internal/model"
+	"mu/internal/result"
+	"strings"
 )
 
 func TestSafetyVerdictExact(t *testing.T) {
@@ -54,12 +56,32 @@ func TestSafetyReviewsContentBearingAction(t *testing.T) {
 	}{
 		{"mail.Server.Send", "sports betting tips", true},
 		{"apps_build", "NSFW image generator", true},
+		{"notes_add", "sports betting", true},
+		{"files_put", "sports betting", true},
 		{"web_search", "suicide prevention research", false},
 		{"events_create", "Team meeting", false},
 	} {
 		draft := safetyToolDraft(gmai.ToolCall{Name: tc.name, Input: map[string]any{"text": tc.text}})
 		if (draft != "") != tc.review {
 			t.Fatalf("%s: review=%t", tc.name, draft != "")
+		}
+	}
+}
+
+func TestSafetyWithholdsPresentationOnFinalRejection(t *testing.T) {
+	items := []result.Item{{Kind: "doc", Title: "Retrieved text", Body: "gambling advice"}}
+	for _, verdict := range []error{model.ErrSafetyBlocked, model.ErrSafetyUnavailable, nil} {
+		delivered := false
+		answer, err := checkedPresentation(QueryOpts{onResults: func(got []result.Item) {
+			delivered = len(got) == 1 && got[0].Body == items[0].Body
+		}}, "Please summarize", "An otherwise ordinary reply.", items, func(draft string) error {
+			if !strings.Contains(draft, items[0].Body) {
+				t.Fatal("presentation escaped review")
+			}
+			return verdict
+		})
+		if err != nil || delivered != (verdict == nil) || (answer == "An otherwise ordinary reply.") != (verdict == nil) {
+			t.Fatalf("verdict %v: delivered=%t, answer=%q, err=%v", verdict, delivered, answer, err)
 		}
 	}
 }

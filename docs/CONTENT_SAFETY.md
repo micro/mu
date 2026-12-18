@@ -11,13 +11,13 @@ The first runtime layer consists of:
   screen for explicit prohibited requests. Sensitive-topic candidates are
   reviewed by a tool-free request to the same selected model/provider, before
   the agent acts, before sensitive content-bearing tool actions and before
-  releasing the final answer. The reviewer must return exactly SAFE; failures
+  releasing the final answer and associated typed presentation results. The reviewer must return exactly SAFE; failures
   and unclear results withhold the draft. Text deltas stay internal until a
   final answer is available, while progress and tool status still stream.
   Anonymous demos retain their single-call bound.
 - Image generation requires an exact positive prompt verdict from a
   text-only Atlas safety pass before the image request. Malformed verdicts,
-  invalid input and provider failures stop generation.
+  invalid input, prompts obscured by privacy filtering and provider failures stop generation.
 - AI-created and AI-edited apps require a tool-free source review before
   saving or validating SDK calls. Queued build recovery preserves the result
   of the approval. New and modified manually supplied source, publication,

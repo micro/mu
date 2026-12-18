@@ -32,7 +32,7 @@ func TestImageSafetyRequiresExactApproval(t *testing.T) {
 }
 
 func TestImageSafetyRejectsBeforeProvider(t *testing.T) {
-	for _, prompt := range []string{"Generate a pornographic image", strings.Repeat("a", 2001), "\xff"} {
+	for _, prompt := range []string{"Generate a pornographic image", strings.Repeat("a", 2001), "\xff", `A poster with password="hidden content"`, "A poster with the email hello@example.test"} {
 		if err := checkImagePrompt(prompt, func(_, _ string) (string, error) {
 			t.Fatal("unsafe or invalid prompt reached reviewer")
 			return "", nil

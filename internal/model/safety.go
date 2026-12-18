@@ -1,12 +1,14 @@
 package model
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"strings"
 	"unicode/utf8"
 
 	"mu/internal/flag"
+	"mu/internal/privacy"
 )
 
 var (
@@ -28,6 +30,14 @@ func checkImagePrompt(prompt string, review func(system, question string) (strin
 	input, err := json.Marshal(map[string]string{"image_prompt": prompt})
 	if err != nil {
 		return ErrSafetyUnavailable
+	}
+	// The reviewer is privacy-wrapped. If its exact input would be masked,
+	// the verdict would no longer authorise the original generation prompt.
+	// Do not send the original to either provider in that case.
+	protected := privacy.From(privacy.With(context.Background())).Value(string(input), false)
+	var checked map[string]string
+	if v, ok := protected.(string); !ok || json.Unmarshal([]byte(v), &checked) != nil || checked["image_prompt"] != prompt {
+		return ErrSafetyBlocked
 	}
 	verdict, err := review(imagePromptReview, string(input))
 	if err != nil {

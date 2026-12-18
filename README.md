@@ -2,11 +2,13 @@
 
 Mu is a personal AI workspace for building and using apps, agents and workflows. It runs on an open source, self-hostable runtime.
 
-The convenience of modern internet services shouldn't come at the cost of independence. Mu brings everyday tools together in a workspace you can run yourself, extend with AI and connect to the services you already use. You shouldn't have to choose between convenience and control.
-
 ## Overview
 
-**Home** is your personal workspace for using apps, asking agents and keeping up with your day. **Studio** is the composer for creating and managing what runs in that workspace. Mu hosts apps, agents, workflows and the services they use together. [Micro.mu](https://micro.mu) is the hosted experience, with Micro as the built-in assistant. [XYZ](https://github.com/micro/xyz) is the open catalogue of apps and other installable packages. Start with everyday tools, then compose richer experiences in Studio.
+**Home** is your personal workspace for using apps, asking agents and keeping up with your day. **Studio** is the composer for creating and managing what runs in that workspace. 
+
+Mu hosts apps, agents, workflows and the services they use together. [Micro.mu](https://micro.mu) is the live hosted site, with Micro as a built-in assistant. 
+
+[XYZ](https://github.com/micro/xyz) is a catalogue of apps and other installable packages on GitHub.
 
 ![Mu product architecture: Home includes Feed, Inbox and Calendar; Studio is where you build, test and iterate. They share apps, agents, workflows, services and platform capabilities in Mu.](docs/images/ecosystem.svg)
 
