@@ -56,7 +56,7 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	w.Write([]byte(render("", "", "later")))
+	w.Write([]byte(render("", "", "later", "")))
 }
 
 func applySetup(w http.ResponseWriter, r *http.Request) {
@@ -70,18 +70,18 @@ func applySetup(w http.ResponseWriter, r *http.Request) {
 	baseURL := strings.TrimSpace(r.FormValue("base_url"))
 
 	if id == "" {
-		w.Write([]byte(render("Choose a username for your admin account.", id, provider)))
+		w.Write([]byte(render("Choose a username for your admin account.", id, provider, baseURL)))
 		return
 	}
 	if len(secret) < 6 {
-		w.Write([]byte(render("Password must be at least 6 characters.", id, provider)))
+		w.Write([]byte(render("Password must be at least 6 characters.", id, provider, baseURL)))
 		return
 	}
 
 	// Only when one was chosen. "later" is a real answer and the default.
 	if provider != "" && provider != "later" {
 		if err := ApplyProvider(provider, key, baseURL); err != nil {
-			w.Write([]byte(render(err.Error(), id, provider)))
+			w.Write([]byte(render(err.Error(), id, provider, baseURL)))
 			return
 		}
 	}
@@ -96,7 +96,7 @@ func applySetup(w http.ResponseWriter, r *http.Request) {
 	if err := auth.Create(&auth.Account{
 		ID: id, Name: id, Secret: secret, SecretSet: true, Created: time.Now(),
 	}); err != nil {
-		w.Write([]byte(render(err.Error(), id, provider)))
+		w.Write([]byte(render(err.Error(), id, provider, baseURL)))
 		return
 	}
 	if acc, err := auth.GetAccount(id); err == nil && !acc.Admin {
@@ -173,7 +173,7 @@ func ApplyProvider(provider, key, baseURL string) error {
 	return nil
 }
 
-func render(errMsg, username, provider string) string {
+func render(errMsg, username, provider, baseURL string) string {
 	errHTML := ""
 	if errMsg != "" {
 		errHTML = `<p role="alert" class="text-error m-0 mb-3">` + html.EscapeString(errMsg) + `</p>`
@@ -214,7 +214,7 @@ func render(errMsg, username, provider string) string {
         <label class="d-block"><input type="radio" name="provider" value="openrouter"` + checked("openrouter") + `> OpenRouter</label>
         <label class="d-block"><input type="radio" name="provider" value="ollama"` + checked("ollama") + `> Ollama / OpenAI-compatible (local)</label>
         <label class="field-label">API key (hosted providers)<input name="key" type="password" autocomplete="off" class="form-input w-full"></label>
-        <label class="field-label">Ollama base URL (optional)<input name="base_url" placeholder="http://localhost:11434/v1" class="form-input w-full"></label>
+        <label class="field-label">Ollama base URL (optional)<input name="base_url" value="` + html.EscapeString(baseURL) + `" placeholder="http://localhost:11434/v1" class="form-input w-full"></label>
       </div>
     </details>
 
