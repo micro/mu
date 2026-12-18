@@ -255,7 +255,10 @@ func HomePrompt(owner string, t *thread.Thread, csrf string) string {
 	link := `<a class="home-continue-chat" data-home-open-chat href="` + html.EscapeString(open) + `"` + hidden + `>Continue in chat</a>`
 	body := strings.Replace(consoleBody(owner, "", session, "Micro", "", initial, heading, state, Path(owner, ""), csrf), `placeholder="What do you need?"`, `placeholder="`+placeholder+`"`, 1)
 	body = strings.Replace(body, `<div id="responses"`, `<div class="home-answer-card"><div id="responses"`, 1)
-	body = strings.Replace(body, `<div class="prompt-panel">`, link+`</div><div class="prompt-panel">`, 1)
+	// Close the answer card before either the composer or its no-model state.
+	// Match the stable class prefix so optional state attributes cannot put the
+	// prompt back inside the empty answer card (which Home deliberately hides).
+	body = strings.Replace(body, `<div class="prompt-panel"`, link+`</div><div class="prompt-panel"`, 1)
 	return HomeChatActions() + body
 }
 

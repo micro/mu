@@ -37,6 +37,10 @@ func TestAgentWithoutModelKeepsWorkspaceAndExplainsSetup(t *testing.T) {
 	if strings.Contains(body, `id="command-form"`) || !strings.Contains(body, `href="/admin/config"`) {
 		t.Fatal("no-model page offered an unusable composer or hid setup from the admin")
 	}
+	home := agent.HomePrompt(owner, nil, "")
+	if !strings.Contains(home, `</div><div class="prompt-panel" data-agent-unavailable>`) {
+		t.Fatal("Home left the no-model state inside its hidden empty answer card")
+	}
 }
 
 func TestAssistantHomeOwnsWebThreads(t *testing.T) {
