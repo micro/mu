@@ -44,15 +44,20 @@ func RestorePrivate(ns, owner, collection string, imported []Record) (int, error
 		if !restoreRecordID.MatchString(source.ID) || len(source.Data) == 0 || source.Created.IsZero() || source.Updated.IsZero() || source.Updated.Before(source.Created) {
 			return 0, fmt.Errorf("invalid archived record")
 		}
-		if encoded, err := json.Marshal(source.Data); err != nil || len(encoded) > MaxRecordSize {
+		encoded, err := json.Marshal(source.Data)
+		if err != nil || len(encoded) > MaxRecordSize {
 			return 0, ErrTooLarge
+		}
+		var normalized map[string]interface{}
+		if err := json.Unmarshal(encoded, &normalized); err != nil || len(normalized) == 0 {
+			return 0, ErrNoData
 		}
 		if seen[source.ID] {
 			return 0, fmt.Errorf("duplicate archived record %q", source.ID)
 		}
 		seen[source.ID] = true
 		restored := Record{
-			ID: source.ID, Owner: owner, Public: false, Data: source.Data,
+			ID: source.ID, Owner: owner, Public: false, Data: normalized,
 			Created: source.Created, Updated: source.Updated,
 		}
 		identical := false
