@@ -288,6 +288,7 @@ func forgetPrivate(account string) {
 		}
 		if len(keep) == 0 {
 			delete(members, id)
+			forgetDirectPreview(id)
 			empty = append(empty, id)
 		} else {
 			members[id] = keep

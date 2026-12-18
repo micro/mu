@@ -134,3 +134,23 @@ func TestOpeningDirectRoomMarksOnlyViewerSeen(t *testing.T) {
 		t.Fatal("opening room did not mark only the viewer seen", code)
 	}
 }
+
+func TestDirectChatUsesOfflineAccountProjection(t *testing.T) {
+	owner, peer := "direct-cache-owner", "direct-cache-peer"
+	room := chat.PairRoom(owner, peer)
+	chat.Open(room, owner, peer)
+	defer chat.Forget(owner)
+	defer chat.Forget(peer)
+	defer thread.Forget(owner)
+	defer thread.Forget(peer)
+	at := time.Now().Add(-time.Hour)
+	th := thread.OpenAt(owner, thread.ChatClient, room, at)
+	thread.Add(thread.Message{Account: owner, Thread: th.ID, Text: "Cached message", At: at, From: peer})
+	rows := Chats(owner)
+	if len(rows) != 1 || rows[0].Preview != "Cached message" || !rows[0].Updated.Equal(at) || !rows[0].Unread {
+		t.Fatalf("cached conversation lost: %+v", rows)
+	}
+	if rows := sharedChats(owner); len(rows) != 0 {
+		t.Fatalf("personal chat included in Inbox's group rows: %+v", rows)
+	}
+}

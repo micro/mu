@@ -26,7 +26,11 @@ type Chat struct {
 // Chats combines personal web conversations, direct rooms and accessible group rooms.
 func Chats(owner string) []Chat {
 	var out []Chat
+	directThreads := map[string]thread.Thread{}
 	for _, t := range thread.List(owner, 0) {
+		if t.Client == thread.ChatClient {
+			directThreads[t.Key] = t
+		}
 		if t.Client != thread.WebClient {
 			continue
 		}
@@ -44,8 +48,7 @@ func Chats(owner string) []Chat {
 		if strings.HasPrefix(id, group.RoomPrefix) {
 			continue // Groups below include all accessible conversations.
 		}
-		var messages chat.MessagesResponse
-		if err := (chat.Server{}).Messages(service.WithAccount(context.Background(), owner), &chat.MessagesRequest{Room: id}, &messages); err != nil {
+		if !chat.Member(id, owner) {
 			continue
 		}
 		var names []string
@@ -59,15 +62,35 @@ func Chats(owner string) []Chat {
 			title = "Private chat"
 		}
 		row := Chat{ID: id, Title: title, Context: "Person", Agent: "none", URL: "/chat?id=" + url.QueryEscape(id)}
-		if t := thread.Find(owner, thread.ChatClient, id); t != nil {
-			row.Unread = thread.Unread(*t)
+		if t, ok := directThreads[id]; ok {
+			row.Unread = thread.Unread(t)
+			row.Updated = t.Updated
+			if messages := thread.Messages(owner, t.ID, 1); len(messages) > 0 {
+				row.Preview = PreviewText(messages[0].Text)
+			}
 		}
-		if len(messages.Messages) > 0 {
-			last := messages.Messages[len(messages.Messages)-1]
-			row.Preview, row.Updated = PreviewText(last.Content), last.Timestamp.AsTime()
+		// Older rooms and incoming web messages may not have an account-local
+		// thread yet. The chat service maintains a bounded, member-checked
+		// preview in memory, warmed in the background and updated on commit.
+		if preview, at := chat.DirectPreview(owner, id); !at.IsZero() && (row.Preview == "" || !at.Before(row.Updated)) {
+			row.Preview, row.Updated = PreviewText(preview), at
 		}
 		out = append(out, row)
 	}
+	out = append(out, sharedChats(owner)...)
+	sort.SliceStable(out, func(i, j int) bool {
+		if out[i].Updated.Equal(out[j].Updated) {
+			return out[i].ID < out[j].ID
+		}
+		return out[i].Updated.After(out[j].Updated)
+	})
+	return out
+}
+
+// sharedChats avoids doing personal transcript or thread work just to show
+// the group rows in Inbox.
+func sharedChats(owner string) []Chat {
+	var out []Chat
 	gs, _, err := group.List(owner)
 	if err == nil {
 		for _, g := range gs {
@@ -92,12 +115,6 @@ func Chats(owner string) []Chat {
 			}
 		}
 	}
-	sort.SliceStable(out, func(i, j int) bool {
-		if out[i].Updated.Equal(out[j].Updated) {
-			return out[i].ID < out[j].ID
-		}
-		return out[i].Updated.After(out[j].Updated)
-	})
 	return out
 }
 

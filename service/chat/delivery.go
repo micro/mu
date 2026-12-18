@@ -91,6 +91,7 @@ func (room *Room) keepMessage(message RoomMessage) error {
 		return fmt.Errorf("chat message could not be saved: %w", err)
 	}
 	room.Messages = next
+	cacheDirectPreview(room.ID, message)
 	room.LastActivity = time.Now()
 	return nil
 }

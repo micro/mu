@@ -1083,6 +1083,7 @@ func handleWebSocket(w http.ResponseWriter, r *http.Request, room *Room) {
 func Load() {
 	// Who is in which private room, before anything can be asked for one.
 	loadPrivate()
+	go restoreDirectPreviews()
 	watchGroups()
 
 	// This service's own record, the way service/mail loads its mailbox.
