@@ -484,6 +484,10 @@ func registerRoutes() {
 	// /inbox/<box> — one alias's mail. An alias is a mailbox: asim+research@
 	// goes to the research agent, so what arrives there is that agent's mail.
 	http.HandleFunc("/inbox/", inbox.Handler)
+	// Chats is the product destination for conversations with people, groups
+	// and agents. Agent remains the execution/resource boundary underneath it.
+	http.HandleFunc("/chats", agent.ChatsHandler)
+	http.HandleFunc("/chats/new", agent.ChatsHandler)
 	// /agent — the chat with no agent named. A GET goes to the one it is about,
 	// which is /agent/<name>: an agent is a place, and a place has an address
 	// rather than a query parameter. See agent/slug.go.
@@ -492,6 +496,22 @@ func registerRoutes() {
 	// URL to tidy a parameter is a bad trade — they redirect to the name, which
 	// is one hop and leaves the address bar saying something true.
 	http.HandleFunc("/agent", func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodGet && !app.WantsJSON(r) {
+			view := r.URL.Query().Get("view")
+			if view == "chats" || view == "new-chat" {
+				query := r.URL.Query()
+				query.Del("view")
+				to := "/chats"
+				if view == "new-chat" {
+					to = "/chats/new"
+				}
+				if encoded := query.Encode(); encoded != "" {
+					to += "?" + encoded
+				}
+				http.Redirect(w, r, to, http.StatusFound)
+				return
+			}
+		}
 		if r.Method != http.MethodGet || app.WantsJSON(r) || r.URL.Query().Get("view") != "" {
 			agent.Handler(w, r)
 			return

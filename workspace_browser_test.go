@@ -158,6 +158,12 @@ func TestWorkspaceOnboardingBrowser(t *testing.T) {
 			chromedp.Poll(fmt.Sprintf("location.pathname === %q", entry.path), nil, chromedp.WithPollingTimeout(5*time.Second)))
 		screenshot(strings.ToLower(entry.label) + "-mobile")
 	}
+	run("preserve legacy Chats deep links", chromedp.Navigate(origin+"/agent?view=chats&agent=micro"),
+		chromedp.WaitVisible(nav("/agents")+"[aria-current=page]", chromedp.ByQuery),
+		chromedp.Poll(`location.pathname === '/chats' && new URLSearchParams(location.search).get('agent') === 'micro' && !new URLSearchParams(location.search).has('view')`, nil, chromedp.WithPollingTimeout(5*time.Second)))
+	run("preserve legacy New chat deep links", chromedp.Navigate(origin+"/agent?view=new-chat&group=new"),
+		chromedp.WaitVisible("input[name=name]", chromedp.ByQuery),
+		chromedp.Poll(`location.pathname === '/chats/new' && new URLSearchParams(location.search).get('group') === 'new' && !new URLSearchParams(location.search).has('view')`, nil, chromedp.WithPollingTimeout(5*time.Second)))
 	run("open private app editor", chromedp.Navigate(origin+"/apps/new"),
 		chromedp.WaitVisible("#new-app-code", chromedp.ByQuery))
 	screenshot("app-editor-mobile")
@@ -195,8 +201,8 @@ func TestWorkspaceOnboardingBrowser(t *testing.T) {
 		chromedp.WaitVisible("[data-home-workspace]", chromedp.ByQuery),
 		chromedp.Poll(`location.pathname === '/home' && !document.querySelector('.account-menu-links a[href="/admin"]')`, nil, chromedp.WithPollingTimeout(5*time.Second)))
 	run("start a direct conversation", chromedp.Click(nav("/inbox"), chromedp.ByQuery), chromedp.Click(`main a[href="/inbox?view=chats"]`, chromedp.ByQuery),
-		chromedp.WaitVisible("a[href='/agent?view=new-chat']", chromedp.ByQuery),
-		chromedp.Click("a[href='/agent?view=new-chat']", chromedp.ByQuery),
+		chromedp.WaitVisible("a[href='/chats/new']", chromedp.ByQuery),
+		chromedp.Click("a[href='/chats/new']", chromedp.ByQuery),
 		chromedp.WaitVisible("input[name=person]", chromedp.ByQuery),
 		chromedp.SendKeys("input[name=person]", username, chromedp.ByQuery),
 		chromedp.Click("button[value=person]", chromedp.ByQuery),
@@ -217,7 +223,7 @@ func TestWorkspaceOnboardingBrowser(t *testing.T) {
 	run("log out", chromedp.Click(".account-menu summary", chromedp.ByQuery),
 		chromedp.Click(".account-menu-links a[href='/logout']", chromedp.ByQuery),
 		chromedp.WaitVisible("a.btn[href='/signup']", chromedp.ByQuery))
-	run("sign in as administrator to send a message", chromedp.Navigate(origin+"/login?redirect=%2Fagent%3Fview%3Dchats"),
+	run("sign in as administrator to send a message", chromedp.Navigate(origin+"/login?redirect=%2Fchats"),
 		chromedp.WaitVisible("form#login #id", chromedp.ByQuery),
 		chromedp.SendKeys("form#login #id", username, chromedp.ByQuery),
 		chromedp.SendKeys("form#login #secret", password, chromedp.ByQuery),

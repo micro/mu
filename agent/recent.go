@@ -163,12 +163,14 @@ func chatsPage(w http.ResponseWriter, r *http.Request, acc *auth.Account) {
 	}
 	chats = filtered
 	pager := app.Paginate(r, len(chats), 25)
-	newURL := "/agent?view=new-chat"
+	newURL := "/chats/new"
+	separator := "?"
 	if groupID != "" {
-		newURL += "&group=" + url.QueryEscape(groupID)
+		newURL += separator + "group=" + url.QueryEscape(groupID)
+		separator = "&"
 	}
 	if selected != "" {
-		newURL += "&agent=" + url.QueryEscape(selected)
+		newURL += separator + "agent=" + url.QueryEscape(selected)
 	}
 	actions := `<div class="form-actions"><a class="btn" href="` + html.EscapeString(newURL) + `">New chat</a>`
 	if r.URL.Query().Has("agent") || groupID != "" {
@@ -190,7 +192,17 @@ func chatsPage(w http.ResponseWriter, r *http.Request, acc *auth.Account) {
 	for _, c := range chats[pager.From:pager.To] {
 		b.WriteString(inbox.ChatRow(c))
 	}
-	b.WriteString(pager.Nav(r.URL.Path + "?" + r.URL.Query().Encode()))
+	listURL := "/chats"
+	params := r.URL.Query()
+	params.Del("view")
+	if selected == "" {
+		listURL = "/inbox"
+		params.Set("view", "chats")
+	}
+	if query := params.Encode(); query != "" {
+		listURL += "?" + query
+	}
+	b.WriteString(pager.Nav(listURL))
 	app.Respond(w, r, app.Response{Title: title, HTML: `<div class="page-stack">` + b.String() + `</div>`})
 }
 

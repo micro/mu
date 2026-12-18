@@ -105,7 +105,7 @@ navigation. They do not define the hierarchy of the full runtime.
   must link back to their parent. No new top-level item without a demonstrated
   user journey that cannot fit an existing area.
 - A visible label, route, owning package, page title and active navigation
-  state must describe the same concept. Legacy route paths, API methods,
+  state must describe the same concept. Legacy route paths (including /chats and /chats/new), API methods,
   identifiers, permissions, JSON and public links remain compatible. Existing
   `/agent?view=chats`, `/home/apps`, `/home?view=kids`, `/work`,
   `/apps/<slug>` and service pages are not data migrations.

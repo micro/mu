@@ -65,7 +65,7 @@ func TestAssistantHomeOwnsWebThreads(t *testing.T) {
 		agent.ConsoleHandler(w, r)
 		return w
 	}
-	list := request("/agent?view=chats")
+	list := request("/chats")
 	if list.Code != 200 || !strings.Contains(list.Body.String(), "My saved conversation") || !strings.Contains(list.Body.String(), "session="+chat.ID) || strings.Contains(list.Body.String(), "Private mail") || strings.Contains(list.Body.String(), "Foreign conversation") {
 		t.Fatal("chat list missing or leaked another owner/channel")
 	}

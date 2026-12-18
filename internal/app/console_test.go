@@ -75,7 +75,7 @@ func TestAccountMenuOrder(t *testing.T) {
 
 func TestPrimaryWorkspaceDestinations(t *testing.T) {
 	for _, tc := range []struct{ path, destination string }{
-		{"/home", "Home"}, {"/inbox?id=abc", "Inbox"}, {"/agent?view=chats", "Inbox"}, {"/inbox?view=chats", "Inbox"}, {"/agent?view=new-chat", "Inbox"}, {"/agent?view=chats&agent=micro", "Agents"},
+		{"/home", "Home"}, {"/inbox?id=abc", "Inbox"}, {"/agent?view=chats", "Inbox"}, {"/inbox?view=chats", "Inbox"}, {"/chats", "Inbox"}, {"/chats/new", "Inbox"}, {"/chats?agent=micro", "Agents"}, {"/agent?view=new-chat", "Inbox"}, {"/agent?view=chats&agent=micro", "Agents"},
 		{"/agents?view=scheduled", "Agents"}, {"/agent/micro?session=abc", "Agents"},
 		{"/?session=abc", "Agents"}, {"/chat?id=dm_example", "Inbox"}, {"/work?id=abc", "Agents"},
 		{"/apps/example", "Apps"}, {"/studio", "Studio"}, {"/home?view=kids", "Apps"}, {"/services", "Services"}, {"/home/library", "Home"}, {"/home/apps", "Apps"}, {"/contacts", "Inbox"}, {"/groups?id=x", "Inbox"}, {"/mail", "Inbox"}, {"/agent/new", "Studio"}, {"/apps/example/edit", "Studio"}, {"/apps/builds/id", "Studio"},

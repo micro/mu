@@ -164,6 +164,10 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 	if payHandler(w, r) {
 		return
 	}
+	if r.URL.Path == "/chats" || r.URL.Path == "/chats/new" {
+		ChatsHandler(w, r)
+		return
+	}
 	if r.Method == http.MethodGet && r.URL.Query().Get("view") == "agents" {
 		clientCatalog(w, api.CredentialRequest(r))
 		return

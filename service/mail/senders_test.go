@@ -325,7 +325,7 @@ func TestJunkSearchRetainsInboxControlsAndIsOwnerScoped(t *testing.T) {
 			t.Fatalf("Junk list missing %s (status %d)", want, get.Code)
 		}
 	}
-	if strings.Contains(get.Body.String(), `href="/agent?view=new-chat"`) {
+	if strings.Contains(get.Body.String(), `href="/chats/new"`) {
 		t.Fatal("Junk list duplicates the Chats navigation action")
 	}
 	if w := request("POST", "needle", false); w.Code != 403 {

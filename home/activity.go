@@ -18,7 +18,7 @@ func activityPage(w http.ResponseWriter, r *http.Request, acc *auth.Account) {
 	rows := recentActivity(acc.ID)
 	pager := app.Paginate(r, len(rows), 25)
 	var b strings.Builder
-	b.WriteString(app.PageControls("", tabs("overview"), `<div class="form-actions"><a class="btn" href="/agent?view=new-chat">New chat</a></div>`))
+	b.WriteString(app.PageControls("", tabs("overview"), `<div class="form-actions"><a class="btn" href="/chats/new">New chat</a></div>`))
 	if len(rows) == 0 {
 		b.WriteString(`<p class="text-muted">Your conversations, incoming messages and work will appear here.</p>`)
 	}

@@ -1,8 +1,8 @@
 # Mu
 
-**An open source AI studio and self-hosted personal workspace.** The runtime hosts this space: its apps, agents, services,
+**A personal AI workspace.** The open source runtime hosts this space: its apps, agents, services,
 accounts and persistent threads. Micro is its general-purpose agent; Android and
-the standalone web app are clients. Home is the workspace for using what is created in Studio, alongside Inbox, Agents, Apps and Services. Go Micro is the underlying framework.
+the standalone web app are clients. Home is the workspace for using what is created in Studio. Inbox receives correspondence, invitations and mixed chat history; Agents owns execution and agent-specific conversations; Apps is where people use and discover apps; Services are the building blocks accessible through the Services destination. Go Micro is the underlying framework.
 
 See docs/ARCHITECTURE.md for ownership and interaction diagrams, and docs/MUCP.md
 for the external protocol. Proto defines shared contracts/types; the
@@ -26,7 +26,7 @@ account ownership, credits and durable request deduplication as other clients.
 Tokens
 restrict permissions, never select a different catalogue.
 
-Product clients use `/agent`, `/agent/<name>`, `/inbox` and `/work` with content
+Product clients use `/agent`, `/agent/<name>`, `/inbox`, `/chats` and `/work` with content
 negotiation, not separate API routes. `/developers` documents those requests;
 `/api` and `/tools` document the runtime service contract.
 
@@ -64,7 +64,7 @@ or POST JSON to `/agent/<name>` with a product token, where Mu runs the
 agent and manages its tools. Built-in agents also run without anybody present: the
 digest, the brief, moderation and work.
 
-**Inbox** owns the local view of incoming correspondence and agent conversations.
+**Inbox** owns the local view of incoming correspondence, invitations and mixed chat history.
 Mail, chat and SMS retain their own service records. Inbox projects committed
 service events into `internal/thread`, caching content, previews and source
 references alongside local read state. Recording arrivals does not depend on an
@@ -139,7 +139,7 @@ none.
 
 ## Shared groups
 
-The UI calls web conversations Chats; internal conversation/thread identifiers remain unchanged. `/inbox?view=chats` lists personal web chats, direct rooms and accessible group chats. Legacy `/agent?view=chats` remains compatible and filtered agent history stays in Agents; ordinary agent links resume the most recently visited chat. Home links to recent conversations and shows Inbox and Calendar previews. Do not display static Groups or Users directories as Home cards. Groups remain usable through Chats and Services; any future overview activity must represent actual activity. The activity history composes chats, incoming messages and delegated work. Work is folded into its originating conversation rather than listed twice. An activity row opens that conversation, with work details as a fallback for jobs without a conversation. A shared live work projection appears in chats and Inbox; final outputs arrive in the original transcript.
+The UI calls web conversations Chats; internal conversation/thread identifiers remain unchanged. `/inbox?view=chats` lists personal web chats, direct rooms and accessible group chats. `/chats` and legacy `/agent?view=chats` remain compatible; `/chats/new` creates conversations and filtered agent history stays in Agents; ordinary agent links resume the most recently visited chat. Home links to recent conversations and shows Inbox and Calendar previews. Do not display static Groups or Users directories as Home cards. Groups remain usable through Chats and Services; any future overview activity must represent actual activity. The activity history composes chats, incoming messages and delegated work. Work is folded into its originating conversation rather than listed twice. An activity row opens that conversation, with work details as a fallback for jobs without a conversation. A shared live work projection appears in chats and Inbox; final outputs arrive in the original transcript.
 
 Groups is a service, not a primary navigation destination. Home and Inbox compose personal and shared chats; New chat chooses a person, agent or group context. Agents exposes assistants available through current group membership. Group management is reached from Inbox, Services and the group-name link in chat. The account menu contains account actions only; there is no global personal/group mode switch. The global workspace navigation never changes when a group is opened. Group-specific
 navigation stays within the group page. XMPP protocol addresses are not exposed

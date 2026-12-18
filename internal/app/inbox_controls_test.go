@@ -12,7 +12,7 @@ func TestInboxControlsKeepMailActionsSeparateFromChats(t *testing.T) {
 			t.Fatalf("Inbox controls missing %s", want)
 		}
 	}
-	if strings.Contains(got, `href="/agent?view=new-chat"`) {
+	if strings.Contains(got, `href="/chats/new"`) {
 		t.Fatal("Inbox controls duplicate the Chats navigation action")
 	}
 }
