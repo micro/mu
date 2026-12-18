@@ -8,6 +8,7 @@ import (
 	gmai "go-micro.dev/v6/model"
 	"mu/internal/flag"
 	"mu/internal/model"
+	"mu/internal/privacy"
 	"mu/internal/result"
 	"mu/internal/service"
 )
@@ -42,6 +43,12 @@ func reviewNativeSafety(ctx context.Context, run nativeRun, opts QueryOpts, prom
 	}{prompt, opts.History, draft})
 	if err != nil || len(data) > 96000 {
 		return model.ErrSafetyUnavailable
+	}
+	// The selected provider's privacy wrapper may irreversibly mask content
+	// in the request, action or presented result. A verdict over a masked
+	// representation cannot authorise the original. Never bypass privacy.
+	if !privacy.ExactReviewJSON(ctx, nativeSafetyReview, string(data)) {
+		return model.ErrSafetyBlocked
 	}
 	// Use exactly the selected provider, credential and endpoint. No private
 	// conversation is routed to a different moderator/provider. Do not attach

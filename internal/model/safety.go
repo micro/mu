@@ -34,9 +34,7 @@ func checkImagePrompt(prompt string, review func(system, question string) (strin
 	// The reviewer is privacy-wrapped. If its exact input would be masked,
 	// the verdict would no longer authorise the original generation prompt.
 	// Do not send the original to either provider in that case.
-	protected := privacy.From(privacy.With(context.Background())).Value(string(input), false)
-	var checked map[string]string
-	if v, ok := protected.(string); !ok || json.Unmarshal([]byte(v), &checked) != nil || checked["image_prompt"] != prompt {
+	if !privacy.ExactReviewJSON(context.Background(), imagePromptReview, string(input)) {
 		return ErrSafetyBlocked
 	}
 	verdict, err := review(imagePromptReview, string(input))

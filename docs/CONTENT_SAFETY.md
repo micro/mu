@@ -12,7 +12,7 @@ The first runtime layer consists of:
   reviewed by a tool-free request to the same selected model/provider, before
   the agent acts, before sensitive content-bearing tool actions and before
   releasing the final answer and associated typed presentation results. The reviewer must return exactly SAFE; failures
-  and unclear results withhold the draft. Text deltas stay internal until a
+  and unclear results withhold the draft. If privacy filtering would obscure the material being reviewed, the action or presentation is withheld without exposing credentials. Text deltas stay internal until a
   final answer is available, while progress and tool status still stream.
   Anonymous demos retain their single-call bound.
 - Image generation requires an exact positive prompt verdict from a

@@ -1,11 +1,13 @@
 package agent
 
 import (
+	"context"
 	"errors"
 	"testing"
 
 	gmai "go-micro.dev/v6/model"
 	"mu/internal/model"
+	"mu/internal/privacy"
 	"mu/internal/result"
 	"strings"
 )
@@ -82,6 +84,20 @@ func TestSafetyWithholdsPresentationOnFinalRejection(t *testing.T) {
 		})
 		if err != nil || delivered != (verdict == nil) || (answer == "An otherwise ordinary reply.") != (verdict == nil) {
 			t.Fatalf("verdict %v: delivered=%t, answer=%q, err=%v", verdict, delivered, answer, err)
+		}
+	}
+}
+
+func TestSensitiveReviewFailsClosedBeforeProviderWhenContentMasked(t *testing.T) {
+	ctx := privacy.With(context.Background())
+	// No provider configuration: a masked request must be stopped before
+	// attempting to construct or make any provider call.
+	for _, draft := range []string{
+		`{"tool":"notes_add","arguments":{"text":"sports betting password=hidden"}}`,
+		`{"answer":"sports betting","results":[{"body":"api_key:hidden"}]}`,
+	} {
+		if err := reviewNativeSafety(ctx, nativeRun{}, QueryOpts{}, "Please summarize", draft); !errors.Is(err, model.ErrSafetyBlocked) {
+			t.Fatalf("masked review reached provider: %v", err)
 		}
 	}
 }

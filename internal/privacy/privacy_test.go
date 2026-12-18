@@ -182,3 +182,19 @@ func TestStructuredReplyEscaping(t *testing.T) {
 		t.Fatal(decoded)
 	}
 }
+
+func TestExactReviewJSONRejectsMaskedContent(t *testing.T) {
+	ctx := With(context.Background())
+	if !ExactReviewJSON(ctx, "Review the draft", `{"z":"Ordinary text","a":123}`) {
+		t.Fatal("JSON reordering changed review semantics")
+	}
+	for _, input := range []string{
+		`{"draft":"password=hidden"}`,
+		`{"draft":{"api_key":"hidden"}}`,
+		`{"draft":"contact hello@example.test"}`,
+	} {
+		if ExactReviewJSON(ctx, "Review the draft", input) {
+			t.Fatalf("approved masked request %s", input)
+		}
+	}
+}
