@@ -48,6 +48,9 @@ func TestPrivateConversationRestorePreservesHistoryWithoutLiveAuthority(t *testi
 	if found := OpenAt("destination", got.Client, got.Key, now.Add(time.Hour)); found == nil || found.ID == got.ID {
 		t.Fatalf("live provider traffic reused imported thread: %#v", found)
 	}
+	if added := Add(Message{Account: "destination", Thread: got.ID, Role: RolePerson, Text: "New live turn", At: now.Add(time.Hour)}); added != "" {
+		t.Fatalf("imported history accepted a live message: %q", added)
+	}
 	if added, err := RestorePrivate(plan); err != nil || added != 0 {
 		t.Fatalf("retry = %d, %v", added, err)
 	}

@@ -211,7 +211,7 @@ func Ask(r AskRequest) (Answer, error) {
 			r.On = th.ID
 		} else {
 			th := thread.Get(r.Account, r.On)
-			if th == nil {
+			if th == nil || th.Imported {
 				return Answer{}, errNoConversation
 			}
 			if th.Agent != "" && th.Agent != r.Agent {
@@ -245,7 +245,7 @@ func Ask(r AskRequest) (Answer, error) {
 		// The caller is holding it. Scoped to the account by Get, so an id from
 		// somewhere else is not a conversation.
 		th = thread.Get(r.Account, r.On)
-		if th == nil {
+		if th == nil || th.Imported {
 			return Answer{}, errNoConversation
 		}
 	default:

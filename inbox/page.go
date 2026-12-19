@@ -483,8 +483,13 @@ func conversation(w http.ResponseWriter, r *http.Request, accountID, id string, 
 	// would go to so its caption can point at the Reply button rather than only
 	// saying what it is not.
 	msgs := thread.Messages(accountID, t.ID, MessagesShown)
+	assign, reply := "", ""
+	if !t.Imported {
+		assign = assignDialog(r, accountID, t, replyTo(accountID, t, msgs))
+		reply = inlineReply(r, accountID, t, msgs, draft...)
+	}
 	b.WriteString(conversationPane(accountID, t, msgs, len(msgs) >= MessagesShown, false,
-		assignDialog(r, accountID, t, replyTo(accountID, t, msgs)), inlineReply(r, accountID, t, msgs, draft...)))
+		assign, reply))
 	b.WriteString(`</div>`)
 
 	app.Respond(w, r, app.Response{Title: subject, Description: "A conversation", HTML: b.String()})

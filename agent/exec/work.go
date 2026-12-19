@@ -269,7 +269,7 @@ func workPrompt(r request) string {
 	if r.Kind == tasks.Kind {
 		fmt.Fprintf(&context, "You are already executing task %q. Do the requested work now; do not create or reassign another task for this same work. Verify the requested outcome and return the structured report required by your instructions; the runner records its status. Do not claim completion from inspection or successful tool transport alone. Read shell exit codes; missing interpreters are not successful edits. Use available tools such as shell Write rather than repeatedly invoking unavailable programs.\n\n", r.ID)
 	}
-	if th := thread.Get(r.Account, r.Thread); th != nil && th.Client == thread.ChatClient && !strings.HasPrefix(th.Key, "xmpp_") {
+	if th := thread.Get(r.Account, r.Thread); th != nil && !th.Imported && th.Client == thread.ChatClient && !strings.HasPrefix(th.Key, "xmpp_") {
 		fmt.Fprintf(&context, "The source conversation is chat room %q. If the owner asks you to send or reply in this conversation, use the chat Send tool with that exact room id. A draft or summary is not a request to send. Never claim a reply was sent unless the tool confirms it; if the tool is unavailable, say so. Your final answer is a private report to the owner.\n\n", th.Key)
 	}
 	return context.String() + r.Prompt

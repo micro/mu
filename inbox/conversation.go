@@ -151,7 +151,7 @@ func conversationPane(accountID string, t *thread.Thread, msgs []thread.Message,
 	// the sentence would be repeating a button six pixels above it, with the
 	// same link inside it. Everything else that cannot be answered here still
 	// needs saying.
-	if to == "" && room(t) == "" && t.Client != thread.WebClient && t.Client != "calendar" {
+	if !t.Imported && to == "" && room(t) == "" && t.Client != thread.WebClient && t.Client != "calendar" {
 		b.WriteString(`<p class="ib-note text-sm text-muted">This happened on ` +
 			html.EscapeString(app.ClientName(t.Client)) + `, so a reply carries on there — answer it ` +
 			`the way it arrived and the agent picks it up in the same thread.` +
@@ -174,6 +174,9 @@ func conversationPane(accountID string, t *thread.Thread, msgs []thread.Message,
 //
 // Only mail. A conversation from the web has an address on nothing.
 func replyTo(accountID string, t *thread.Thread, msgs []thread.Message) string {
+	if t == nil || t.Imported {
+		return ""
+	}
 	// A text is answered with a text. The thread's key is the number it came
 	// from, and sms.Send is the one path out — so the inbox can answer this
 	// without becoming a second way to send one.
@@ -257,6 +260,9 @@ func replyTo(accountID string, t *thread.Thread, msgs []thread.Message) string {
 // So it is a button beside Reply, and the box it opens is a dialog. Same two
 // verbs, same weight, one row.
 func actionBar(t *thread.Thread, to string, canAssign bool, inline ...bool) string {
+	if t == nil || t.Imported {
+		return ""
+	}
 	var b strings.Builder
 	b.WriteString(`<div class="ib-reply form-actions">`)
 	switch {
@@ -660,7 +666,7 @@ func backTo(t *thread.Thread) string {
 // the conversation, and Reply on the action bar, which is the same journey and
 // was only ever offered as a link inside a sentence.
 func room(t *thread.Thread) string {
-	if t == nil || t.Client != thread.ChatClient || strings.TrimSpace(t.Key) == "" {
+	if t == nil || t.Imported || t.Client != thread.ChatClient || strings.TrimSpace(t.Key) == "" {
 		return ""
 	}
 	return "/chat?id=" + url.QueryEscape(t.Key)

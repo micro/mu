@@ -472,7 +472,7 @@ func Add(m Message) string {
 	defer mu.Unlock()
 
 	t := resolveUnlocked(m.Account, m.Thread)
-	if t == nil || t.Account != m.Account {
+	if t == nil || t.Account != m.Account || t.Imported {
 		return ""
 	}
 	m.Thread = t.ID
