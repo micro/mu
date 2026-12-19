@@ -51,18 +51,22 @@ func TestAccountImportIsBoundedBeforeBrowserCSRFParsing(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	reader := &countingReadCloser{reader: bytes.NewReader(body.Bytes())}
-	request := httptest.NewRequest(http.MethodPost, "/account/import", nil)
-	request.Body = reader
-	request.ContentLength = -1 // exercise a chunked/unknown-length request
-	request.Header.Set("Content-Type", form.FormDataContentType())
-	request.AddCookie(&http.Cookie{Name: "session", Value: session.Token})
-	response := httptest.NewRecorder()
-	if boundedBrowserWriteAllowedAt(response, request, 1024) {
-		t.Fatal("oversized multipart request passed the browser write gate")
-	}
-	if reader.read > 1025 { // MaxBytesReader reads at most limit+1 to detect overflow.
-		t.Fatalf("browser write gate consumed %d bytes before enforcing the limit", reader.read)
+	for _, route := range []string{"/account/import", "/account/import/", "/account//import///", "/account/data/../import"} {
+		t.Run(route, func(t *testing.T) {
+			reader := &countingReadCloser{reader: bytes.NewReader(body.Bytes())}
+			request := httptest.NewRequest(http.MethodPost, route, nil)
+			request.Body = reader
+			request.ContentLength = -1 // exercise a chunked/unknown-length request
+			request.Header.Set("Content-Type", form.FormDataContentType())
+			request.AddCookie(&http.Cookie{Name: "session", Value: session.Token})
+			response := httptest.NewRecorder()
+			if boundedBrowserWriteAllowedAt(response, request, 1024) {
+				t.Fatal("oversized multipart request passed the browser write gate")
+			}
+			if reader.read > 1025 { // MaxBytesReader reads at most limit+1 to detect overflow.
+				t.Fatalf("browser write gate consumed %d bytes before enforcing the limit", reader.read)
+			}
+		})
 	}
 }
 

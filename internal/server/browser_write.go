@@ -2,6 +2,7 @@ package server
 
 import (
 	"net/http"
+	"path"
 
 	"mu/account"
 	"mu/internal/auth"
@@ -18,7 +19,10 @@ func boundedBrowserWriteAllowed(w http.ResponseWriter, r *http.Request) bool {
 }
 
 func boundedBrowserWriteAllowedAt(w http.ResponseWriter, r *http.Request, max int64) bool {
-	if r.Method == http.MethodPost && r.URL.Path == "/account/import" {
+	// Serve normalizes a trailing slash after this gate, and net/http may also
+	// clean dot or repeated-slash variants before dispatch. Match the same
+	// canonical route here so none of those spellings can be parsed unbounded.
+	if r.Method == http.MethodPost && path.Clean(r.URL.Path) == "/account/import" {
 		if r.ContentLength > max {
 			return false
 		}
