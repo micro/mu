@@ -2,11 +2,13 @@ package search
 
 import (
 	"context"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
 	"strings"
 	"testing"
+	"time"
 
 	"mu/internal/auth"
 	"mu/internal/contacts"
@@ -97,6 +99,34 @@ func TestFindScopesAndComposes(t *testing.T) {
 	}
 	if data.ByID("search-explicit-post") == nil {
 		t.Fatal("explicit public post missing")
+	}
+}
+
+func TestFindLimitsDistinctConversations(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	const owner = "search_distinct_conversations"
+	auth.SetAccountForTest(&auth.Account{ID: owner})
+	defer auth.RemoveAccountForTest(owner)
+	base := time.Now().UTC().Add(-time.Hour)
+	for i := 0; i < 9; i++ {
+		conversation := thread.Open(owner, thread.WebClient, "distinct-"+fmt.Sprint(i))
+		thread.Add(thread.Message{Account: owner, Thread: conversation.ID, Text: "needle in conversation", At: base.Add(time.Duration(i) * time.Minute)})
+	}
+	newest := thread.Open(owner, thread.WebClient, "many-matches")
+	for i := 0; i < 40; i++ {
+		thread.Add(thread.Message{Account: owner, Thread: newest.ID, Text: "needle repeated", At: base.Add(time.Hour + time.Duration(i)*time.Second)})
+	}
+	var rsp FindResponse
+	ctx := service.WithAccount(context.Background(), owner)
+	if err := (Server{}).Find(ctx, &FindRequest{Query: "needle", Kind: "conversation", Limit: 8}, &rsp); err != nil {
+		t.Fatal(err)
+	}
+	seen := map[string]bool{}
+	for _, result := range rsp.Results {
+		seen[result.URL] = true
+	}
+	if len(rsp.Results) != 8 || len(seen) != 8 {
+		t.Fatalf("conversation results = %d, distinct = %d: %+v", len(rsp.Results), len(seen), rsp.Results)
 	}
 }
 
