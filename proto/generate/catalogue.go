@@ -33,6 +33,7 @@ import (
 	"mu/service/prayer"
 	"mu/service/recall"
 	"mu/service/routes"
+	"mu/service/search"
 	"mu/service/shell"
 	"mu/service/sms"
 	"mu/service/social"
@@ -76,6 +77,7 @@ var specs = []service.Spec{
 	places.Spec,
 	prayer.Spec,
 	recall.Spec,
+	search.Spec,
 	routes.Spec,
 	shell.Spec,
 	sms.Spec,

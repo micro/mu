@@ -42,6 +42,7 @@ import (
 	"mu/service/prayer"
 	"mu/service/recall"
 	"mu/service/routes"
+	"mu/service/search"
 	"mu/service/shell"
 	"mu/service/sms"
 	"mu/service/social"
@@ -108,6 +109,7 @@ func boot() {
 	// One search across everything this instance has collected. Six services
 	// write to that index and every reader over it was filtered to one type.
 	startupStep("archive.Load", archive.Load)
+	startupStep("search.Load", search.Load)
 	startupStep("browser.Load", browser.Load)
 	startupStep("shell.Load", shell.Load)
 

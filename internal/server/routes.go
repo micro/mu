@@ -61,6 +61,7 @@ import (
 	"mu/service/prayer"
 	"mu/service/recall"
 	"mu/service/routes"
+	"mu/service/search"
 	"mu/service/shell"
 	"mu/service/sms"
 	"mu/service/social"
@@ -200,7 +201,7 @@ func authRequired() map[string]bool {
 		"/code":      true,  // The Code agent's front door — see agent/code
 		"/code/":     true,  // and one file out of its workspace
 		"/web":       false, // Public - the open web: search it, read a page from it
-		"/search":    false, // Public - an old name for /web, redirected
+		"/search":    false, // Handler requires account; legacy web links redirect
 		"/web/fetch": false, // Public page, auth checked in handler (paid web fetch)
 		"/web/read":  false, // Public page, auth checked in handler (proxied reader)
 
@@ -385,8 +386,7 @@ func registerRoutes() {
 	// /web/preview, so one service had its URL tree split in half and was the
 	// only exception to service name == route in the catalogue.
 	//
-	// /search still answers, permanently redirected, because it is the address
-	// people have and search engines hold.
+	// /search now owns universal local search; old query links still lead to Web.
 	// A real browser, for the pages a fetch cannot read. /browser is the page;
 	// the pictures it takes are at /browser/shot/<id>.png. See service/browser.
 	// A machine of your own, in a container. See service/shell.
@@ -399,25 +399,8 @@ func registerRoutes() {
 	http.HandleFunc("/browser/shot/", browser.ShotHandler)
 
 	http.HandleFunc("/web", web.Handler)
-	// /search is the obvious URL and it answered 404.
-	//
-	// The apps SDK's mu.search() called it, so every app that searched got
-	// nothing, and it is the address a person types on a product whose front
-	// door is a search box. The SDK now names /web, but an address that has been
-	// handed out does not stop being used because the thing handing it out was
-	// corrected — and a 404 on /search is a worse answer than a redirect on any
-	// instance, forever.
-	//
-	// To /web rather than /archive: this is what the name meant everywhere it
-	// was used, which was searching the open web. 308 keeps the method and the
-	// query, and tells anything caching that the answer will not change.
-	http.HandleFunc("/search", func(w http.ResponseWriter, r *http.Request) {
-		to := "/web"
-		if q := r.URL.RawQuery; q != "" {
-			to += "?" + q
-		}
-		http.Redirect(w, r, to, http.StatusPermanentRedirect)
-	})
+	// Search composes local account records and the public Archive. Old GET query links redirect to Web.
+	http.HandleFunc("/search", search.Handler)
 
 	// serve web fetch page (fetch and clean a URL)
 	http.HandleFunc("/web/fetch", web.FetchHandler)

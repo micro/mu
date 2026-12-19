@@ -4103,6 +4103,44 @@
       "type": "double"
     }
   },
+  "search.FindRequest": {
+    "kind": {
+      "number": 2,
+      "type": "string"
+    },
+    "limit": {
+      "number": 3,
+      "type": "int64"
+    },
+    "query": {
+      "number": 1,
+      "type": "string"
+    }
+  },
+  "search.FindResponse": {
+    "results": {
+      "number": 1,
+      "type": "repeated Result"
+    }
+  },
+  "search.Result": {
+    "kind": {
+      "number": 1,
+      "type": "string"
+    },
+    "preview": {
+      "number": 3,
+      "type": "string"
+    },
+    "title": {
+      "number": 2,
+      "type": "string"
+    },
+    "url": {
+      "number": 4,
+      "type": "string"
+    }
+  },
   "shell.RunRequest": {
     "command": {
       "number": 1,

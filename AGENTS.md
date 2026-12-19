@@ -781,3 +781,5 @@ the event or review journal, and revalidate owner/revision under the owning
 service lock before a reversible hide. Empty queues and unchanged revisions
 cost no inference. Unknown or oversized submissions and interrupted/exhausted
 reviews remain for a human operator. Modbot never deletes a publication.
+
+**Search** is the signed-in local workspace search service at /search (search_find). It composes the public Archive, private Recall/thread history, owned notes, docs, file metadata, contacts, events, discoverable apps and the service registry. Archive and Recall remain separate services and keep their existing contracts. Search is read-only, does not call AI or send private queries upstream, and never exposes another account’s private records. The browser submits terms in a CSRF-protected POST, not the URL. Web is still the separate external search service; old public GET /search?q= links go to /web. Home links directly to Search even when AI is unconfigured.
