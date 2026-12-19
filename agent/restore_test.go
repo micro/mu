@@ -3,6 +3,7 @@ package agent
 import (
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"strings"
 	"testing"
 	"time"
@@ -70,7 +71,7 @@ func TestPrivateAgentRestoreIsDormantAndDropsAuthority(t *testing.T) {
 	if len(ClientAgents("destination")) != len(Builtins()) {
 		t.Fatal("dormant restored agent appeared in client discovery")
 	}
-	auth.SetAccountForTest(&auth.Account{ID: "destination", Name: "Destination", Admin: true})
+	auth.SetAccountForTest(&auth.Account{ID: "destination", Name: "Destination"})
 	defer auth.RemoveAccountForTest("destination")
 	session, err := auth.CreateSession("destination")
 	if err != nil {
@@ -87,17 +88,33 @@ func TestPrivateAgentRestoreIsDormantAndDropsAuthority(t *testing.T) {
 		t.Fatalf("safe retry = %d, %v", added, err)
 	}
 
-	// Saving the reviewed scope is the deliberate activation step. It creates a
-	// fresh local mail tag but does not recreate any archived authority.
-	active, err := UpdateAgent("destination", restored.ID, restored.Name, restored.Prompt, restored.Description, []string{"web"})
-	if err != nil {
-		t.Fatal(err)
+	// Saving the reviewed scope is the deliberate activation step. An ordinary
+	// owner can do this for this dormant record only, without gaining access to
+	// the operator's general agent builder.
+	form := url.Values{"action": {"save"}, "id": {restored.ID}, "name": {restored.Name}, "prompt": {restored.Prompt}, "description": {restored.Description}, "scope_mode": {"select"}, "tools": {"web"}}
+	saveRequest := httptest.NewRequest(http.MethodPost, "/agents/data", strings.NewReader(form.Encode()))
+	saveRequest.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	saveRequest.AddCookie(&http.Cookie{Name: "session", Value: session.Token})
+	saveRequest.Header.Set("X-CSRF-Token", auth.CSRFToken(saveRequest))
+	saveResponse := httptest.NewRecorder()
+	AgentsHandler(saveResponse, saveRequest)
+	if saveResponse.Code != http.StatusOK {
+		t.Fatalf("owner review save = %d %s", saveResponse.Code, saveResponse.Body.String())
 	}
+	active := For("destination", restored.ID)
 	if active.PendingReview || active.Tag == "" || active.TokenID != "" || active.Pay != nil || active.ProfilePublic {
 		t.Fatalf("activated agent = %+v", active)
 	}
 	if _, err := AskAs("destination", active.ID); err != nil {
 		t.Fatalf("reviewed agent did not run: %v", err)
+	}
+	repeatRequest := httptest.NewRequest(http.MethodPost, "/agents/data", strings.NewReader(form.Encode()))
+	repeatRequest.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	repeatRequest.AddCookie(&http.Cookie{Name: "session", Value: session.Token})
+	repeatResponse := httptest.NewRecorder()
+	AgentsHandler(repeatResponse, repeatRequest)
+	if repeatResponse.Code != http.StatusForbidden {
+		t.Fatalf("ordinary owner retained builder access: %d %s", repeatResponse.Code, repeatResponse.Body.String())
 	}
 
 	// A retry after the source is gone resolves to the same destination-scoped
@@ -126,6 +143,10 @@ func TestPreparePrivateAgentRestoreRejectsInvalidDefinition(t *testing.T) {
 	}}
 	if _, err := PreparePrivateAgentRestore("destination", userdb.ExportCollection{Namespace: ns, Collection: collection, Records: []userdb.Record{record}}); err == nil {
 		t.Fatal("invalid prompt accepted")
+	}
+	record.Data = map[string]interface{}{"name": strings.Repeat("n", 80), "prompt": strings.Repeat("instruction ", 900)}
+	if restored, err := PreparePrivateAgentRestore("destination", userdb.ExportCollection{Namespace: ns, Collection: collection, Records: []userdb.Record{record}}); err != nil || len(restored) != 1 {
+		t.Fatalf("older long definition was not preserved: %+v, %v", restored, err)
 	}
 	if _, err := PreparePrivateAgentRestore("destination", userdb.ExportCollection{Namespace: "apps/fake", Collection: collection}); err == nil {
 		t.Fatal("mismatched collection accepted")

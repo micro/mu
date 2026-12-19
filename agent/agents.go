@@ -54,6 +54,18 @@ func AgentsHandler(w http.ResponseWriter, r *http.Request) {
 			_ = json.NewEncoder(w).Encode(map[string]any{"ok": true})
 			return
 		case "save", "":
+			// Ordinary accounts cannot use the operator-only builder, but they must
+			// be able to review a dormant definition recovered into their own
+			// account. This exception edits that record only; it cannot create or
+			// modify an already-live agent.
+			if !acc.Admin {
+				restored := For(acc.ID, r.PostFormValue("id"))
+				if restored == nil || !restored.PendingReview {
+					w.WriteHeader(http.StatusForbidden)
+					_ = json.NewEncoder(w).Encode(map[string]string{"error": "Agent setup is managed by the operator"})
+					return
+				}
+			}
 			if r.PostFormValue("profile_links_present") == "true" {
 				if auth.TokenFromRequest(r) != nil || !auth.StrictCSRF(r) {
 					w.WriteHeader(403)
@@ -271,16 +283,6 @@ func NewAgentHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if !acc.Admin {
-		app.Forbidden(w, r, "Agent setup is managed by the operator. Ask your assistant for help with a task.")
-		return
-	}
-
-	if r.URL.Query().Get("view") == "publishing" {
-		publishingPage(w, r, acc.ID)
-		return
-	}
-
 	var cur *micro.Agent
 	editID := ""
 	forkFrom := ""
@@ -294,6 +296,20 @@ func NewAgentHandler(w http.ResponseWriter, r *http.Request) {
 		if a := For(acc.ID, fid); a != nil {
 			cur, forkFrom = a.AsMicro(), fid
 		}
+	}
+
+	if !acc.Admin && !restored {
+		app.Forbidden(w, r, "Agent setup is managed by the operator. Ask your assistant for help with a task.")
+		return
+	}
+
+	if r.URL.Query().Get("view") == "publishing" {
+		if !acc.Admin {
+			app.Forbidden(w, r, "Publishing is managed by the operator.")
+			return
+		}
+		publishingPage(w, r, acc.ID)
+		return
 	}
 
 	// At the cap, the builder is a form you cannot submit — so it is not shown.

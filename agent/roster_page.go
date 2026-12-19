@@ -459,7 +459,7 @@ func agentRow(a *Agent, csrf, base string) string {
 		Seen:      seenLine(a.Owner, a.ID),
 		When:      seenWhen(a.Owner, a.ID),
 		ID:        a.ID,
-		Admin:     owner != nil && owner.Admin,
+		Admin:     (owner != nil && owner.Admin) || !a.Ready(),
 		Extra:     extra,
 		NoConnect: noConnect,
 	})

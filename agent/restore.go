@@ -54,7 +54,11 @@ func PreparePrivateAgentRestore(destination string, exported userdb.ExportCollec
 		if err != nil {
 			return nil, err
 		}
-		if name == "" || len(name) > 60 || prompt == "" || len(prompt) > 8000 || len(description) > 140 {
+		// Existing roster records predate the current form and API limits. Keep
+		// any non-empty definition that already fits userdb's record bound rather
+		// than letting one older prompt block recovery of the whole archive. It is
+		// dormant and can be shortened in the review editor before activation.
+		if name == "" || prompt == "" {
 			return nil, fmt.Errorf("agent %q is outside the supported limits", records[i].ID)
 		}
 		services := validServices(strings.Split(rawServices, ","))
