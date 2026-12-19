@@ -73,14 +73,14 @@ func TestUnavailableInferenceDoesNotStarveLocalTransitions(t *testing.T) {
 	now := time.Date(2026, 12, 19, 13, 0, 0, 0, time.UTC)
 	inputs := map[string]event.PublicationContent{}
 	if err := edit(func(s *store) bool {
-		for i := 0; i < maxBatch; i++ {
+		for i := 0; i < maxBatch+1; i++ {
 			id := fmt.Sprintf("ordinary-%02d", i)
 			inputs[id] = event.PublicationContent{Kind: "post", ID: id, Owner: "owner", Revision: "r1", Text: "Ordinary public writing"}
 			k := fmt.Sprintf("a-%02d", i)
-			s.Reviews[k] = Review{Key: k, Kind: "post", ID: id, Owner: "owner", Revision: "r1", Status: "pending", Created: now}
+			s.Reviews[k] = Review{Key: k, Kind: "post", ID: id, Owner: "owner", Revision: "r1", Status: "pending", Created: now, Updated: now.Add(-time.Hour)}
 		}
 		inputs["deterministic"] = event.PublicationContent{Kind: "post", ID: "deterministic", Owner: "owner", Revision: "r1", Text: "This contains fuck for the deterministic boundary."}
-		s.Reviews["z-deterministic"] = Review{Key: "z-deterministic", Kind: "post", ID: "deterministic", Owner: "owner", Revision: "r1", Status: "pending", Created: now}
+		s.Reviews["z-deterministic"] = Review{Key: "z-deterministic", Kind: "post", ID: "deterministic", Owner: "owner", Revision: "r1", Status: "decision", Verdict: "HARMFUL", Created: now}
 		inputs["notice"] = event.PublicationContent{Kind: "post", ID: "notice", Owner: "owner", Revision: "r1", Text: "Already hidden"}
 		s.Reviews["z-notice"] = Review{Key: "z-notice", Kind: "post", ID: "notice", Owner: "owner", Revision: "r1", Status: "notice", Verdict: "HARMFUL", Created: now}
 		return true
@@ -92,6 +92,8 @@ func TestUnavailableInferenceDoesNotStarveLocalTransitions(t *testing.T) {
 	}
 	hidden := map[string]bool{}
 	noticed := map[string]bool{}
+	inspected := map[string]int{}
+	inspections := 0
 	r := runner{
 		canAsk: func() bool { return false },
 		classify: func(_, _ string) (string, error) {
@@ -99,6 +101,8 @@ func TestUnavailableInferenceDoesNotStarveLocalTransitions(t *testing.T) {
 			return "", nil
 		},
 		current: func(v Review) (event.PublicationContent, bool) {
+			inspections++
+			inspected[v.ID]++
 			c, ok := inputs[v.ID]
 			return c, ok
 		},
@@ -116,6 +120,15 @@ func TestUnavailableInferenceDoesNotStarveLocalTransitions(t *testing.T) {
 	}
 	if !hidden["deterministic"] || !noticed["deterministic"] || !noticed["notice"] {
 		t.Fatalf("local transitions were starved: hidden=%v noticed=%v", hidden, noticed)
+	}
+	if inspections != maxBatch {
+		t.Fatalf("inspected %d sources, want bounded batch %d", inspections, maxBatch)
+	}
+	if err := drain(now.Add(time.Hour), r); err != nil {
+		t.Fatal(err)
+	}
+	if inspected["ordinary-32"] == 0 {
+		t.Fatal("persisted inspection order did not advance to later pending content")
 	}
 }
 

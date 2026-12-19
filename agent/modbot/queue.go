@@ -283,8 +283,32 @@ func drain(now time.Time, r runner) error {
 		return err
 	}
 	calls, processed := 0, 0
-	// Reported content comes first, without dropping older queued items.
-	sort.SliceStable(list, func(i, j int) bool { return list[i].Reported && !list[j].Reported })
+	// Persisted decisions and notices never wait behind unavailable inference.
+	// Within each pending class, least-recently inspected records come first so
+	// the bounded source budget advances across the durable backlog each hour.
+	priority := func(v Review) int {
+		switch v.Status {
+		case "decision", "notice":
+			return 0
+		case "pending":
+			if v.Reported {
+				return 1
+			}
+			return 2
+		default:
+			return 3
+		}
+	}
+	sort.SliceStable(list, func(i, j int) bool {
+		pi, pj := priority(list[i]), priority(list[j])
+		if pi != pj {
+			return pi < pj
+		}
+		if list[i].Status == "pending" && !list[i].Updated.Equal(list[j].Updated) {
+			return list[i].Updated.Before(list[j].Updated)
+		}
+		return false
+	})
 	for _, old := range list {
 		if processed >= maxBatch {
 			break
@@ -297,9 +321,9 @@ func drain(now time.Time, r runner) error {
 		}
 		v := old
 		v.Updated = now
+		processed++
 		c, ok := r.current(v)
 		if !ok || flag.IsApprovedRevision(v.Kind, v.ID, v.Revision) {
-			processed++
 			v.Status = "superseded"
 			if err = replace(old, v); err != nil {
 				return err
@@ -309,19 +333,18 @@ func drain(now time.Time, r runner) error {
 		if v.Status == "pending" {
 			// No provider call for deterministic violations or oversized source.
 			if flag.Profane(c.Title + "\n" + c.Text) {
-				processed++
 				v.Verdict = "HARMFUL"
 			} else if len(c.Title)+len(c.Text) > maxContentBytes {
-				processed++
 				v.Verdict = "REVIEW"
 			} else {
-				// Items waiting for unavailable inference do not consume the
-				// local transition budget. Continue scanning so later stale,
-				// deterministic, decision and notice records still advance.
 				if !r.canAsk() || calls >= maxCalls {
+					// Record bounded inspection progress without changing the
+					// pending verdict. The next hour starts with older rows.
+					if err = replace(old, v); err != nil {
+						return err
+					}
 					continue
 				}
-				processed++
 				v.Status = "reviewing"
 				v.Attempts++
 				if err = replace(old, v); err != nil {
@@ -356,8 +379,6 @@ func drain(now time.Time, r runner) error {
 				return err
 			}
 			old = v
-		} else {
-			processed++
 		}
 		if v.Status == "decision" {
 			hidden, e := r.hide(c, v.Verdict)
