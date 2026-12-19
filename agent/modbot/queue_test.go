@@ -109,11 +109,14 @@ func TestReviewNeverUsesPrivateOrStaleSource(t *testing.T) {
 	if !flag.IsHidden("post", bad.ID) {
 		t.Fatal("current deterministic violation was not hidden")
 	}
-	if err := flag.Approve("post", p.ID); err != nil {
+	if err := flag.ApproveRevision("post", p.ID, c.Revision); err != nil {
 		t.Fatal(err)
 	}
 	if hidden, err := hide(c, "HARMFUL"); hidden || err != nil {
 		t.Fatal("operator approval overwritten")
+	}
+	if flag.IsApprovedRevision("post", p.ID, "new-revision") {
+		t.Fatal("historical approval bypassed changed content")
 	}
 }
 func TestSystemScheduleAndIdentity(t *testing.T) {

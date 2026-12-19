@@ -76,7 +76,7 @@ func key(c event.PublicationContent) string {
 func add(s *store, c event.PublicationContent, report bool, now time.Time) bool {
 	k := key(c)
 	if old, ok := s.Reviews[k]; ok {
-		if old.Status == "superseded" && !flag.IsApproved(c.Kind, c.ID) {
+		if old.Status == "superseded" && !flag.IsApprovedRevision(c.Kind, c.ID, c.Revision) {
 			old.Status = "pending"
 			old.Verdict = ""
 			old.Attempts = 0
@@ -91,7 +91,7 @@ func add(s *store, c event.PublicationContent, report bool, now time.Time) bool 
 		old.Reported = true
 		// One new report-driven reconsideration of previously approved content,
 		// not one paid call per report. Respect explicit operator approval.
-		if old.Status == "cleared" && !flag.IsApproved(c.Kind, c.ID) {
+		if old.Status == "cleared" && !flag.IsApprovedRevision(c.Kind, c.ID, c.Revision) {
 			old.Status = "pending"
 			old.Verdict = ""
 			old.Attempts = 0
@@ -125,7 +125,7 @@ func ingest(e event.Record) error {
 	if err := edit(func(s *store) bool {
 		changed := add(s, c, report, now)
 		v := s.Reviews[key(c)]
-		if v.Status == "pending" && !flag.IsApproved(c.Kind, c.ID) && flag.Profane(c.Title+"\n"+c.Text) {
+		if v.Status == "pending" && !flag.IsApprovedRevision(c.Kind, c.ID, c.Revision) && flag.Profane(c.Title+"\n"+c.Text) {
 			v.Status = "decision"
 			v.Verdict = "HARMFUL"
 			v.Updated = now
@@ -299,7 +299,7 @@ func drain(now time.Time, r runner) error {
 		v.Updated = now
 		processed++
 		c, ok := r.current(v)
-		if !ok || flag.IsApproved(v.Kind, v.ID) {
+		if !ok || flag.IsApprovedRevision(v.Kind, v.ID, v.Revision) {
 			v.Status = "superseded"
 			if err = replace(old, v); err != nil {
 				return err
@@ -425,7 +425,7 @@ func Resolve(k string, hidden bool) error {
 				v.Verdict = "OPERATOR_REVIEW"
 			}
 		} else {
-			if err := flag.Approve(c.Kind, c.ID); err != nil {
+			if err := flag.ApproveRevision(c.Kind, c.ID, c.Revision); err != nil {
 				return err
 			}
 			v.Status = "cleared"

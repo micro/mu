@@ -194,7 +194,7 @@ func PostObjectHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if post.Private {
+	if post.Private || flag.IsHidden("post", post.ID) {
 		http.Error(w, "post not found", http.StatusNotFound)
 		return
 	}

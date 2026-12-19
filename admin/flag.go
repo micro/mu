@@ -142,6 +142,7 @@ func FlaggedHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	_ = acc // acc.Admin is always true here
+	auth.SetCSRFCookie(w, r)
 
 	flaggedItems := flag.All()
 
@@ -377,7 +378,11 @@ func handleFlagged(w http.ResponseWriter, r *http.Request) {
 		}
 		http.Redirect(w, r, "/admin/flagged", http.StatusSeeOther)
 	case "approve":
-		if err := flag.Approve(contentType, contentID); err != nil {
+		revision := ""
+		if c, ok := modbot.Publication(contentType, contentID); ok {
+			revision = c.Revision
+		}
+		if err := flag.ApproveRevision(contentType, contentID, revision); err != nil {
 			app.BadRequest(w, r, "Could not approve content")
 			return
 		}

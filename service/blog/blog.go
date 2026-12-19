@@ -1170,10 +1170,10 @@ func ModerationHide(c event.PublicationContent, reason string) (bool, error) {
 	mutex.RLock()
 	defer mutex.RUnlock()
 	current, ok := moderationPublicationLocked(c.Kind, c.ID)
-	if !ok || current.Owner != c.Owner || current.Revision != c.Revision || flag.IsApproved(c.Kind, c.ID) {
+	if !ok || current.Owner != c.Owner || current.Revision != c.Revision || flag.IsApprovedRevision(c.Kind, c.ID, c.Revision) {
 		return false, nil
 	}
-	err := flag.AdminFlag(c.Kind, c.ID, "system:modbot:"+reason)
+	err := flag.ModbotFlag(c.Kind, c.ID, c.Revision, reason)
 	return err == nil && flag.IsHidden(c.Kind, c.ID), err
 }
 
