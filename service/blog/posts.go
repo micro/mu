@@ -143,10 +143,11 @@ func (Server) Create(ctx context.Context, req *CreateRequest, rsp *CreateRespons
 	if acc, err := auth.GetAccount(who); err == nil && acc.Name != "" {
 		name = acc.Name
 	}
-	if err := CreatePost(req.Title, req.Content, name, who, req.Tags, req.Private); err != nil {
+	post, err := CreatePostRecord(req.Title, req.Content, name, who, req.Tags, req.Private)
+	if err != nil {
 		return err
 	}
-	rsp.Result = "Published."
+	rsp.Result = "Published at /blog/post?id=" + post.ID + "."
 	return nil
 }
 

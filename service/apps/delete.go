@@ -55,7 +55,13 @@ func (Server) Delete(ctx context.Context, req *DeleteRequest, rsp *DeleteRespons
 // turn a checked free app into an unchecked paid app before it is removed.
 func deleteServiceApp(account, slug, id string) (*App, error) {
 	mutex.Lock()
-	defer mutex.Unlock()
+	var withdrawal *App
+	defer func() {
+		mutex.Unlock()
+		if withdrawal != nil {
+			publishModerationReference(*withdrawal)
+		}
+	}()
 	a := apps[slug]
 	if a == nil || a.ID != id {
 		return nil, fmt.Errorf("app identity changed; read it again before deleting")
@@ -75,6 +81,10 @@ func deleteServiceApp(account, slug, id string) (*App, error) {
 	if err := saveLocked(); err != nil {
 		apps[slug] = a
 		return nil, fmt.Errorf("save app deletion: %w", err)
+	}
+	if deleted.Public {
+		copy := deleted
+		withdrawal = &copy
 	}
 	return &deleted, nil
 }
@@ -119,7 +129,13 @@ func protectedFromServiceDelete(a *App) (bool, error) {
 // after restart. A blank id is reserved for existing internal cleanup paths.
 func deleteExactApp(slug, id string, persist func() error) error {
 	mutex.Lock()
-	defer mutex.Unlock()
+	var withdrawal *App
+	defer func() {
+		mutex.Unlock()
+		if withdrawal != nil {
+			publishModerationReference(*withdrawal)
+		}
+	}()
 	a := apps[slug]
 	if a == nil {
 		return fmt.Errorf("app not found: %s", slug)
@@ -131,6 +147,10 @@ func deleteExactApp(slug, id string, persist func() error) error {
 	if err := persist(); err != nil {
 		apps[slug] = a
 		return fmt.Errorf("save app deletion: %w", err)
+	}
+	if a.Public {
+		copy := *a
+		withdrawal = &copy
 	}
 	return nil
 }

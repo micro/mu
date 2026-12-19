@@ -73,10 +73,36 @@ func addMessage(p *Message) {
 	mutex.Unlock()
 
 	indexMessages([]*Message{p})
-	save()
+	if err := save(); err != nil {
+		app.Log("social", "could not save public update %s: %v", p.ID, err)
+		return
+	}
 
-	event.Published("social", p.ID, "", p.Content)
+	// Imported watcher stories use _system and are news cache material, not a
+	// person's submission. Only canonical local public updates enter review.
+	if p.AuthorID != "" && p.AuthorID != "_system" {
+		event.PublicationChanged("social", p.ID, p.AuthorID, socialPublicationRevision(p))
+	}
 	event.Publish(event.Event{Type: "social_updated"})
+}
+
+func socialPublicationRevision(message *Message) string {
+	if message == nil {
+		return ""
+	}
+	return event.PublicationRevision(message.ID, message.AuthorID, message.ReplyTo, message.Content)
+}
+
+// ModerationPublication returns the current local public update. Imported
+// `_system` stories are deliberately outside the public-submission workflow.
+func ModerationPublication(id string) (event.PublicationContent, bool) {
+	mutex.RLock()
+	defer mutex.RUnlock()
+	message := getMessage(id)
+	if message == nil || message.AuthorID == "" || message.AuthorID == "_system" {
+		return event.PublicationContent{}, false
+	}
+	return event.PublicationContent{Kind: "social", ID: id, Owner: message.AuthorID, Revision: socialPublicationRevision(message), Text: message.Content}, true
 }
 
 func Load() {
@@ -386,6 +412,7 @@ func handleDeleteMessage(w http.ResponseWriter, r *http.Request) {
 
 	mutex.Lock()
 	found := false
+	owner, revision := "", ""
 	for i, p := range messages {
 		if p.ID == threadID {
 			// Only author or admin can delete
@@ -395,6 +422,7 @@ func handleDeleteMessage(w http.ResponseWriter, r *http.Request) {
 				return
 			}
 			messages = append(messages[:i], messages[i+1:]...)
+			owner, revision = p.AuthorID, socialPublicationRevision(p)
 			found = true
 			break
 		}
@@ -409,7 +437,13 @@ func handleDeleteMessage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	save()
+	if err := save(); err != nil {
+		app.ServerError(w, r, "Could not save deletion")
+		return
+	}
+	if owner != "" && owner != "_system" {
+		event.PublicationChanged("social", threadID, owner, revision)
+	}
 
 	if app.WantsJSON(r) {
 		app.RespondJSON(w, map[string]interface{}{"success": true})

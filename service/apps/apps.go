@@ -286,6 +286,31 @@ func saveLocked() error {
 	return data.SaveJSON("apps.json", list)
 }
 
+func appPublicationRevision(a *App) string {
+	if a == nil {
+		return ""
+	}
+	return event.PublicationRevision(a.ID, a.Slug, a.AuthorID, a.Name, a.Description, a.Tags, a.HTML, a.Icon, fmt.Sprint(a.Public), fmt.Sprint(a.Unlisted))
+}
+
+func publishModerationReference(a App) {
+	event.PublicationChanged("app", a.Slug, a.AuthorID, appPublicationRevision(&a))
+}
+
+// ModerationPublication re-fetches the current explicitly public app. Private
+// and unlisted source never enters moderation; wallet publications are
+// intentionally unlisted and therefore excluded too.
+func ModerationPublication(slug string) (event.PublicationContent, bool) {
+	mutex.RLock()
+	defer mutex.RUnlock()
+	a := apps[slug]
+	if a == nil || !a.Public || a.Unlisted {
+		return event.PublicationContent{}, false
+	}
+	text := "Description:\n" + a.Description + "\n\nTags:\n" + a.Tags + "\n\nSource:\n" + a.HTML
+	return event.PublicationContent{Kind: "app", ID: slug, Owner: a.AuthorID, Revision: appPublicationRevision(a), Title: a.Name, Text: text}, true
+}
+
 // Preview returns HTML for the home dashboard card.
 func Preview() string {
 	mutex.RLock()
@@ -684,99 +709,11 @@ func handleCreate(w http.ResponseWriter, r *http.Request) {
 		fmt.Sscanf(r.FormValue("price"), "%d", &price)
 	}
 
-	// Derive slug from name if not provided
-	if slug == "" && name != "" {
-		slug = slugify(name)
-	}
-
-	// Default description to name if not provided
-	if description == "" {
-		description = name
-	}
-
-	// Validate
-	if name == "" || slug == "" || html == "" {
-		app.Error(w, r, http.StatusBadRequest, "Name and HTML are required")
-		return
-	}
-	if !slugRe.MatchString(slug) {
-		app.Error(w, r, http.StatusBadRequest, "ID must be 3-50 chars, lowercase letters, numbers, and hyphens")
-		return
-	}
-	if len(html) > MaxHTMLSize {
-		app.Error(w, r, http.StatusBadRequest, "HTML content exceeds 256KB limit")
-		return
-	}
-
-	if err := checkAppSafety(name, description, tags, html, icon); err != nil {
+	newApp, err := CreateApp(acc.ID, name, slug, description, tags, html, icon, price, public)
+	if err != nil {
 		app.Error(w, r, http.StatusBadRequest, err.Error())
 		return
 	}
-
-	// Ensure unique slug
-	mutex.RLock()
-	base := slug
-	for i := 2; slugTaken(slug); i++ {
-		slug = fmt.Sprintf("%s-%d", base, i)
-	}
-	mutex.RUnlock()
-
-	// Clamp price to 0-1000
-	if price < 0 {
-		price = 0
-	}
-	if price > 1000 {
-		price = 1000
-	}
-
-	now := time.Now()
-	newApp := &App{
-		ID:          uuid.New().String(),
-		Slug:        slug,
-		Name:        name,
-		Description: description,
-		AuthorID:    acc.ID,
-		Author:      acc.Name,
-		Icon:        icon,
-		HTML:        html,
-		Tags:        tags,
-		Price:       price,
-		Public:      public,
-		Installs:    0,
-		CreatedAt:   now,
-		UpdatedAt:   now,
-	}
-
-	mutex.Lock()
-	snapshotVersion(newApp, "Initial version")
-	apps[slug] = newApp
-	mutex.Unlock()
-
-	save()
-
-	app.Log("apps", "Created app %q by %s", name, acc.ID)
-
-	// Async content moderation — check name, description, AND the HTML
-	// body for inappropriate content. The HTML is stripped to text + URLs
-	// before being sent to the classifier. Auto-bans on detection.
-	go func(authorID, appSlug, appName, appDesc, appHTML string) {
-		// Moderate name + description.
-		event.Published("app", appSlug, appName, appDesc)
-		if item := flag.Item("app", appSlug); item != nil && item.Flagged {
-			app.Log("moderation", "Auto-banning %s after app %q name/desc flagged", authorID, appName)
-			auth.BanAccount(authorID)
-			return
-		}
-		// Moderate the HTML body — extract readable text + URLs.
-		body := extractAppText(appHTML)
-		if body != "" {
-			event.Published("app_content", appSlug, appName, body)
-			if item := flag.Item("app_content", appSlug); item != nil && item.Flagged {
-				app.Log("moderation", "Auto-banning %s after app %q content flagged", authorID, appName)
-				auth.BanAccount(authorID)
-			}
-		}
-	}(acc.ID, slug, name, description, html)
 
 	// Notify home dashboard to refresh
 	event.Publish(event.Event{Type: "apps_updated"})
@@ -785,7 +722,7 @@ func handleCreate(w http.ResponseWriter, r *http.Request) {
 		app.RespondJSON(w, newApp)
 		return
 	}
-	http.Redirect(w, r, "/apps/"+slug, http.StatusSeeOther)
+	http.Redirect(w, r, "/apps/"+newApp.Slug, http.StatusSeeOther)
 }
 
 // handleView shows a single app page.
@@ -1361,18 +1298,25 @@ func handleUpdate(w http.ResponseWriter, r *http.Request, slug string) {
 			app.RespondError(w, http.StatusConflict, "Slug already taken")
 			return
 		}
+		previous := *a
 		delete(apps, slug)
 		a.Slug = newSlug
 		a.PublicSlug = ""
 		apps[newSlug] = a
 		a.UpdatedAt = time.Now()
+		current := *a
 		mutex.Unlock()
 		save()
+		if previous.Public {
+			publishModerationReference(previous)
+			publishModerationReference(current)
+		}
 		app.RespondJSON(w, map[string]string{"slug": newSlug, "status": "renamed"})
 		return
 	}
 
 	mutex.Lock()
+	wasPublic := a.Public
 	if req.Public != nil && *req.Public {
 		value := func(next *string, current string) string {
 			if next != nil {
@@ -1437,9 +1381,13 @@ func handleUpdate(w http.ResponseWriter, r *http.Request, slug string) {
 		snapshotVersion(a, "")
 	}
 	a.UpdatedAt = time.Now()
+	moderation := *a
 	mutex.Unlock()
 
 	save()
+	if wasPublic || moderation.Public {
+		publishModerationReference(moderation)
+	}
 
 	app.RespondJSON(w, a)
 }
@@ -1830,9 +1778,13 @@ func UpdateApp(slug, name, description, tags, html, icon string, price int) (*Ap
 		snapshotVersion(a, "")
 	}
 	a.UpdatedAt = time.Now()
+	moderation := *a
 	mutex.Unlock()
 
 	save()
+	if moderation.Public {
+		publishModerationReference(moderation)
+	}
 	return a, nil
 }
 
@@ -2039,62 +1991,6 @@ func truncate(s string, n int) string {
 		return s
 	}
 	return s[:n] + "..."
-}
-
-// extractAppText strips HTML tags from app content and returns readable
-// text plus any URLs found. Capped at 2000 chars to keep the LLM
-// moderation call cheap. Used by the post-creation moderation goroutine.
-func extractAppText(html string) string {
-	if html == "" {
-		return ""
-	}
-	var sb strings.Builder
-
-	// Extract URLs (href="..." and src="...").
-	for _, attr := range []string{`href="`, `src="`, `href='`, `src='`} {
-		idx := 0
-		for {
-			i := strings.Index(html[idx:], attr)
-			if i < 0 {
-				break
-			}
-			start := idx + i + len(attr)
-			quote := html[idx+i+len(attr)-1]
-			end := strings.IndexByte(html[start:], quote)
-			if end < 0 {
-				break
-			}
-			url := html[start : start+end]
-			if strings.HasPrefix(url, "http") {
-				sb.WriteString(url)
-				sb.WriteByte(' ')
-			}
-			idx = start + end
-		}
-	}
-
-	// Strip tags — simple state machine, no dependency needed.
-	inTag := false
-	for _, c := range html {
-		if c == '<' {
-			inTag = true
-			continue
-		}
-		if c == '>' {
-			inTag = false
-			sb.WriteByte(' ')
-			continue
-		}
-		if !inTag {
-			sb.WriteRune(c)
-		}
-	}
-
-	text := strings.Join(strings.Fields(sb.String()), " ")
-	if len(text) > 2000 {
-		text = text[:2000]
-	}
-	return text
 }
 
 // SDK JavaScript served at /apps/sdk.js
