@@ -226,6 +226,9 @@ func normalizePrivateRestoreLocked(owner string, imported []ExportThread) ([]Exp
 			if mappedMessageIDs[messageID] {
 				return nil, fmt.Errorf("archived messages map to the same destination ID")
 			}
+			if existingThread, exists := ownedMessageIDs[messageID]; exists && existingThread != restored.ID {
+				return nil, fmt.Errorf("archived message %q conflicts with destination", sourceMessage.ID)
+			}
 			mappedMessageIDs[messageID] = true
 			message := cloneMessage(sourceMessage)
 			message.ID = messageID
@@ -269,9 +272,30 @@ func normalizePrivateRestoreLocked(owner string, imported []ExportThread) ([]Exp
 
 func planPrivateRestoreLocked(owner string, imported []ExportThread) ([]ExportThread, error) {
 	added := make([]ExportThread, 0, len(imported))
+	plannedThreads := make(map[string]bool, len(imported))
+	plannedMessages := make(map[string]bool)
+	existingMessages := make(map[string]string)
+	for threadID := range owned[owner] {
+		for _, message := range messages[threadID] {
+			existingMessages[message.ID] = threadID
+		}
+	}
 	for _, item := range imported {
+		if plannedThreads[item.Thread.ID] {
+			return nil, fmt.Errorf("archived conversations map to the same destination ID")
+		}
+		plannedThreads[item.Thread.ID] = true
 		current := threads[item.Thread.ID]
 		if current == nil {
+			for _, message := range item.Messages {
+				if plannedMessages[message.ID] {
+					return nil, fmt.Errorf("archived messages map to the same destination ID")
+				}
+				if _, exists := existingMessages[message.ID]; exists {
+					return nil, fmt.Errorf("archived message %q conflicts with destination", message.ID)
+				}
+				plannedMessages[message.ID] = true
+			}
 			added = append(added, item)
 			continue
 		}

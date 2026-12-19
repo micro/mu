@@ -271,7 +271,7 @@ func deleteFlow(accountID, id string) error {
 // Anything from another client — mail, SMS, a room — has no chain here and
 // nothing to drop.
 func ForgetConversation(t thread.Thread) {
-	if t.Client != thread.WebClient || t.Key == "" {
+	if t.Imported || t.Client != thread.WebClient || t.Key == "" {
 		return
 	}
 	for _, f := range sessionChain(t.Account, t.Key) {

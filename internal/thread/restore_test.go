@@ -77,6 +77,32 @@ func TestPreparePrivateRestoreRejectsMappedIDCollisions(t *testing.T) {
 	}
 }
 
+func TestPrivateRestoreRechecksMessageIDsAtCommit(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	now := time.Now().UTC().Truncate(time.Second)
+	archive := []ExportThread{{
+		Thread:   Thread{ID: "imported-thread", Account: "source", Client: "mail", Key: "chain", Started: now, Updated: now},
+		Messages: []Message{{ID: "imported-message", Thread: "imported-thread", Account: "source", Role: RolePerson, Text: "History", At: now}},
+	}}
+	plan, err := PreparePrivateRestore("destination", archive)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// A live write can occur after preflight. Restore must recheck under the
+	// commit lock instead of introducing a duplicate destination message ID.
+	live := OpenAt("destination", WebClient, "live", now)
+	if got := Add(Message{ID: "imported-message", Thread: live.ID, Account: "destination", Role: RolePerson, Text: "Live", At: now}); got == "" {
+		t.Fatal("failed to create destination collision")
+	}
+	if added, err := RestorePrivate(plan); err == nil || added != 0 || !strings.Contains(err.Error(), "conflicts with destination") {
+		t.Fatalf("RestorePrivate collision = %d, %v", added, err)
+	}
+	if Get("destination", "imported-thread") != nil {
+		t.Fatal("restore partially committed after message collision")
+	}
+}
+
 func TestPrivateConversationRestoreCollisionMappingSurvivesSourceDeletion(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
 	source := Open("source", WebClient, "source-chat")
