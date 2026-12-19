@@ -3,6 +3,7 @@ package server
 import (
 	"archive/zip"
 	"bytes"
+	"encoding/base64"
 	"fmt"
 	"mime/multipart"
 	"net/http"
@@ -11,6 +12,7 @@ import (
 
 	"mu/account"
 	"mu/internal/auth"
+	"mu/internal/blob"
 	"mu/internal/data"
 	internalfiles "mu/internal/files"
 	internalnotes "mu/internal/notes"
@@ -37,6 +39,22 @@ func TestAccountImportHandlerRestoresPrivateNotesAndFilesAndRetries(t *testing.T
 		t.Fatal(err)
 	}
 	if err := data.SaveJSON("apps/focus-queue/"+source+".json", map[string]any{"layout": "compact"}); err != nil {
+		t.Fatal(err)
+	}
+	imageContent, err := base64.StdEncoding.DecodeString("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=")
+	if err != nil {
+		t.Fatal(err)
+	}
+	sourceImage, err := userdb.Create("images", source, "generated", map[string]any{"prompt": "Portable image"}, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	sourceImageKey := "images/gen/" + sourceImage.ID + ".png"
+	if err := blob.Put(sourceImageKey, imageContent, "image/png"); err != nil {
+		t.Fatal(err)
+	}
+	sourceImage.Data["file"] = sourceImageKey
+	if _, err := userdb.Update("images", source, "generated", sourceImage.ID, sourceImage.Data, true); err != nil {
 		t.Fatal(err)
 	}
 
@@ -85,7 +103,7 @@ func TestAccountImportHandlerRestoresPrivateNotesAndFilesAndRetries(t *testing.T
 	}
 
 	first := importOnce()
-	if first.Code != http.StatusOK || !bytes.Contains(first.Body.Bytes(), []byte("Added 1 notes, 1 files, 1 app records and 1 app data stores")) {
+	if first.Code != http.StatusOK || !bytes.Contains(first.Body.Bytes(), []byte("Added 1 notes, 1 files, 1 images, 1 app records and 1 app data stores")) {
 		t.Fatalf("first import = %d %s", first.Code, first.Body.String())
 	}
 	if got := internalnotes.Get(destination, "Moving note"); got != "Only the destination should receive this." {
@@ -124,13 +142,32 @@ func TestAccountImportHandlerRestoresPrivateNotesAndFilesAndRetries(t *testing.T
 	if !storeSeen {
 		t.Fatal("restored app store missing")
 	}
+	restoredImages, err := userdb.List("images", destination, "generated", "mine", nil, "", "", 10)
+	if err != nil || len(restoredImages) != 1 {
+		t.Fatalf("restored images = %+v, %v", restoredImages, err)
+	}
+	restoredImage := restoredImages[0]
+	restoredKey, _ := restoredImage.Data["file"].(string)
+	if restoredImage.ID == sourceImage.ID || restoredImage.Owner != destination || restoredImage.Public || restoredKey != "images/gen/"+restoredImage.ID+".png" {
+		t.Fatalf("restored image record = %+v", restoredImage)
+	}
+	if restoredContent, err := blob.Get(restoredKey); err != nil || !bytes.Equal(restoredContent, imageContent) {
+		t.Fatalf("restored image bytes = %x, %v", restoredContent, err)
+	}
+	if err := userdb.Delete("images", source, "generated", sourceImage.ID); err != nil {
+		t.Fatal(err)
+	}
 
 	second := importOnce()
-	if second.Code != http.StatusOK || !bytes.Contains(second.Body.Bytes(), []byte("Added 0 notes, 0 files, 0 app records and 0 app data stores")) {
+	if second.Code != http.StatusOK || !bytes.Contains(second.Body.Bytes(), []byte("Added 0 notes, 0 files, 0 images, 0 app records and 0 app data stores")) {
 		t.Fatalf("retry import = %d %s", second.Code, second.Body.String())
 	}
 	if len(internalfiles.List(destination)) != 1 {
 		t.Fatal("retry duplicated restored files")
+	}
+	retriedImages, err := userdb.List("images", destination, "generated", "mine", nil, "", "", 10)
+	if err != nil || len(retriedImages) != 1 || retriedImages[0].ID != restoredImage.ID {
+		t.Fatalf("retry duplicated or remapped image: %+v, %v", retriedImages, err)
 	}
 }
 

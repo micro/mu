@@ -17,7 +17,9 @@
 package blob
 
 import (
+	"errors"
 	"fmt"
+	"os"
 	"sort"
 	"strings"
 	"sync"
@@ -34,6 +36,11 @@ type Store interface {
 	// Name describes the store for the status page and logs.
 	Name() string
 }
+
+// ErrNotFound distinguishes an absent durable object from an unavailable or
+// misconfigured store. Recovery code must never overwrite a key merely because
+// a read failed for some other reason.
+var ErrNotFound = errors.New("blob not found")
 
 var (
 	mu      sync.Mutex
@@ -94,7 +101,13 @@ func (Local) Put(key string, content []byte, _ string) error {
 	return data.SaveFile(key, string(content))
 }
 
-func (Local) Get(key string) ([]byte, error) { return data.LoadFile(key) }
+func (Local) Get(key string) ([]byte, error) {
+	b, err := data.LoadFile(key)
+	if os.IsNotExist(err) {
+		return nil, ErrNotFound
+	}
+	return b, err
+}
 
 func (Local) Delete(key string) error { return data.DeleteFile(key) }
 
@@ -123,8 +136,51 @@ func Get(key string) ([]byte, error) {
 	}
 	if local, lerr := (Local{}).Get(key); lerr == nil {
 		return local, nil
+	} else if !errors.Is(lerr, ErrNotFound) {
+		return nil, lerr
+	}
+	if errors.Is(err, ErrNotFound) {
+		return nil, ErrNotFound
 	}
 	return nil, err
+}
+
+// primaryStore resolves the configured durable store without Default's
+// availability fallback. Recovery must fail closed when object storage is
+// configured incorrectly: treating the local disk as primary could hide an
+// existing remote object and make a restore appear complete when it is not.
+func primaryStore() (Store, error) {
+	s3, err := newS3FromSettings()
+	if err != nil {
+		return nil, err
+	}
+	if s3 != nil {
+		return s3, nil
+	}
+	return Local{}, nil
+}
+
+// GetPrimary reads only the configured durable store. Unlike Get it does not
+// fall back to a pre-migration local copy when object storage is unavailable or
+// misconfigured. Recovery conflict checks need this distinction before
+// deciding a key is free.
+func GetPrimary(key string) ([]byte, error) {
+	s, err := primaryStore()
+	if err != nil {
+		return nil, err
+	}
+	return s.Get(key)
+}
+
+// PutPrimary writes only to the configured durable store. Recovery uses this
+// instead of Put so incomplete object-store settings cannot silently redirect
+// restored bytes to local disk.
+func PutPrimary(key string, content []byte, contentType string) error {
+	s, err := primaryStore()
+	if err != nil {
+		return err
+	}
+	return s.Put(key, content, contentType)
 }
 
 // Delete removes bytes from the configured store, and from the local disk if a
@@ -136,6 +192,17 @@ func Delete(key string) error {
 		_ = (Local{}).Delete(key)
 	}
 	return err
+}
+
+// DeletePrimary removes only the object written to the configured store. It is
+// used to roll back a failed recovery write without deleting an older local
+// fallback that existed before the attempt.
+func DeletePrimary(key string) error {
+	s, err := primaryStore()
+	if err != nil {
+		return err
+	}
+	return s.Delete(key)
 }
 
 // WalkPortable visits durable object-store bytes that must travel with an
