@@ -14,6 +14,8 @@ import (
 	"mu/internal/auth"
 	internalfiles "mu/internal/files"
 	internalnotes "mu/internal/notes"
+	"mu/internal/userdb"
+	"mu/service/apps"
 )
 
 const accountImportFormOverhead = 2 << 20
@@ -49,7 +51,7 @@ func AccountImportHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if r.PostFormValue("confirm") != "private" {
-		app.BadRequest(w, r, "Confirm that imported notes and files should become private data in this account.")
+		app.BadRequest(w, r, "Confirm that imported notes, files and app data should become private data in this account.")
 		return
 	}
 	upload, _, err := r.FormFile("archive")
@@ -92,8 +94,28 @@ func AccountImportHandler(w http.ResponseWriter, r *http.Request) {
 		app.BadRequest(w, r, "The exported files are invalid: "+err.Error())
 		return
 	}
+	appRecords, err := readExportedAppRecords(acc.ID, checked)
+	if err != nil {
+		app.BadRequest(w, r, "The exported app records are invalid: "+err.Error())
+		return
+	}
+	appStores, err := readExportedAppStores(checked)
+	if err != nil {
+		app.BadRequest(w, r, "The exported app data is invalid: "+err.Error())
+		return
+	}
 	if err := internalnotes.ValidateRestore(acc.ID, notes); err != nil {
 		app.Error(w, r, http.StatusConflict, "Notes could not be imported: "+err.Error()+" Nothing was changed.")
+		return
+	}
+	for _, collection := range appRecords {
+		if err := userdb.ValidateRestorePrivate(collection.Namespace, acc.ID, collection.Collection, collection.Records); err != nil {
+			app.Error(w, r, http.StatusConflict, "App data could not be imported: "+err.Error()+" Nothing was changed.")
+			return
+		}
+	}
+	if err := apps.ValidateStoreRestore(acc.ID, appStores); err != nil {
+		app.Error(w, r, http.StatusConflict, "App data could not be imported: "+err.Error()+" Nothing was changed.")
 		return
 	}
 
@@ -107,9 +129,116 @@ func AccountImportHandler(w http.ResponseWriter, r *http.Request) {
 		app.Error(w, r, http.StatusConflict, "Notes could not be imported: "+err.Error()+" Files already imported are private and a retry will skip them.")
 		return
 	}
+	appRecordCount := 0
+	for _, collection := range appRecords {
+		added, restoreErr := userdb.RestorePrivate(collection.Namespace, acc.ID, collection.Collection, collection.Records)
+		if restoreErr != nil {
+			app.Error(w, r, http.StatusConflict, "App records could not be imported: "+restoreErr.Error()+" Notes, files and any earlier app records are private; a retry will skip matching items.")
+			return
+		}
+		appRecordCount += added
+	}
+	appStoreCount, err := apps.RestoreStores(acc.ID, appStores)
+	if err != nil {
+		app.Error(w, r, http.StatusConflict, "App data could not be imported: "+err.Error()+" Notes, files and app records already imported are private; a retry will skip matching items.")
+		return
+	}
 
-	body := fmt.Sprintf(`<div class="page-stack"><p role="status"><strong>Import complete.</strong></p><p>Added %d notes and %d files to this account. Existing matching items were left unchanged.</p><p>Imported items are private. Account identity, credentials, connections, sharing, schedules and payment records were not imported.</p><div class="form-actions"><a class="btn" href="/account#data">Back to Account</a><a href="/home?view=library">Open Library</a></div></div>`, noteCount, fileCount)
+	body := fmt.Sprintf(`<div class="page-stack"><p role="status"><strong>Import complete.</strong></p><p>Added %d notes, %d files, %d app records and %d app data stores to this account. Existing matching items were left unchanged.</p><p>Imported items are private. App definitions must be installed separately. Account identity, credentials, connections, sharing, conversations, agents, workflows, schedules and payment records were not imported.</p><div class="form-actions"><a class="btn" href="/account#data">Back to Account</a><a href="/home?view=library">Open Library</a></div></div>`, noteCount, fileCount, appRecordCount, appStoreCount)
 	app.Respond(w, r, app.Response{Title: "Import complete", Description: "Mu account data import", HTML: app.EditorPage("/account#data", "Account", body)})
+}
+
+func readExportedAppRecords(destination string, archive *account.ImportArchive) ([]userdb.ExportCollection, error) {
+	const prefix = "workspace/records/apps/"
+	var collections []userdb.ExportCollection
+	seen := map[string]bool{}
+	for _, archivePath := range archive.Paths() {
+		if !strings.HasPrefix(archivePath, prefix) || !strings.HasSuffix(archivePath, ".json") {
+			continue
+		}
+		relative := strings.TrimSuffix(strings.TrimPrefix(archivePath, prefix), ".json")
+		parts := strings.Split(relative, "/")
+		if len(parts) != 2 || parts[0] == "" || parts[1] == "" {
+			return nil, fmt.Errorf("invalid app record path %q", archivePath)
+		}
+		namespace, collectionName := "apps/"+parts[0], parts[1]
+		key := namespace + "\x00" + collectionName
+		if seen[key] {
+			return nil, fmt.Errorf("duplicate app collection %q", relative)
+		}
+		seen[key] = true
+		entry, err := archive.Open(archivePath)
+		if err != nil {
+			return nil, err
+		}
+		// The ZIP entry has already been bounded and hashed in full. Decode to
+		// its verified EOF, then apply compact per-record limits in userdb; Mu's
+		// indented export can legitimately be larger than those compact bytes.
+		decoder := json.NewDecoder(entry)
+		decoder.DisallowUnknownFields()
+		var exported userdb.ExportCollection
+		decodeErr := decoder.Decode(&exported)
+		if decodeErr == nil {
+			if err := decoder.Decode(new(any)); err != io.EOF {
+				decodeErr = fmt.Errorf("invalid trailing app record data")
+			}
+		}
+		closeErr := entry.Close()
+		if decodeErr != nil {
+			return nil, decodeErr
+		}
+		if closeErr != nil {
+			return nil, closeErr
+		}
+		if exported.Namespace != namespace || exported.Collection != collectionName || len(exported.Records) > userdb.MaxRecords {
+			return nil, fmt.Errorf("app collection does not match %q", archivePath)
+		}
+		exported.Records, err = userdb.RemapPrivateRecordIDs(namespace, destination, collectionName, exported.Records)
+		if err != nil {
+			return nil, err
+		}
+		collections = append(collections, exported)
+	}
+	return collections, nil
+}
+
+func readExportedAppStores(archive *account.ImportArchive) ([]apps.ArchivedStore, error) {
+	const prefix = "workspace/app-storage/"
+	var stores []apps.ArchivedStore
+	for _, archivePath := range archive.Paths() {
+		if !strings.HasPrefix(archivePath, prefix) || !strings.HasSuffix(archivePath, ".json") {
+			continue
+		}
+		slug := strings.TrimSuffix(strings.TrimPrefix(archivePath, prefix), ".json")
+		if slug == "" || strings.Contains(slug, "/") {
+			return nil, fmt.Errorf("invalid app data path %q", archivePath)
+		}
+		entry, err := archive.Open(archivePath)
+		if err != nil {
+			return nil, err
+		}
+		// VerifyImportArchive already checked this entry's exact uncompressed
+		// size, checksum and the archive-wide workspace budget. Decode to that
+		// verified EOF: Mu exports indented JSON, which can be substantially
+		// larger than the compact SDK value quotas enforced by RestoreStores.
+		decoder := json.NewDecoder(entry)
+		var store map[string]interface{}
+		decodeErr := decoder.Decode(&store)
+		if decodeErr == nil {
+			if err := decoder.Decode(new(any)); err != io.EOF {
+				decodeErr = fmt.Errorf("invalid trailing app data")
+			}
+		}
+		closeErr := entry.Close()
+		if decodeErr != nil {
+			return nil, decodeErr
+		}
+		if closeErr != nil {
+			return nil, closeErr
+		}
+		stores = append(stores, apps.ArchivedStore{Slug: slug, Data: store})
+	}
+	return stores, nil
 }
 
 func readExportedNotes(archive *account.ImportArchive) ([]internalnotes.Entry, error) {

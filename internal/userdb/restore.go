@@ -1,6 +1,8 @@
 package userdb
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"reflect"
@@ -11,6 +13,54 @@ import (
 )
 
 var restoreRecordID = regexp.MustCompile(`^[A-Za-z0-9_-]{1,128}$`)
+
+// RemapPrivateRecordIDs preserves portable record IDs unless an account that
+// still exists on this server already owns one in the collection. Collisions
+// receive stable destination-scoped IDs so a same-server account move cannot
+// take over the source record. App payloads are left untouched.
+func RemapPrivateRecordIDs(ns, owner, collection string, imported []Record) ([]Record, error) {
+	if owner == "" {
+		return nil, ErrAuth
+	}
+	k, err := key(ns, collection)
+	if err != nil {
+		return nil, err
+	}
+	mu.Lock()
+	current, err := loadChecked(k)
+	mu.Unlock()
+	if err != nil {
+		return nil, err
+	}
+	out := make([]Record, len(imported))
+	seen := make(map[string]bool, len(imported))
+	for i, source := range imported {
+		if !restoreRecordID.MatchString(source.ID) || seen[source.ID] {
+			return nil, fmt.Errorf("invalid or duplicate archived record ID")
+		}
+		seen[source.ID] = true
+		out[i] = source
+		digest := sha256.Sum256([]byte("userdb\x00" + ns + "\x00" + collection + "\x00" + owner + "\x00" + source.ID))
+		mappedID := hex.EncodeToString(digest[:])
+		for _, existing := range current {
+			if existing.ID == mappedID && existing.Owner == owner {
+				out[i].ID = mappedID
+				break
+			}
+		}
+		if out[i].ID == mappedID {
+			continue
+		}
+		for _, existing := range current {
+			if existing.ID != source.ID || existing.Owner == owner {
+				continue
+			}
+			out[i].ID = mappedID
+			break
+		}
+	}
+	return out, nil
+}
 
 // RestorePrivate merges records from a checked account archive into an
 // authenticated destination account. Archive ownership and visibility are
@@ -31,6 +81,47 @@ func RestorePrivate(ns, owner, collection string, imported []Record) (int, error
 	if err != nil {
 		return 0, err
 	}
+	next, added, err := planPrivateRestore(owner, current, imported)
+	if err != nil {
+		return 0, err
+	}
+	if len(added) == 0 {
+		return 0, nil
+	}
+	facts := make([]event.Record, 0, len(added))
+	for _, rec := range added {
+		facts = append(facts, recordEvent(ns, collection, rec, "created"))
+	}
+	if err := data.CommitJSON(k, next, facts...); err != nil {
+		return 0, err
+	}
+	return len(added), nil
+}
+
+// ValidateRestorePrivate applies the same shape, conflict and quota checks as
+// RestorePrivate without changing the collection. Account import uses it to
+// preflight every app collection before it starts committing independent
+// stores. RestorePrivate repeats the checks under the lock because an ordinary
+// app write may occur between preflight and restore.
+func ValidateRestorePrivate(ns, owner, collection string, imported []Record) error {
+	if owner == "" {
+		return ErrAuth
+	}
+	k, err := key(ns, collection)
+	if err != nil {
+		return err
+	}
+	mu.Lock()
+	defer mu.Unlock()
+	current, err := loadChecked(k)
+	if err != nil {
+		return err
+	}
+	_, _, err = planPrivateRestore(owner, current, imported)
+	return err
+}
+
+func planPrivateRestore(owner string, current, imported []Record) ([]Record, []Record, error) {
 	next := append([]Record(nil), current...)
 	seen := make(map[string]bool, len(imported))
 	added := make([]Record, 0, len(imported))
@@ -42,18 +133,18 @@ func RestorePrivate(ns, owner, collection string, imported []Record) (int, error
 	}
 	for _, source := range imported {
 		if !restoreRecordID.MatchString(source.ID) || len(source.Data) == 0 || source.Created.IsZero() || source.Updated.IsZero() || source.Updated.Before(source.Created) {
-			return 0, fmt.Errorf("invalid archived record")
+			return nil, nil, fmt.Errorf("invalid archived record")
 		}
 		encoded, err := json.Marshal(source.Data)
 		if err != nil || len(encoded) > MaxRecordSize {
-			return 0, ErrTooLarge
+			return nil, nil, ErrTooLarge
 		}
 		var normalized map[string]interface{}
 		if err := json.Unmarshal(encoded, &normalized); err != nil || len(normalized) == 0 {
-			return 0, ErrNoData
+			return nil, nil, ErrNoData
 		}
 		if seen[source.ID] {
-			return 0, fmt.Errorf("duplicate archived record %q", source.ID)
+			return nil, nil, fmt.Errorf("duplicate archived record %q", source.ID)
 		}
 		seen[source.ID] = true
 		restored := Record{
@@ -67,7 +158,7 @@ func RestorePrivate(ns, owner, collection string, imported []Record) (int, error
 			}
 			if existing.Owner != owner || existing.Public || !existing.Created.Equal(restored.Created) ||
 				!existing.Updated.Equal(restored.Updated) || !reflect.DeepEqual(existing.Data, restored.Data) {
-				return 0, fmt.Errorf("archived record %q conflicts with destination", restored.ID)
+				return nil, nil, fmt.Errorf("archived record %q conflicts with destination", restored.ID)
 			}
 			identical = true
 			break
@@ -76,20 +167,10 @@ func RestorePrivate(ns, owner, collection string, imported []Record) (int, error
 			continue
 		}
 		if owned+len(added) >= MaxRecords {
-			return 0, ErrFull
+			return nil, nil, ErrFull
 		}
 		next = append(next, restored)
 		added = append(added, restored)
 	}
-	if len(added) == 0 {
-		return 0, nil
-	}
-	facts := make([]event.Record, 0, len(added))
-	for _, rec := range added {
-		facts = append(facts, recordEvent(ns, collection, rec, "created"))
-	}
-	if err := data.CommitJSON(k, next, facts...); err != nil {
-		return 0, err
-	}
-	return len(added), nil
+	return next, added, nil
 }

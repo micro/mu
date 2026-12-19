@@ -1726,7 +1726,9 @@ func handleSDKStore(w http.ResponseWriter, r *http.Request, slug string) {
 		return
 	}
 
-	storeKey := fmt.Sprintf("apps/%s/%s.json", slug, acc.ID)
+	storeMu.Lock()
+	defer storeMu.Unlock()
+	key := storeKey(slug, acc.ID)
 
 	switch req.Op {
 	case "set":
@@ -1734,7 +1736,7 @@ func handleSDKStore(w http.ResponseWriter, r *http.Request, slug string) {
 			app.RespondError(w, http.StatusBadRequest, "Key is required")
 			return
 		}
-		store := loadStore(storeKey)
+		store := loadStore(key)
 		if len(store) >= MaxStoreKeys && store[req.Key] == nil {
 			app.RespondError(w, http.StatusBadRequest, "Maximum 100 keys per app")
 			return
@@ -1745,22 +1747,22 @@ func handleSDKStore(w http.ResponseWriter, r *http.Request, slug string) {
 			return
 		}
 		store[req.Key] = req.Value
-		data.SaveJSON(storeKey, store)
+		data.SaveJSON(key, store)
 		app.RespondJSON(w, map[string]string{"status": "ok"})
 
 	case "get":
-		store := loadStore(storeKey)
+		store := loadStore(key)
 		val := store[req.Key]
 		app.RespondJSON(w, map[string]interface{}{"result": val})
 
 	case "del":
-		store := loadStore(storeKey)
+		store := loadStore(key)
 		delete(store, req.Key)
-		data.SaveJSON(storeKey, store)
+		data.SaveJSON(key, store)
 		app.RespondJSON(w, map[string]string{"status": "ok"})
 
 	case "keys":
-		store := loadStore(storeKey)
+		store := loadStore(key)
 		keys := make([]string, 0, len(store))
 		for k := range store {
 			keys = append(keys, k)
@@ -1950,6 +1952,8 @@ func ExportStores(owner string, visit func(slug string, store map[string]interfa
 	if owner == "" {
 		return fmt.Errorf("authentication required")
 	}
+	storeMu.Lock()
+	defer storeMu.Unlock()
 	keys, err := data.WalkKeys("apps")
 	if err != nil {
 		return err

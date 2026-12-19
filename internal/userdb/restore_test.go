@@ -1,6 +1,7 @@
 package userdb
 
 import (
+	"errors"
 	"testing"
 	"time"
 )
@@ -43,5 +44,61 @@ func TestRestorePrivateRejectsBatchConflictWithoutChanges(t *testing.T) {
 	got, err := Get("restore", "destination", "items", existing.ID)
 	if err != nil || got.Data["text"] != "kept" {
 		t.Fatalf("existing record changed: %+v %v", got, err)
+	}
+}
+
+func TestValidateRestorePrivateDoesNotChangeCollection(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	now := time.Now().UTC().Truncate(time.Second)
+	records := []Record{{ID: "preflight-record", Data: map[string]interface{}{"title": "Private"}, Created: now, Updated: now}}
+	if err := ValidateRestorePrivate("apps/preflight", "destination", "items", records); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := Get("apps/preflight", "destination", "items", "preflight-record"); !errors.Is(err, ErrNotFound) {
+		t.Fatalf("preflight changed collection: %v", err)
+	}
+	if added, err := RestorePrivate("apps/preflight", "destination", "items", records); err != nil || added != 1 {
+		t.Fatalf("restore = %d, %v", added, err)
+	}
+}
+
+func TestRemapPrivateRecordIDsIsStableAndDestinationScoped(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	now := time.Now().UTC().Truncate(time.Second)
+	source := []Record{{ID: "source-record", Data: map[string]interface{}{"title": "Private"}, Created: now, Updated: now}}
+	if added, err := RestorePrivate("apps/planner", "source", "items", source); err != nil || added != 1 {
+		t.Fatalf("source = %d, %v", added, err)
+	}
+	first, err := RemapPrivateRecordIDs("apps/planner", "destination", "items", source)
+	if err != nil {
+		t.Fatal(err)
+	}
+	retry, err := RemapPrivateRecordIDs("apps/planner", "destination", "items", source)
+	if err != nil {
+		t.Fatal(err)
+	}
+	other, err := RemapPrivateRecordIDs("apps/planner", "other", "items", source)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if first[0].ID == source[0].ID || first[0].ID != retry[0].ID || first[0].ID == other[0].ID || source[0].ID != "source-record" {
+		t.Fatalf("unexpected remap: source=%q first=%q retry=%q other=%q", source[0].ID, first[0].ID, retry[0].ID, other[0].ID)
+	}
+	if added, err := RestorePrivate("apps/planner", "destination", "items", first); err != nil || added != 1 {
+		t.Fatalf("destination = %d, %v", added, err)
+	}
+	if err := Delete("apps/planner", "source", "items", source[0].ID); err != nil {
+		t.Fatal(err)
+	}
+	afterSourceDeletion, err := RemapPrivateRecordIDs("apps/planner", "destination", "items", source)
+	if err != nil || afterSourceDeletion[0].ID != first[0].ID {
+		t.Fatalf("retry mapping changed after source deletion: %+v %v", afterSourceDeletion, err)
+	}
+	if added, err := RestorePrivate("apps/planner", "destination", "items", afterSourceDeletion); err != nil || added != 0 {
+		t.Fatalf("retry after source deletion = %d, %v", added, err)
+	}
+	portable, err := RemapPrivateRecordIDs("apps/fresh", "destination", "items", source)
+	if err != nil || portable[0].ID != source[0].ID {
+		t.Fatalf("portable ID changed without a collision: %+v %v", portable, err)
 	}
 }
