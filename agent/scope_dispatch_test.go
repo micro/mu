@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	gmai "go-micro.dev/v6/model"
+	"mu/internal/service"
 )
 
 func TestNativeScopeEnforcedAtDispatch(t *testing.T) {
@@ -34,5 +35,18 @@ func TestNativeScopeEnforcedAtDispatch(t *testing.T) {
 		if got := handler(context.Background(), gmai.ToolCall{Name: name}); got.Refused == "" {
 			t.Fatalf("empty grant accepted %s", name)
 		}
+	}
+}
+
+func TestPublicToolPrincipalCleared(t *testing.T) {
+	for _, opts := range []QueryOpts{{Public: true, walletAgent: "owner-agent"}, {anonymousTools: true, walletAgent: "owner-agent"}} {
+		account, wallet := nativeToolPrincipal("owner", opts)
+		h := injectPrincipal(account, wallet, true)(func(ctx context.Context, call gmai.ToolCall) gmai.ToolResult {
+			if service.AccountFrom(ctx) != "" || service.WalletAgent(ctx) != "" || !service.RestrictedCaller(ctx) {
+				t.Fatal("public tool inherited a private principal")
+			}
+			return gmai.ToolResult{}
+		})
+		h(service.WithWalletAgent(service.WithAccount(context.Background(), "other"), "other-agent"), gmai.ToolCall{})
 	}
 }

@@ -140,9 +140,7 @@ func injectPrincipal(accountID, walletAgent string, restricted ...bool) gmai.Too
 			// the account is: a handler that needs to know cannot be given a
 			// field the caller could set. See service.InAgentRun.
 			ctx = service.WithAgentRun(service.WithAccount(ctx, accountID))
-			if walletAgent != "" {
-				ctx = service.WithWalletAgent(ctx, walletAgent)
-			}
+			ctx = service.WithWalletAgent(ctx, walletAgent)
 			if len(restricted) > 0 && restricted[0] {
 				ctx = service.WithRestrictedCaller(ctx)
 			}
@@ -383,11 +381,8 @@ func buildNativeAgent(accountID, prompt string, opts QueryOpts, wrappers ...gmai
 	// Use a fresh named agent for each request. Some go-micro providers keep
 	// per-agent conversation state keyed by name, so reusing a stable "assistant"
 	// name can leak prior independent prompts into fresh requests.
-	toolAccount := accountID
-	if opts.anonymousTools {
-		toolAccount = ""
-	}
-	toolWrappers := append([]gmai.ToolWrapper{acceptToolNamesWeAdvertise(), enforceNativeScope(services, !restrictedServices(opts) && !opts.NoTools && !strings.HasPrefix(accountID, "group:")), groupToolGuard(accountID, opts.GroupActor), blockDestructiveTools(), injectPrincipal(toolAccount, opts.walletAgent, restrictedServices(opts)), dedupeNativeToolCalls(), limitNativeSearches(searchLimit()), retainEvidence(accountID, opts)}, wrappers...)
+	toolAccount, toolWalletAgent := nativeToolPrincipal(accountID, opts)
+	toolWrappers := append([]gmai.ToolWrapper{acceptToolNamesWeAdvertise(), enforceNativeScope(services, !restrictedServices(opts) && !opts.NoTools && !strings.HasPrefix(accountID, "group:")), groupToolGuard(accountID, opts.GroupActor), blockDestructiveTools(), injectPrincipal(toolAccount, toolWalletAgent, restrictedServices(opts)), dedupeNativeToolCalls(), limitNativeSearches(searchLimit()), retainEvidence(accountID, opts)}, wrappers...)
 	if opts.Stream.wants() {
 		toolWrappers = append([]gmai.ToolWrapper{streamToolReporter(opts.Stream)}, toolWrappers...)
 	}
@@ -823,8 +818,8 @@ func runNative(accountID, prompt string, opts QueryOpts) (answer string, runErr 
 	ctx, cancel := context.WithTimeout(runContext(opts), turnTimeout)
 	defer cancel()
 	if run.provider == "codex" {
-		if opts.anonymousTools {
-			return "", fmt.Errorf("public agent apps require an API model")
+		if opts.Public || opts.anonymousTools {
+			return "", fmt.Errorf("public agents require an API model")
 		}
 		var err error
 		ctx, err = codex.ForAccount(ctx, accountID)
@@ -833,7 +828,7 @@ func runNative(accountID, prompt string, opts QueryOpts) (answer string, runErr 
 		}
 	}
 	ctx = privacy.With(ctx)
-	if owner, err := auth.GetAccount(accountID); err == nil && !opts.anonymousTools {
+	if owner, err := auth.GetAccount(accountID); err == nil && !opts.Public && !opts.anonymousTools {
 		privacy.From(ctx).Remember(owner.Name)
 		privacy.From(ctx).Forget(owner.Secret)
 	}
@@ -955,6 +950,15 @@ func enforceNativeScope(services []string, management bool) gmai.ToolWrapper {
 			return gmai.ToolResult{ID: call.ID, Refused: "not_permitted", Content: `{"error":"This tool is outside the agent's permitted services."}`}
 		}
 	}
+}
+
+// Public and shared audiences must not inherit the personal identity of the
+// human account that paid for the model call or happened to start the chat.
+func nativeToolPrincipal(accountID string, opts QueryOpts) (string, string) {
+	if opts.Public || opts.anonymousTools {
+		return "", ""
+	}
+	return accountID, opts.walletAgent
 }
 
 func restrictedServices(opts QueryOpts) bool {
