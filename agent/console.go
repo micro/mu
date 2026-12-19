@@ -113,7 +113,7 @@ func consoleHandler(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "Conversation not found", 404)
 			return
 		}
-		if thread.Get(acc.ID, session).Client != thread.WebClient {
+		if t := thread.Get(acc.ID, session); t.Imported || t.Client != thread.WebClient {
 			http.Redirect(w, r, "/inbox?id="+url.QueryEscape(session), http.StatusSeeOther)
 			return
 		}

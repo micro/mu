@@ -11,6 +11,7 @@ import (
 	"net/url"
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestCheckinContinuesOwnedHistoryOnce(t *testing.T) {
@@ -62,5 +63,47 @@ func TestCheckinContinuesOwnedHistoryOnce(t *testing.T) {
 	foreign := thread.Open("other-checkin-owner", "mail", "private")
 	if request(foreign.ID).Code != 404 {
 		t.Fatal("foreign history exposed")
+	}
+}
+
+func TestImportedCheckinRemainsHistorical(t *testing.T) {
+	owner := "imported-checkin-owner"
+	t.Setenv("HOME", t.TempDir())
+	auth.SetAccountForTest(&auth.Account{ID: owner, Approved: true})
+	defer auth.RemoveAccountForTest(owner)
+	defer thread.Forget(owner)
+	session, err := auth.CreateSession(owner)
+	if err != nil {
+		t.Fatal(err)
+	}
+	now := time.Now().UTC().Truncate(time.Second)
+	plan, err := thread.PreparePrivateRestore(owner, []thread.ExportThread{{
+		Thread:   thread.Thread{ID: "archived-checkin", Account: "source", Client: "mail", Key: "archived-chain", Subject: "Old check-in", Started: now, Updated: now},
+		Messages: []thread.Message{{ID: "archived-checkin-message", Thread: "archived-checkin", Account: "source", Role: thread.RoleAgent, Text: "How was your day?", From: "agent@" + mail.ConfiguredDomain(), To: "source+checkin@example.test", Ref: "<archived-checkin@example.test>", At: now}},
+	}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if added, err := thread.RestorePrivate(plan); err != nil || added != 1 {
+		t.Fatalf("restore = %d, %v", added, err)
+	}
+
+	r := httptest.NewRequest("GET", "/checkin?id=archived-checkin", nil)
+	r.AddCookie(&http.Cookie{Name: "session", Value: session.Token})
+	w := httptest.NewRecorder()
+	agent.CheckinHandler(w, r)
+	if w.Code != http.StatusSeeOther || w.Header().Get("Location") != "/inbox?id=archived-checkin" {
+		t.Fatalf("check-in redirect = %d %q", w.Code, w.Header().Get("Location"))
+	}
+	if got := thread.List(owner, 0); len(got) != 1 || !got[0].Imported {
+		t.Fatalf("imported check-in was consolidated: %#v", got)
+	}
+
+	r = httptest.NewRequest("GET", w.Header().Get("Location"), nil)
+	r.AddCookie(&http.Cookie{Name: "session", Value: session.Token})
+	page := httptest.NewRecorder()
+	inbox.Handler(page, r)
+	if page.Code != http.StatusOK || !strings.Contains(page.Body.String(), "How was your day?") {
+		t.Fatalf("historical inbox page = %d: %s", page.Code, page.Body.String())
 	}
 }

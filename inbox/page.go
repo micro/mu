@@ -408,12 +408,12 @@ func conversation(w http.ResponseWriter, r *http.Request, accountID, id string, 
 		return
 	}
 
-	if t.Client == thread.WebClient && r.Method == http.MethodGet && !app.WantsJSON(r) {
+	if !t.Imported && t.Client == thread.WebClient && r.Method == http.MethodGet && !app.WantsJSON(r) {
 		http.Redirect(w, r, "/?session="+url.QueryEscape(t.ID), http.StatusSeeOther)
 		return
 	}
 
-	if r.Method == http.MethodGet && !app.WantsJSON(r) && t.Client == "mail" {
+	if !t.Imported && r.Method == http.MethodGet && !app.WantsJSON(r) && t.Client == "mail" {
 		for _, message := range thread.Messages(accountID, id, MessagesShown) {
 			if strings.Contains(message.To, "+checkin@") {
 				http.Redirect(w, r, "/checkin?id="+url.QueryEscape(id), http.StatusSeeOther)

@@ -30,6 +30,10 @@ func CheckinHandler(w http.ResponseWriter, r *http.Request) {
 		app.NotFound(w, r, "Check-in not found")
 		return
 	}
+	if source.Imported {
+		http.Redirect(w, r, "/inbox?id="+url.QueryEscape(source.ID), http.StatusSeeOther)
+		return
+	}
 	target, err := consolidateCheckin(acc.ID, source)
 	if err != nil || target == nil {
 		app.NotFound(w, r, "Checkin not found")
@@ -46,6 +50,9 @@ func CheckinHandler(w http.ResponseWriter, r *http.Request) {
 // consolidateCheckin retains mail identities and both sides of legacy split
 // conversations. Old mail URLs and transport keys resolve to the live chat.
 func consolidateCheckin(owner string, source *thread.Thread) (*thread.Thread, error) {
+	if source == nil || source.Imported {
+		return source, nil
+	}
 	if source.Client == thread.WebClient && strings.HasPrefix(source.Key, "checkin:") {
 		old := thread.Get(owner, strings.TrimPrefix(source.Key, "checkin:"))
 		if old == nil || old.ID == source.ID {
@@ -82,6 +89,9 @@ func consolidateCheckin(owner string, source *thread.Thread) (*thread.Thread, er
 
 func markCheckinRead(owner, id string) {
 	thread.MarkSeen(owner, id)
+	if source := thread.Get(owner, id); source == nil || source.Imported {
+		return
+	}
 	for _, m := range thread.Messages(owner, id, 0) {
 		if native := mail.FindMessageByMessageID(m.Ref); native != nil && native.ToID == owner && !native.Read {
 			if err := mail.MarkAsRead(native.ID, owner); err != nil {
@@ -115,7 +125,7 @@ func PendingCheckin(owner string, now time.Time) *thread.Thread {
 	var delivered time.Time
 	answered := false
 	for _, th := range thread.List(owner, 0) {
-		if th.Held || th.Updated.In(now.Location()).Format("2006-01-02") < now.Format("2006-01-02") {
+		if th.Imported || th.Held || th.Updated.In(now.Location()).Format("2006-01-02") < now.Format("2006-01-02") {
 			continue
 		}
 		messages := thread.Messages(owner, th.ID, 0)
@@ -143,6 +153,9 @@ func PendingCheckin(owner string, now time.Time) *thread.Thread {
 func checkinConversation(owner, id string) bool {
 	t := thread.Get(owner, id)
 	if t == nil {
+		return false
+	}
+	if t.Imported {
 		return false
 	}
 	if t.Client == thread.WebClient && strings.HasPrefix(t.Key, "checkin:") {
