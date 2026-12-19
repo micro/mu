@@ -3,6 +3,7 @@ package apps
 import (
 	"context"
 	"fmt"
+	"net/url"
 	"sort"
 	"strings"
 
@@ -227,7 +228,37 @@ func (Server) Read(ctx context.Context, req *AppReadRequest, rsp *AppReadRespons
 	return nil
 }
 
+// localSearch is a read-only projection for the account's universal search.
+func localSearch(ctx context.Context, query string, limit int) []service.LocalMatch {
+	owner := service.AccountFrom(ctx)
+	if owner == "" || service.RestrictedCaller(ctx) || limit <= 0 || strings.TrimSpace(query) == "" {
+		return nil
+	}
+	var matches []service.LocalMatch
+	mutex.RLock()
+	defer mutex.RUnlock()
+	q := strings.ToLower(query)
+	for _, a := range apps {
+		if a.AuthorID != owner && (!catalogueVisible(a) || a.Official || duplicateXYZLocked(a) || auth.IsBanned(a.AuthorID) || flag.IsHidden("app", a.Slug)) {
+			continue
+		}
+		if strings.Contains(strings.ToLower(a.Name+" "+a.Description+" "+a.Slug+" "+a.Tags), q) {
+			slug := a.Slug
+			if a.AuthorID != owner && a.PublicSlug != "" {
+				slug = a.PublicSlug
+			}
+			matches = append(matches, service.LocalMatch{Kind: "app", Title: a.Name, Preview: a.Description, URL: "/apps/" + url.PathEscape(slug)})
+		}
+	}
+	sort.Slice(matches, func(i, j int) bool { return matches[i].Title < matches[j].Title })
+	if len(matches) > limit {
+		matches = matches[:limit]
+	}
+	return matches
+}
+
 var Spec = service.Spec{
+	LocalSearch: localSearch,
 	Name:        "apps",
 	Handler:     new(Server),
 	Description: "Build and run web apps",

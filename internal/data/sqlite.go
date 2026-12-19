@@ -187,7 +187,7 @@ func UnindexOwnedSQLite(owner string) error {
 	return err
 }
 
-// ByIDSQLite retrieves an entry by ID from SQLite
+// ByIDSQLite retrieves an explicitly public entry by ID from SQLite
 func ByIDSQLite(id string) (*IndexEntry, error) {
 	db, err := getDB()
 	if err != nil {
@@ -217,6 +217,9 @@ func ByIDSQLite(id string) (*IndexEntry, error) {
 		json.Unmarshal([]byte(metadataJSON.String), &entry.Metadata)
 	}
 
+	if !PublicArchiveEntry(&entry) {
+		return nil, nil
+	}
 	return &entry, nil
 }
 
@@ -284,7 +287,7 @@ func searchSQLiteFallback(query string, limit int, options *SearchOptions) ([]*I
 			ftsArgs = append(ftsArgs, options.Type)
 		}
 		// Owner scoping: public entries (owner='') plus the caller's own.
-		ftsSQL += ` AND (e.owner = '' OR e.owner = ?)`
+		ftsSQL += ` AND ` + visibleEntrySQL("e.")
 		ftsArgs = append(ftsArgs, options.Owner)
 		ftsSQL += ` ORDER BY rank LIMIT ?`
 		ftsArgs = append(ftsArgs, fetch)
@@ -346,7 +349,7 @@ func searchSQLiteFallback(query string, limit int, options *SearchOptions) ([]*I
 				likeArgs = append(likeArgs, options.Type)
 			}
 			// Owner scoping: public entries (owner='') plus the caller's own.
-			where = "(" + where + ") AND (owner = '' OR owner = ?)"
+			where = "(" + where + ") AND " + visibleEntrySQL("")
 			likeArgs = append(likeArgs, options.Owner)
 			likeArgs = append(likeArgs, fetch)
 			rows, err := db.Query(fmt.Sprintf(`
@@ -438,7 +441,6 @@ func scoreMatch(entry *IndexEntry, words []string) float64 {
 		// Exact word boundary match in title (highest value)
 		if matchesWordBoundary(titleLower, word) {
 			score += 10.0
-			log.Printf("[SCORE] Title word-boundary match '%s' in '%s' -> +10\n", word, entry.Title[:min(50, len(entry.Title))])
 		} else if strings.Contains(titleLower, word) {
 			// Substring match in title
 			score += 3.0
@@ -558,7 +560,7 @@ func ByTypeSQLite(entryType string, limit int) ([]*IndexEntry, error) {
 	rows, err := db.Query(`
 		SELECT id, type, title, content, owner, metadata, indexed_at
 		FROM index_entries
-		WHERE type = ? AND owner = ''
+		WHERE type = ? AND `+publicArchiveSQL("")+`
 		ORDER BY indexed_at DESC
 		LIMIT ?
 	`, entryType, limit)

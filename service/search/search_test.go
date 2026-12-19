@@ -14,19 +14,18 @@ import (
 	"mu/internal/notes"
 	"mu/internal/service"
 	"mu/internal/thread"
-	"mu/service/docs"
 )
 
 func TestFindScopesAndComposes(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
 	owner, other := "search_owner", "search_other"
+	auth.SetAccountForTest(&auth.Account{ID: owner})
+	auth.SetAccountForTest(&auth.Account{ID: other})
+	defer auth.RemoveAccountForTest(owner)
+	defer auth.RemoveAccountForTest(other)
 	notes.Add(owner, "Unique invoice", "mine")
 	notes.Add(other, "Unique invoice", "their private note")
 	ctx := service.WithAccount(context.Background(), owner)
-	var doc docs.WriteResponse
-	if err := (docs.Server{}).Write(ctx, &docs.WriteRequest{Title: "Unique invoice contract", Content: "my contract"}, &doc); err != nil {
-		t.Fatal(err)
-	}
 	if _, err := contacts.Add(owner, "Unique invoice company", "invoice@example.test", "", ""); err != nil {
 		t.Fatal(err)
 	}
@@ -40,6 +39,18 @@ func TestFindScopesAndComposes(t *testing.T) {
 	if err := data.IndexSQLite("search-private-test", "mail", "Unique invoice private", "private archive secret", other, nil); err != nil {
 		t.Fatal(err)
 	}
+	for _, entry := range []struct {
+		id, kind, body string
+		meta           map[string]interface{}
+	}{
+		{"search-malformed-note", data.KindNote, "ownerless personal secret", nil},
+		{"search-legacy-post", data.KindPost, "unpublished legacy secret", map[string]interface{}{"public": false}},
+		{"search-explicit-post", data.KindPost, "published article", map[string]interface{}{"public": true}},
+	} {
+		if err := data.IndexSQLite(entry.id, entry.kind, "Unique invoice "+entry.body, entry.body, "", entry.meta); err != nil {
+			t.Fatal(err)
+		}
+	}
 	var rsp FindResponse
 	if err := (Server{}).Find(ctx, &FindRequest{Query: "Unique invoice"}, &rsp); err != nil {
 		t.Fatal(err)
@@ -47,11 +58,11 @@ func TestFindScopesAndComposes(t *testing.T) {
 	seen := map[string]bool{}
 	for _, r := range rsp.Results {
 		seen[r.Kind] = true
-		if strings.Contains(r.Preview, "their private") || strings.Contains(r.Preview, "foreign secret") || strings.Contains(r.Preview, "private archive secret") {
+		if strings.Contains(r.Preview, "their private") || strings.Contains(r.Preview, "foreign secret") || strings.Contains(r.Preview, "private archive secret") || strings.Contains(r.Preview, "ownerless personal secret") || strings.Contains(r.Preview, "unpublished legacy secret") {
 			t.Fatalf("foreign result: %+v", r)
 		}
 	}
-	for _, kind := range []string{"note", "document", "contact", "conversation", "archive"} {
+	for _, kind := range []string{"note", "contact", "conversation", "archive"} {
 		if !seen[kind] {
 			t.Errorf("missing %s: %+v", kind, rsp.Results)
 		}
@@ -60,8 +71,32 @@ func TestFindScopesAndComposes(t *testing.T) {
 	if err := (Server{}).Find(ctx, &FindRequest{Query: "Unique invoice", Kind: "note", Limit: 1}, &filtered); err != nil || len(filtered.Results) != 1 || filtered.Results[0].Kind != "note" {
 		t.Fatalf("filtered %+v %v", filtered, err)
 	}
-	if err := (Server{}).Find(context.Background(), &FindRequest{Query: "Unique invoice"}, &rsp); err == nil {
-		t.Fatal("anonymous search permitted")
+	for _, denied := range []context.Context{context.Background(), service.WithRestrictedCaller(ctx), service.WithAccount(context.Background(), "group:other"), service.WithAccount(context.Background(), "wallet:other")} {
+		if err := (Server{}).Find(denied, &FindRequest{Query: "Unique invoice"}, &FindResponse{}); err == nil {
+			t.Fatal("non-account or restricted search permitted")
+		}
+	}
+	for _, id := range []string{"search-private-test", "search-malformed-note", "search-legacy-post"} {
+		if data.ByID(id) != nil {
+			t.Fatalf("private index entry returned by id: %s", id)
+		}
+	}
+	ids, err := data.SearchIDPage("Unique invoice", 100, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, id := range ids {
+		if id == "search-private-test" || id == "search-malformed-note" || id == "search-legacy-post" {
+			t.Fatalf("private index ID exposed: %s", id)
+		}
+	}
+	for _, entry := range data.ByType(data.KindPost, 100) {
+		if entry.ID == "search-legacy-post" {
+			t.Fatal("private legacy post listed")
+		}
+	}
+	if data.ByID("search-explicit-post") == nil {
+		t.Fatal("explicit public post missing")
 	}
 }
 
@@ -93,6 +128,15 @@ func TestSearchPagePrivatePost(t *testing.T) {
 	}
 	if strings.Contains(w.Body.String(), "?q=secret") {
 		t.Fatal("search term in link")
+	}
+	forged := httptest.NewRequest("POST", "/search", strings.NewReader(form.Encode()))
+	forged.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	forged.AddCookie(&http.Cookie{Name: "session", Value: sess.Token})
+	forged.Header.Set("Authorization", "Bearer invalid")
+	w = httptest.NewRecorder()
+	Handler(w, forged)
+	if w.Code == 200 || strings.Contains(w.Body.String(), "owned result") {
+		t.Fatal("header credentials rescued by session cookie")
 	}
 	old := httptest.NewRecorder()
 	Handler(old, httptest.NewRequest("GET", "/search?q=legacy", nil))

@@ -344,7 +344,7 @@ func validServices(in []string) []string {
 		if s == "" || seen[s] {
 			continue
 		}
-		if _, known := service.SpecFor(s); !known {
+		if spec, known := service.SpecFor(s); !known || spec.FullAccount {
 			continue
 		}
 		seen[s] = true

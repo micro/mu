@@ -71,8 +71,7 @@ func Retrieve(ctx context.Context, terms, kinds []string, since ...time.Time) ([
 	rows, err := db.QueryContext(ctx, `SELECT e.id,e.type,substr(e.title,1,300),
 	 snippet(index_fts,1,'','', ' … ',48), substr(e.metadata,1,8000)
 	 FROM index_fts JOIN index_entries e ON e.rowid=index_fts.rowid
-	 WHERE index_fts MATCH ? AND e.owner='' AND e.type IN (`+strings.Join(marks, ",")+`)
-	 AND (e.type!='post' OR CASE WHEN json_valid(e.metadata) THEN json_extract(e.metadata,'$.public')=1 ELSE 0 END)`+dateFilter+`
+	 WHERE index_fts MATCH ? AND e.type IN (`+strings.Join(marks, ",")+`) AND `+publicArchiveSQL("e.")+dateFilter+`
 	 ORDER BY bm25(index_fts,8.0,1.0), CASE WHEN json_valid(e.metadata) THEN julianday(json_extract(e.metadata,'$.posted_at')) END DESC, e.indexed_at DESC LIMIT 5`, args...)
 	if err != nil {
 		return nil, err

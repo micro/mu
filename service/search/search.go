@@ -12,15 +12,12 @@ import (
 	"unicode/utf8"
 
 	"mu/internal/app"
+	"mu/internal/auth"
 	"mu/internal/contacts"
 	"mu/internal/data"
 	"mu/internal/notes"
 	"mu/internal/service"
 	"mu/internal/thread"
-	"mu/service/apps"
-	"mu/service/docs"
-	"mu/service/events"
-	"mu/service/files"
 )
 
 type Server struct{}
@@ -47,7 +44,11 @@ type FindResponse struct {
 // @example {"query":"invoice"}
 func (Server) Find(ctx context.Context, req *FindRequest, rsp *FindResponse) error {
 	owner := service.AccountFrom(ctx)
-	if owner == "" {
+	if service.RestrictedCaller(ctx) {
+		return fmt.Errorf("universal search requires full account access; use your granted service tools instead")
+	}
+	acc, err := auth.GetAccount(owner)
+	if owner == "" || err != nil || acc.System {
 		return fmt.Errorf("sign in to search your workspace")
 	}
 	q := strings.TrimSpace(req.Query)
@@ -65,7 +66,7 @@ func (Server) Find(ctx context.Context, req *FindRequest, rsp *FindResponse) err
 	if limit > 20 {
 		limit = 20
 	}
-	rsp.Results = find(owner, q, kind, limit)
+	rsp.Results = find(ctx, owner, q, kind, limit)
 	return nil
 }
 
@@ -84,7 +85,7 @@ func validKind(kind string) bool {
 	return false
 }
 
-func find(owner, q, kind string, limit int) []*Result {
+func find(ctx context.Context, owner, q, kind string, limit int) []*Result {
 	// No ambient/public fallback for anonymous or malformed private calls.
 	if owner == "" || q == "" || limit <= 0 {
 		return nil
@@ -128,18 +129,6 @@ func find(owner, q, kind string, limit int) []*Result {
 			}
 		}
 	}
-	if include("document") {
-		for _, d := range docs.All(owner, q, limit) {
-			add("document", d.Title, d.Content, "/docs?id="+url.QueryEscape(d.ID))
-		}
-	}
-	if include("file") {
-		for _, f := range files.List(owner) {
-			if matches(f.Name, f.Type) {
-				add("file", f.Name, f.Type, f.URL)
-			}
-		}
-	}
 	if include("contact") {
 		for _, c := range contacts.List(owner) {
 			if matches(c.Name, c.Email, c.Phone, c.Note) {
@@ -147,28 +136,15 @@ func find(owner, q, kind string, limit int) []*Result {
 			}
 		}
 	}
-	if include("event") {
-		for _, e := range events.List(owner) {
-			if matches(e.Title, e.Note) {
-				add("event", e.Title, e.When.Format("2 Jan 2006 15:04")+" "+e.Note, "/events?id="+url.QueryEscape(e.ID))
-			}
+	// Source-owned projections use the very same authenticated context. No
+	// service-to-service package imports or external provider calls.
+	for _, source := range service.Specs() {
+		if source.LocalSearch == nil {
+			continue
 		}
-	}
-	if include("app") {
-		seen := map[string]bool{}
-		for _, list := range [][]*apps.App{apps.OwnedBy(owner), apps.Public()} {
-			for _, a := range list {
-				if seen[a.Slug] || (a.AuthorID != owner && (!a.Public || a.Unlisted)) {
-					continue
-				}
-				seen[a.Slug] = true
-				if matches(a.Name, a.Description, a.Slug, a.Tags) {
-					slug := a.Slug
-					if a.AuthorID != owner && a.PublicSlug != "" {
-						slug = a.PublicSlug
-					}
-					add("app", a.Name, a.Description, "/apps/"+url.PathEscape(slug))
-				}
+		for _, hit := range source.LocalSearch(ctx, q, limit) {
+			if include(hit.Kind) {
+				add(hit.Kind, hit.Title, hit.Preview, hit.URL)
 			}
 		}
 	}
@@ -189,7 +165,7 @@ func find(owner, q, kind string, limit int) []*Result {
 	if include("archive") {
 		// Explicit public-only search, independent of the signed-in account.
 		for _, e := range data.Search(q, limit, data.WithKeywordOnly()) {
-			if e.Owner != "" {
+			if !data.PublicArchiveEntry(e) {
 				continue
 			}
 			href := ""
@@ -274,8 +250,8 @@ func Load() {
 }
 
 var Spec = service.Spec{
-	Name: "search", Handler: new(Server), Description: "Search your workspace and collected public content", Page: "/search", Icon: "search.svg", Scoped: true,
+	Name: "search", Handler: new(Server), Description: "Search your workspace and collected public content", Page: "/search", Icon: "search.svg", Scoped: true, FullAccount: true,
 	Endpoints: map[string]service.Endpoint{
-		"Find": {Doc: "Search messages, chats, notes, documents, file names, contacts, events, apps, services and the public archive together. Searches local content only; use web_search for current information on the internet."},
+		"Find": {Needs: service.Account, Doc: "Search messages, chats, notes, documents, file names, contacts, events, apps, services and the public archive together. Searches local content only; use web_search for current information on the internet."},
 	},
 }

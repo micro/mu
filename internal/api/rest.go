@@ -139,6 +139,9 @@ func RESTHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if !service.PublicTool(name) {
+		w.Header().Set("Cache-Control", "private, no-store")
+	}
 	var args map[string]any
 	switch r.Method {
 	case http.MethodGet:
@@ -327,6 +330,8 @@ func restStatus(text string, err error) int {
 		return http.StatusNotFound
 	case strings.EqualFold(text, authRefusal), strings.EqualFold(msg, authRefusal):
 		return http.StatusUnauthorized
+	case strings.HasPrefix(msg, "this token "), msg == "this service requires full account access":
+		return http.StatusForbidden
 	case text == "This tool requires an account":
 		// Not 401. The caller proved who they are — with a wallet — and that
 		// identity is not enough for this tool. Signing in again as the same

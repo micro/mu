@@ -18,8 +18,13 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, "/web?"+r.URL.RawQuery, http.StatusSeeOther)
 		return
 	}
-	_, acc, err := auth.RequireSession(r)
-	if err != nil {
+	// Personal browser search is not a second API door for restricted tokens.
+	if r.Header.Get("Authorization") != "" || r.Header.Get("X-Micro-Token") != "" {
+		app.Forbidden(w, r, "Use the authenticated Search API.")
+		return
+	}
+	sess, acc, err := auth.RequireSession(r)
+	if err != nil || sess.Type != "account" {
 		app.RedirectToLogin(w, r)
 		return
 	}
