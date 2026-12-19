@@ -36,7 +36,7 @@ message HeadlinesResponse {
 }
 
 message ListRequest {
-  // today to restrict headlines to the caller’s local calendar day
+  // today for the caller’s local calendar day; recent for the past 24 hours
   string day = 1 [json_name = "day"];
   // Optional topic/category filter (e.g. tech, world, business)
   string topic = 2 [json_name = "topic"];

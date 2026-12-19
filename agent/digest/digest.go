@@ -437,7 +437,7 @@ var digestSources = []struct {
 	tool    string
 	args    map[string]any
 }{
-	{"News Headlines", "news_list", nil},
+	{"News Headlines", "news_list", map[string]any{"day": "recent"}},
 	{"Breaking", "social_list", nil},
 	{"Market Data", "markets_list", nil},
 	{"Alerts", "hazards_alerts", nil},

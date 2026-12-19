@@ -10,7 +10,7 @@ option java_multiple_files = true;
 
 
 service Social {
-  // Read the latest social posts from the network
+  // Read the latest dated public social posts from the past 24 hours
   rpc List(ListRequest) returns (ListResponse);
   // Publish a public status update (up to 500 characters) as the caller. Only when explicitly requested; never publish private account content
   rpc Post(PostRequest) returns (PostResponse);
@@ -19,12 +19,12 @@ service Social {
 }
 
 message ListRequest {
-  // Optional max number of posts (default all recent)
+  // Optional max number of posts from the past 24 hours (default 20, max 50)
   int64 limit = 1 [json_name = "limit"];
 }
 
 message ListResponse {
-  // Latest social posts from the network
+  // Latest dated public social posts from the past 24 hours
   string text = 1 [json_name = "text"];
 }
 

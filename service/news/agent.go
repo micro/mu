@@ -97,7 +97,11 @@ func headlinesText(posts []*Post, topic string, limit int, at time.Time) string 
 		if cat == "" {
 			cat = "General"
 		}
-		line := fmt.Sprintf("[%s] %s", cat, strings.TrimSpace(p.Title))
+		published := "publication time unknown"
+		if !p.PostedAt.IsZero() {
+			published = p.PostedAt.UTC().Format(time.RFC3339)
+		}
+		line := fmt.Sprintf("[%s · %s] %s", cat, published, strings.TrimSpace(p.Title))
 		if desc := strings.TrimSpace(p.Description); desc != "" {
 			line += " — " + desc
 		}

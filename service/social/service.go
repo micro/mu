@@ -18,12 +18,12 @@ type Server struct{}
 
 // ListRequest controls how many posts to return.
 type ListRequest struct {
-	Limit int `json:"limit" description:"Optional max number of posts (default all recent)"`
+	Limit int `json:"limit" description:"Optional max number of posts from the past 24 hours (default 20, max 50)"`
 }
 
 // ListResponse is a model-ready social feed.
 type ListResponse struct {
-	Text string `json:"text" description:"Latest social posts from the network"`
+	Text string `json:"text" description:"Latest dated public social posts from the past 24 hours"`
 }
 
 // List returns the latest social posts from the network.
@@ -41,7 +41,7 @@ var Spec = service.Spec{
 	Icon:        "social.svg",
 	Card:        service.Timed(func() (string, time.Time) { return CardHTML(), CardAt() }),
 	Endpoints: map[string]service.Endpoint{
-		"List": {Aliases: []string{"social"}, Doc: "Read the latest social posts from the network"},
+		"List": {Aliases: []string{"social"}, Doc: "Read the latest dated public social posts from the past 24 hours"},
 		"Post": {Writes: true, Needs: service.Caller, Cost: quota.OpSocialPost, Doc: "Publish a public status update (up to 500 characters) as the caller. Only when explicitly requested; never publish private account content"},
 		"Search": {
 			Doc: "Search public posts on this instance by keyword. This is the instance's own feed, not the wider internet — use web_search for that",

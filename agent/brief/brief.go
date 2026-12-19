@@ -308,7 +308,11 @@ func said() []string {
 	mu.Lock()
 	defer mu.Unlock()
 	var out []string
+	day := today()
 	for i := len(entries) - 1; i >= 0 && len(out) < saidLately; i-- {
+		if entries[i].Day != day {
+			continue
+		}
 		if t := strings.TrimSpace(entries[i].Text); t != "" {
 			out = append(out, t)
 		}
@@ -320,7 +324,11 @@ func said() []string {
 func gather() string {
 	var sb strings.Builder
 	for _, src := range sources {
-		text, failed, err := api.RunPlannedAs(auth.MicroID, false, src.tool, nil)
+		var args map[string]any
+		if src.tool == "news_list" {
+			args = map[string]any{"day": "recent"}
+		}
+		text, failed, err := api.RunPlannedAs(auth.MicroID, false, src.tool, args)
 		if err != nil || failed || strings.TrimSpace(text) == "" {
 			// One quiet source must not silence the line.
 			app.Log("brief", "%s contributed nothing: %v", src.tool, err)
@@ -354,6 +362,7 @@ Hard limits, most important first:
 - Say what happened. NEVER say how many stories or posts there were — the reader does not care that there were 78, and a count is what this replaced.
 - Name things: countries, companies, people, numbers. "Egypt's second-largest bank hit by US sanctions" is a clause. "Several developments in banking" is not.
 - Weigh by what changes something. A decision, a policy, a market move or a conflict outranks an accident of the same size — an accident is news, a decision is a reason to act. If a theme runs through several headlines, say the theme rather than one instance of it.
+- Use only the supplied current source material as evidence. Prior briefs are only a list of topics to avoid repeating, not evidence of current events. Never treat an old or undated story as new.
 - Anything listed as already published today is spent. Say what has changed about it, or move to the next thing down. The reader has seen it.
 - Mention markets only if they moved and only if you can say why.
 - Write globally. Name countries explicitly — "in the US", "in Egypt" — never "here" or "at home".

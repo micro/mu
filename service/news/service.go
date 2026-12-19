@@ -37,7 +37,7 @@ func (Server) Headlines(_ context.Context, _ *HeadlinesRequest, rsp *HeadlinesRe
 
 // ListRequest filters the headline list.
 type ListRequest struct {
-	Day   string `json:"day,omitempty" description:"today to restrict headlines to the caller’s local calendar day"`
+	Day   string `json:"day,omitempty" description:"today for the caller’s local calendar day; recent for the past 24 hours"`
 	Topic string `json:"topic" description:"Optional topic/category filter (e.g. tech, world, business)"`
 	Limit int    `json:"limit" description:"Optional max number of headlines (default 30)"`
 }
@@ -72,23 +72,43 @@ type ListResponse struct {
 func (Server) List(ctx context.Context, req *ListRequest, rsp *ListResponse) error {
 	posts := GetFeed()
 	at := time.Now().UTC()
-	if req.Day != "" {
-		if req.Day != "today" {
-			return fmt.Errorf("day must be today or empty")
-		}
+	switch req.Day {
+	case "":
+	case "recent":
+		posts = newsForRecent(posts, at)
+	case "today":
 		if account, err := auth.GetAccount(service.AccountFrom(ctx)); err == nil && account != nil {
 			if zone, err := time.LoadLocation(account.Zone); err == nil {
 				at = at.In(zone)
 			}
 		}
 		posts = newsForDay(posts, at)
+	default:
+		return fmt.Errorf("day must be today, recent or empty")
 	}
 	rsp.Text = headlinesText(posts, req.Topic, req.Limit, at)
 	rsp.Items = headlineItems(posts, req.Topic, req.Limit)
-	if req.Day != "" && len(rsp.Items) == 0 {
-		rsp.Text = "No headlines available for today yet."
+	if len(rsp.Items) == 0 {
+		switch req.Day {
+		case "today":
+			rsp.Text = "No headlines available for today yet."
+		case "recent":
+			rsp.Text = "No headlines published in the past 24 hours."
+		}
 	}
 	return nil
+}
+
+// newsForRecent uses the stored publication timestamp, not when we fetched the article.
+func newsForRecent(posts []*Post, at time.Time) []*Post {
+	var out []*Post
+	cutoff := at.Add(-24 * time.Hour)
+	for _, post := range posts {
+		if post != nil && !post.PostedAt.IsZero() && !post.PostedAt.Before(cutoff) && !post.PostedAt.After(at) {
+			out = append(out, post)
+		}
+	}
+	return out
 }
 
 func newsForDay(posts []*Post, at time.Time) []*Post {
