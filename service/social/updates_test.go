@@ -47,4 +47,12 @@ func TestPostRequiresCallerAndRespectsLength(t *testing.T) {
 	if rsp.ID == "" || rsp.URL != "/social/thread?id="+rsp.ID || !strings.Contains(UpdatesPreview(), "A useful public update.") || !strings.Contains(UpdatesPreview(), `href="/@social-test-author">Test author</a>`) || !strings.Contains(AuthorPreview(id), "A useful public update.") || AuthorPreview("other-author") != "" {
 		t.Fatal("native post missing from preview")
 	}
+	item, ok := ModerationPublication(rsp.ID)
+	if !ok || item.Owner != id || item.Text != "A useful public update." || item.Revision == "" {
+		t.Fatalf("native public update missing from moderation lookup: %#v", item)
+	}
+	addMessage(&Message{ID: "imported-system-story", AuthorID: "_system", Content: "Imported public cache", PostedAt: time.Now()})
+	if _, ok := ModerationPublication("imported-system-story"); ok {
+		t.Fatal("imported system story entered public-submission moderation")
+	}
 }

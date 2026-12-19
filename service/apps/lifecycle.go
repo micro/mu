@@ -65,7 +65,13 @@ func (Server) Restore(ctx context.Context, req *RestoreRequest, rsp *RestoreResp
 
 func restoreVersion(owner, slug string, number, current int) (int, error) {
 	mutex.Lock()
-	defer mutex.Unlock()
+	var moderation *App
+	defer func() {
+		mutex.Unlock()
+		if moderation != nil {
+			publishModerationReference(*moderation)
+		}
+	}()
 	a := apps[slug]
 	if owner == "" || a == nil || a.AuthorID != owner {
 		return 0, fmt.Errorf("app not found")
@@ -98,6 +104,10 @@ func restoreVersion(owner, slug string, number, current int) (int, error) {
 		if err := saveLocked(); err != nil {
 			apps[slug] = a
 			return 0, err
+		}
+		if next.Public {
+			copy := next
+			moderation = &copy
 		}
 		return last + 1, nil
 	}

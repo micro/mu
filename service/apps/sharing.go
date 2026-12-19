@@ -159,6 +159,7 @@ func publish(owner, slug, visibility string, cents, credits int) error {
 		mutex.Unlock()
 		return fmt.Errorf("app not found")
 	}
+	wasPublic := a.Public
 	if visibility != "private" {
 		if err := checkAppSafety(a.Name, a.Description, a.Tags, a.HTML, a.Icon); err != nil {
 			mutex.Unlock()
@@ -187,6 +188,10 @@ func publish(owner, slug, visibility string, cents, credits int) error {
 		mutex.Unlock()
 		return err
 	}
+	moderation := *a
 	mutex.Unlock()
+	if wasPublic || moderation.Public {
+		publishModerationReference(moderation)
+	}
 	return nil
 }

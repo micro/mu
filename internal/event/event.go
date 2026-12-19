@@ -3,8 +3,9 @@
 package event
 
 import (
+	"crypto/sha256"
 	"encoding/json"
-	"strings"
+	"fmt"
 	"sync"
 
 	"go-micro.dev/v6/broker"
@@ -98,28 +99,55 @@ const (
 	//
 	// Now they say what happened and stop. agent/flagged subscribes.
 	//
-	// Data: kind (the content type — "post", "social", "app"), id, title, text.
+	// The event is deliberately a reference, never a copy of what somebody
+	// wrote. A subscriber must re-read the canonical service record and verify
+	// that the referenced revision is still explicitly public before it sends
+	// anything to a model or changes visibility. That keeps private drafts and
+	// stale edits out of the moderation plane.
+	//
+	// Data: kind, id, owner, revision.
 	ContentPublished = "content_published"
 )
 
-// Published says something somebody wrote is now visible, for whoever is
-// listening.
-//
-// kind and id name it the way internal/flag names it, because whatever acts on
-// this has to be able to point back at the thing — "social" and a thread id,
-// "post" and a post id. title may be empty; text is what was written.
-//
-// Nothing here knows what moderation is, which is the point.
-func Published(kind, id, title, text string) {
-	if kind == "" || id == "" || strings.TrimSpace(text) == "" {
+// PublicationContent is the canonical public state a moderation consumer may
+// inspect after receiving a reference. Services return this from a read-only
+// lookup; it is never placed on the broker.
+type PublicationContent struct {
+	Kind     string
+	ID       string
+	Owner    string
+	Revision string
+	Title    string
+	Text     string
+}
+
+// PublicationChanged says the current revision of a public resource may need
+// review. It is also emitted when a resource is withdrawn: the consumer then
+// re-fetches it, sees that it is no longer public and does nothing. This is how
+// an in-flight review is prevented from acting on content that was edited or
+// made private after it was queued.
+func PublicationChanged(kind, id, owner, revision string) {
+	if kind == "" || id == "" || revision == "" {
 		return
 	}
 	Publish(Event{Type: ContentPublished, Data: map[string]interface{}{
-		"kind":  kind,
-		"id":    id,
-		"title": title,
-		"text":  text,
+		"kind":     kind,
+		"id":       id,
+		"owner":    owner,
+		"revision": revision,
 	}})
+}
+
+// PublicationRevision is a stable, opaque identity for the exact resource
+// state reviewed. It intentionally includes visibility supplied by the owning
+// service, so a publish, edit or withdrawal cannot share a revision.
+func PublicationRevision(parts ...string) string {
+	h := sha256.New()
+	for _, part := range parts {
+		_, _ = fmt.Fprintf(h, "%d:", len(part))
+		_, _ = h.Write([]byte(part))
+	}
+	return fmt.Sprintf("%x", h.Sum(nil))
 }
 
 // Announce records one thing that happened, for whoever is listening.

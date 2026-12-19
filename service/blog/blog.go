@@ -387,8 +387,9 @@ func PostsByNewAccounts() []flag.PostContent {
 
 	var result []flag.PostContent
 	for _, post := range posts {
-		// Skip flagged/hidden posts
-		if flag.IsHidden("post", post.ID) || auth.IsBanned(post.AuthorID) {
+		// This is a public-content queue. A private draft is never moderation
+		// evidence, even when its author happens to be a new account.
+		if post.Private || flag.IsHidden("post", post.ID) || auth.IsBanned(post.AuthorID) {
 			continue
 		}
 
@@ -954,8 +955,16 @@ func blogViews(active string, signedIn bool) string {
 	return app.ViewNavigation("Blog", active, links, false)
 }
 
-// CreatePost creates a new post and returns error if any
+// CreatePost creates a new post and returns error if any. Callers which need
+// the persisted identity should use CreatePostRecord; generating an id outside
+// this write boundary can never name the record that was actually saved.
 func CreatePost(title, content, author, authorID, tags string, private bool) error {
+	_, err := CreatePostRecord(title, content, author, authorID, tags, private)
+	return err
+}
+
+// CreatePostRecord creates a post and returns the canonical saved record.
+func CreatePostRecord(title, content, author, authorID, tags string, private bool) (*Post, error) {
 	// Create new post
 	post := &Post{
 		Community: true,
@@ -971,7 +980,7 @@ func CreatePost(title, content, author, authorID, tags string, private bool) err
 
 	if generatedPost(post) {
 		if err := editorial.Validate(title, content); err != nil {
-			return err
+			return nil, err
 		}
 		post.Editorial, post.Community = true, false
 	}
@@ -979,19 +988,23 @@ func CreatePost(title, content, author, authorID, tags string, private bool) err
 	// Persist and publish while holding the source lock. A later update must
 	// not be followed by an older public index write from this creation.
 	mutex.Lock()
-	defer mutex.Unlock()
 	posts = append([]*Post{post}, posts...)
 	postsMap[post.ID] = post
 	if err := save(); err != nil {
 		posts = posts[1:]
 		delete(postsMap, post.ID)
-		return err
+		mutex.Unlock()
+		return nil, err
 	}
 	updateCacheUnlocked()
 	event.Publish(event.Event{Type: "blog_updated"})
 	if err := indexPost(*post); err != nil {
-		return err
+		mutex.Unlock()
+		return nil, err
 	}
+	saved := *post
+	revision := postPublicationRevision(&saved)
+	mutex.Unlock()
 
 	// A private post is announced to its author alone, so the timeline shows
 	// them their own writing without publishing it.
@@ -999,9 +1012,12 @@ func CreatePost(title, content, author, authorID, tags string, private bool) err
 	if private {
 		owner = authorID
 	}
-	event.Announce("blog", "New post: "+post.Title, "/blog/post?id="+post.ID, owner)
+	event.Announce("blog", "New post: "+saved.Title, "/blog/post?id="+saved.ID, owner)
+	if !private {
+		event.PublicationChanged("post", saved.ID, saved.AuthorID, revision)
+	}
 
-	return nil
+	return &saved, nil
 }
 
 // SavePrivatePost saves a completed private article once, without announcing it before
@@ -1045,8 +1061,10 @@ func CreateComment(postID, content, author, authorID string) (*Comment, error) {
 	comments = append(comments, comment)
 
 	// Add comment directly to the post's Comments slice using map lookup
+	public := false
 	if post := postsMap[postID]; post != nil {
 		post.Comments = append(post.Comments, comment)
+		public = !post.Private
 	}
 
 	updateCacheUnlocked()
@@ -1056,7 +1074,51 @@ func CreateComment(postID, content, author, authorID string) (*Comment, error) {
 	if err := data.SaveJSON("comments.json", comments); err != nil {
 		return nil, err
 	}
+	if public {
+		event.PublicationChanged("comment", comment.ID, comment.AuthorID, commentPublicationRevision(comment))
+	}
 	return comment, nil
+}
+
+func postPublicationRevision(post *Post) string {
+	if post == nil {
+		return ""
+	}
+	return event.PublicationRevision(post.ID, post.AuthorID, post.Title, post.Content, post.Tags, fmt.Sprint(post.Private))
+}
+
+func commentPublicationRevision(comment *Comment) string {
+	if comment == nil {
+		return ""
+	}
+	return event.PublicationRevision(comment.ID, comment.PostID, comment.AuthorID, comment.Content)
+}
+
+// ModerationPublication re-reads the current public blog resource. Private
+// drafts and comments whose parent was withdrawn never leave this boundary.
+func ModerationPublication(kind, id string) (event.PublicationContent, bool) {
+	mutex.RLock()
+	defer mutex.RUnlock()
+	switch kind {
+	case "post":
+		post := postsMap[id]
+		if post == nil || post.Private {
+			return event.PublicationContent{}, false
+		}
+		return event.PublicationContent{Kind: kind, ID: id, Owner: post.AuthorID, Revision: postPublicationRevision(post), Title: post.Title, Text: post.Content}, true
+	case "comment":
+		for _, comment := range comments {
+			if comment == nil || comment.ID != id {
+				continue
+			}
+			post := postsMap[comment.PostID]
+			if post == nil || post.Private {
+				return event.PublicationContent{}, false
+			}
+			return event.PublicationContent{Kind: kind, ID: id, Owner: comment.AuthorID, Revision: commentPublicationRevision(comment), Text: comment.Content}, true
+		}
+	}
+	return event.PublicationContent{}, false
 }
 
 // GetComments retrieves all comments for a post
@@ -1090,7 +1152,13 @@ func GetPost(id string) *Post {
 // DeletePost removes a post by ID
 func DeletePost(id string) error {
 	mutex.Lock()
-	defer mutex.Unlock()
+	var withdrawal *Post
+	defer func() {
+		mutex.Unlock()
+		if withdrawal != nil {
+			event.PublicationChanged("post", withdrawal.ID, withdrawal.AuthorID, postPublicationRevision(withdrawal))
+		}
+	}()
 
 	// Check if post exists in map first
 	if _, exists := postsMap[id]; !exists {
@@ -1123,6 +1191,10 @@ func DeletePost(id string) error {
 		return err
 	}
 	updateCacheUnlocked()
+	if !previous.Private {
+		copy := *previous
+		withdrawal = &copy
+	}
 	return nil
 }
 
@@ -1156,12 +1228,13 @@ func indexPost(p Post) error {
 // UpdatePost updates an existing post
 func UpdatePost(id, title, content, tags string, private bool) error {
 	mutex.Lock()
-	defer mutex.Unlock()
 
 	post := postsMap[id]
 	if post == nil {
+		mutex.Unlock()
 		return fmt.Errorf("post not found")
 	}
+	wasPublic := !post.Private
 
 	// Validate the proposed public state before changing storage or indexes.
 	candidate := *post
@@ -1170,6 +1243,7 @@ func UpdatePost(id, title, content, tags string, private bool) error {
 	originalPublic.Private = false
 	if !private && (generatedPost(&candidate) || generatedPost(&originalPublic)) {
 		if err := editorial.Validate(title, content); err != nil {
+			mutex.Unlock()
 			return err
 		}
 	}
@@ -1178,6 +1252,7 @@ func UpdatePost(id, title, content, tags string, private bool) error {
 	// updated, the source remains public and the caller receives the error.
 	if private {
 		if err := data.Unindex(id); err != nil {
+			mutex.Unlock()
 			return err
 		}
 	}
@@ -1197,13 +1272,22 @@ func UpdatePost(id, title, content, tags string, private bool) error {
 		if indexErr := indexPost(previous); indexErr != nil {
 			app.Log("blog", "Restoring post index: %v", indexErr)
 		}
+		mutex.Unlock()
 		return err
 	}
 	updateCacheUnlocked()
+	revision := postPublicationRevision(post)
 	if !private {
-		return indexPost(*post)
+		if err := indexPost(*post); err != nil {
+			mutex.Unlock()
+			return err
+		}
 	}
-
+	owner := post.AuthorID
+	mutex.Unlock()
+	if wasPublic || !private {
+		event.PublicationChanged("post", id, owner, revision)
+	}
 	return nil
 }
 
@@ -1376,19 +1460,16 @@ func PostHandler(w http.ResponseWriter, r *http.Request) {
 		authorID := acc.ID
 
 		// Create post
-		postID := fmt.Sprintf("%d", time.Now().UnixNano())
-		if err := CreatePost(title, content, author, authorID, tags, private); err != nil {
+		post, err := CreatePostRecord(title, content, author, authorID, tags, private)
+		if err != nil {
 			http.Error(w, "Failed to save post", http.StatusInternalServerError)
 			return
 		}
 
-		// Run async LLM-based content moderation
-		event.Published("post", postID, title, content)
-
 		if app.SendsJSON(r) {
 			app.RespondJSON(w, map[string]interface{}{
 				"success": true,
-				"id":      postID,
+				"id":      post.ID,
 			})
 			return
 		}
@@ -1929,14 +2010,10 @@ func handlePost(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Create the post
-	postID := fmt.Sprintf("%d", time.Now().UnixNano())
-	if err := CreatePost(title, content, author, authorID, tags, private); err != nil {
+	if _, err := CreatePostRecord(title, content, author, authorID, tags, private); err != nil {
 		http.Error(w, "Failed to save post", http.StatusInternalServerError)
 		return
 	}
-
-	// Run async LLM-based content moderation (non-blocking)
-	event.Published("post", postID, title, content)
 
 	destination := returnTo(r.FormValue("return"))
 	if private {
@@ -1995,14 +2072,11 @@ func CommentHandler(w http.ResponseWriter, r *http.Request) {
 	authorID := acc.ID
 
 	// Create the comment
-	comment, err := CreateComment(postID, content, author, authorID)
+	_, err = CreateComment(postID, content, author, authorID)
 	if err != nil {
 		app.ServerError(w, r, "Failed to save comment")
 		return
 	}
-
-	// Async content moderation — uses the comment's ID, not the post's.
-	event.Published("comment", comment.ID, "", content)
 
 	// Redirect back to the post
 	http.Redirect(w, r, "/blog/post?id="+postID, http.StatusSeeOther)

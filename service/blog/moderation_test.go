@@ -1,0 +1,86 @@
+package blog
+
+import (
+	"testing"
+	"time"
+
+	"mu/internal/auth"
+)
+
+func TestModerationPublicationUsesSavedIdentityAndPublicParent(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	mutex.Lock()
+	oldPosts, oldMap, oldComments := posts, postsMap, comments
+	posts, postsMap, comments = nil, map[string]*Post{}, nil
+	mutex.Unlock()
+	t.Cleanup(func() {
+		mutex.Lock()
+		posts, postsMap, comments = oldPosts, oldMap, oldComments
+		mutex.Unlock()
+	})
+
+	private, err := CreatePostRecord("Private", "This belongs only to its author.", "Owner", "owner", "", true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := ModerationPublication("post", private.ID); ok {
+		t.Fatal("private draft entered public moderation")
+	}
+	privateComment, err := CreateComment(private.ID, "Private reply", "Owner", "owner")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := ModerationPublication("comment", privateComment.ID); ok {
+		t.Fatal("comment on a private draft entered public moderation")
+	}
+
+	public, err := CreatePostRecord("Public", "This is the exact public record that was saved.", "Owner", "owner", "", false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if public.ID == "" || public.CreatedAt.After(time.Now()) {
+		t.Fatal("missing canonical post identity")
+	}
+	item, ok := ModerationPublication("post", public.ID)
+	if !ok || item.ID != public.ID || item.Owner != "owner" || item.Text != public.Content || item.Revision != postPublicationRevision(public) {
+		t.Fatalf("wrong public post reference: %#v", item)
+	}
+	comment, err := CreateComment(public.ID, "A public reply", "Reader", "reader")
+	if err != nil {
+		t.Fatal(err)
+	}
+	item, ok = ModerationPublication("comment", comment.ID)
+	if !ok || item.ID != comment.ID || item.Owner != "reader" || item.Text != comment.Content {
+		t.Fatalf("wrong public comment reference: %#v", item)
+	}
+	if err := UpdatePost(public.ID, public.Title, public.Content, public.Tags, true); err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := ModerationPublication("post", public.ID); ok {
+		t.Fatal("withdrawn post remained reviewable")
+	}
+	if _, ok := ModerationPublication("comment", comment.ID); ok {
+		t.Fatal("comment remained reviewable after parent withdrawal")
+	}
+}
+
+func TestNewAccountQueueExcludesPrivatePosts(t *testing.T) {
+	auth.SetAccountForTest(&auth.Account{ID: "new-account", Created: time.Now()})
+	defer auth.RemoveAccountForTest("new-account")
+	mutex.Lock()
+	old := posts
+	posts = []*Post{{ID: "private-new", AuthorID: "new-account", Private: true}, {ID: "public-new", AuthorID: "new-account"}}
+	mutex.Unlock()
+	t.Cleanup(func() { mutex.Lock(); posts = old; mutex.Unlock() })
+	items := PostsByNewAccounts()
+	foundPublic := false
+	for _, item := range items {
+		if item.ID == "private-new" {
+			t.Fatal("private post appeared in new-account moderation queue")
+		}
+		foundPublic = foundPublic || item.ID == "public-new"
+	}
+	if !foundPublic {
+		t.Fatal("public new-account post missing from moderation queue")
+	}
+}

@@ -80,8 +80,12 @@ func EditMicroApp(accountID, slug, instruction string) (*App, error) {
 		a.Icon = icon
 	}
 	a.UpdatedAt = time.Now()
+	moderation := *a
 	mutex.Unlock()
 	save()
+	if moderation.Public {
+		publishModerationReference(moderation)
+	}
 
 	app.Log("apps", "Edited app %q for %s: %s", slug, accountID, instruction)
 	event.Publish(event.Event{Type: "apps_updated"})

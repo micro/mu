@@ -108,8 +108,12 @@ func applyCatalogUpdate(slug, owner, expected, source string, entry catalogEntry
 	a.UpdatedAt = time.Now()
 	a.Installation = &Installation{Placements: entry.Placements, Catalog: source, Slug: entry.Slug, Version: entry.Version, SHA256: entry.SHA256, Auto: auto, Managed: old != nil && old.Managed, Fingerprint: appFingerprint(a)}
 	snapshotVersion(a, "Catalogue "+entry.Version)
+	moderation := *a
 	mutex.Unlock()
 	save()
+	if moderation.Public {
+		publishModerationReference(moderation)
+	}
 	event.Publish(event.Event{Type: "apps_updated"})
 	return nil
 }

@@ -47,6 +47,9 @@ import (
 	"mu/internal/event"
 	"mu/internal/flag"
 	"mu/internal/model"
+	"mu/service/apps"
+	"mu/service/blog"
+	"mu/service/social"
 )
 
 // Load subscribes to what gets published. Called at boot.
@@ -56,17 +59,61 @@ func Load() {
 		for e := range sub.Chan {
 			kind, _ := e.Data["kind"].(string)
 			id, _ := e.Data["id"].(string)
-			title, _ := e.Data["title"].(string)
-			text, _ := e.Data["text"].(string)
-			if kind == "" || id == "" {
+			owner, _ := e.Data["owner"].(string)
+			revision, _ := e.Data["revision"].(string)
+			if kind == "" || id == "" || revision == "" {
 				continue
 			}
 			// One goroutine per item: this is a model call, and the
 			// subscription channel is small and drops when it is full. Same
 			// reason agent/mail does it.
-			go judge(kind, id, title, text)
+			go judgeReference(kind, id, owner, revision)
 		}
 	}()
+}
+
+func publication(kind, id string) (event.PublicationContent, bool) {
+	switch kind {
+	case "post", "comment":
+		return blog.ModerationPublication(kind, id)
+	case "social":
+		return social.ModerationPublication(id)
+	case "app":
+		return apps.ModerationPublication(id)
+	default:
+		return event.PublicationContent{}, false
+	}
+}
+
+// judgeReference resolves the canonical service record twice: once before any
+// model call and once immediately before a reversible hide. Private/unlisted
+// resources and stale revisions therefore fail closed without disclosing their
+// contents or acting on an edit that was never reviewed.
+func judgeReference(kind, id, owner, revision string) {
+	content, ok := publication(kind, id)
+	if !ok || content.Owner != owner || content.Revision != revision {
+		return
+	}
+	if kind == "social" && flag.IsApproved(kind, id) {
+		return
+	}
+	verdict, err := verdict(content.Title, content.Text)
+	if err != nil {
+		app.Log("flagged", "could not classify %s %s: %v", kind, id, err)
+		return
+	}
+	if verdict != "SPAM" && verdict != "LOW_QUALITY" && verdict != "HARMFUL" {
+		return
+	}
+	current, ok := publication(kind, id)
+	if !ok || current.Owner != owner || current.Revision != revision {
+		return
+	}
+	if err := flag.AdminFlag(kind, id, "system:"+strings.ToLower(verdict)); err != nil {
+		app.Log("flagged", "could not hide %s %s: %v", kind, id, err)
+		return
+	}
+	app.Log("flagged", "hid %s %s: %s", kind, id, verdict)
 }
 
 // judge classifies one item and hides it if it should not be up.
@@ -80,18 +127,12 @@ func judge(kind, id, title, text string) {
 	if kind == "social" && flag.IsApproved(kind, id) {
 		return
 	}
-	// Missing AI is a supported local-only setup, not an operational failure.
-	// Explicit profanity still receives the deterministic verdict below.
-	if !Configured() && !flag.Profane(title+"\n"+text) {
-		return
-	}
-	verdict, err := classify(title, text)
+	verdict, err := verdict(title, text)
 	if err != nil {
 		app.Log("flagged", "could not classify %s %s: %v", kind, id, err)
 		return
 	}
 
-	verdict = strings.ToUpper(strings.TrimSpace(verdict))
 	switch verdict {
 	case "SPAM", "LOW_QUALITY", "HARMFUL":
 	default:
@@ -108,6 +149,16 @@ func judge(kind, id, title, text string) {
 		return
 	}
 	app.Log("flagged", "hid %s %s: %s", kind, id, verdict)
+}
+
+func verdict(title, text string) (string, error) {
+	// Missing AI is a supported local-only setup, not an operational failure.
+	// Explicit profanity still receives the deterministic verdict below.
+	if !Configured() && !flag.Profane(title+"\n"+text) {
+		return "", nil
+	}
+	value, err := classify(title, text)
+	return strings.ToUpper(strings.TrimSpace(value)), err
 }
 
 // Approved is the publication gate for externally selected content.

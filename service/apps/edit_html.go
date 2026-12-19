@@ -133,8 +133,12 @@ func editHTMLAppWithProgress(accountID, slug, instruction string, progress func(
 		a.Icon = icon
 	}
 	a.UpdatedAt = time.Now()
+	moderation := *a
 	mutex.Unlock()
 	save()
+	if moderation.Public {
+		publishModerationReference(moderation)
+	}
 
 	app.Log("apps", "Rewrote app %q for %s in %d attempt(s): %s", slug, accountID, attempts, instruction)
 	event.Publish(event.Event{Type: "apps_updated"})

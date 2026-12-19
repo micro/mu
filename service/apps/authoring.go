@@ -84,9 +84,13 @@ func CreateApp(authorID, name, slug, description, tags, html, icon string, price
 	}
 	snapshotVersion(a, "Initial version")
 	apps[slug] = a
+	moderation := *a
 	mutex.Unlock()
 	save()
 	app.Log("apps", "Created app %q by %s", name, acc.ID)
+	if moderation.Public {
+		publishModerationReference(moderation)
+	}
 	return a, nil
 }
 
