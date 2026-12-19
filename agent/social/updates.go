@@ -402,6 +402,21 @@ func recentMicroUpdates() []string {
 	return recent
 }
 
+// Do not buy writer and reviewer inference for a known-blocked author.
+func editorialPostingBlock() string {
+	acc, err := auth.GetAccount(auth.MicroID)
+	if err != nil || !acc.Agent || acc.System {
+		return "Micro agent account unavailable"
+	}
+	if acc.Banned {
+		return "Micro agent account banned"
+	}
+	if !auth.CanPost(auth.MicroID) {
+		return "Micro agent account cannot post: " + auth.PostBlockReason(auth.MicroID)
+	}
+	return ""
+}
+
 func publishUpdate(now time.Time) {
 	if !model.SocialEnabled() {
 		return
@@ -410,13 +425,13 @@ func publishUpdate(now time.Time) {
 		app.Log("social", "editorial update skipped: no model configured")
 		return
 	}
-	if _, err := auth.GetAccount(auth.MicroID); err != nil {
-		app.Log("social", "editorial update skipped: Micro account unavailable")
+	if reason := editorialPostingBlock(); reason != "" {
+		app.Log("social", "editorial update skipped: %s", reason)
 		return
 	}
 	if err := runUpdate(now, editorialRunner{
 		sources: updateSources, recent: recentMicroUpdates, ask: model.Ask,
-		canPublish: model.SocialEnabled,
+		canPublish: func() bool { return model.SocialEnabled() && editorialPostingBlock() == "" },
 		publish:    publishSocialPost,
 	}); err != nil {
 		app.Log("social", "editorial checkpoint unavailable: %v", err)

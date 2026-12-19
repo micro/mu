@@ -29,6 +29,8 @@ package auth
 import (
 	"crypto/rand"
 	"encoding/hex"
+
+	"mu/internal/data"
 	"time"
 )
 
@@ -61,12 +63,14 @@ const (
 // no people does not need an agent acting for them.
 //
 // Idempotent, and safe to call on every boot.
-func EnsureMicro() {
-	if _, err := GetAccount(MicroID); err == nil {
-		return
-	}
+func EnsureMicro() error {
+	// A fresh instance needs a human operator first, including before
+	// repairing any legacy built-in account.
 	if Operator() == "" {
-		return // no human admin yet; the first signup is theirs, not ours
+		return nil
+	}
+	if exists, err := repairMicroApproval(); exists || err != nil {
+		return err
 	}
 
 	// A secret nobody holds. The agent is reached through the instance, never by
@@ -76,7 +80,7 @@ func EnsureMicro() {
 	// forgets this account is different.
 	secret := make([]byte, 32)
 	if _, err := rand.Read(secret); err != nil {
-		return
+		return err
 	}
 
 	acc := &Account{
@@ -87,9 +91,34 @@ func EnsureMicro() {
 		Agent:    true,
 		Approved: true,
 	}
-	if err := Create(acc); err != nil {
-		return
+	return Create(acc)
+}
+
+// repairMicroApproval reconciles only the pre-existing, operator-designated
+// built-in agent with the approval state used for newly created Micro
+// accounts. Early releases created Micro without Approved, so the email
+// verification gate later stopped native Social writes on upgraded servers.
+// Never turn a human named micro into an agent, unban a moderated account,
+// grant admin rights or change another account's trust. The operator can
+// still ban Micro or mark it as human, and Social has its own opt-out.
+func repairMicroApproval() (bool, error) {
+	mutex.Lock()
+	defer mutex.Unlock()
+	acc, exists := accounts[MicroID]
+	if !exists {
+		return false, nil
 	}
+	if acc == nil || !acc.Agent || acc.System || acc.Banned || acc.Approved {
+		return true, nil
+	}
+	next := *acc
+	next.Approved = true
+	accounts[MicroID] = &next
+	if err := data.SaveJSON("accounts.json", accounts); err != nil {
+		accounts[MicroID] = acc
+		return true, err
+	}
+	return true, nil
 }
 
 // IsAgent reports whether an account is a program rather than a person.
