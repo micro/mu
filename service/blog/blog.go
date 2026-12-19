@@ -999,6 +999,12 @@ func CreatePostRecord(title, content, author, authorID, tags string, private boo
 	updateCacheUnlocked()
 	event.Publish(event.Event{Type: "blog_updated"})
 	if err := indexPost(*post); err != nil {
+		posts = posts[1:]
+		delete(postsMap, post.ID)
+		if rollbackErr := save(); rollbackErr != nil {
+			app.Log("blog", "Rolling back post after index failure: %v", rollbackErr)
+		}
+		updateCacheUnlocked()
 		mutex.Unlock()
 		return nil, err
 	}
@@ -1062,18 +1068,22 @@ func CreateComment(postID, content, author, authorID string) (*Comment, error) {
 
 	// Add comment directly to the post's Comments slice using map lookup
 	public := false
-	if post := postsMap[postID]; post != nil {
+	post := postsMap[postID]
+	if post != nil {
 		post.Comments = append(post.Comments, comment)
 		public = !post.Private
 	}
-
-	updateCacheUnlocked()
-	mutex.Unlock()
-
-	// Save to disk
 	if err := data.SaveJSON("comments.json", comments); err != nil {
+		comments = comments[:len(comments)-1]
+		if post != nil && len(post.Comments) > 0 {
+			post.Comments = post.Comments[:len(post.Comments)-1]
+		}
+		updateCacheUnlocked()
+		mutex.Unlock()
 		return nil, err
 	}
+	updateCacheUnlocked()
+	mutex.Unlock()
 	if public {
 		event.PublicationChanged("comment", comment.ID, comment.AuthorID, commentPublicationRevision(comment))
 	}
@@ -1279,6 +1289,14 @@ func UpdatePost(id, title, content, tags string, private bool) error {
 	revision := postPublicationRevision(post)
 	if !private {
 		if err := indexPost(*post); err != nil {
+			*post = previous
+			if rollbackErr := save(); rollbackErr != nil {
+				app.Log("blog", "Rolling back post update after index failure: %v", rollbackErr)
+			}
+			updateCacheUnlocked()
+			if indexErr := indexPost(previous); indexErr != nil {
+				app.Log("blog", "Restoring post index after update failure: %v", indexErr)
+			}
 			mutex.Unlock()
 			return err
 		}
