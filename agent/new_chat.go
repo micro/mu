@@ -126,7 +126,7 @@ func newChatHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	b.WriteString(`</select></label><div class="form-actions"><noscript><button>Choose</button></noscript>`)
 	if !creating {
-		b.WriteString(`<a href="/chats/new?group=new">Create a group</a>`)
+		b.WriteString(`<a href="/groups">Manage groups</a>`)
 	}
 	b.WriteString(`</div></form>`)
 	b.WriteString(`<form class="form record-editor" method="post" action="/chats/new">` + app.CSRFField(auth.CSRFToken(r)) + `<input type="hidden" name="group" value="` + html.EscapeString(id) + `">`)

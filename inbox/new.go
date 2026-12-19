@@ -52,6 +52,7 @@ import (
 	"mu/internal/auth"
 	"mu/internal/notes"
 	"mu/internal/thread"
+	"mu/service/contacts"
 	"mu/service/mail"
 	"mu/service/sms"
 	"mu/service/tasks"
@@ -144,6 +145,13 @@ func NewHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	if !auth.StrictCSRF(r) {
 		app.Forbidden(w, r, "that request did not carry a valid token")
+		return
+	}
+
+	// A contact's Message action opens a prefilled editor. It never sends.
+	if r.PostForm.Get("action") == "compose" {
+		w.Header().Set("Cache-Control", "private, no-store")
+		writeOne(w, r, acc.ID, form{Mode: "email", Kind: kindMessage, To: f.To})
 		return
 	}
 
@@ -343,6 +351,11 @@ func whoIsHere(accountID string) string {
 		b.WriteString(`<option value="` + html.EscapeString(acc.ID) +
 			`" label="` + html.EscapeString(label) + `">`)
 	}
+	for _, c := range contacts.List(accountID) {
+		if c.Email != "" {
+			b.WriteString(`<option value="` + html.EscapeString(c.Email) + `" label="` + html.EscapeString(c.Name) + `"></option>`)
+		}
+	}
 	b.WriteString(`</datalist>`)
 	return b.String()
 }
@@ -471,6 +484,8 @@ func writeOne(w http.ResponseWriter, r *http.Request, accountID string, f form) 
 	b.WriteString(`<div class="ib page-col">`)
 	if f.On != "" {
 		b.WriteString(app.Actions(app.TextLink("Back to the conversation", "/inbox?id="+url.QueryEscape(f.On))))
+	} else {
+		b.WriteString(`<div class="form-actions"><a href="/inbox">Inbox</a><a href="/contacts" target="_blank" rel="noopener">Address book</a></div>`)
 	}
 
 	// A text has no subject and no address on either end. The same screen, told

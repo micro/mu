@@ -343,7 +343,7 @@ func groupsHandler(w http.ResponseWriter, r *http.Request) {
 		b.WriteString(`</div><section class="record-card"><h2>New chat</h2>` + form("conversation", `<label>Name<input name="name" required maxlength="100"></label>`+groupAgentPicker(scope, g.Encrypted)+`<button>Create chat</button>`) + `</section>`)
 	}
 	b.WriteString(`</div>`)
-	app.Respond(w, r, app.Response{Title: g.Name, HTML: app.InboxSections("groups") + b.String()})
+	app.Respond(w, r, app.Response{Title: g.Name, HTML: b.String()})
 }
 func groupZoneField() string {
 	return `<label>Timezone<input name="zone" value="Europe/London" required placeholder="Europe/London"></label>`

@@ -129,7 +129,7 @@ func activeDestination(here string) string {
 		active = "Agents"
 	case path == "/chats" && err == nil && u.Query().Has("agent"):
 		active = "Agents"
-	case path == "/chats" || path == "/chats/new" || path == "/chat" || path == "/groups" || path == "/contacts" || strings.HasPrefix(path, "/contacts/") || path == "/mail" || path == "/notify":
+	case path == "/chats" || path == "/chats/new" || path == "/chat" || path == "/mail" || path == "/notify":
 		active = "Inbox"
 	case path == "/agent" && err == nil && (u.Query().Get("view") == "new-chat" || (u.Query().Get("view") == "chats" && !u.Query().Has("agent"))):
 		active = "Inbox"
@@ -143,6 +143,8 @@ func activeDestination(here string) string {
 		active = "Studio"
 	case path == "/apps" || strings.HasPrefix(path, "/apps/"):
 		active = "Apps"
+	case path == "/contacts" || strings.HasPrefix(path, "/contacts/") || path == "/groups":
+		active = "Services"
 	case path == "/services" || strings.HasPrefix(path, "/services/") || path == "/tools":
 		active = "Services"
 	default:

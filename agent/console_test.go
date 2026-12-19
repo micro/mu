@@ -69,9 +69,14 @@ func TestAssistantHomeOwnsWebThreads(t *testing.T) {
 	if list.Code != 200 || !strings.Contains(list.Body.String(), "My saved conversation") || !strings.Contains(list.Body.String(), "session="+chat.ID) || strings.Contains(list.Body.String(), "Private mail") || strings.Contains(list.Body.String(), "Foreign conversation") {
 		t.Fatal("chat list missing or leaked another owner/channel")
 	}
-	for _, link := range []string{`href="/inbox"`, `href="/inbox?view=chats" aria-current="page"`, `href="/contacts"`, `href="/groups"`} {
+	for _, link := range []string{`href="/inbox"`, `href="/inbox?view=chats" aria-current="page"`} {
 		if !strings.Contains(list.Body.String(), link) {
 			t.Fatalf("Chats missing shared navigation: %s", link)
+		}
+	}
+	for _, link := range []string{`href="/contacts"`, `href="/groups"`} {
+		if strings.Contains(list.Body.String(), link) {
+			t.Fatalf("Chats includes service tab: %s", link)
 		}
 	}
 	if file := os.Getenv("CHAT_NAV_PREVIEW"); file != "" {
