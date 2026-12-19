@@ -145,6 +145,11 @@ func Get(key string) ([]byte, error) {
 	return nil, err
 }
 
+// GetPrimary reads only the configured durable store. Unlike Get it does not
+// fall back to a pre-migration local copy when object storage is unavailable.
+// Recovery conflict checks need this distinction before deciding a key is free.
+func GetPrimary(key string) ([]byte, error) { return Default().Get(key) }
+
 // Delete removes bytes from the configured store, and from the local disk if a
 // pre-switch copy is still there.
 func Delete(key string) error {
@@ -155,6 +160,11 @@ func Delete(key string) error {
 	}
 	return err
 }
+
+// DeletePrimary removes only the object written to the configured store. It is
+// used to roll back a failed recovery write without deleting an older local
+// fallback that existed before the attempt.
+func DeletePrimary(key string) error { return Default().Delete(key) }
 
 // WalkPortable visits durable object-store bytes that must travel with an
 // instance backup. Derived thumbnails, remote-image caches and map tiles are

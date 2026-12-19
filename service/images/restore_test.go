@@ -3,6 +3,8 @@ package images
 import (
 	"bytes"
 	"encoding/base64"
+	"net/http"
+	"net/http/httptest"
 	"testing"
 	"time"
 
@@ -77,5 +79,34 @@ func TestPreparePrivateImageRestoreRejectsNonImage(t *testing.T) {
 	}})
 	if err == nil {
 		t.Fatal("non-image content accepted")
+	}
+}
+
+func TestPreparePrivateImageRestoreFailsClosedOnObjectStoreOutage(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		http.Error(w, "provider unavailable", http.StatusServiceUnavailable)
+	}))
+	defer server.Close()
+	t.Setenv("HOME", t.TempDir())
+	t.Setenv("S3_ENDPOINT", server.URL)
+	t.Setenv("S3_BUCKET", "bucket")
+	t.Setenv("S3_REGION", "test")
+	t.Setenv("S3_ACCESS_KEY_ID", "access")
+	t.Setenv("S3_SECRET_ACCESS_KEY", "secret")
+	now := time.Now().UTC().Truncate(time.Second)
+	content := portablePNG(t)
+	key := "images/gen/provider-outage.png"
+	if err := (blob.Local{}).Put(key, content, "image/png"); err != nil {
+		t.Fatal(err)
+	}
+	_, err := PreparePrivateRestore("destination", []ArchivedImage{{
+		Record:  userdb.Record{ID: "provider-outage", Data: map[string]any{"prompt": "No overwrite"}, Created: now, Updated: now},
+		Content: content,
+	}})
+	if err == nil {
+		t.Fatal("object-store outage was treated as a missing blob")
+	}
+	if _, getErr := userdb.Get(ns, "destination", collection, "provider-outage"); getErr == nil {
+		t.Fatal("record was committed during object-store outage")
 	}
 }

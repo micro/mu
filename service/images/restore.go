@@ -137,15 +137,35 @@ func (p *PrivateRestorePlan) validate() error {
 		return err
 	}
 	for _, item := range p.images {
-		existing, err := blob.Get(item.key)
-		if err != nil && !errors.Is(err, blob.ErrNotFound) {
-			return fmt.Errorf("check image %q: %w", item.record.ID, err)
-		}
-		if err == nil && !bytes.Equal(existing, item.content) {
-			return fmt.Errorf("image %q conflicts with destination bytes", item.record.ID)
+		if _, err := restorableImageBlob(item); err != nil {
+			return err
 		}
 	}
 	return nil
+}
+
+func restorableImageBlob(item restoreImage) (primaryExists bool, err error) {
+	existing, err := blob.GetPrimary(item.key)
+	if err == nil {
+		if !bytes.Equal(existing, item.content) {
+			return true, fmt.Errorf("image %q conflicts with destination bytes", item.record.ID)
+		}
+		return true, nil
+	}
+	if !errors.Is(err, blob.ErrNotFound) {
+		return false, fmt.Errorf("check image %q: %w", item.record.ID, err)
+	}
+	// Object storage may be new while a pre-migration local fallback remains.
+	// It must agree with the archive so a later provider outage cannot surface
+	// different bytes for the same restored record.
+	local, localErr := (blob.Local{}).Get(item.key)
+	if localErr == nil && !bytes.Equal(local, item.content) {
+		return false, fmt.Errorf("image %q conflicts with local fallback bytes", item.record.ID)
+	}
+	if localErr != nil && !errors.Is(localErr, blob.ErrNotFound) {
+		return false, fmt.Errorf("check local image %q: %w", item.record.ID, localErr)
+	}
+	return false, nil
 }
 
 // RestorePrivate restores every planned blob before committing its private
@@ -160,20 +180,19 @@ func RestorePrivate(plan *PrivateRestorePlan) (int, error) {
 	}
 	written := make([]string, 0, len(plan.images))
 	for _, item := range plan.images {
-		_, err := blob.Get(item.key)
+		exists, err := restorableImageBlob(item)
 		switch {
-		case err == nil:
-			// validate already proved these bytes are identical.
+		case err != nil:
+			rollbackImageBlobs(plan, written)
+			return 0, err
+		case exists:
 			continue
-		case errors.Is(err, blob.ErrNotFound):
+		default:
 			if err := blob.Put(item.key, item.content, item.mime); err != nil {
 				rollbackImageBlobs(plan, written)
 				return 0, fmt.Errorf("restore image %q: %w", item.record.ID, err)
 			}
 			written = append(written, item.key)
-		default:
-			rollbackImageBlobs(plan, written)
-			return 0, fmt.Errorf("check image %q: %w", item.record.ID, err)
 		}
 	}
 	added, err := userdb.RestorePrivate(ns, plan.owner, collection, plan.records())
@@ -196,7 +215,7 @@ func rollbackImageBlobs(plan *PrivateRestorePlan, written []string) {
 			break
 		}
 		if !keep {
-			_ = blob.Delete(key)
+			_ = blob.DeletePrimary(key)
 		}
 	}
 }

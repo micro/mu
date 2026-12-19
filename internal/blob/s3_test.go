@@ -24,6 +24,29 @@ func TestS3GetDistinguishesMissingObject(t *testing.T) {
 	}
 }
 
+func TestGetPrimaryDoesNotMaskObjectStoreFailureWithLocalFallback(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		http.Error(w, "provider unavailable", http.StatusServiceUnavailable)
+	}))
+	defer server.Close()
+	t.Setenv("HOME", t.TempDir())
+	t.Setenv("S3_ENDPOINT", server.URL)
+	t.Setenv("S3_BUCKET", "bucket")
+	t.Setenv("S3_REGION", "test")
+	t.Setenv("S3_ACCESS_KEY_ID", "access")
+	t.Setenv("S3_SECRET_ACCESS_KEY", "secret")
+	key := "images/gen/fallback.png"
+	if err := (Local{}).Put(key, []byte("old local copy"), "image/png"); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := Get(key); err != nil || string(got) != "old local copy" {
+		t.Fatalf("ordinary fallback = %q, %v", got, err)
+	}
+	if _, err := GetPrimary(key); err == nil || errors.Is(err, ErrNotFound) {
+		t.Fatalf("primary outage = %v", err)
+	}
+}
+
 func TestWalkPortableListsDurableObjectsAndSkipsDerivedData(t *testing.T) {
 	objects := map[string]string{
 		"files/alice/report":                 "report bytes",
