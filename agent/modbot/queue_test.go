@@ -67,6 +67,58 @@ func TestDurableQueueBudgetAndUnchangedInputs(t *testing.T) {
 		t.Fatal("report did not receive exactly one reconsideration")
 	}
 }
+
+func TestUnavailableInferenceDoesNotStarveLocalTransitions(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	now := time.Date(2026, 12, 19, 13, 0, 0, 0, time.UTC)
+	inputs := map[string]event.PublicationContent{}
+	if err := edit(func(s *store) bool {
+		for i := 0; i < maxBatch; i++ {
+			id := fmt.Sprintf("ordinary-%02d", i)
+			inputs[id] = event.PublicationContent{Kind: "post", ID: id, Owner: "owner", Revision: "r1", Text: "Ordinary public writing"}
+			k := fmt.Sprintf("a-%02d", i)
+			s.Reviews[k] = Review{Key: k, Kind: "post", ID: id, Owner: "owner", Revision: "r1", Status: "pending", Created: now}
+		}
+		inputs["deterministic"] = event.PublicationContent{Kind: "post", ID: "deterministic", Owner: "owner", Revision: "r1", Text: "This contains fuck for the deterministic boundary."}
+		s.Reviews["z-deterministic"] = Review{Key: "z-deterministic", Kind: "post", ID: "deterministic", Owner: "owner", Revision: "r1", Status: "pending", Created: now}
+		inputs["notice"] = event.PublicationContent{Kind: "post", ID: "notice", Owner: "owner", Revision: "r1", Text: "Already hidden"}
+		s.Reviews["z-notice"] = Review{Key: "z-notice", Kind: "post", ID: "notice", Owner: "owner", Revision: "r1", Status: "notice", Verdict: "HARMFUL", Created: now}
+		return true
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if err := flag.AdminFlag("post", "notice", "operator"); err != nil {
+		t.Fatal(err)
+	}
+	hidden := map[string]bool{}
+	noticed := map[string]bool{}
+	r := runner{
+		canAsk: func() bool { return false },
+		classify: func(_, _ string) (string, error) {
+			t.Fatal("model called without a provider")
+			return "", nil
+		},
+		current: func(v Review) (event.PublicationContent, bool) {
+			c, ok := inputs[v.ID]
+			return c, ok
+		},
+		hide: func(c event.PublicationContent, _ string) (bool, error) {
+			hidden[c.ID] = true
+			return true, flag.AdminFlag(c.Kind, c.ID, "modbot-test")
+		},
+		notify: func(v Review) error {
+			noticed[v.ID] = true
+			return nil
+		},
+	}
+	if err := drain(now, r); err != nil {
+		t.Fatal(err)
+	}
+	if !hidden["deterministic"] || !noticed["deterministic"] || !noticed["notice"] {
+		t.Fatalf("local transitions were starved: hidden=%v noticed=%v", hidden, noticed)
+	}
+}
+
 func TestReviewNeverUsesPrivateOrStaleSource(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
 	blog.Load()

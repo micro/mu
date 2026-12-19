@@ -297,9 +297,9 @@ func drain(now time.Time, r runner) error {
 		}
 		v := old
 		v.Updated = now
-		processed++
 		c, ok := r.current(v)
 		if !ok || flag.IsApprovedRevision(v.Kind, v.ID, v.Revision) {
+			processed++
 			v.Status = "superseded"
 			if err = replace(old, v); err != nil {
 				return err
@@ -309,13 +309,19 @@ func drain(now time.Time, r runner) error {
 		if v.Status == "pending" {
 			// No provider call for deterministic violations or oversized source.
 			if flag.Profane(c.Title + "\n" + c.Text) {
+				processed++
 				v.Verdict = "HARMFUL"
 			} else if len(c.Title)+len(c.Text) > maxContentBytes {
+				processed++
 				v.Verdict = "REVIEW"
 			} else {
+				// Items waiting for unavailable inference do not consume the
+				// local transition budget. Continue scanning so later stale,
+				// deterministic, decision and notice records still advance.
 				if !r.canAsk() || calls >= maxCalls {
 					continue
 				}
+				processed++
 				v.Status = "reviewing"
 				v.Attempts++
 				if err = replace(old, v); err != nil {
@@ -350,6 +356,8 @@ func drain(now time.Time, r runner) error {
 				return err
 			}
 			old = v
+		} else {
+			processed++
 		}
 		if v.Status == "decision" {
 			hidden, e := r.hide(c, v.Verdict)
