@@ -47,6 +47,28 @@ func TestGetPrimaryDoesNotMaskObjectStoreFailureWithLocalFallback(t *testing.T) 
 	}
 }
 
+func TestPrimaryOperationsRejectIncompleteObjectStoreConfiguration(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	t.Setenv("S3_ENDPOINT", "https://objects.example.test")
+	t.Setenv("S3_BUCKET", "bucket")
+	t.Setenv("S3_ACCESS_KEY_ID", "")
+	t.Setenv("S3_SECRET_ACCESS_KEY", "")
+	key := "images/gen/config-error.png"
+
+	if _, err := GetPrimary(key); err == nil || !strings.Contains(err.Error(), "required") {
+		t.Fatalf("primary read configuration error = %v", err)
+	}
+	if err := PutPrimary(key, []byte("image"), "image/png"); err == nil || !strings.Contains(err.Error(), "required") {
+		t.Fatalf("primary write configuration error = %v", err)
+	}
+	if err := DeletePrimary(key); err == nil || !strings.Contains(err.Error(), "required") {
+		t.Fatalf("primary delete configuration error = %v", err)
+	}
+	if _, err := (Local{}).Get(key); !errors.Is(err, ErrNotFound) {
+		t.Fatalf("misconfigured primary wrote local fallback: %v", err)
+	}
+}
+
 func TestWalkPortableListsDurableObjectsAndSkipsDerivedData(t *testing.T) {
 	objects := map[string]string{
 		"files/alice/report":                 "report bytes",

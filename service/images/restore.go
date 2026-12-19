@@ -191,7 +191,7 @@ func RestorePrivate(plan *PrivateRestorePlan) (int, error) {
 		case exists:
 			continue
 		default:
-			if err := blob.Put(item.key, item.content, item.mime); err != nil {
+			if err := blob.PutPrimary(item.key, item.content, item.mime); err != nil {
 				rollbackImageBlobs(plan, written)
 				return 0, fmt.Errorf("restore image %q: %w", item.record.ID, err)
 			}

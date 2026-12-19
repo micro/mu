@@ -145,10 +145,43 @@ func Get(key string) ([]byte, error) {
 	return nil, err
 }
 
+// primaryStore resolves the configured durable store without Default's
+// availability fallback. Recovery must fail closed when object storage is
+// configured incorrectly: treating the local disk as primary could hide an
+// existing remote object and make a restore appear complete when it is not.
+func primaryStore() (Store, error) {
+	s3, err := newS3FromSettings()
+	if err != nil {
+		return nil, err
+	}
+	if s3 != nil {
+		return s3, nil
+	}
+	return Local{}, nil
+}
+
 // GetPrimary reads only the configured durable store. Unlike Get it does not
-// fall back to a pre-migration local copy when object storage is unavailable.
-// Recovery conflict checks need this distinction before deciding a key is free.
-func GetPrimary(key string) ([]byte, error) { return Default().Get(key) }
+// fall back to a pre-migration local copy when object storage is unavailable or
+// misconfigured. Recovery conflict checks need this distinction before
+// deciding a key is free.
+func GetPrimary(key string) ([]byte, error) {
+	s, err := primaryStore()
+	if err != nil {
+		return nil, err
+	}
+	return s.Get(key)
+}
+
+// PutPrimary writes only to the configured durable store. Recovery uses this
+// instead of Put so incomplete object-store settings cannot silently redirect
+// restored bytes to local disk.
+func PutPrimary(key string, content []byte, contentType string) error {
+	s, err := primaryStore()
+	if err != nil {
+		return err
+	}
+	return s.Put(key, content, contentType)
+}
 
 // Delete removes bytes from the configured store, and from the local disk if a
 // pre-switch copy is still there.
@@ -164,7 +197,13 @@ func Delete(key string) error {
 // DeletePrimary removes only the object written to the configured store. It is
 // used to roll back a failed recovery write without deleting an older local
 // fallback that existed before the attempt.
-func DeletePrimary(key string) error { return Default().Delete(key) }
+func DeletePrimary(key string) error {
+	s, err := primaryStore()
+	if err != nil {
+		return err
+	}
+	return s.Delete(key)
+}
 
 // WalkPortable visits durable object-store bytes that must travel with an
 // instance backup. Derived thumbnails, remote-image caches and map tiles are
