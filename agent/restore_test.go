@@ -162,6 +162,10 @@ func TestPreparePrivateAgentRestoreRejectsInvalidDefinition(t *testing.T) {
 	if restored, err := PreparePrivateAgentRestore("destination", userdb.ExportCollection{Namespace: ns, Collection: collection, Records: []userdb.Record{record}}); err != nil || len(restored) != 1 {
 		t.Fatalf("older long definition was not preserved: %+v, %v", restored, err)
 	}
+	record.Data = map[string]interface{}{"name": "Legacy external agent", "prompt": ""}
+	if restored, err := PreparePrivateAgentRestore("destination", userdb.ExportCollection{Namespace: ns, Collection: collection, Records: []userdb.Record{record}}); err != nil || len(restored) != 1 || restored[0].Data["prompt"] != "" {
+		t.Fatalf("legacy empty instruction was not preserved: %+v, %v", restored, err)
+	}
 	if _, err := PreparePrivateAgentRestore("destination", userdb.ExportCollection{Namespace: "apps/fake", Collection: collection}); err == nil {
 		t.Fatal("mismatched collection accepted")
 	}
