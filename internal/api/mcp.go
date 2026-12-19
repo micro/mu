@@ -627,6 +627,9 @@ func toolCaller(r *http.Request) string {
 }
 
 func ExecuteTool(r *http.Request, name string, args map[string]any) (result string, failed bool, callErr error) {
+	if r != nil {
+		r = CredentialRequest(r)
+	}
 	started := time.Now()
 	defer func() {
 		outcome := "ok"
@@ -829,6 +832,9 @@ func checkTokenScope(r *http.Request, toolName string) error {
 		return nil
 	}
 	svc := serviceOf(toolName)
+	if spec, ok := service.SpecFor(svc); ok && spec.FullAccount {
+		return fmt.Errorf("this service requires full account access")
+	}
 	if svc == "" || !tok.AllowsService(svc) {
 		return fmt.Errorf("this token is not scoped for %s", toolName)
 	}

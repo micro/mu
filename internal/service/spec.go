@@ -1,6 +1,7 @@
 package service
 
 import (
+	"context"
 	"reflect"
 	"sort"
 	"strings"
@@ -58,6 +59,12 @@ type Spec struct {
 	// Scoped marks a service holding one user's data, or spending their
 	// credits. A caller with no authenticated account cannot reach it at all.
 	Scoped bool
+	// FullAccount requires an unrestricted account grant. Composing private
+	// services must never expand a service-scoped credential or agent.
+	FullAccount bool
+	// LocalSearch is an optional read-only projection of records this service
+	// already owns. It must respect AccountFrom and never contact a provider.
+	LocalSearch func(context.Context, string, int) []LocalMatch `json:"-"`
 	// Endpoints describes each method, keyed by method name. Every exported
 	// RPC method must appear; TestEveryEndpointIsDescribed enforces it.
 	Endpoints map[string]Endpoint

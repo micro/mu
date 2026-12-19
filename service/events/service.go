@@ -3,6 +3,7 @@ package events
 import (
 	"context"
 	"fmt"
+	"net/url"
 	"strings"
 	"time"
 
@@ -262,7 +263,26 @@ func parseWhen(s string) (time.Time, error) {
 	return time.Time{}, fmt.Errorf("could not parse time %q; use RFC3339 like 2026-07-22T15:00:00+01:00", s)
 }
 
+// localSearch is a read-only projection for the account's universal search.
+func localSearch(ctx context.Context, query string, limit int) []service.LocalMatch {
+	owner := service.AccountFrom(ctx)
+	if owner == "" || service.RestrictedCaller(ctx) || limit <= 0 || strings.TrimSpace(query) == "" {
+		return nil
+	}
+	var matches []service.LocalMatch
+	for _, e := range List(owner) {
+		if strings.Contains(strings.ToLower(e.Title+" "+e.Note), strings.ToLower(query)) {
+			matches = append(matches, service.LocalMatch{Kind: "event", Title: e.Title, Preview: e.When.Format("2 Jan 2006 15:04") + " " + e.Note, URL: "/events?id=" + url.QueryEscape(e.ID)})
+			if len(matches) >= limit {
+				break
+			}
+		}
+	}
+	return matches
+}
+
 var Spec = service.Spec{
+	LocalSearch: localSearch,
 	Name:        "events",
 	Handler:     new(Server),
 	Description: "Schedule events and reminders",

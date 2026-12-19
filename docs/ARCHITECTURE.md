@@ -64,6 +64,14 @@ Groups, Notes and Tasks have direct bindings through the existing gateway. Other
 services migrate incrementally, with typed adapters and permission tests. The
 existing Specs remain authoritative for current APIs and agent tools.
 
+## Account and service authorization
+
+The account is the data boundary, regardless of entry point. Authentication establishes the account; the request cannot choose an account ID for a private read. The session or explicit bearer credential establishes the maximum grant, and an agent's selected services further narrow it. Scope selection is checked at tool dispatch, not only in the model prompt or catalogue. Empty grants select nothing. External framework delegation is disabled until it can propagate the same identity, grant and destination policy.
+
+The Search service composes source-owned local projections and explicitly public archive records. It requires a full-account grant: a token or specialist restricted to Search cannot use it to read Mail, Contacts or Docs indirectly. A separate group identity owns shared group records; public agent apps and guests have no personal tool identity. Public archives do not infer publication from an empty owner field alone. Legacy blog entries need an explicit public flag.
+
+Reading private data is not permission to distribute it. The desired boundary for every outbound channel is explicit owner authorization of the content and recipient; account-scoped reads alone do not implement a universal outbound confirmation system. Provider connections must be bound to the authenticated owner and never reused for public, shared or unrelated runs.
+
 ## Workspace information architecture
 
 Navigation is a projection of the runtime's ownership model, not an independent
