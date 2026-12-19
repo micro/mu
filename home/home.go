@@ -92,8 +92,8 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 			prompt = agent.HomeChatActions() + `<p>Choose a plan or add credit to talk to Micro.</p><div class="form-actions"><a href="/pricing">Choose a plan</a><a href="/account/topup">Add credit</a></div>`
 		}
 		now := account.LocalNow(acc.ID)
-		header := `<div class="home-date"><time datetime="` + now.Format("2006-01-02") + `">` + now.Format("Monday, 2 January") + `</time><span id="home-weather">` + weatherLine(acc.ID) + `</span></div>`
-		app.Respond(w, r, app.Response{Title: "Home", HTML: app.PageControls("", tabs("overview"), header+`<div class="form-actions"><a href="/search" class="btn">Search workspace</a></div>`) + workspace(acc.ID, prompt)})
+		header := `<div class="home-date"><time datetime="` + now.Format("2006-01-02") + `">` + now.Format("Monday, 2 January") + `</time><span id="home-weather">` + weatherLine(acc.ID) + `</span><a href="/search">Search workspace</a></div>`
+		app.Respond(w, r, app.Response{Title: "Home", HTML: app.PageControls("", tabs("overview"), header) + workspace(acc.ID, prompt)})
 		return
 	}
 	snapshot, pending := overview(acc)
