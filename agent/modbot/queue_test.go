@@ -233,3 +233,36 @@ func TestInterruptedReviewIsNotPaidAgain(t *testing.T) {
 		t.Fatalf("interrupted review lost: %v %+v", err, rows)
 	}
 }
+
+func TestAppClearancePersistsWithoutReclassifying(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	now := time.Date(2030, 1, 1, 10, 0, 0, 0, time.UTC)
+	c := event.PublicationContent{Kind: "app", ID: "approval-decision-test", Owner: "owner", Revision: "revision", Text: "Useful app"}
+	if err := edit(func(s *store) bool { return add(s, c, false, now) }); err != nil {
+		t.Fatal(err)
+	}
+	calls, approvals := 0, 0
+	r := runner{canAsk: func() bool { return true }, classify: func(string, string) (string, error) { calls++; return "OK", nil },
+		current: func(Review) (event.PublicationContent, bool) { return c, true },
+		approve: func(event.PublicationContent) (bool, error) {
+			approvals++
+			if approvals == 1 {
+				return false, fmt.Errorf("temporary storage error")
+			}
+			return true, nil
+		},
+		hide: func(event.PublicationContent, string) (bool, error) {
+			t.Fatal("positive decision hid content")
+			return false, nil
+		}}
+	if err := drain(now, r); err == nil {
+		t.Fatal("expected durable approval failure")
+	}
+	if err := drain(now.Add(time.Hour), r); err != nil {
+		t.Fatal(err)
+	}
+	_, rows, err := Snapshot()
+	if err != nil || len(rows) != 1 || rows[0].Status != "cleared" || calls != 1 || approvals != 2 {
+		t.Fatalf("decision not resumed exactly: %+v %v calls=%d approvals=%d", rows, err, calls, approvals)
+	}
+}

@@ -211,7 +211,7 @@ func itemPayment(w http.ResponseWriter, r *http.Request, slug string) {
 	}
 	mutex.RLock()
 	p := apps[slug]
-	if !originalApp(p) || (p.AuthorID != u.ID && (!p.Public || p.paid())) {
+	if !originalApp(p) || (p.AuthorID != u.ID && (!catalogueVisible(p) || p.paid())) {
 		mutex.RUnlock()
 		fail(404, "Item unavailable")
 		return
@@ -245,7 +245,7 @@ func itemPayment(w http.ResponseWriter, r *http.Request, slug string) {
 		}
 		mutex.Lock()
 		current := apps[slug]
-		if current == nil || current.ID != a.ID || current.AuthorID != a.AuthorID || !current.Public || current.paid() {
+		if current == nil || current.ID != a.ID || current.AuthorID != a.AuthorID || !catalogueVisible(current) || current.paid() {
 			mutex.Unlock()
 			fail(409, "Listing changed. Reopen the app.")
 			return

@@ -64,7 +64,7 @@ func servePublicLink(w http.ResponseWriter, r *http.Request, slug string) bool {
 		if match := aliasTarget(slug); match != nil && match.Public {
 			target = match.Slug
 		}
-	} else if a.Public && a.PublicSlug != "" {
+	} else if catalogueVisible(a) && a.PublicSlug != "" {
 		redirect = a.PublicSlug
 	}
 	mutex.RUnlock()

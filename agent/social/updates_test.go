@@ -181,3 +181,44 @@ func TestEditorialScheduleDoesNotMoveOnRestart(t *testing.T) {
 		t.Fatalf("schedule did not persist: %+v %v", stored, err)
 	}
 }
+
+func TestEditorialRetriesDefiniteModelFailureOnlyOnce(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	now := time.Date(2030, 1, 1, 10, 0, 0, 0, time.UTC)
+	src := updateSource{"blog", "A useful source", "https://example.test/article"}
+	calls := 0
+	r := editorialRunner{
+		sources: func(time.Time, time.Time) []updateSource { return []updateSource{src} },
+		recent:  func() []string { return nil },
+		ask: func(p *model.Prompt) (string, error) {
+			calls++
+			if p.MaxTokens < 1024 {
+				t.Fatal("reasoning model cannot return a completion in tiny budget")
+			}
+			return "", fmt.Errorf("temporary provider error")
+		},
+	}
+	for _, at := range []time.Time{now, now.Add(time.Minute), now.Add(time.Hour), now.Add(2 * time.Hour), now.Add(3 * time.Hour)} {
+		if err := runUpdate(at, r); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if calls != 2 {
+		t.Fatalf("expected one bounded retry, got %d calls", calls)
+	}
+}
+
+func TestEditorialRecoverySharesHourlyClaim(t *testing.T) {
+	now := time.Date(2030, 1, 1, 10, 5, 0, 0, time.UTC)
+	if !editorialDue(updateState{}, now) {
+		t.Fatal("first run delayed")
+	}
+	for _, state := range []updateState{{LastCheck: now}, {LastAttempt: now}} {
+		if editorialDue(state, now.Add(time.Minute)) {
+			t.Fatal("duplicate recovery after claim")
+		}
+		if !editorialDue(state, now.Add(time.Hour)) {
+			t.Fatal("missed next hour")
+		}
+	}
+}

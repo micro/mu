@@ -14,7 +14,7 @@ import (
 )
 
 func deviceEligible(a *App) bool {
-	if a == nil || !a.Public || a.Unlisted || a.paid() || a.ID == "" || !slugRe.MatchString(a.Slug) {
+	if !catalogueVisible(a) || a.paid() || a.ID == "" || !slugRe.MatchString(a.Slug) {
 		return false
 	}
 	return a.PublicSlug == ""

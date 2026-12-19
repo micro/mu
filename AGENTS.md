@@ -48,7 +48,7 @@ cron job can all reach the same account.
 
 ## Parts of the personal space
 
-**Apps** are focused interfaces people open and share. They use sandboxed code and permitted service capabilities; they need not invoke an agent. Publishing an app does not share the owner's data or credentials.
+**Apps** are focused interfaces people open and share. They use sandboxed code and permitted service capabilities; they need not invoke an agent. Publishing an app does not share the owner's data or credentials. On moderated instances Public is a request for catalogue distribution: a new or edited revision remains an owner preview until Modbot or the operator approves that exact revision. Private and unlisted apps stay out of catalogue review. Built-in and unchanged operator-managed XYZ packages are release-curated. Wallet publications remain unlisted.
 
 **Services** are the building blocks, one directory each, each with
 an API surface and a set of tools derived from the same Spec. A dedicated
@@ -96,7 +96,7 @@ Breadth behind one account is the value.
 Only Account, Profile, Admin and Logout stay in the account menu. Keep the styling sparse.
 
 Home has Overview, Feed and Library tabs and shows its page title. Kids is an Apps view, has its own title and retains its existing URL. Home shows date/weather, Ask Micro, Recent (apps, services, agents and threads opened on this device, scoped to the account) and Apps. Kids shares public catalogue activities and limits Continue playing to current free Kids tiles from that account’s device history. Home is a launcher: distinct sections, app icons with labels beneath, mixed Recent destinations as labelled rows, and ordinary links opening apps on their own pages. Services has its own desktop destination and is reachable from More and Home shortcuts on phones. Do not restore Inbox/Agents/Scheduled dashboard cards or a permanent chat column. Legacy overview JSON and client contracts remain compatible. Feed composes blog, news, markets, video and additional
-service cards, including Images, account-scoped Prayer and at most two native public Social updates. Social owns the public composer and posting tool; the hosted opt-out (self-hosted opt-in) editorial agent may publish one grounded, reviewed update per hour from the last hour of public cache records, or skip. Do not enable the external firehose or duplicate breaking headlines. Pins are compact service shortcuts on Overview. Home Library
+service cards, including Images, account-scoped Prayer and at most two native public Social updates. Social owns the public composer and posting tool; the hosted opt-out (self-hosted opt-in) editorial agent may publish one grounded, reviewed update per hour from recent public cache records with a bounded six-hour initial/catch-up window, or skip. Do not enable the external firehose or duplicate breaking headlines. Pins are compact service shortcuts on Overview. Home Library
 composes owned notes, documents, apps and files; it is not saved messages. Link directly to each owning service or Studio for creation and management. Do not duplicate editors, wake a workspace for a listing, or advertise its inactive status on the general Library view.
 Inbox owns messages. All, Unread, Saved and Sent filter conversations; Saved
 is an explicit per-account bookmark, independent of read state. Notes and files

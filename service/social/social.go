@@ -56,27 +56,28 @@ type Message struct {
 }
 
 // addMessage adds a message to the feed (prepend, dedup, cap, save)
-func addMessage(p *Message) {
+func addMessage(p *Message) error {
 	mutex.Lock()
 	// Dedup by ID
 	for _, existing := range messages {
 		if existing.ID == p.ID {
 			mutex.Unlock()
-			return
+			return nil
 		}
 	}
-	messages = append([]*Message{p}, messages...)
-	if len(messages) > 500 {
-		messages = messages[:500]
+	next := append([]*Message{p}, messages...)
+	if len(next) > 500 {
+		next = next[:500]
 	}
+	if err := data.SaveJSON("social.json", next); err != nil {
+		mutex.Unlock()
+		return fmt.Errorf("save public update: %w", err)
+	}
+	messages = next
 	updateCacheLocked()
 	mutex.Unlock()
 
 	indexMessages([]*Message{p})
-	if err := save(); err != nil {
-		app.Log("social", "could not save public update %s: %v", p.ID, err)
-		return
-	}
 
 	// Imported watcher stories use _system and are news cache material, not a
 	// person's submission. Only canonical local public updates enter review.
@@ -84,6 +85,7 @@ func addMessage(p *Message) {
 		event.PublicationChanged("social", p.ID, p.AuthorID, socialPublicationRevision(p))
 	}
 	event.Publish(event.Event{Type: "social_updated"})
+	return nil
 }
 
 func socialPublicationRevision(message *Message) string {
@@ -188,13 +190,15 @@ func SurfaceBreaking(category, title, link string) {
 	}
 	id := fmt.Sprintf("%x", md5.Sum([]byte("breaking:"+key)))[:16]
 
-	addMessage(&Message{
+	if err := addMessage(&Message{
 		ID:       id,
 		Author:   category,
 		AuthorID: "_system",
 		Content:  content,
 		PostedAt: time.Now(),
-	})
+	}); err != nil {
+		app.Log("social", "could not save imported update: %v", err)
+	}
 }
 
 // Nothing is announced from here, and it is worth saying why rather than
@@ -613,7 +617,10 @@ func handleCreateReply(w http.ResponseWriter, r *http.Request) {
 		PostedAt: time.Now(),
 	}
 
-	addMessage(reply)
+	if err := addMessage(reply); err != nil {
+		app.RespondError(w, http.StatusServiceUnavailable, "Could not save reply")
+		return
+	}
 
 	app.Log("social", "Message by %s in thread %s", acc.Name, parentID)
 

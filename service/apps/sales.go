@@ -63,7 +63,7 @@ func buy(w http.ResponseWriter, r *http.Request, slug string) {
 	}
 	mutex.RLock()
 	p := apps[slug]
-	if p == nil || !p.Public || p.ID == "" || !p.paid() || p.ID != r.PostFormValue("id") || p.priceLabel() != r.PostFormValue("price") {
+	if !catalogueVisible(p) || p.ID == "" || !p.paid() || p.ID != r.PostFormValue("id") || p.priceLabel() != r.PostFormValue("price") {
 		mutex.RUnlock()
 		app.RespondError(w, 409, "Listing changed. Review the current price.")
 		return

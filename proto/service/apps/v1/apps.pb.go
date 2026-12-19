@@ -2004,6 +2004,7 @@ type ShareResponse struct {
 	Url           string                 `protobuf:"bytes,1,opt,name=url,proto3" json:"url,omitempty"`
 	Collection    string                 `protobuf:"bytes,2,opt,name=collection,proto3" json:"collection,omitempty"`
 	Visibility    string                 `protobuf:"bytes,3,opt,name=visibility,proto3" json:"visibility,omitempty"`
+	Review        string                 `protobuf:"bytes,4,opt,name=review,proto3" json:"review,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2055,6 +2056,13 @@ func (x *ShareResponse) GetCollection() string {
 func (x *ShareResponse) GetVisibility() string {
 	if x != nil {
 		return x.Visibility
+	}
+	return ""
+}
+
+func (x *ShareResponse) GetReview() string {
+	if x != nil {
+		return x.Review
 	}
 	return ""
 }
@@ -2683,7 +2691,7 @@ const file_service_apps_v1_apps_proto_rawDesc = "" +
 	"\x04slug\x18\x01 \x01(\tR\x04slug\x12\x1e\n" +
 	"\n" +
 	"visibility\x18\x02 \x01(\tR\n" +
-	"visibility\"a\n" +
+	"visibility\"y\n" +
 	"\rShareResponse\x12\x10\n" +
 	"\x03url\x18\x01 \x01(\tR\x03url\x12\x1e\n" +
 	"\n" +
@@ -2691,7 +2699,8 @@ const file_service_apps_v1_apps_proto_rawDesc = "" +
 	"collection\x12\x1e\n" +
 	"\n" +
 	"visibility\x18\x03 \x01(\tR\n" +
-	"visibility\"\xa4\x01\n" +
+	"visibility\x12\x16\n" +
+	"\x06review\x18\x04 \x01(\tR\x06review\"\xa4\x01\n" +
 	"\fShowcaseItem\x12\x12\n" +
 	"\x04slug\x18\x01 \x01(\tR\x04slug\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12 \n" +

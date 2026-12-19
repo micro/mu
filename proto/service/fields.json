@@ -594,6 +594,10 @@
       "number": 2,
       "type": "string"
     },
+    "review": {
+      "number": 4,
+      "type": "string"
+    },
     "url": {
       "number": 1,
       "type": "string"

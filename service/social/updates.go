@@ -81,6 +81,8 @@ func publishUpdate(authorID, author, content string) (*Message, error) {
 		author = authorID
 	}
 	p := &Message{ID: fmt.Sprintf("%d", time.Now().UnixNano()), Author: author, AuthorID: authorID, Content: content, PostedAt: time.Now()}
-	addMessage(p)
+	if err := addMessage(p); err != nil {
+		return nil, err
+	}
 	return p, nil
 }

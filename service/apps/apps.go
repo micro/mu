@@ -320,7 +320,7 @@ func ModerationReferences() []event.Record {
 	defer mutex.RUnlock()
 	var refs []event.Record
 	for _, a := range apps {
-		if a != nil && a.Public && !a.Unlisted && a.AuthorID != "" && !a.Official {
+		if a != nil && a.Public && !a.Unlisted && a.AuthorID != "" && !curatedPublication(a) {
 			refs = append(refs, event.Record{Type: event.ContentPublished, Service: "app", Account: a.AuthorID, Resource: a.Slug, Version: appPublicationRevision(a)})
 		}
 	}
@@ -349,7 +349,7 @@ func Preview() string {
 	// Show 3 most recent public apps
 	var public []*App
 	for _, a := range apps {
-		if a.Public && !duplicateXYZLocked(a) && !flag.IsHidden("app", a.Slug) {
+		if catalogueVisible(a) && !duplicateXYZLocked(a) {
 			public = append(public, a)
 		}
 	}
@@ -404,7 +404,8 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 	if (r.Method == http.MethodGet || r.Method == http.MethodHead) && path == "/"+slug && servePublicLink(w, r, slug) {
 		return
 	}
-	if a := GetApp(slug); a != nil && (a.Public || a.Unlisted) && flag.IsHidden("app", a.Slug) {
+	if a := GetApp(slug); a != nil && moderationUnavailable(a) {
+		w.Header().Set("X-Robots-Tag", "noindex, nofollow")
 		_, viewer := auth.TrySession(r)
 		if viewer == nil || (!viewer.Admin && viewer.ID != a.AuthorID) {
 			http.NotFound(w, r)
@@ -605,10 +606,10 @@ func handleList(w http.ResponseWriter, r *http.Request) {
 	mutex.RLock()
 	var list []*App
 	for _, a := range apps {
-		if duplicateXYZLocked(a) || author != "" && (a.AuthorID != author || !a.Public) {
+		if duplicateXYZLocked(a) || author != "" && (a.AuthorID != author || !catalogueVisible(a)) {
 			continue
 		}
-		if !a.Official && ((a.Public && !flag.IsHidden("app", a.Slug)) || (owner != "" && a.AuthorID == owner)) {
+		if !a.Official && (catalogueVisible(a) || (owner != "" && a.AuthorID == owner)) {
 			list = append(list, a)
 		}
 	}
@@ -642,7 +643,7 @@ func handleList(w http.ResponseWriter, r *http.Request) {
 				Tags:        a.Tags,
 				Price:       a.Price, Cents: a.Cents,
 				Installs: a.Installs,
-				CanEdit:  viewer != nil && (viewer.Admin || a.AuthorID == owner), Public: a.Public,
+				CanEdit:  viewer != nil && (viewer.Admin || a.AuthorID == owner), Public: catalogueVisible(a),
 			}
 		}
 		app.RespondJSON(w, summaries)
@@ -767,7 +768,8 @@ func handleView(w http.ResponseWriter, r *http.Request, slug string) {
 		app.Error(w, r, http.StatusNotFound, "App not found")
 		return
 	}
-	if (a.Public || a.Unlisted) && flag.IsHidden("app", a.Slug) {
+	if moderationUnavailable(a) {
+		w.Header().Set("X-Robots-Tag", "noindex, nofollow")
 		_, viewer := auth.TrySession(r)
 		if viewer == nil || (!viewer.Admin && viewer.ID != a.AuthorID) {
 			http.NotFound(w, r)
@@ -1068,7 +1070,7 @@ func ForkApp(slug, newSlug, authorID, authorName string) (*App, error) {
 	mutex.RLock()
 	a, ok := apps[slug]
 	mutex.RUnlock()
-	if !ok || ((!a.Public || a.paid() || flag.IsHidden("app", a.Slug)) && a.AuthorID != authorID) {
+	if !ok || ((!catalogueVisible(a) || a.paid()) && a.AuthorID != authorID) {
 		return nil, fmt.Errorf("app not found: %s", slug)
 	}
 
@@ -1141,7 +1143,8 @@ func handleApp(w http.ResponseWriter, r *http.Request, slug string) {
 		app.Error(w, r, http.StatusNotFound, "App not found")
 		return
 	}
-	if (a.Public || a.Unlisted) && flag.IsHidden("app", a.Slug) {
+	if moderationUnavailable(a) {
+		w.Header().Set("X-Robots-Tag", "noindex, nofollow")
 		_, viewer := auth.TrySession(r)
 		if viewer == nil || (!viewer.Admin && viewer.ID != a.AuthorID) {
 			http.NotFound(w, r)
@@ -1871,7 +1874,7 @@ func Public() []*App {
 
 	var list []*App
 	for _, a := range apps {
-		if !a.Public || a.Official || duplicateXYZLocked(a) {
+		if !catalogueVisible(a) || a.Official || duplicateXYZLocked(a) {
 			continue
 		}
 		// Hide apps from banned users and flagged apps.
@@ -1891,7 +1894,7 @@ func ByAuthor(authorID string) []*App {
 
 	var list []*App
 	for _, a := range apps {
-		if a.AuthorID == authorID && a.Public && !duplicateXYZLocked(a) && !flag.IsHidden("app", a.Slug) {
+		if a.AuthorID == authorID && catalogueVisible(a) && !duplicateXYZLocked(a) {
 			list = append(list, a)
 		}
 	}
@@ -1986,7 +1989,7 @@ func SearchApps(query string) []*App {
 
 	var results []*App
 	for _, a := range apps {
-		if !a.Public || a.Official || duplicateXYZLocked(a) {
+		if !catalogueVisible(a) || a.Official || duplicateXYZLocked(a) {
 			continue
 		}
 		if strings.Contains(normalizeAppSearch(a.Name+" "+a.Slug+" "+a.Description+" "+a.Tags), query) {

@@ -7,6 +7,7 @@ import (
 	"mu/internal/app"
 	"mu/internal/auth"
 	"mu/internal/model"
+	"mu/service/apps"
 	"mu/service/events"
 )
 
@@ -29,7 +30,7 @@ func RunSchedule(s *events.Event, revision string, due time.Time) {
 	if s == nil || s.Owner != auth.MicroID || s.ID != ScheduleID || s.Kind != ScheduleKind || s.Paused || fmt.Sprint(s.Sequence) != revision || due.IsZero() {
 		return
 	}
-	if err := drain(time.Now(), runner{classify: classify, canAsk: Configured, current: current, hide: hide, notify: sendNotice}); err != nil {
+	if err := drain(time.Now(), runner{classify: classify, canAsk: Configured, current: current, hide: hide, approve: apps.ModerationApprove, notify: sendNotice}); err != nil {
 		app.Log(ID, "review queue: %v", err)
 	}
 }
