@@ -93,14 +93,14 @@ func (Server) Search(ctx context.Context, req *AppSearchRequest, rsp *AppSearchR
 	mutex.RLock()
 	aliases := make(map[string][]string)
 	for _, a := range apps {
-		if a.Public && !a.paid() && isManagedXYZ(a) && !auth.IsBanned(a.AuthorID) && !flag.IsHidden("app", a.Slug) {
+		if catalogueVisible(a) && !a.paid() && isManagedXYZ(a) {
 			if target := supersededXYZReplacementLocked(a); target != nil {
 				aliases[target.Slug] = append(aliases[target.Slug], normalizeAppSearch(a.Name+" "+a.Slug))
 			}
 		}
 	}
 	for _, a := range apps {
-		if a.Official || ((!a.Public || a.Unlisted) && a.AuthorID != owner) || duplicateXYZLocked(a) ||
+		if a.Official || (!catalogueVisible(a) && a.AuthorID != owner) || duplicateXYZLocked(a) ||
 			auth.IsBanned(a.AuthorID) || flag.IsHidden("app", a.Slug) || (tag != "" && !hasTag(a.Tags, tag)) {
 			continue
 		}
@@ -166,8 +166,8 @@ func (Server) Search(ctx context.Context, req *AppSearchRequest, rsp *AppSearchR
 	var b strings.Builder
 	for _, a := range results {
 		visibility := "public"
-		if !a.Public || a.Unlisted {
-			visibility = "yours"
+		if !catalogueVisible(&a) {
+			visibility = a.visibilityLabel() + "; yours"
 		}
 		price := "free; can embed"
 		if a.paid() {
@@ -211,7 +211,7 @@ func (Server) Read(ctx context.Context, req *AppReadRequest, rsp *AppReadRespons
 	}
 
 	a := GetApp(req.Slug)
-	if a == nil || ((!a.Public || flag.IsHidden("app", a.Slug)) && a.AuthorID != service.AccountFrom(ctx)) {
+	if a == nil || (!catalogueVisible(a) && a.AuthorID != service.AccountFrom(ctx)) {
 		return fmt.Errorf("app not found: %s", req.Slug)
 	}
 	rsp.Item = appResult(a)

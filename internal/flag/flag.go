@@ -17,6 +17,7 @@ import (
 // FlaggedItem represents a piece of content that has been flagged.
 type FlaggedItem struct {
 	ApprovedRevision string    `json:"approved_revision,omitempty"`
+	ReviewedRevision string    `json:"reviewed_revision,omitempty"`
 	Approved         bool      `json:"approved,omitempty"`
 	ContentType      string    `json:"content_type"` // "post", "thread", etc.
 	ContentID        string    `json:"content_id"`
@@ -126,6 +127,9 @@ func Add(contentType, contentID, username string) (int, bool, error) {
 		}
 	}
 
+	if item.FlagCount == 0 {
+		item.FlaggedAt = time.Now()
+	}
 	item.FlaggedBy = append(item.FlaggedBy, username)
 	item.FlagCount++
 
@@ -205,8 +209,16 @@ func ApproveRevision(contentType, contentID, revision string) error {
 	key := contentType + ":" + contentID
 
 	mutex.Lock()
+	old := flags[key]
 	flags[key] = &FlaggedItem{ContentType: contentType, ContentID: contentID, Approved: true, ApprovedRevision: revision}
 	err := saveUnlocked()
+	if err != nil {
+		if old == nil {
+			delete(flags, key)
+		} else {
+			flags[key] = old
+		}
+	}
 	mutex.Unlock()
 
 	if err != nil {
@@ -335,4 +347,42 @@ func IsApprovedRevision(contentType, contentID, revision string) bool {
 	defer mutex.RUnlock()
 	item := flags[contentType+":"+contentID]
 	return item != nil && item.Approved && !item.Flagged && (contentType == "social" || (revision != "" && item.ApprovedRevision == revision))
+}
+
+// MarkReviewed records an automated clearance, without clearing reports or
+// granting the operator-approval exception to subsequent report reviews.
+func MarkReviewed(contentType, contentID, revision string) error {
+	if revision == "" {
+		return fmt.Errorf("missing publication revision")
+	}
+	mutex.Lock()
+	defer mutex.Unlock()
+	key := contentType + ":" + contentID
+	old := flags[key]
+	item := FlaggedItem{ContentType: contentType, ContentID: contentID}
+	if old != nil {
+		item = *old
+	}
+	if item.ReviewedRevision == revision {
+		return nil
+	}
+	item.ReviewedRevision = revision
+	flags[key] = &item
+	if err := saveUnlocked(); err != nil {
+		if old == nil {
+			delete(flags, key)
+		} else {
+			flags[key] = old
+		}
+		return err
+	}
+	return nil
+}
+
+func IsReviewedRevision(contentType, contentID, revision string) bool {
+	mutex.RLock()
+	defer mutex.RUnlock()
+	item := flags[contentType+":"+contentID]
+	return revision != "" && item != nil && !item.Flagged &&
+		(item.ReviewedRevision == revision || (item.Approved && item.ApprovedRevision == revision))
 }

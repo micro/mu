@@ -1,6 +1,12 @@
 package apps
 
 import (
+	"context"
+	"mu/internal/auth"
+	"mu/internal/flag"
+	"mu/internal/service"
+	"net/http"
+	"net/http/httptest"
 	"strings"
 	"testing"
 	"time"
@@ -24,5 +30,92 @@ func TestModerationPublicationOnlyReturnsCurrentPublicSource(t *testing.T) {
 		if _, ok := ModerationPublication(slug); ok {
 			t.Fatalf("%s source entered public moderation", slug)
 		}
+	}
+}
+
+func TestCatalogueRequiresCurrentReview(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	t.Setenv("MODBOT_ENABLED", "on")
+	owner := "catalogue-review-owner"
+	auth.SetAccountForTest(&auth.Account{ID: owner, Approved: true})
+	t.Cleanup(func() { auth.RemoveAccountForTest(owner) })
+	a := &App{ID: "catalogue-review-id", Slug: "catalogue-review-test", PublicSlug: "catalogue-review-public-link", Name: "Unique Review Name", HTML: "<p>Useful app</p>", AuthorID: owner, Public: true}
+	private := &App{ID: "review-private", Slug: "review-private", AuthorID: owner, HTML: "private"}
+	unlisted := &App{ID: "review-unlisted", Slug: "review-unlisted", AuthorID: owner, HTML: "unlisted", Unlisted: true}
+	curated := &App{ID: "curated-review-id", Slug: "curated-review-test", Name: "Curated", HTML: "<p>Curated</p>", AuthorID: auth.OperatorID, Public: true}
+	curated.Installation = &Installation{Catalog: defaultCatalogURL, Managed: true, Fingerprint: appFingerprint(curated)}
+	mutex.Lock()
+	old := apps
+	apps = map[string]*App{a.Slug: a, private.Slug: private, unlisted.Slug: unlisted, curated.Slug: curated}
+	mutex.Unlock()
+	t.Cleanup(func() { mutex.Lock(); apps = old; mutex.Unlock() })
+	c, ok := ModerationPublication(a.Slug)
+	if !ok {
+		t.Fatal("pending submission invisible to moderation")
+	}
+	check := func(want bool) {
+		t.Helper()
+		if catalogueVisible(a) != want || (len(ByAuthor(owner)) == 1) != want || (len(SearchApps("Unique Review Name")) == 1) != want || eligibleForShowcase(a) != want || (resolveLink(a.Slug) != nil) != want {
+			t.Fatalf("inconsistent public projection want %t", want)
+		}
+		ctx := service.WithAccount(context.Background(), "visitor")
+		var rsp AppSearchResponse
+		if err := (Server{}).Search(ctx, &AppSearchRequest{Query: "Unique Review Name"}, &rsp); err != nil || strings.Contains(rsp.Text, "- "+a.Name+" (") != want {
+			t.Fatalf("Search %+v %v", rsp, err)
+		}
+		var read AppReadResponse
+		if err := (Server{}).Read(ctx, &AppReadRequest{Slug: a.Slug}, &read); (err == nil) != want {
+			t.Fatalf("Read %v", err)
+		}
+		for _, path := range []string{"/apps/" + a.Slug + "?raw=1", "/apps/" + a.PublicSlug + "?raw=1", "/apps/" + a.Slug + "/icon.svg"} {
+			r := httptest.NewRequest(http.MethodGet, path, nil)
+			w := httptest.NewRecorder()
+			Handler(w, r)
+			if !want && w.Code != 404 {
+				t.Fatalf("pending resource %s returned %d", path, w.Code)
+			}
+			if want && w.Code != 200 {
+				t.Fatalf("approved resource %s returned %d", path, w.Code)
+			}
+		}
+	}
+	check(false)
+	if a.visibilityLabel() != "Pending review" || catalogueVisible(private) || catalogueVisible(unlisted) || !catalogueVisible(curated) {
+		t.Fatal("incorrect initial visibility")
+	}
+	if got, err := ModerationApprove(c); !got || err != nil {
+		t.Fatalf("review %t %v", got, err)
+	}
+	if flag.IsApprovedRevision("app", a.Slug, c.Revision) {
+		t.Fatal("automatic approval prevented report reconsideration")
+	}
+	flag.Load() // persisted proof
+	check(true)
+	mutex.Lock()
+	a.HTML = "<p>Revised app</p>"
+	mutex.Unlock()
+	check(false)
+	if got, err := ModerationApprove(c); got || err != nil {
+		t.Fatalf("stale decision accepted %t %v", got, err)
+	}
+	next, _ := ModerationPublication(a.Slug)
+	if err := flag.ApproveRevision("app", a.Slug, next.Revision); err != nil {
+		t.Fatal(err)
+	}
+	check(true)
+	if err := flag.AdminFlag("app", a.Slug, "operator"); err != nil {
+		t.Fatal(err)
+	}
+	check(false)
+	// Edits to a release-curated package also need review.
+	curated.HTML = "<p>Locally modified</p>"
+	if catalogueVisible(curated) {
+		t.Fatal("curated bypass survived modification")
+	}
+	r := httptest.NewRequest(http.MethodGet, "/apps/"+unlisted.Slug+"?raw=1", nil)
+	w := httptest.NewRecorder()
+	Handler(w, r)
+	if w.Code != 200 {
+		t.Fatalf("explicit unlisted link unavailable %d", w.Code)
 	}
 }

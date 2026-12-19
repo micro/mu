@@ -36,7 +36,7 @@ func readHomeShortcuts(account string) ([]string, error) {
 
 func canKeepOnHome(a *App, account string) bool {
 	return a != nil && a.ID != "" && account != "" && !a.paid() &&
-		(a.AuthorID == account || (!a.Official && a.Public))
+		(a.AuthorID == account || (!a.Official && catalogueVisible(a)))
 }
 
 func HomeShortcuts(account string) ([]App, error) {

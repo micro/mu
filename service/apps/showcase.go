@@ -89,7 +89,7 @@ func (Server) Upvote(ctx context.Context, req *ShowcaseVote, rsp *ShowcaseRespon
 }
 
 func eligibleForShowcase(a *App) bool {
-	return a != nil && a.Public && !a.Unlisted && !a.paid() && a.ID != "" && !a.Official && !isManagedXYZ(a)
+	return catalogueVisible(a) && !a.paid() && a.ID != "" && !a.Official && !isManagedXYZ(a)
 }
 
 // Only operator-managed installations may claim catalogue placements.
@@ -99,7 +99,7 @@ func (a *App) Placed(where string) bool {
 
 func launchApp(a *App) bool {
 	return a != nil && a.AuthorID == auth.OperatorID && a.Placed("featured") &&
-		a.Public && !a.Unlisted && !a.Official && !a.paid() && a.ID != ""
+		catalogueVisible(a) && !a.Official && !a.paid() && a.ID != ""
 }
 
 func visibleOnBoard(a *App) bool {

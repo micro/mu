@@ -311,11 +311,17 @@ plain HTTP, except on `localhost`.
 
 DNS records are in the [mail guide](CHANNELS.md#mail), and [Who is allowed to send you mail](CHANNELS.md#who-is-allowed-to-send-you-mail) is the whole inbound rule.
 
+### Public content moderation
+
+| Variable | Default | What it does |
+|---|---|---|
+| `MODBOT_ENABLED` | hosted Micro on, otherwise off | Enable bounded public-content review. Public app submissions and edits require exact-revision approval before other people can open or discover them. Private and explicit unlisted links are not reviewed; built-in and unchanged operator-managed XYZ packages are release-curated. Oversized or uncertain submissions require operator review. |
+
 ### Social
 
 | Variable | Default | What it does |
 |---|---|---|
-| `SOCIAL_UPDATES` | hosted Micro on, otherwise off | Enable a bounded hourly agent that reads the last hour of public cached material and may publish one reviewed native status of up to 500 characters. Set `off` to disable independently of blog generation. |
+| `SOCIAL_UPDATES` | hosted Micro on, otherwise off | Enable a bounded hourly agent that reads recent public cached material (one-hour overlap, bounded six-hour initial/catch-up window) and may publish one reviewed native status of up to 500 characters. Set `off` to disable independently of blog generation. The Events schedule and a brief-style recovery check share the same durable hourly claim across restarts. No inference on unchanged content except one bounded retry of a definite model failure. |
 | `SOCIAL_ATPROTO` | off | `true` to watch the open social network — Bluesky's public firehose — for posts worth surfacing on `/social` |
 
 Off unless you turn it on. Everything else in Mu works with no configuration;

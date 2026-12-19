@@ -7,6 +7,7 @@ import (
 	"mu/internal/app"
 	"mu/internal/auth"
 	"mu/internal/market"
+	"mu/internal/model"
 	"mu/internal/service"
 	"net/http"
 	"net/url"
@@ -90,14 +91,20 @@ func handleShare(w http.ResponseWriter, r *http.Request, slug string) {
 		visibility = "public"
 	}
 	body := `<div class="page-stack app-sharing">`
-	if visibility != "private" {
+	if visibility == "public" && !catalogueVisible(a) {
+		body += `<section class="record-card"><p><strong>` + html.EscapeString(a.visibilityLabel()) + `</strong> · Your app is not publicly listed or accessible until this revision is approved.</p><a href="/apps/` + html.EscapeString(slug) + `">Preview app</a></section>`
+	} else if visibility != "private" {
 		body += `<section class="record-card"><div class="form-actions"><a data-app-share-link href="/apps/` + html.EscapeString(shareSlug(slug)) + `">Open shared app</a><button type="button" data-app-copy-link>Copy link</button></div><p data-app-share-status role="status"></p></section>`
+	}
+	publicDescription := "Listed in Apps and your public collection."
+	if model.ModerationEnabled() && !curatedPublication(a) {
+		publicDescription = "Submit for review before appearing in Apps and your public collection."
 	}
 	body += `<form method="POST" class="form record-editor">` + app.CSRFField(auth.CSRFToken(r)) + `<fieldset><legend>Who can use this app?</legend>`
 	for _, o := range [][3]string{
 		{"private", "Private", "Only you can open the app."},
 		{"unlisted", "Unlisted", "Anyone with the link can open it and forward the link."},
-		{"public", "Public", "Listed in Apps and your public collection."},
+		{"public", "Public", publicDescription},
 	} {
 		checked := ""
 		if visibility == o[0] {
@@ -131,6 +138,7 @@ type ShareResponse struct {
 	URL        string `json:"url"`
 	Collection string `json:"collection"`
 	Visibility string `json:"visibility"`
+	Review     string `json:"review,omitempty"`
 }
 
 func (Server) Share(ctx context.Context, req *ShareRequest, rsp *ShareResponse) error {
@@ -141,6 +149,9 @@ func (Server) Share(ctx context.Context, req *ShareRequest, rsp *ShareResponse) 
 	rsp.URL = "/apps/" + url.PathEscape(shareSlug(req.Slug))
 	rsp.Collection = "/apps?author=" + url.QueryEscape(owner)
 	rsp.Visibility = req.Visibility
+	if a := GetApp(req.Slug); a != nil && a.Public {
+		rsp.Review = a.visibilityLabel()
+	}
 	return nil
 }
 func setVisibility(owner, slug, visibility string) error {

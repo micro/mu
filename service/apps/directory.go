@@ -11,6 +11,7 @@ import (
 
 	"mu/internal/app"
 	"mu/internal/auth"
+	"mu/internal/flag"
 )
 
 type directoryView struct{ query, scope, tag, pricing, order, category string }
@@ -38,7 +39,7 @@ func directoryApps(list []*App, owner string, v directoryView) []*App {
 	query := normalizeAppSearch(v.query)
 	out := make([]*App, 0, len(list))
 	for _, a := range list {
-		if a.Official || (!a.Public && (owner == "" || a.AuthorID != owner)) {
+		if a.Official || (!catalogueVisible(a) && (owner == "" || a.AuthorID != owner)) {
 			continue
 		}
 		switch v.category {
@@ -258,6 +259,12 @@ func (a *App) visibilityLabel() string {
 		return "Unlisted"
 	}
 	if a.Public {
+		if flag.IsHidden("app", a.Slug) {
+			return "Hidden"
+		}
+		if !catalogueVisible(a) {
+			return "Pending review"
+		}
 		return "Public"
 	}
 	return "Private"
@@ -265,7 +272,7 @@ func (a *App) visibilityLabel() string {
 
 // ListingLabels keeps access and cost independent in the directory and Studio.
 func ListingLabels(visibility, price string) string {
-	if visibility != "Public" && visibility != "Unlisted" && visibility != "Private" {
+	if visibility != "Public" && visibility != "Unlisted" && visibility != "Private" && visibility != "Pending review" && visibility != "Hidden" {
 		visibility = "Private"
 	}
 	kind := "paid"
@@ -278,5 +285,5 @@ func ListingLabels(visibility, price string) string {
 	default:
 		price = "Paid · " + price
 	}
-	return `<div class="app-labels"><span class="app-label app-label-` + strings.ToLower(visibility) + `">` + visibility + `</span><span class="app-label app-label-` + kind + `">` + html.EscapeString(price) + `</span></div>`
+	return `<div class="app-labels"><span class="app-label app-label-` + strings.ReplaceAll(strings.ToLower(visibility), " ", "-") + `">` + visibility + `</span><span class="app-label app-label-` + kind + `">` + html.EscapeString(price) + `</span></div>`
 }

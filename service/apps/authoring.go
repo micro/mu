@@ -134,6 +134,9 @@ func (Server) Create(ctx context.Context, req *CreateRequest, rsp *CreateRespons
 	}
 	rsp.Item = appResult(a)
 	rsp.Result = fmt.Sprintf("Created %s at /apps/%s.", a.Name, a.Slug)
+	if a.Public && !catalogueVisible(a) {
+		rsp.Result += " Submitted for public review; only you can open it until approved."
+	}
 	return nil
 }
 
@@ -286,7 +289,7 @@ func (Server) Embed(ctx context.Context, req *EmbedRequest, rsp *EmbedResponse) 
 	// GetApp does not check Public, so a private app is one slug guess away from
 	// anybody. Said as "no app called that" rather than "you may not", because
 	// the second answer confirms the app exists.
-	if a == nil || (!a.Public && a.AuthorID != who) {
+	if a == nil || (!catalogueVisible(a) && a.AuthorID != who) {
 		return fmt.Errorf("no app called %q", req.Slug)
 	}
 	if a.paid() {

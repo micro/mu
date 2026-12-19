@@ -7,7 +7,6 @@ import (
 	"strings"
 
 	"mu/internal/auth"
-	"mu/internal/flag"
 	"mu/service/apps"
 )
 
@@ -48,10 +47,12 @@ func profileApps(list []*apps.App, own bool) string {
 	for _, a := range list {
 		path := "/apps/" + a.Slug
 		b.WriteString(`<a class="launcher-tile" href="` + html.EscapeString(path) + `"><img width="44" height="44" src="` + html.EscapeString(fmt.Sprintf("%s/icon.svg?v=%d", path, a.UpdatedAt.Unix())) + `" alt=""><span>` + html.EscapeString(a.Name) + `</span>`)
-		if own && (!a.Public || a.Unlisted) {
+		if own && !apps.CatalogueVisible(a) {
 			label := "Private"
 			if a.Unlisted {
 				label = "Unlisted"
+			} else if a.Public {
+				label = "Not listed"
 			}
 			b.WriteString(`<small class="text-muted">` + label + `</small>`)
 		}
@@ -62,5 +63,5 @@ func profileApps(list []*apps.App, own bool) string {
 }
 
 func profileAppVisible(a *apps.App, own bool) bool {
-	return own || (a.Public && !a.Unlisted && !flag.IsHidden("app", a.Slug))
+	return own || apps.CatalogueVisible(a)
 }

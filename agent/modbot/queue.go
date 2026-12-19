@@ -132,7 +132,7 @@ func ingest(e event.Record) error {
 			s.Reviews[v.Key] = v
 			changed = true
 		}
-		needsAction = v.Status == "decision"
+		needsAction = v.Status == "decision" && v.Verdict != "OK"
 		return changed
 	}); err != nil {
 		return err
@@ -151,7 +151,7 @@ func ingest(e event.Record) error {
 		return err
 	}
 	for _, old := range rows {
-		if old.Key != key(c) || old.Status != "decision" {
+		if old.Key != key(c) || old.Status != "decision" || old.Verdict == "OK" {
 			continue
 		}
 		v := old
@@ -188,7 +188,30 @@ func reconcile() error {
 		return changed
 	})
 }
+
+// Migrate only exact successful decisions from the durable pre-gate queue.
+func restoreAppApprovals() error {
+	_, list, err := Snapshot()
+	if err != nil {
+		return err
+	}
+	for _, r := range list {
+		if r.Kind != "app" || r.Status != "cleared" || r.Verdict != "OK" {
+			continue
+		}
+		if c, ok := current(r); ok {
+			if _, err := apps.ModerationApprove(c); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
 func Load() {
+	if err := restoreAppApprovals(); err != nil {
+		app.Log(ID, "restore catalogue approvals: %v", err)
+	}
+
 	register()
 	if err := EnsureSchedule(time.Now()); err != nil {
 		app.Log(ID, "schedule: %v", err)
@@ -251,6 +274,7 @@ type runner struct {
 	canAsk   func() bool
 	current  func(Review) (event.PublicationContent, bool)
 	hide     func(event.PublicationContent, string) (bool, error)
+	approve  func(event.PublicationContent) (bool, error)
 	notify   func(Review) error
 }
 
@@ -368,7 +392,11 @@ func drain(now time.Time, r runner) error {
 			}
 			switch v.Verdict {
 			case "OK":
-				v.Status = "cleared"
+				if v.Kind == "app" {
+					v.Status = "decision"
+				} else {
+					v.Status = "cleared"
+				}
 			case "SPAM", "HARMFUL", "LOW_QUALITY":
 				v.Status = "decision"
 			default:
@@ -379,6 +407,25 @@ func drain(now time.Time, r runner) error {
 				return err
 			}
 			old = v
+		}
+		if v.Status == "decision" && v.Verdict == "OK" {
+			approved := false
+			if r.approve != nil {
+				var e error
+				approved, e = r.approve(c)
+				if e != nil {
+					return e
+				}
+			}
+			if approved {
+				v.Status = "cleared"
+			} else {
+				v.Status = "superseded"
+			}
+			if err = replace(old, v); err != nil {
+				return err
+			}
+			continue
 		}
 		if v.Status == "decision" {
 			hidden, e := r.hide(c, v.Verdict)

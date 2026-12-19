@@ -23,5 +23,6 @@ func Start() {
 			socialsvc.SurfaceBreaking(c.Category, c.display(), c.Link)
 		}
 	}
+	go editorialRecoveryLoop()
 	go Watch()
 }

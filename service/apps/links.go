@@ -22,7 +22,7 @@ func resolveLink(slug string) *appLink {
 	if a == nil {
 		a = aliasTarget(slug)
 	}
-	if a == nil || !a.Public || a.Unlisted || a.paid() {
+	if !catalogueVisible(a) || a.paid() {
 		return nil
 	}
 	canonical := shareSlugLocked(a.Slug)

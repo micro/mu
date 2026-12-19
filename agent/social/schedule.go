@@ -81,7 +81,7 @@ func Status() (bool, string) {
 	if state.LastCheck.IsZero() {
 		return true, "Awaiting first check. " + detail
 	}
-	detail += " · Last check: " + state.LastCheck.UTC().Format("2 Jan 15:04 UTC") + " · " + state.Outcome
+	detail += " · Last check: " + state.LastCheck.UTC().Format("2 Jan 15:04 UTC") + " · " + state.Outcome + fmt.Sprintf(" (%d new candidates)", state.Candidates)
 	if !state.LastAttempt.IsZero() {
 		detail += " · Last model attempt: " + state.LastAttempt.UTC().Format("2 Jan 15:04 UTC")
 	}
@@ -94,4 +94,36 @@ func Status() (bool, string) {
 		state.Outcome != "Attempt reserved" && state.Outcome != "Model unavailable" &&
 		state.Outcome != "Review unavailable" && state.Outcome != "Publication failed"
 	return ok, detail
+}
+
+// Like the shared Home brief, check the durable hourly claim more often than
+// inference is allowed. The Events clock is still the primary schedule; this
+// recovers a missed or delayed dispatch (including on boot). No new model
+// call is made in an already claimed hour, even if both paths run.
+func editorialRecoveryLoop() {
+	time.Sleep(2 * time.Minute) // let public caches warm, as the brief does
+	for {
+		if model.SocialEnabled() && model.Configured() {
+			recoverEditorial(time.Now())
+		}
+		time.Sleep(10 * time.Minute)
+	}
+}
+
+func recoverEditorial(now time.Time) {
+	state, err := loadUpdateState()
+	if err != nil || !editorialDue(state, now) {
+		return
+	}
+	for _, schedule := range events.List(auth.MicroID) {
+		if schedule.ID == ScheduleID && schedule.Kind == ScheduleKind && !schedule.Paused {
+			publishUpdate(now)
+			return
+		}
+	}
+}
+
+func editorialDue(state updateState, now time.Time) bool {
+	hour := now.UTC().Truncate(time.Hour)
+	return state.LastCheck.Before(hour) && state.LastAttempt.Before(hour)
 }
