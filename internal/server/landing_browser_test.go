@@ -113,6 +113,23 @@ func TestLandingCanvasBrowser(t *testing.T) {
 	ctx, cancel := context.WithTimeout(browserCtx, 30*time.Second)
 	defer cancel()
 
+	// Public navigation must remain distinguishable from the grey canvas,
+	// including when the current tab changes, without scrolling sideways.
+	const publicTabContrast = `(() => {
+		const nav = document.querySelector('.public-app-hub > .page-menu');
+		if (!nav) return false;
+		const tabs = [...nav.querySelectorAll('a')];
+		const active = tabs.filter(a => a.getAttribute('aria-current') === 'page');
+		return tabs.length === 6 && active.length === 1 &&
+			nav.scrollWidth <= nav.clientWidth + 1 &&
+			tabs.every(a => {
+				const style = getComputedStyle(a);
+				return a === active[0]
+					? style.backgroundColor === 'rgb(23, 23, 23)' && style.color === 'rgb(255, 255, 255)'
+					: style.backgroundColor === 'rgb(255, 255, 255)' && style.color === 'rgb(23, 23, 23)';
+			});
+	})()`
+
 	for _, width := range []int64{320, 390, 768, 1440} {
 		t.Run(fmt.Sprintf("%dpx", width), func(t *testing.T) {
 			var layout struct {
@@ -148,6 +165,7 @@ func TestLandingCanvasBrowser(t *testing.T) {
 			if err := chromedp.Run(ctx,
 				chromedp.Navigate(server.URL+"/?hosted-test"),
 				chromedp.WaitVisible(".public-app-hub", chromedp.ByQuery),
+				chromedp.Poll(publicTabContrast, nil, chromedp.WithPollingTimeout(3*time.Second)),
 				chromedp.Poll(`(() => {
 					const appIcon = document.querySelector('.public-app-hub .launcher-tile img');
 					return appIcon?.naturalWidth > 0 &&
@@ -219,6 +237,7 @@ func TestLandingCanvasBrowser(t *testing.T) {
 				chromedp.Evaluate(hubWidth, &homeWidth),
 				chromedp.Click(`.page-menu a[href="/x402"]`, chromedp.ByQuery),
 				chromedp.WaitVisible(`.wallet-guide h1`, chromedp.ByQuery),
+				chromedp.Poll(publicTabContrast, nil, chromedp.WithPollingTimeout(3*time.Second)),
 				chromedp.Evaluate(hubWidth, &walletWidth),
 			); err != nil || walletWidth != homeWidth {
 				t.Fatalf("Home %dpx, x402 %dpx: %v", homeWidth, walletWidth, err)
@@ -226,11 +245,13 @@ func TestLandingCanvasBrowser(t *testing.T) {
 			if err := chromedp.Run(ctx,
 				chromedp.Click(`.page-menu a[href="/apps"]`, chromedp.ByQuery),
 				chromedp.WaitVisible(`.page-menu a[href="/apps"][aria-current="page"]`, chromedp.ByQuery),
+				chromedp.Poll(publicTabContrast, nil, chromedp.WithPollingTimeout(3*time.Second)),
 				chromedp.Evaluate(hubWidth, &appsWidth),
 				chromedp.WaitVisible(`.app-directory-form [data-app-sort]`, chromedp.ByQuery),
 				chromedp.Poll(`!!document.querySelector('main > .public-app-hub:first-child > .page-menu:first-child + .guest-welcome h1') && document.querySelectorAll('main h1').length === 1 && document.documentElement.scrollWidth <= innerWidth && document.querySelector('.page-menu').scrollWidth <= document.querySelector('.page-menu').clientWidth`, nil, chromedp.WithPollingTimeout(3*time.Second)),
 				chromedp.Click(`.page-menu a[href="/agents"]`, chromedp.ByQuery),
 				chromedp.WaitVisible(`.page-menu a[href="/agents"][aria-current="page"]`, chromedp.ByQuery),
+				chromedp.Poll(publicTabContrast, nil, chromedp.WithPollingTimeout(3*time.Second)),
 				chromedp.WaitVisible(`#guest-agents-title`, chromedp.ByQuery),
 				chromedp.Poll(`document.querySelectorAll('main h1').length === 1 &&
                   document.querySelectorAll('.guest-discover > .record-card').length === 3 &&
@@ -238,6 +259,7 @@ func TestLandingCanvasBrowser(t *testing.T) {
                   document.documentElement.scrollWidth <= innerWidth`, nil, chromedp.WithPollingTimeout(3*time.Second)),
 				chromedp.Click(`.page-menu a[href="/studio"]`, chromedp.ByQuery),
 				chromedp.WaitVisible("#guest-studio-title", chromedp.ByQuery),
+				chromedp.Poll(publicTabContrast, nil, chromedp.WithPollingTimeout(3*time.Second)),
 				chromedp.Click(`.studio-rhyme input[value="3"]`, chromedp.ByQuery),
 				chromedp.WaitVisible(`.studio-rhyme [aria-live] span:last-child`, chromedp.ByQuery),
 				chromedp.Poll(`(() => {
@@ -276,6 +298,7 @@ func TestLandingCanvasBrowser(t *testing.T) {
 			if err := chromedp.Run(ctx,
 				chromedp.Navigate(server.URL+"/?hosted-test&view=kids"),
 				chromedp.WaitVisible(".guest-kids-activity .embedded-app", chromedp.ByQuery),
+				chromedp.Poll(publicTabContrast, nil, chromedp.WithPollingTimeout(3*time.Second)),
 				chromedp.Poll(`(() => {
 					const frame = document.querySelector('.guest-kids-activity .embedded-app');
 					const box = frame.getBoundingClientRect();
