@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"time"
 
+	"mu/internal/app"
 	"mu/internal/auth"
 	"mu/internal/model"
 	"mu/service/events"
@@ -60,10 +61,10 @@ func Status() (bool, string) {
 	if _, err := auth.GetAccount(auth.MicroID); err != nil {
 		return false, "Micro account unavailable"
 	}
-	var next time.Time
+	var next, created time.Time
 	for _, schedule := range events.List(auth.MicroID) {
 		if schedule.ID == ScheduleID && schedule.Kind == ScheduleKind && !schedule.Paused {
-			next = schedule.When
+			next, created = schedule.When, schedule.Created
 			break
 		}
 	}
@@ -79,11 +80,17 @@ func Status() (bool, string) {
 		return false, "Editorial schedule overdue. " + detail
 	}
 	if state.LastCheck.IsZero() {
+		if !created.IsZero() && time.Since(created) > 2*time.Hour {
+			return false, "No check recorded since schedule creation. " + detail
+		}
 		return true, "Awaiting first check. " + detail
 	}
 	detail += " · Last check: " + state.LastCheck.UTC().Format("2 Jan 15:04 UTC") + " · " + state.Outcome + fmt.Sprintf(" (%d new candidates)", state.Candidates)
 	if !state.LastAttempt.IsZero() {
 		detail += " · Last model attempt: " + state.LastAttempt.UTC().Format("2 Jan 15:04 UTC")
+		if state.AttemptOutcome != "" && state.AttemptOutcome != state.Outcome {
+			detail += " (" + state.AttemptOutcome + ")"
+		}
 	}
 	if !state.LastPublished.IsZero() {
 		detail += " · Last published: " + state.LastPublished.UTC().Format("2 Jan 15:04 UTC")
@@ -91,8 +98,7 @@ func Status() (bool, string) {
 		detail += " · No recorded publication"
 	}
 	ok := time.Since(state.LastCheck) < 2*time.Hour &&
-		state.Outcome != "Attempt reserved" && state.Outcome != "Model unavailable" &&
-		state.Outcome != "Review unavailable" && state.Outcome != "Publication failed"
+		!failedOutcome(state.Outcome) && !failedOutcome(state.AttemptOutcome)
 	return ok, detail
 }
 
@@ -110,17 +116,48 @@ func editorialRecoveryLoop() {
 	}
 }
 
+func failedOutcome(outcome string) bool {
+	switch outcome {
+	case "Attempt reserved", "Model unavailable", "Review unavailable", "Publication failed", "Invalid editorial proposal", "Invalid editorial review", "No valid novel proposal":
+		return true
+	}
+	return false
+}
+
+// Re-enrol on a missing schedule (e.g. enablement after startup or a transient
+// persistence failure), but never move an existing clock or unpause it.
 func recoverEditorial(now time.Time) {
 	state, err := loadUpdateState()
 	if err != nil || !editorialDue(state, now) {
 		return
 	}
+	if activeEditorialSchedule(now) {
+		publishUpdate(now)
+	}
+}
+
+func activeEditorialSchedule(now time.Time) bool {
+	if !model.SocialEnabled() {
+		return false
+	}
 	for _, schedule := range events.List(auth.MicroID) {
-		if schedule.ID == ScheduleID && schedule.Kind == ScheduleKind && !schedule.Paused {
-			publishUpdate(now)
-			return
+		if schedule.ID == ScheduleID {
+			return schedule.Kind == ScheduleKind && !schedule.Paused
 		}
 	}
+	if _, err := auth.GetAccount(auth.MicroID); err != nil {
+		return false
+	}
+	if err := EnsureSchedule(now); err != nil {
+		app.Log("social", "editorial recovery could not ensure schedule: %v", err)
+		return false
+	}
+	for _, schedule := range events.List(auth.MicroID) {
+		if schedule.ID == ScheduleID {
+			return schedule.Kind == ScheduleKind && !schedule.Paused
+		}
+	}
+	return false
 }
 
 func editorialDue(state updateState, now time.Time) bool {
