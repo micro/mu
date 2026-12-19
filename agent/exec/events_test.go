@@ -1,6 +1,8 @@
 package exec
 
 import (
+	"mu/agent"
+	"mu/internal/auth"
 	"mu/internal/event"
 	"mu/internal/persist"
 	"mu/internal/service"
@@ -100,5 +102,46 @@ func TestBuiltinScheduleWithoutPromptRuns(t *testing.T) {
 	ordinary := request{EventID: "ordinary-empty", Account: owner, Kind: events.Kind}
 	if err := consumeRequest(ordinary, func(request) { t.Fatal("ordinary event started agent work") }); err != nil {
 		t.Fatal(err)
+	}
+}
+
+func TestSocialEditorialDispatchUsesSystemReceipt(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	defer events.DeleteAll(auth.MicroID)
+	defer events.DeleteAll("foreign-editor")
+	due := time.Now().Truncate(time.Hour)
+	id := agent.SocialEditorialID
+	schedule := &events.Event{ID: id, Owner: auth.MicroID, Kind: agent.SocialEditorialKind, Sequence: 1, When: due, Repeat: events.RepeatHourly}
+	if err := events.EditOwned(auth.MicroID, func(records map[string]*events.Event) error { records[id] = schedule; return nil }); err != nil {
+		t.Fatal(err)
+	}
+	fact := event.Record{ID: "social-editorial-test", Type: event.ScheduleDue, Account: auth.MicroID, Resource: id, Version: "1", Data: map[string]interface{}{"when": due}}
+	r, err := requestFor(fact)
+	if err != nil || !r.Builtin || !r.System || r.Prompt != "" || r.Prepared || !r.Due.Equal(due) {
+		t.Fatalf("wrong dispatch: %+v %v", r, err)
+	}
+	calls := 0
+	for i := 0; i < 2; i++ {
+		if err := consumeRequest(r, func(request) { calls++ }); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if calls != 1 {
+		t.Fatal("duplicated system work", calls)
+	}
+	fact.Version = "0"
+	if stale, err := requestFor(fact); err != nil || stale.Account != "" {
+		t.Fatalf("stale schedule dispatched: %+v %v", stale, err)
+	}
+	// Even a forged built-in kind on another account is not a system job.
+	if err := events.EditOwned("foreign-editor", func(records map[string]*events.Event) error {
+		records["fake"] = &events.Event{ID: "fake", Owner: "foreign-editor", Kind: agent.SocialEditorialKind, Sequence: 1, When: due, Prompt: "arbitrary work"}
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+	fact.Version, fact.Account, fact.Resource = "1", "foreign-editor", "fake"
+	if foreign, err := requestFor(fact); err != nil || foreign.Account != "" {
+		t.Fatalf("foreign schedule dispatched: %+v %v", foreign, err)
 	}
 }

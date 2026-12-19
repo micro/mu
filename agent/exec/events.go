@@ -7,6 +7,9 @@ import (
 	"strings"
 	"time"
 
+	"mu/agent"
+	"mu/internal/app"
+	"mu/internal/auth"
 	"mu/internal/event"
 	"mu/internal/persist"
 	"mu/internal/service"
@@ -57,6 +60,11 @@ func requestFor(e event.Record) (request, error) {
 		}
 		r.Kind, r.Title, r.Prompt = events.Kind, schedule.Title, strings.TrimSpace(schedule.Prompt)
 		switch schedule.Kind {
+		case agent.SocialEditorialKind:
+			if schedule.ID != agent.SocialEditorialID || schedule.Owner != auth.MicroID || r.Preparing {
+				return request{}, nil
+			}
+			r.Builtin, r.System = true, true
 		case "brief", "research", "checkin", "moment", "group_brief":
 			r.Builtin = true
 		}
@@ -88,7 +96,9 @@ func consumeRequest(r request, execute func(request)) error {
 		if string(state) == `"done"` {
 			return nil
 		}
-		if r.Kind == events.Kind {
+		if r.System {
+			app.Log("work", "system schedule %s interrupted; not automatically repeated", r.ID)
+		} else if r.Kind == events.Kind {
 			deliver(r, "", fmt.Errorf("this scheduled run was interrupted; it was not automatically repeated"))
 		}
 		return persist.Write(key, []byte(`"done"`))

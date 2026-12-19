@@ -3,8 +3,10 @@ package social
 
 import (
 	"mu/agent/flagged"
+	"mu/internal/app"
 	"mu/internal/flag"
 	socialsvc "mu/service/social"
+	"time"
 )
 
 // Start begins native editorial updates and, only if explicitly enabled, the external watcher.
@@ -17,7 +19,9 @@ func Start() {
 		}
 	}
 	// Native editorial updates replace automatic headline duplication.
-	go editorialLoop()
+	if err := EnsureSchedule(time.Now()); err != nil {
+		app.Log("social", "could not ensure editorial schedule: %v", err)
+	}
 
 	// What the agent decides, handed to the service to store. Wired here rather
 	// than imported inside the watcher so the filtering and the scoring can be

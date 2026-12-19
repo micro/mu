@@ -1,6 +1,11 @@
 package social
 
 import (
+	"fmt"
+	"mu/internal/auth"
+	"mu/internal/data"
+	"mu/internal/model"
+	"mu/service/events"
 	"strings"
 	"testing"
 	"time"
@@ -25,16 +30,154 @@ func TestComposeUpdate(t *testing.T) {
 	}
 }
 
-func TestUpdateWindowSurvivesRestarts(t *testing.T) {
+func TestUpdateWindowSurvivesRestartsAndSkipsUnchangedInputs(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
-	now := time.Now()
-	if !reserveUpdateWindow(now) {
-		t.Fatal("first window should be available")
+	now := time.Date(2030, 2, 3, 10, 0, 0, 0, time.UTC)
+	var sources []updateSource
+	calls, posts := 0, 0
+	var recent []string
+	var cutoff time.Time
+	prompt := func(p *model.Prompt) (string, error) {
+		calls++
+		if p.Caller == "social-update-review" {
+			return "OK", nil
+		}
+		return `{"source":1,"text":"A useful observation."}`, nil
 	}
-	if reserveUpdateWindow(now.Add(59 * time.Minute)) {
-		t.Fatal("a restart must not replay the window")
+	r := editorialRunner{
+		sources: func(since, _ time.Time) []updateSource { cutoff = since; return sources },
+		recent:  func() []string { return recent }, ask: prompt, canPublish: func() bool { return true },
+		publish: func(post string) error { posts++; recent = append(recent, post); return nil },
 	}
-	if !reserveUpdateWindow(now.Add(time.Hour)) {
-		t.Fatal("next hour should be available")
+	run := func(at time.Time) {
+		t.Helper()
+		if err := runUpdate(at, r); err != nil {
+			t.Fatal(err)
+		}
+	}
+	run(now)
+	state, _ := loadUpdateState()
+	if calls != 0 || state.LastCheck != now || !state.LastAttempt.IsZero() {
+		t.Fatalf("empty check: %+v calls=%d", state, calls)
+	}
+	sources = []updateSource{{"news", "Useful news", "https://example.com/one"}}
+	run(now.Add(30 * time.Minute))
+	if calls != 0 {
+		t.Fatal("repeat check in same hour")
+	}
+	run(now.Add(time.Hour))
+	if calls != 2 || posts != 1 {
+		t.Fatalf("model calls=%d posts=%d", calls, posts)
+	}
+	if !cutoff.Equal(now.Add(-time.Hour)) {
+		t.Fatal("missing overlap", cutoff)
+	}
+	// Every call reloads persisted state, including across worker restarts.
+	run(now.Add(80 * time.Minute))
+	run(now.Add(2 * time.Hour))
+	if calls != 2 || posts != 1 {
+		t.Fatal("unchanged cached material consumed credits")
+	}
+	state, _ = loadUpdateState()
+	if !state.LastCheck.Equal(now.Add(2*time.Hour)) || !state.LastAttempt.Equal(now.Add(time.Hour)) || state.LastPublished.IsZero() || !strings.Contains(state.Outcome, "No new") {
+		t.Fatalf("checkpoint did not distinguish check, attempt and publish: %+v", state)
+	}
+	// Changed material on an already-published link is also not worth reposting.
+	sources[0].Text = "An updated description"
+	run(now.Add(3 * time.Hour))
+	if calls != 2 {
+		t.Fatal("reconsidered already published source")
+	}
+	sources = []updateSource{{"news", "Another useful source", "https://example.com/two"}}
+	r.ask = func(p *model.Prompt) (string, error) {
+		calls++
+		if p.Caller == "social-update-review" {
+			return "OK", nil
+		}
+		return `{"source":1,"text":"A distinct observation."}`, nil
+	}
+	run(now.Add(12 * time.Hour))
+	run(now.Add(12*time.Hour + time.Minute))
+	if calls != 4 || posts != 2 || !cutoff.Equal(now.Add(12*time.Hour-maxUpdateLookback)) {
+		t.Fatalf("outage catch-up calls=%d posts=%d cutoff=%v", calls, posts, cutoff)
+	}
+}
+
+func TestRejectedAndUnshortlistedSourcesAreNotReconsidered(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	now := time.Date(2030, 1, 1, 10, 0, 0, 0, time.UTC)
+	var sources []updateSource
+	for i := 0; i < maxUpdateSources+2; i++ {
+		sources = append(sources, updateSource{"news", fmt.Sprint(i), fmt.Sprintf("https://example.test/%d", i)})
+	}
+	calls := 0
+	r := editorialRunner{sources: func(time.Time, time.Time) []updateSource { return sources }, recent: func() []string { return nil }, ask: func(*model.Prompt) (string, error) { calls++; return `{"source":0,"text":""}`, nil }}
+	if err := runUpdate(now, r); err != nil {
+		t.Fatal(err)
+	}
+	if err := runUpdate(now.Add(time.Hour), r); err != nil {
+		t.Fatal(err)
+	}
+	if calls != 1 {
+		t.Fatal("unchanged snapshot reconsidered", calls)
+	}
+	sources[0].Text = "Material changed"
+	if err := runUpdate(now.Add(2*time.Hour), r); err != nil {
+		t.Fatal(err)
+	}
+	if calls != 2 {
+		t.Fatal("changed material not considered", calls)
+	}
+}
+
+func TestLegacyAttemptAndInterruptedClaimFailClosed(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	now := time.Date(2030, 1, 1, 10, 0, 0, 0, time.UTC)
+	if err := data.SaveJSON(updateStateFile, updateState{LastAttempt: now}); err != nil {
+		t.Fatal(err)
+	}
+	r := editorialRunner{recent: func() []string { return nil }, sources: func(time.Time, time.Time) []updateSource { t.Fatal("replayed legacy reservation"); return nil }}
+	if err := runUpdate(now.Add(5*time.Minute), r); err != nil {
+		t.Fatal(err)
+	}
+	source := updateSource{"news", "News", "https://example.test/news"}
+	state := updateState{LastCheck: now, LastAttempt: now, Outcome: "Attempt reserved", Seen: map[string]time.Time{sourceFingerprint(source): now}}
+	if err := data.SaveJSON(updateStateFile, state); err != nil {
+		t.Fatal(err)
+	}
+	r.sources = func(time.Time, time.Time) []updateSource { return []updateSource{source} }
+	r.ask = func(*model.Prompt) (string, error) {
+		t.Fatal("replayed interrupted attempt with unchanged material")
+		return "", nil
+	}
+	if err := runUpdate(now.Add(time.Hour), r); err != nil {
+		t.Fatal(err)
+	}
+	if err := data.SaveFile(updateStateFile, "not JSON"); err != nil {
+		t.Fatal(err)
+	}
+	if err := runUpdate(now.Add(2*time.Hour), r); err == nil {
+		t.Fatal("corrupt checkpoint accepted")
+	}
+}
+
+func TestEditorialScheduleDoesNotMoveOnRestart(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	t.Setenv("SOCIAL_UPDATES", "true")
+	defer events.DeleteAll(auth.MicroID)
+	now := time.Date(2030, 1, 1, 10, 47, 0, 0, time.UTC)
+	if err := EnsureSchedule(now); err != nil {
+		t.Fatal(err)
+	}
+	if err := EnsureSchedule(now.Add(2 * time.Hour)); err != nil {
+		t.Fatal(err)
+	}
+	list := events.List(auth.MicroID)
+	if len(list) != 1 || list[0].ID != ScheduleID || list[0].Kind != ScheduleKind || list[0].Repeat != events.RepeatHourly || !list[0].When.Equal(now.Truncate(time.Hour).Add(time.Hour)) {
+		t.Fatalf("schedule moved or duplicated: %+v", list)
+	}
+	var stored []*events.Event
+	if err := data.LoadJSON("events.json", &stored); err != nil || len(stored) != 1 || stored[0].ID != ScheduleID || !stored[0].When.Equal(list[0].When) {
+		t.Fatalf("schedule did not persist: %+v %v", stored, err)
 	}
 }

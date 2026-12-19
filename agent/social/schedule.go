@@ -1,0 +1,97 @@
+package social
+
+import (
+	"fmt"
+	"time"
+
+	"mu/internal/auth"
+	"mu/internal/model"
+	"mu/service/events"
+)
+
+// The system-owned schedule has a stable identity. It uses the same durable
+// Events clock and work receipt as the morning brief, not a new polling loop.
+const ScheduleKind = "social_editorial"
+const ScheduleID = "system-social-editorial"
+
+// EnsureSchedule creates the schedule once; never move the saved due time at
+// startup. A previously enrolled schedule still checks its enablement on run.
+func EnsureSchedule(now time.Time) error {
+	if !model.SocialEnabled() {
+		return nil
+	}
+	return events.EditOwned(auth.MicroID, func(records map[string]*events.Event) error {
+		if current := records[ScheduleID]; current != nil {
+			if current.Kind != ScheduleKind {
+				return fmt.Errorf("editorial schedule identity conflict")
+			}
+			return nil
+		}
+		records[ScheduleID] = &events.Event{
+			ID: ScheduleID, Owner: auth.MicroID, Kind: ScheduleKind, Builtin: true,
+			Title: "Social editorial update", Repeat: events.RepeatHourly,
+			When: now.UTC().Truncate(time.Hour).Add(time.Hour),
+			Zone: "UTC", Created: now.UTC(), Sequence: 1,
+		}
+		return nil
+	})
+}
+
+// RunSchedule is deliberately not a general agent prompt: it can read only
+// public caches and publish at most one reviewed update as Micro.
+func RunSchedule(schedule *events.Event, revision string, due time.Time) {
+	if schedule == nil || schedule.Owner != auth.MicroID || schedule.ID != ScheduleID ||
+		schedule.Kind != ScheduleKind || schedule.Paused || fmt.Sprint(schedule.Sequence) != revision || due.IsZero() {
+		return
+	}
+	// An overdue event after downtime may consider new sources once, using
+	// the current hour. The durable check prevents a backlog of model calls.
+	publishUpdate(time.Now())
+}
+
+// Status reads only persisted facts, without running the editor or a model.
+func Status() (bool, string) {
+	if !model.SocialEnabled() {
+		return true, "Disabled (SOCIAL_UPDATES)"
+	}
+	if !model.Configured() {
+		return false, "No model configured"
+	}
+	if _, err := auth.GetAccount(auth.MicroID); err != nil {
+		return false, "Micro account unavailable"
+	}
+	var next time.Time
+	for _, schedule := range events.List(auth.MicroID) {
+		if schedule.ID == ScheduleID && schedule.Kind == ScheduleKind && !schedule.Paused {
+			next = schedule.When
+			break
+		}
+	}
+	if next.IsZero() {
+		return false, "No active editorial schedule"
+	}
+	state, err := loadUpdateState()
+	if err != nil {
+		return false, "Editorial checkpoint unavailable"
+	}
+	detail := "Next check: " + next.UTC().Format("2 Jan 15:04 UTC")
+	if time.Since(next) > 2*time.Minute {
+		return false, "Editorial schedule overdue. " + detail
+	}
+	if state.LastCheck.IsZero() {
+		return true, "Awaiting first check. " + detail
+	}
+	detail += " · Last check: " + state.LastCheck.UTC().Format("2 Jan 15:04 UTC") + " · " + state.Outcome
+	if !state.LastAttempt.IsZero() {
+		detail += " · Last model attempt: " + state.LastAttempt.UTC().Format("2 Jan 15:04 UTC")
+	}
+	if !state.LastPublished.IsZero() {
+		detail += " · Last published: " + state.LastPublished.UTC().Format("2 Jan 15:04 UTC")
+	} else {
+		detail += " · No recorded publication"
+	}
+	ok := time.Since(state.LastCheck) < 2*time.Hour &&
+		state.Outcome != "Attempt reserved" && state.Outcome != "Model unavailable" &&
+		state.Outcome != "Review unavailable" && state.Outcome != "Publication failed"
+	return ok, detail
+}
