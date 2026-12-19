@@ -6,7 +6,7 @@ import (
 	"net/http"
 	"strings"
 
-	"mu/agent/flagged"
+	"mu/agent/modbot"
 	"mu/internal/app"
 	"mu/internal/auth"
 	"mu/internal/flag"
@@ -28,7 +28,7 @@ var RefreshBlogCache func()
 // These exist only so admin's own handlers can call them.
 //
 // SetAnalyzer and CheckContent are gone with the analyzer: deciding that a
-// paragraph is spam is a judgement and lives in agent/flagged now, while this
+// paragraph is spam is a judgement and lives in agent/modbot now, while this
 // package and internal/flag keep the record. The comment above said
 // "internal/moderation", which no package has ever been called — a re-export
 // list is exactly where a name goes stale unnoticed.
@@ -40,7 +40,7 @@ var (
 // AdminFlag is not re-exported. It stuttered — admin.AdminFlag says the
 // package twice at the call site — and it had no callers at all: the only
 // thing that hides content without a person pressing a button is
-// agent/flagged, which calls flag.AdminFlag directly.
+// agent/modbot, which calls flag.AdminFlag directly.
 //
 // A re-export with no callers is the easiest kind of stutter to make and the
 // easiest to miss, because nothing reads it.
@@ -87,13 +87,19 @@ func FlagHandler(w http.ResponseWriter, r *http.Request) {
 	flagger := "Anonymous"
 	_, acc := auth.TrySession(r)
 	if acc != nil {
-		flagger = acc.Name
+		flagger = acc.ID
 	}
 
 	// An authenticated operator can hide content directly, including an
 	// item they previously approved. Ordinary reports retain the vote threshold.
 	count, alreadyFlagged, err := 0, false, error(nil)
 	if acc != nil && acc.Admin {
+		if contentType == "post" || contentType == "app" || contentType == "comment" {
+			if _, ok := modbot.Publication(contentType, contentID); !ok {
+				app.BadRequest(w, r, "Public resource not found")
+				return
+			}
+		}
 		err = flag.AdminFlag(contentType, contentID, acc.ID)
 		count = 3
 	} else {
@@ -136,6 +142,7 @@ func FlaggedHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	_ = acc // acc.Admin is always true here
+	auth.SetCSRFCookie(w, r)
 
 	flaggedItems := flag.All()
 
@@ -146,7 +153,14 @@ func FlaggedHandler(w http.ResponseWriter, r *http.Request) {
 	var itemsList []string
 	for _, item := range flaggedItems {
 		if item.ContentType == "social" && r.URL.Query().Get("source") != "social" {
-			continue
+			if _, ok := modbot.Publication("social", item.ContentID); !ok {
+				continue
+			}
+		}
+		if item.ContentType == "post" || item.ContentType == "comment" || item.ContentType == "app" {
+			if _, ok := modbot.Publication(item.ContentType, item.ContentID); !ok {
+				continue
+			}
 		}
 		var contentHTML string
 		var title string
@@ -157,9 +171,9 @@ func FlaggedHandler(w http.ResponseWriter, r *http.Request) {
 		if deleter, ok := flag.Deleter(item.ContentType); ok {
 			content := deleter.Get(item.ContentID)
 			switch item.ContentType {
-			case "post":
+			case "post", "comment", "app":
 				if post, ok := content.(PostContent); ok {
-					title = post.Title
+					title = html.EscapeString(post.Title)
 					if title == "" {
 						title = "Untitled"
 					}
@@ -167,8 +181,8 @@ func FlaggedHandler(w http.ResponseWriter, r *http.Request) {
 					if len(text) > 300 {
 						text = text[:300] + "..."
 					}
-					contentHTML = fmt.Sprintf(`<p class="whitespace-pre-wrap">%s</p>`, text)
-					author = post.Author
+					contentHTML = fmt.Sprintf(`<p class="whitespace-pre-wrap">%s</p>`, html.EscapeString(text))
+					author = html.EscapeString(post.Author)
 					createdAt = app.TimeAgo(post.CreatedAt)
 				}
 			case "social":
@@ -205,9 +219,12 @@ func FlaggedHandler(w http.ResponseWriter, r *http.Request) {
 					<input type="hidden" name="id" value="%s">
 					<button type="submit" class="btn-danger">Delete</button>
 				</form>`,
-			item.ContentType, item.ContentID,
-			item.ContentType, item.ContentID)
+			html.EscapeString(item.ContentType), html.EscapeString(item.ContentID),
+			html.EscapeString(item.ContentType), html.EscapeString(item.ContentID))
 
+		if item.ContentType == "comment" {
+			actionButtons = strings.Split(actionButtons, `<form class="form-action" method="POST" action="/admin/flagged" onsubmit=`)[0]
+		}
 		html := fmt.Sprintf(`<div class="card page-stack">
 			<div>
 				<span class="status-badge">%s</span>
@@ -230,7 +247,7 @@ func FlaggedHandler(w http.ResponseWriter, r *http.Request) {
 			author,
 			item.FlagCount,
 			status,
-			strings.Join(item.FlaggedBy, ", "),
+			html.EscapeString(strings.Join(item.FlaggedBy, ", ")),
 			actionButtons,
 			getViewPath(item.ContentType),
 			item.ContentID)
@@ -314,16 +331,16 @@ func FlaggedHandler(w http.ResponseWriter, r *http.Request) {
 		%s
 	</div>`, listHTML, newAccountPostsHTML)
 
-	if !flagged.Configured() {
+	if !modbot.Configured() {
 		content = `<p class="text-sm text-muted">Automatic AI review is off. Report buttons and profanity checks remain active.</p>` + content
 	}
-	app.Respond(w, r, app.Response{Title: "Flagged", Description: "Review reported content", HTML: content})
+	app.Respond(w, r, app.Response{Title: "Moderation", Description: "Modbot and reported content", HTML: modbotQueueHTML(r) + content})
 }
 
 func getViewPath(contentType string) string {
 	switch contentType {
 	case "post":
-		return "post"
+		return "blog/post"
 	case "news":
 		return "news"
 	case "video":
@@ -350,12 +367,42 @@ func handleFlagged(w http.ResponseWriter, r *http.Request) {
 	}
 
 	switch action {
+	case "modbot_approve", "modbot_hide":
+		if !auth.StrictCSRF(r) {
+			app.Forbidden(w, r, "Could not verify form")
+			return
+		}
+		if err := modbot.Resolve(r.FormValue("key"), action == "modbot_hide"); err != nil {
+			app.BadRequest(w, r, "Review changed or could not be resolved")
+			return
+		}
+		http.Redirect(w, r, "/admin/flagged", http.StatusSeeOther)
 	case "approve":
-		flag.Approve(contentType, contentID)
+		revision := ""
+		if c, ok := modbot.Publication(contentType, contentID); ok {
+			revision = c.Revision
+		}
+		if err := flag.ApproveRevision(contentType, contentID, revision); err != nil {
+			app.BadRequest(w, r, "Could not approve content")
+			return
+		}
 		http.Redirect(w, r, "/admin/flagged", http.StatusSeeOther)
 
 	case "delete":
-		flag.Delete(contentType, contentID)
+		if contentType == "comment" {
+			app.BadRequest(w, r, "Comments can be hidden or restored.")
+			return
+		}
+		if contentType == "post" || contentType == "app" || contentType == "social" {
+			if _, ok := modbot.Publication(contentType, contentID); !ok {
+				app.BadRequest(w, r, "Public resource not found")
+				return
+			}
+		}
+		if err := flag.Delete(contentType, contentID); err != nil {
+			app.BadRequest(w, r, "Could not delete content")
+			return
+		}
 		http.Redirect(w, r, "/admin/flagged", http.StatusSeeOther)
 
 	case "approve_account":

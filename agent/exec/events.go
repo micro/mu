@@ -60,6 +60,11 @@ func requestFor(e event.Record) (request, error) {
 		}
 		r.Kind, r.Title, r.Prompt = events.Kind, schedule.Title, strings.TrimSpace(schedule.Prompt)
 		switch schedule.Kind {
+		case agent.ModbotKind:
+			if schedule.ID != agent.ModbotScheduleID || schedule.Owner != auth.MicroID || r.Preparing {
+				return request{}, nil
+			}
+			r.Builtin, r.System = true, true
 		case agent.SocialEditorialKind:
 			if schedule.ID != agent.SocialEditorialID || schedule.Owner != auth.MicroID || r.Preparing {
 				return request{}, nil

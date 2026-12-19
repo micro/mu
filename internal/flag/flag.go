@@ -9,18 +9,21 @@ import (
 	"sync"
 	"time"
 
+	"fmt"
 	"mu/internal/data"
+	"mu/internal/event"
 )
 
 // FlaggedItem represents a piece of content that has been flagged.
 type FlaggedItem struct {
-	Approved    bool      `json:"approved,omitempty"`
-	ContentType string    `json:"content_type"` // "post", "thread", etc.
-	ContentID   string    `json:"content_id"`
-	FlagCount   int       `json:"flag_count"`
-	Flagged     bool      `json:"flagged"`    // Hidden from public view
-	FlaggedBy   []string  `json:"flagged_by"` // Usernames who flagged
-	FlaggedAt   time.Time `json:"flagged_at"` // First flag timestamp
+	ApprovedRevision string    `json:"approved_revision,omitempty"`
+	Approved         bool      `json:"approved,omitempty"`
+	ContentType      string    `json:"content_type"` // "post", "thread", etc.
+	ContentID        string    `json:"content_id"`
+	FlagCount        int       `json:"flag_count"`
+	Flagged          bool      `json:"flagged"`    // Hidden from public view
+	FlaggedBy        []string  `json:"flagged_by"` // Usernames who flagged
+	FlaggedAt        time.Time `json:"flagged_at"` // First flag timestamp
 }
 
 // ContentDeleter interface — each building block that supports moderation
@@ -84,12 +87,27 @@ func Deleter(contentType string) (ContentDeleter, bool) {
 
 // Add adds a flag to content (returns new flag count, already flagged bool, error).
 func Add(contentType, contentID, username string) (int, bool, error) {
+	if username == "" || contentID == "" {
+		return 0, false, fmt.Errorf("missing report identity")
+	}
+	if d, ok := Deleter(contentType); ok {
+		if public, ok := d.(interface{ Public(string) bool }); ok && !public.Public(contentID) {
+			return 0, false, fmt.Errorf("content is not public")
+		}
+	}
 	key := contentType + ":" + contentID
 
 	mutex.Lock()
 	defer mutex.Unlock()
 
 	item, exists := flags[key]
+	previous := item
+	if exists {
+		copy := *item
+		copy.FlaggedBy = append([]string(nil), item.FlaggedBy...)
+		item = &copy
+		flags[key] = item
+	}
 	if !exists {
 		item = &FlaggedItem{
 			ContentType: contentType,
@@ -115,7 +133,23 @@ func Add(contentType, contentID, username string) (int, bool, error) {
 		item.Flagged = true
 	}
 
-	saveUnlocked()
+	b, err := json.Marshal(flags)
+	if err == nil {
+		switch contentType {
+		case "social", "post", "comment", "app":
+			err = event.Commit(map[string][]byte{"flags.json": b}, event.Record{Type: event.ContentReported, Service: contentType, Account: username, Resource: contentID})
+		default:
+			err = saveUnlocked()
+		}
+	}
+	if err != nil {
+		if exists {
+			flags[key] = previous
+		} else {
+			delete(flags, key)
+		}
+		return 0, false, err
+	}
 	return item.FlagCount, false, nil
 }
 
@@ -142,7 +176,9 @@ func Item(contentType, contentID string) *FlaggedItem {
 	mutex.RLock()
 	defer mutex.RUnlock()
 	if item, exists := flags[key]; exists {
-		return item
+		copy := *item
+		copy.FlaggedBy = append([]string(nil), item.FlaggedBy...)
+		return &copy
 	}
 	return nil
 }
@@ -154,18 +190,22 @@ func All() []*FlaggedItem {
 	var items []*FlaggedItem
 	for _, item := range flags {
 		if item.FlagCount > 0 {
-			items = append(items, item)
+			copy := *item
+			copy.FlaggedBy = append([]string(nil), item.FlaggedBy...)
+			items = append(items, &copy)
 		}
 	}
 	return items
 }
 
 // Approve clears flags for content.
-func Approve(contentType, contentID string) error {
+func Approve(contentType, contentID string) error { return ApproveRevision(contentType, contentID, "") }
+
+func ApproveRevision(contentType, contentID, revision string) error {
 	key := contentType + ":" + contentID
 
 	mutex.Lock()
-	flags[key] = &FlaggedItem{ContentType: contentType, ContentID: contentID, Approved: true}
+	flags[key] = &FlaggedItem{ContentType: contentType, ContentID: contentID, Approved: true, ApprovedRevision: revision}
 	err := saveUnlocked()
 	mutex.Unlock()
 
@@ -188,12 +228,21 @@ func IsHidden(contentType, contentID string) bool {
 
 // AdminFlag immediately hides content (for admin use).
 func AdminFlag(contentType, contentID, username string) error {
+	return adminFlag(contentType, contentID, username, "")
+}
+
+// ModbotFlag checks operator approval for the exact revision while holding the
+// same lock as ApproveRevision. An approval of an old edit is not a bypass.
+func ModbotFlag(contentType, contentID, revision, reason string) error {
+	return adminFlag(contentType, contentID, "system:modbot:"+reason, revision)
+}
+func adminFlag(contentType, contentID, username, revision string) error {
 	key := contentType + ":" + contentID
 
 	mutex.Lock()
 	// Social messages are immutable. An operator's approval must also win
 	// against a classifier that was already in flight when Approve ran.
-	if item := flags[key]; contentType == "social" && strings.HasPrefix(username, "system:") && item != nil && item.Approved && !item.Flagged {
+	if item := flags[key]; strings.HasPrefix(username, "system:") && item != nil && item.Approved && !item.Flagged && (contentType == "social" || (revision != "" && item.ApprovedRevision == revision)) {
 		mutex.Unlock()
 		return nil
 	}
@@ -277,4 +326,13 @@ func IsApproved(contentType, contentID string) bool {
 	defer mutex.RUnlock()
 	item := flags[contentType+":"+contentID]
 	return item != nil && item.Approved && !item.Flagged
+}
+
+// IsApprovedRevision honours social's immutable identity and versioned
+// approvals for editable resources.
+func IsApprovedRevision(contentType, contentID, revision string) bool {
+	mutex.RLock()
+	defer mutex.RUnlock()
+	item := flags[contentType+":"+contentID]
+	return item != nil && item.Approved && !item.Flagged && (contentType == "social" || (revision != "" && item.ApprovedRevision == revision))
 }

@@ -211,7 +211,7 @@ func (Server) Read(ctx context.Context, req *AppReadRequest, rsp *AppReadRespons
 	}
 
 	a := GetApp(req.Slug)
-	if a == nil || (!a.Public && a.AuthorID != service.AccountFrom(ctx)) {
+	if a == nil || ((!a.Public || flag.IsHidden("app", a.Slug)) && a.AuthorID != service.AccountFrom(ctx)) {
 		return fmt.Errorf("app not found: %s", req.Slug)
 	}
 	rsp.Item = appResult(a)

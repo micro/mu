@@ -24,6 +24,7 @@ import (
 	"strings"
 
 	"mu/internal/auth"
+	"mu/internal/flag"
 	"mu/internal/service"
 )
 
@@ -99,7 +100,7 @@ func (Server) Read(ctx context.Context, req *ReadRequest, rsp *ReadResponse) err
 	if err != nil {
 		return err
 	}
-	if p.Private {
+	if p.Private || flag.IsHidden("post", p.ID) {
 		owner := service.AccountFrom(ctx)
 		acc, e := auth.GetAccount(owner)
 		if owner == "" || (owner != p.AuthorID && (e != nil || acc == nil || !acc.Admin)) {

@@ -261,6 +261,7 @@ func Load() {
 	// Ensure the built-in apps exist. Runs every startup so newly-added
 	// built-ins reach existing instances too; it only fills gaps.
 
+	flag.RegisterDeleter("app", appModeration{})
 	data.RegisterDeleter("app", DeleteApp)
 	loadBuilds()
 	startAppUpdates()
@@ -290,7 +291,7 @@ func appPublicationRevision(a *App) string {
 	if a == nil {
 		return ""
 	}
-	return event.PublicationRevision(a.ID, a.Slug, a.AuthorID, a.Name, a.Description, a.Tags, a.HTML, a.Icon, fmt.Sprint(a.Public), fmt.Sprint(a.Unlisted))
+	return event.PublicationRevision(a.ID, a.Slug, a.AuthorID, a.Name, a.Description, a.Tags, a.RenderHTML(), a.Icon, fmt.Sprint(a.Public), fmt.Sprint(a.Unlisted))
 }
 
 func publishModerationReference(a App) {
@@ -303,12 +304,37 @@ func publishModerationReference(a App) {
 func ModerationPublication(slug string) (event.PublicationContent, bool) {
 	mutex.RLock()
 	defer mutex.RUnlock()
+	return moderationPublicationLocked(slug)
+}
+func moderationPublicationLocked(slug string) (event.PublicationContent, bool) {
 	a := apps[slug]
 	if a == nil || !a.Public || a.Unlisted {
 		return event.PublicationContent{}, false
 	}
-	text := "Description:\n" + a.Description + "\n\nTags:\n" + a.Tags + "\n\nSource:\n" + a.HTML
+	text := "Description:\n" + a.Description + "\n\nTags:\n" + a.Tags + "\n\nSource:\n" + a.RenderHTML()
 	return event.PublicationContent{Kind: "app", ID: slug, Owner: a.AuthorID, Revision: appPublicationRevision(a), Title: a.Name, Text: text}, true
+}
+
+func ModerationReferences() []event.Record {
+	mutex.RLock()
+	defer mutex.RUnlock()
+	var refs []event.Record
+	for _, a := range apps {
+		if a != nil && a.Public && !a.Unlisted && a.AuthorID != "" && !a.Official {
+			refs = append(refs, event.Record{Type: event.ContentPublished, Service: "app", Account: a.AuthorID, Resource: a.Slug, Version: appPublicationRevision(a)})
+		}
+	}
+	return refs
+}
+func ModerationHide(c event.PublicationContent, reason string) (bool, error) {
+	mutex.RLock()
+	defer mutex.RUnlock()
+	current, ok := moderationPublicationLocked(c.ID)
+	if !ok || current.Owner != c.Owner || current.Revision != c.Revision || flag.IsApprovedRevision("app", c.ID, c.Revision) {
+		return false, nil
+	}
+	err := flag.ModbotFlag("app", c.ID, c.Revision, reason)
+	return err == nil && flag.IsHidden("app", c.ID), err
 }
 
 // Preview returns HTML for the home dashboard card.
@@ -323,7 +349,7 @@ func Preview() string {
 	// Show 3 most recent public apps
 	var public []*App
 	for _, a := range apps {
-		if a.Public && !duplicateXYZLocked(a) {
+		if a.Public && !duplicateXYZLocked(a) && !flag.IsHidden("app", a.Slug) {
 			public = append(public, a)
 		}
 	}
@@ -377,6 +403,13 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 	slug := strings.Split(strings.TrimPrefix(path, "/"), "/")[0]
 	if (r.Method == http.MethodGet || r.Method == http.MethodHead) && path == "/"+slug && servePublicLink(w, r, slug) {
 		return
+	}
+	if a := GetApp(slug); a != nil && (a.Public || a.Unlisted) && flag.IsHidden("app", a.Slug) {
+		_, viewer := auth.TrySession(r)
+		if viewer == nil || (!viewer.Admin && viewer.ID != a.AuthorID) {
+			http.NotFound(w, r)
+			return
+		}
 	}
 	if a := GetApp(slug); a != nil && !a.Public {
 		if a.Unlisted {
@@ -575,7 +608,7 @@ func handleList(w http.ResponseWriter, r *http.Request) {
 		if duplicateXYZLocked(a) || author != "" && (a.AuthorID != author || !a.Public) {
 			continue
 		}
-		if !a.Official && (a.Public || (owner != "" && a.AuthorID == owner)) {
+		if !a.Official && ((a.Public && !flag.IsHidden("app", a.Slug)) || (owner != "" && a.AuthorID == owner)) {
 			list = append(list, a)
 		}
 	}
@@ -733,6 +766,13 @@ func handleView(w http.ResponseWriter, r *http.Request, slug string) {
 	if !ok {
 		app.Error(w, r, http.StatusNotFound, "App not found")
 		return
+	}
+	if (a.Public || a.Unlisted) && flag.IsHidden("app", a.Slug) {
+		_, viewer := auth.TrySession(r)
+		if viewer == nil || (!viewer.Admin && viewer.ID != a.AuthorID) {
+			http.NotFound(w, r)
+			return
+		}
 	}
 
 	// JSON requests get the full app data
@@ -1028,7 +1068,7 @@ func ForkApp(slug, newSlug, authorID, authorName string) (*App, error) {
 	mutex.RLock()
 	a, ok := apps[slug]
 	mutex.RUnlock()
-	if !ok || ((!a.Public || a.paid()) && a.AuthorID != authorID) {
+	if !ok || ((!a.Public || a.paid() || flag.IsHidden("app", a.Slug)) && a.AuthorID != authorID) {
 		return nil, fmt.Errorf("app not found: %s", slug)
 	}
 
@@ -1101,6 +1141,14 @@ func handleApp(w http.ResponseWriter, r *http.Request, slug string) {
 		app.Error(w, r, http.StatusNotFound, "App not found")
 		return
 	}
+	if (a.Public || a.Unlisted) && flag.IsHidden("app", a.Slug) {
+		_, viewer := auth.TrySession(r)
+		if viewer == nil || (!viewer.Admin && viewer.ID != a.AuthorID) {
+			http.NotFound(w, r)
+			return
+		}
+	}
+
 	if isStudioRequestsApp(a) && r.URL.Query().Get("raw") != "1" && r.URL.Query().Get("widget") != "1" {
 		http.Redirect(w, r, "/studio?view=requests", http.StatusFound)
 		return
@@ -1843,7 +1891,7 @@ func ByAuthor(authorID string) []*App {
 
 	var list []*App
 	for _, a := range apps {
-		if a.AuthorID == authorID && a.Public && !duplicateXYZLocked(a) {
+		if a.AuthorID == authorID && a.Public && !duplicateXYZLocked(a) && !flag.IsHidden("app", a.Slug) {
 			list = append(list, a)
 		}
 	}
