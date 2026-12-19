@@ -33,10 +33,13 @@ func TestPrivateRestoreKeepsMailAsPrivateHistory(t *testing.T) {
 		t.Fatalf("restore = %d, %v", added, err)
 	}
 	restored := ExportMessages(destination)
-	if len(restored) != 2 || restored[0].ID == "root" || restored[0].ToID != destination || restored[1].ToID != destination || restored[0].ThreadID != restored[1].ThreadID {
+	if len(restored) != 2 {
 		t.Fatalf("restored = %+v", restored)
 	}
-	root := restored[0]
+	root, reply := restoredMessageByBody(restored, "Root"), restoredMessageByBody(restored, "Reply")
+	if root == nil || reply == nil || root.ID == "root" || root.ToID != destination || reply.ToID != destination || root.ThreadID != reply.ThreadID {
+		t.Fatalf("restored = %+v", restored)
+	}
 	if root.Arrival != nil || root.Tag != "" || root.SenderIP != "" || root.InReplyTo != "" || root.References != "" || !strings.HasSuffix(root.MessageID, "@import.invalid>") {
 		t.Fatalf("restored mail retained live authority: %+v", root)
 	}
@@ -110,9 +113,19 @@ func TestPrivateRestoreSameAccountSkipsExistingAndAddsMissing(t *testing.T) {
 		t.Fatalf("same-account restore = %d, %v", added, err)
 	}
 	restored := ExportMessages(owner)
-	if len(restored) != 2 || restored[0].ID != "root" || restored[1].ReplyTo != "root" || restored[1].ThreadID != "root" {
+	restoredRoot, restoredReply := restoredMessageByBody(restored, "Existing"), restoredMessageByBody(restored, "Missing")
+	if len(restored) != 2 || restoredRoot == nil || restoredReply == nil || restoredRoot.ID != "root" || restoredReply.ReplyTo != "root" || restoredReply.ThreadID != "root" {
 		t.Fatalf("same-account mail = %+v", restored)
 	}
+}
+
+func restoredMessageByBody(messages []*Message, body string) *Message {
+	for _, message := range messages {
+		if message.Body == body {
+			return message
+		}
+	}
+	return nil
 }
 
 func resetRestoreMailStore(t *testing.T) {

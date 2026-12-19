@@ -203,14 +203,23 @@ func TestAccountImportHandlerRestoresPrivateNotesAndFilesAndRetries(t *testing.T
 		t.Fatalf("restored workflow = %+v", workflow)
 	}
 	restoredMail := mail.ExportMessages(destination)
-	if len(restoredMail) != 2 || restoredMail[0].ID == sourceMail.ID || restoredMail[0].ToID != destination || restoredMail[1].ToID != destination || restoredMail[0].ThreadID != restoredMail[1].ThreadID {
+	var restoredRoot, restoredReply *mail.Message
+	for _, message := range restoredMail {
+		switch message.Body {
+		case "The contract is attached.":
+			restoredRoot = message
+		case "One more detail.":
+			restoredReply = message
+		}
+	}
+	if len(restoredMail) != 2 || restoredRoot == nil || restoredReply == nil || restoredRoot.ID == sourceMail.ID || restoredRoot.ToID != destination || restoredReply.ToID != destination || restoredRoot.ThreadID != restoredReply.ThreadID {
 		t.Fatalf("restored mail = %+v", restoredMail)
 	}
-	if restoredMail[0].Tag != "" || restoredMail[0].SenderIP != "" || restoredMail[0].Arrival != nil || !strings.HasSuffix(restoredMail[0].MessageID, "@import.invalid>") {
-		t.Fatalf("restored mail retained live authority = %+v", restoredMail[0])
+	if restoredRoot.Tag != "" || restoredRoot.SenderIP != "" || restoredRoot.Arrival != nil || !strings.HasSuffix(restoredRoot.MessageID, "@import.invalid>") {
+		t.Fatalf("restored mail retained live authority = %+v", restoredRoot)
 	}
-	attachment, err := base64.StdEncoding.DecodeString(restoredMail[0].Attachment)
-	if err != nil || string(attachment) != "portable attachment" || restoredMail[0].AttachmentName != "contract.txt" {
+	attachment, err := base64.StdEncoding.DecodeString(restoredRoot.Attachment)
+	if err != nil || string(attachment) != "portable attachment" || restoredRoot.AttachmentName != "contract.txt" {
 		t.Fatalf("restored attachment = %q, %v", attachment, err)
 	}
 	if err := userdb.Delete("images", source, "generated", sourceImage.ID); err != nil {
@@ -245,9 +254,22 @@ func TestAccountImportHandlerRestoresPrivateNotesAndFilesAndRetries(t *testing.T
 	if workflows, err := userdb.List("studio/workflows", destination, "definitions", "own", nil, "", "", 10); err != nil || len(workflows) != 1 || workflows[0].ID != restoredWorkflows[0].ID {
 		t.Fatalf("retry duplicated or remapped workflows: %+v, %v", workflows, err)
 	}
-	if retriedMail := mail.ExportMessages(destination); len(retriedMail) != 2 || retriedMail[0].ID != restoredMail[0].ID || retriedMail[1].ID != restoredMail[1].ID {
+	if retriedMail := mail.ExportMessages(destination); len(retriedMail) != 2 || !sameMailIDs(retriedMail, restoredMail) {
 		t.Fatalf("retry duplicated or remapped mail: %+v", retriedMail)
 	}
+}
+
+func sameMailIDs(left, right []*mail.Message) bool {
+	ids := make(map[string]bool, len(left))
+	for _, message := range left {
+		ids[message.ID] = true
+	}
+	for _, message := range right {
+		if !ids[message.ID] {
+			return false
+		}
+	}
+	return len(left) == len(right)
 }
 
 func TestAccountImportHandlerRequiresConfirmationAndVerifiedArchive(t *testing.T) {
