@@ -292,6 +292,7 @@ message ShareResponse {
   string url = 1 [json_name = "url"];
   string collection = 2 [json_name = "collection"];
   string visibility = 3 [json_name = "visibility"];
+  string review = 4 [json_name = "review"];
 }
 
 message ShowcaseItem {
