@@ -284,15 +284,15 @@ No TLS needed — Tor provides end-to-end encryption for .onion addresses.
 and select **Download export**. The ZIP contains your account-owned workspace
 content and a manifest of inclusions and exclusions, not provider credentials,
 payment credentials or wallet keys. The same section accepts a Mu export ZIP
-and can safely import its private notes, files, generated images and app data
-into another account. Generated images are restored only when the export holds
+and can safely import its private notes, files, generated images, app data,
+contacts and conversation history into another account. Generated images are
+restored only when the export holds
 their bytes, so an expired provider link cannot become a broken library item. The
 whole archive is verified first; imported items start private, conflicts do not
 overwrite existing data and identical retries are skipped. Keep the original
-archive: app definitions must be installed separately, while account identity,
-connections, conversations, agents, workflows, schedules, sharing and payment
-records are exported for portability but are not yet restored by the Account
-importer.
+archive: app definitions must be installed separately. Account identity,
+connections, live agent/workflow/attachment/provider links, agents, workflows,
+schedules, sharing and payment records are not restored by the Account importer.
 
 **Back up the server:** [Admin → Backups](/admin/backup) shows automatic local
 snapshots and lets an administrator take a snapshot immediately. A snapshot
