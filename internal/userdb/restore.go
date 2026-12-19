@@ -40,12 +40,22 @@ func RemapPrivateRecordIDs(ns, owner, collection string, imported []Record) ([]R
 		}
 		seen[source.ID] = true
 		out[i] = source
+		digest := sha256.Sum256([]byte("userdb\x00" + ns + "\x00" + collection + "\x00" + owner + "\x00" + source.ID))
+		mappedID := hex.EncodeToString(digest[:])
+		for _, existing := range current {
+			if existing.ID == mappedID && existing.Owner == owner {
+				out[i].ID = mappedID
+				break
+			}
+		}
+		if out[i].ID == mappedID {
+			continue
+		}
 		for _, existing := range current {
 			if existing.ID != source.ID || existing.Owner == owner {
 				continue
 			}
-			digest := sha256.Sum256([]byte("userdb\x00" + ns + "\x00" + collection + "\x00" + owner + "\x00" + source.ID))
-			out[i].ID = hex.EncodeToString(digest[:])
+			out[i].ID = mappedID
 			break
 		}
 	}

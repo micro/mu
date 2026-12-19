@@ -84,6 +84,19 @@ func TestRemapPrivateRecordIDsIsStableAndDestinationScoped(t *testing.T) {
 	if first[0].ID == source[0].ID || first[0].ID != retry[0].ID || first[0].ID == other[0].ID || source[0].ID != "source-record" {
 		t.Fatalf("unexpected remap: source=%q first=%q retry=%q other=%q", source[0].ID, first[0].ID, retry[0].ID, other[0].ID)
 	}
+	if added, err := RestorePrivate("apps/planner", "destination", "items", first); err != nil || added != 1 {
+		t.Fatalf("destination = %d, %v", added, err)
+	}
+	if err := Delete("apps/planner", "source", "items", source[0].ID); err != nil {
+		t.Fatal(err)
+	}
+	afterSourceDeletion, err := RemapPrivateRecordIDs("apps/planner", "destination", "items", source)
+	if err != nil || afterSourceDeletion[0].ID != first[0].ID {
+		t.Fatalf("retry mapping changed after source deletion: %+v %v", afterSourceDeletion, err)
+	}
+	if added, err := RestorePrivate("apps/planner", "destination", "items", afterSourceDeletion); err != nil || added != 0 {
+		t.Fatalf("retry after source deletion = %d, %v", added, err)
+	}
 	portable, err := RemapPrivateRecordIDs("apps/fresh", "destination", "items", source)
 	if err != nil || portable[0].ID != source[0].ID {
 		t.Fatalf("portable ID changed without a collision: %+v %v", portable, err)
