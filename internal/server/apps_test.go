@@ -5,14 +5,18 @@ import (
 	"mu/service/docs"
 	"mu/service/files"
 	"mu/service/mail"
+	"mu/service/maps"
+	"mu/service/markets"
 	"mu/service/news"
+	"mu/service/video"
+	"mu/service/weather"
 	"net/http/httptest"
 	"strings"
 	"testing"
 )
 
 func TestAppIntroductionPreservesResourceAndAPIRoutes(t *testing.T) {
-	for _, spec := range []service.Spec{mail.Spec, news.Spec, files.Spec, docs.Spec} {
+	for _, spec := range []service.Spec{mail.Spec, news.Spec, files.Spec, docs.Spec, video.Spec, markets.Spec, weather.Spec, maps.Spec} {
 		if _, ok := service.SpecFor(spec.Name); !ok {
 			if err := service.Register(spec); err != nil {
 				t.Fatal(err)
@@ -24,7 +28,11 @@ func TestAppIntroductionPreservesResourceAndAPIRoutes(t *testing.T) {
 		protected, want      bool
 	}{
 		{"GET", "/mail", "text/html", true, true},
-		{"GET", "/news", "text/html", false, true},
+		{"GET", "/news", "text/html", false, false},
+		{"GET", "/video", "text/html", false, false},
+		{"GET", "/markets", "text/html", false, false},
+		{"GET", "/weather", "text/html", false, false},
+		{"GET", "/maps", "text/html", false, false},
 		{"GET", "/files", "text/html", false, true},
 		{"GET", "/docs", "text/html", false, true},
 		{"GET", "/news?view=public", "text/html", false, false},
@@ -50,12 +58,8 @@ func TestAppIntroductionPreservesResourceAndAPIRoutes(t *testing.T) {
 		if !strings.Contains(body, "Create an account") || !strings.Contains(body, "/login?redirect=%2F") {
 			t.Fatal("missing sign-in destination")
 		}
-		public := tc.path == "/news"
-		if !public && strings.Contains(body, "?view=public") {
+		if strings.Contains(body, "?view=public") {
 			t.Fatal("private app offered public access")
-		}
-		if public && !strings.Contains(body, "?view=public") {
-			t.Fatal("public browsing no longer accessible")
 		}
 	}
 }

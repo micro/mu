@@ -315,6 +315,7 @@ DNS records are in the [mail guide](CHANNELS.md#mail), and [Who is allowed to se
 
 | Variable | Default | What it does |
 |---|---|---|
+| `SOCIAL_UPDATES` | hosted Micro on, otherwise off | Enable a bounded hourly agent that reads the last hour of public cached material and may publish one reviewed native status of up to 500 characters. Set `off` to disable independently of blog generation. |
 | `SOCIAL_ATPROTO` | off | `true` to watch the open social network — Bluesky's public firehose — for posts worth surfacing on `/social` |
 
 Off unless you turn it on. Everything else in Mu works with no configuration;

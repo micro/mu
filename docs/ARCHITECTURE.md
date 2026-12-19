@@ -105,7 +105,15 @@ navigation. They do not define the hierarchy of the full runtime.
   an identity or a separate app store.
 - Home is a launcher and context view, not another Inbox, agent roster,
   calendar or app catalogue. Library composes personal records; service pins
-  are references, not copies.
+  are references, not copies. Library filters link directly to their owning
+  services and Studio for creation and management; listing records does not
+  start an inactive workspace.
+- Hosted signed-out Home is a useful start page over existing public cached
+  content and free curated apps. Public informational services open directly;
+  private resources and paid calls retain their existing permission gates.
+  The self-hosted landing explains the runtime and installation. Social
+  previews at most two native updates; publishing goes through the Social
+  service, and the hourly editorial agent reads only public cached content.
 - Use a view tab for a sibling view within a product area, a filter for a
   subset of its records, and an action for creation or mutation. Detail pages
   must link back to their parent. No new top-level item without a demonstrated

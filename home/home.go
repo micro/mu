@@ -23,6 +23,7 @@ import (
 	"mu/service/events"
 	"mu/service/markets"
 	"mu/service/news"
+	"mu/service/social"
 	"mu/service/video"
 	"mu/service/weather"
 )
@@ -182,6 +183,16 @@ func feedHTML(snapshot overviewSnapshot, owner string) string {
 		}
 		left.WriteString(app.PreviewCard("home-blog", "Blog", "/blog", `<div class="home-card-content">`+reading+`</div>`))
 	}
+	if !slices.Contains(prefs.Hidden, "social") {
+		if _, ok := service.SpecFor("social"); ok {
+			updates := social.UpdatesPreview()
+			if updates == "" {
+				updates = `<p class="text-muted">No updates yet.</p>`
+			}
+			left.WriteString(app.PreviewCard("home-social", "Social", "/social", updates+app.SectionLink("Post an update", "/social#social-form")))
+		}
+	}
+
 	for _, spec := range feedServices() {
 		if slices.Contains(prefs.Hidden, spec.Name) {
 			continue

@@ -813,7 +813,11 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 			// Require authentication for search
 			sess, _, err := auth.RequireSession(r)
 			if err != nil {
-				app.Unauthorized(w, r)
+				if app.WantsJSON(r) {
+					app.Unauthorized(w, r)
+				} else {
+					app.RedirectToLogin(w, r)
+				}
 				return
 			}
 

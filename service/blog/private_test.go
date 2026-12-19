@@ -126,3 +126,25 @@ func TestLatestPreviewSelectsOneVisiblePostByCreationDate(t *testing.T) {
 		t.Fatal("private post leaked")
 	}
 }
+
+func TestRecentPublicEditorialSources(t *testing.T) {
+	now := time.Now()
+	mutex.Lock()
+	old := posts
+	posts = []*Post{
+		{ID: "recent", Title: "Public", CreatedAt: now.Add(-time.Minute), Content: "Public article"},
+		{ID: "private", Private: true, Published: true, CreatedAt: now, Content: "Private reading"},
+		{ID: "draft", Private: true, CreatedAt: now, Content: "Private draft"},
+		{ID: "old", CreatedAt: now.Add(-2 * time.Hour), Content: "Old article"},
+	}
+	mutex.Unlock()
+	defer func() { mutex.Lock(); posts = old; mutex.Unlock() }()
+	got := RecentPublic(now.Add(-time.Hour), 4)
+	if len(got) != 1 || got[0].ID != "recent" {
+		t.Fatalf("incorrect public editorial sources: %+v", got)
+	}
+	got[0].Title = "Changed copy"
+	if RecentPublic(now.Add(-time.Hour), 4)[0].Title != "Public" {
+		t.Fatal("caller can mutate blog records")
+	}
+}

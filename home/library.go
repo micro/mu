@@ -105,7 +105,7 @@ func libraryView(w http.ResponseWriter, r *http.Request, acc *auth.Account) {
 		{Key: "app", Label: "Apps", URL: "/home/library?type=app"},
 		{Key: "file", Label: "Files", URL: "/home/library?type=file"},
 	}, true)
-	b.WriteString(app.PageControls(libraryDescription, tabs("library"), controls))
+	b.WriteString(app.PageControls(libraryDescription, tabs("library"), controls+libraryActions(filter)))
 	sort.SliceStable(items, func(i, j int) bool {
 		if items[i].updated.Equal(items[j].updated) {
 			return items[i].href < items[j].href
@@ -114,48 +114,72 @@ func libraryView(w http.ResponseWriter, r *http.Request, acc *auth.Account) {
 	})
 	pager := app.Paginate(r, len(items), 25)
 	if len(items) == 0 {
-		b.WriteString(`<p class="text-muted">No notes, documents, apps or files yet. Create them in Services or ask Micro to help.</p>`)
-	}
-	b.WriteString(`<div class="collection-list">`)
-	for _, item := range items[pager.From:pager.To] {
-		kind := item.kind
-		if kind == "document" {
-			kind = "doc"
+		empty := map[string]string{"": "No saved records yet.", "note": "No notes yet.", "document": "No documents yet.", "app": "No apps yet.", "file": "No saved files yet."}
+		b.WriteString(`<p class="text-muted">` + empty[filter] + `</p>`)
+	} else {
+		b.WriteString(`<div class="collection-list">`)
+		for _, item := range items[pager.From:pager.To] {
+			kind := item.kind
+			if kind == "document" {
+				kind = "doc"
+			}
+			fmt.Fprintf(&b, `<div class="collection-item"><a class="collection-title" href="%s">%s</a><span class="collection-preview metadata-row"><span>%s</span><span>%s</span></span>`, html.EscapeString(item.href), html.EscapeString(item.title), html.EscapeString(kind), html.EscapeString(item.state))
+			if item.preview != "" {
+				b.WriteString(`<div class="collection-preview">` + string(app.RenderLinesNoImages([]byte(item.preview))) + `</div>`)
+			}
+			if !item.updated.IsZero() {
+				fmt.Fprintf(&b, `<time class="collection-when" datetime="%s">%s</time>`, item.updated.Format(time.RFC3339), html.EscapeString(app.TimeAgo(item.updated)))
+			}
+			b.WriteString(`</div>`)
 		}
-		fmt.Fprintf(&b, `<div class="collection-item"><a class="collection-title" href="%s">%s</a><span class="collection-preview metadata-row"><span>%s</span><span>%s</span></span>`, html.EscapeString(item.href), html.EscapeString(item.title), html.EscapeString(kind), html.EscapeString(item.state))
-		if item.preview != "" {
-			b.WriteString(`<div class="collection-preview">` + string(app.RenderLinesNoImages([]byte(item.preview))) + `</div>`)
-		}
-		if !item.updated.IsZero() {
-			fmt.Fprintf(&b, `<time class="collection-when" datetime="%s">%s</time>`, item.updated.Format(time.RFC3339), html.EscapeString(app.TimeAgo(item.updated)))
-		}
-		b.WriteString(`</div>`)
-	}
-	b.WriteString(`</div>` + pager.Nav("/home/library?type="+url.QueryEscape(filter)))
-	if filter == "document" {
-		b.WriteString(`<p><a href="/docs">All docs</a></p>`)
+		b.WriteString(`</div>` + pager.Nav("/home/library?type="+url.QueryEscape(filter)))
 	}
 	if shell.Configured() && (filter == "file" || filter == "") {
-		b.WriteString(workspaceFiles(r, acc.ID))
+		b.WriteString(workspaceFiles(r, acc.ID, filter == "file"))
 	}
 	app.Respond(w, r, app.Response{Title: "Library", HTML: `<div class="page-stack">` + b.String() + `</div>`})
 }
 
-func workspaceFiles(r *http.Request, owner string) string {
+// Library projects records rather than owning their editors. The links here
+// enter the canonical management and creation pages without adding new views.
+func libraryActions(filter string) string {
+	var actions string
+	switch filter {
+	case "note":
+		actions = app.ActionLink("/notes?new=1", "New note") + app.TextLink("Open Notes", "/notes")
+	case "document":
+		actions = app.ActionLink("/docs?new=1", "New doc") + app.TextLink("Open Docs", "/docs")
+	case "app":
+		actions = app.ActionLink("/studio?view=new-app", "New app") + app.TextLink("Manage apps", "/studio") + app.TextLink("My apps", "/home/apps")
+	case "file":
+		actions = app.ActionLink("/files?import=1", "Upload file") + app.TextLink("Open Files", "/files")
+	default:
+		actions = app.TextLink("Open Notes", "/notes") + app.TextLink("Open Docs", "/docs") + app.TextLink("Open Files", "/files") + app.TextLink("Manage apps", "/studio")
+	}
+	return `<div class="form-actions">` + actions + `</div>`
+}
+
+func workspaceFiles(r *http.Request, owner string, filesOnly bool) string {
 	if !shell.Configured() {
-		return `<p class="text-muted">Workspace files are not available on this instance.</p>`
+		return ""
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), 2*time.Second)
 	defer cancel()
 	ws, err := shell.WorkspaceOf(ctx, owner)
 	if err != nil {
-		return `<p class="text-muted">Files are temporarily unavailable.</p>`
+		if filesOnly {
+			return `<p class="text-muted">Workspace files are temporarily unavailable. <a href="/shell">Open workspace</a></p>`
+		}
+		return ""
 	}
 	if !ws.Awake {
-		return `<p class="text-muted">Your workspace is asleep. Its files remain stored; opening Library does not start it.</p>`
+		if filesOnly {
+			return `<p><a href="/shell">Open workspace</a></p>`
+		}
+		return ""
 	}
 	var b strings.Builder
-	b.WriteString(`<section class="record-card"><h2>Files</h2>`)
+	b.WriteString(`<section class="record-card"><h2>Workspace files</h2>`)
 	count := 0
 	for _, f := range ws.Files {
 		if f.Dir || strings.HasPrefix(f.Name, ".") {
