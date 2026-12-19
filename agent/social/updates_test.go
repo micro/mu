@@ -5,10 +5,12 @@ import (
 	"mu/internal/auth"
 	"mu/internal/data"
 	"mu/internal/model"
+	"mu/internal/quota"
 	"mu/internal/service"
 	"mu/internal/tool"
 	"mu/service/events"
 	socialsvc "mu/service/social"
+	"mu/x402/gateway"
 	"strings"
 	"testing"
 	"time"
@@ -308,12 +310,38 @@ func TestUpdateTextBudgetIncludesSourceLink(t *testing.T) {
 // native store, preview and durable state. Only the model responses are faked.
 func TestEditorialPublishesThroughNativeSocialTool(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
-	auth.SetAccountForTest(&auth.Account{ID: auth.MicroID, Name: auth.MicroName, Agent: true, Approved: true})
+	if err := quota.LoadFromTree(); err != nil {
+		t.Fatal(err)
+	}
+	oldGate, oldEnabled := service.Gate, quota.Enabled
+	defer func() { service.Gate, quota.Enabled = oldGate, oldEnabled }()
+	quota.Enabled = func() bool { return true }
+	gateway.Configure()
+	// Match the live legacy Micro account: Agent is set, Approved is not.
+	oldVerification := auth.VerificationRequired
+	defer func() { auth.VerificationRequired = oldVerification }()
+	auth.VerificationRequired = func() bool { return true }
+	auth.SetAccountForTest(&auth.Account{ID: auth.MicroID, Name: auth.MicroName, Agent: true, Created: time.Now().Add(-365 * 24 * time.Hour)})
 	defer auth.RemoveAccountForTest(auth.MicroID)
+	const operator = "editorial-test-operator"
+	auth.SetAccountForTest(&auth.Account{ID: operator, Admin: true})
+	defer auth.RemoveAccountForTest(operator)
 	if err := service.Register(socialsvc.Spec); err != nil {
 		t.Fatal(err)
 	}
 	tool.DeriveTools()
+	if reason := editorialPostingBlock(); !strings.Contains(reason, "cannot post") {
+		t.Fatalf("legacy preflight failed to identify blocked account: %q", reason)
+	}
+	if err := publishSocialPost("A local test that must be rejected."); err == nil || !strings.Contains(err.Error(), "approve your account") {
+		t.Fatalf("expected production posting error for legacy account: %v", err)
+	}
+	if err := auth.EnsureMicro(); err != nil {
+		t.Fatal(err)
+	}
+	if reason := editorialPostingBlock(); reason != "" {
+		t.Fatalf("legacy Micro still blocked after repair: %s", reason)
+	}
 	now := time.Now().UTC()
 	r := editorialRunner{
 		sources: func(_, _ time.Time) []updateSource {

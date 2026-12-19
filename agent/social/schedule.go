@@ -58,8 +58,8 @@ func Status() (bool, string) {
 	if !model.Configured() {
 		return false, "No model configured"
 	}
-	if _, err := auth.GetAccount(auth.MicroID); err != nil {
-		return false, "Micro account unavailable"
+	if reason := editorialPostingBlock(); reason != "" {
+		return false, reason
 	}
 	var next, created time.Time
 	for _, schedule := range events.List(auth.MicroID) {
