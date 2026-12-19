@@ -1,7 +1,9 @@
 package server
 
 import (
+	"archive/zip"
 	"bytes"
+	"fmt"
 	"mime/multipart"
 	"net/http"
 	"net/http/httptest"
@@ -154,6 +156,58 @@ func TestAccountImportHandlerRequiresConfirmationAndVerifiedArchive(t *testing.T
 	AccountImportHandler(response, request)
 	if response.Code != http.StatusBadRequest || !bytes.Contains(response.Body.Bytes(), []byte("failed its manifest")) {
 		t.Fatalf("invalid archive = %d %s", response.Code, response.Body.String())
+	}
+}
+
+func TestReadExportedAppStoresAcceptsIndentedMuExportBeyondCompactLimit(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	const owner = "import_indented_store"
+	auth.SetAccountForTest(&auth.Account{ID: owner, Name: "Owner"})
+	defer auth.RemoveAccountForTest(owner)
+	session, err := auth.CreateSession(owner)
+	if err != nil {
+		t.Fatal(err)
+	}
+	values := make([]int, 32000)
+	store := make(map[string]interface{}, 40)
+	for i := 0; i < 40; i++ {
+		store[fmt.Sprintf("key-%02d", i)] = values
+	}
+	source := func(_ string, emit func(account.ExportFile) error) error {
+		return emit(account.ExportJSONFile("workspace/app-storage/large-store.json", store))
+	}
+	request := httptest.NewRequest(http.MethodPost, "/account/export", nil)
+	request.AddCookie(&http.Cookie{Name: "session", Value: session.Token})
+	request.Header.Set("X-CSRF-Token", auth.CSRFToken(request))
+	response := httptest.NewRecorder()
+	account.ExportHandler(source)(response, request)
+	if response.Code != http.StatusOK {
+		t.Fatalf("export = %d %s", response.Code, response.Body.String())
+	}
+	zr, err := zip.NewReader(bytes.NewReader(response.Body.Bytes()), int64(response.Body.Len()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var exportedSize uint64
+	for _, file := range zr.File {
+		if file.Name == "workspace/app-storage/large-store.json" {
+			exportedSize = file.UncompressedSize64
+		}
+	}
+	oldCompactLimit := uint64(apps.MaxStoreKeys * (apps.MaxStoreValueSize + 1024))
+	if exportedSize <= oldCompactLimit {
+		t.Fatalf("fixture does not exercise indented export expansion: %d <= %d", exportedSize, oldCompactLimit)
+	}
+	checked, err := account.VerifyImportArchive(bytes.NewReader(response.Body.Bytes()), int64(response.Body.Len()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	stores, err := readExportedAppStores(checked)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(stores) != 1 || stores[0].Slug != "large-store" || len(stores[0].Data) != 40 {
+		t.Fatalf("stores = %+v", stores)
 	}
 }
 

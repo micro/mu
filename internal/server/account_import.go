@@ -214,7 +214,11 @@ func readExportedAppStores(archive *account.ImportArchive) ([]apps.ArchivedStore
 		if err != nil {
 			return nil, err
 		}
-		decoder := json.NewDecoder(io.LimitReader(entry, int64(apps.MaxStoreKeys)*(apps.MaxStoreValueSize+1024)+1))
+		// VerifyImportArchive already checked this entry's exact uncompressed
+		// size, checksum and the archive-wide workspace budget. Decode to that
+		// verified EOF: Mu exports indented JSON, which can be substantially
+		// larger than the compact SDK value quotas enforced by RestoreStores.
+		decoder := json.NewDecoder(entry)
 		var store map[string]interface{}
 		decodeErr := decoder.Decode(&store)
 		if decodeErr == nil {
