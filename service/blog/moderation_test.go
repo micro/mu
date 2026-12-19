@@ -84,3 +84,26 @@ func TestNewAccountQueueExcludesPrivatePosts(t *testing.T) {
 		t.Fatal("public new-account post missing from moderation queue")
 	}
 }
+
+func TestRemovePostUnlockedUsesIdentityAfterSort(t *testing.T) {
+	failed := &Post{ID: "failed", CreatedAt: time.Now()}
+	newer := &Post{ID: "newer", CreatedAt: failed.CreatedAt.Add(time.Hour)}
+	mutex.Lock()
+	oldPosts, oldMap := posts, postsMap
+	posts = []*Post{newer, failed}
+	postsMap = map[string]*Post{newer.ID: newer, failed.ID: failed}
+	mutex.Unlock()
+	t.Cleanup(func() {
+		mutex.Lock()
+		posts, postsMap = oldPosts, oldMap
+		mutex.Unlock()
+	})
+
+	mutex.Lock()
+	removePostUnlocked(failed.ID)
+	wrong := len(posts) != 1 || posts[0].ID != newer.ID || postsMap[newer.ID] == nil || postsMap[failed.ID] != nil
+	mutex.Unlock()
+	if wrong {
+		t.Fatal("removed the wrong post after sorting")
+	}
+}

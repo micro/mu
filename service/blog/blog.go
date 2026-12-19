@@ -963,6 +963,19 @@ func CreatePost(title, content, author, authorID, tags string, private bool) err
 	return err
 }
 
+// removePostUnlocked removes a post from both in-memory indexes by canonical
+// identity. Callers must hold mutex. The posts slice may have been sorted
+// since insertion, so its position must never be assumed during rollback.
+func removePostUnlocked(id string) {
+	delete(postsMap, id)
+	for i, post := range posts {
+		if post.ID == id {
+			posts = append(posts[:i], posts[i+1:]...)
+			return
+		}
+	}
+}
+
 // CreatePostRecord creates a post and returns the canonical saved record.
 func CreatePostRecord(title, content, author, authorID, tags string, private bool) (*Post, error) {
 	// Create new post
@@ -991,16 +1004,14 @@ func CreatePostRecord(title, content, author, authorID, tags string, private boo
 	posts = append([]*Post{post}, posts...)
 	postsMap[post.ID] = post
 	if err := save(); err != nil {
-		posts = posts[1:]
-		delete(postsMap, post.ID)
+		removePostUnlocked(post.ID)
 		mutex.Unlock()
 		return nil, err
 	}
 	updateCacheUnlocked()
 	event.Publish(event.Event{Type: "blog_updated"})
 	if err := indexPost(*post); err != nil {
-		posts = posts[1:]
-		delete(postsMap, post.ID)
+		removePostUnlocked(post.ID)
 		if rollbackErr := save(); rollbackErr != nil {
 			app.Log("blog", "Rolling back post after index failure: %v", rollbackErr)
 		}
