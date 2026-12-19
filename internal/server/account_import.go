@@ -171,7 +171,10 @@ func readExportedAppRecords(destination string, archive *account.ImportArchive) 
 		if err != nil {
 			return nil, err
 		}
-		decoder := json.NewDecoder(io.LimitReader(entry, int64(userdb.MaxRecords)*(userdb.MaxRecordSize+1024)+1))
+		// The ZIP entry has already been bounded and hashed in full. Decode to
+		// its verified EOF, then apply compact per-record limits in userdb; Mu's
+		// indented export can legitimately be larger than those compact bytes.
+		decoder := json.NewDecoder(entry)
 		decoder.DisallowUnknownFields()
 		var exported userdb.ExportCollection
 		decodeErr := decoder.Decode(&exported)
