@@ -283,8 +283,32 @@ func drain(now time.Time, r runner) error {
 		return err
 	}
 	calls, processed := 0, 0
-	// Reported content comes first, without dropping older queued items.
-	sort.SliceStable(list, func(i, j int) bool { return list[i].Reported && !list[j].Reported })
+	// Persisted decisions and notices never wait behind unavailable inference.
+	// Within each pending class, least-recently inspected records come first so
+	// the bounded source budget advances across the durable backlog each hour.
+	priority := func(v Review) int {
+		switch v.Status {
+		case "decision", "notice":
+			return 0
+		case "pending":
+			if v.Reported {
+				return 1
+			}
+			return 2
+		default:
+			return 3
+		}
+	}
+	sort.SliceStable(list, func(i, j int) bool {
+		pi, pj := priority(list[i]), priority(list[j])
+		if pi != pj {
+			return pi < pj
+		}
+		if list[i].Status == "pending" && !list[i].Updated.Equal(list[j].Updated) {
+			return list[i].Updated.Before(list[j].Updated)
+		}
+		return false
+	})
 	for _, old := range list {
 		if processed >= maxBatch {
 			break
@@ -314,6 +338,11 @@ func drain(now time.Time, r runner) error {
 				v.Verdict = "REVIEW"
 			} else {
 				if !r.canAsk() || calls >= maxCalls {
+					// Record bounded inspection progress without changing the
+					// pending verdict. The next hour starts with older rows.
+					if err = replace(old, v); err != nil {
+						return err
+					}
 					continue
 				}
 				v.Status = "reviewing"
