@@ -19,6 +19,9 @@ func managementTools(owner string, opts QueryOpts) []gmagent.Option {
 		gmagent.WithTool("micro_agents", "List your focused agents and their tool scopes", map[string]any{}, func(_ context.Context, _ map[string]any) (string, error) {
 			var items []map[string]any
 			for _, a := range Agents(owner) {
+				if !a.Ready() {
+					continue
+				}
 				items = append(items, map[string]any{"id": a.ID, "name": a.Name, "services": a.Services})
 			}
 			b, e := json.Marshal(items)

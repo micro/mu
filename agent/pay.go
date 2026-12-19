@@ -123,6 +123,9 @@ func SetPay(owner, id string, p *pay.Policy) error {
 	if a == nil {
 		return errors.New("agent not found")
 	}
+	if !a.Ready() {
+		return errors.New("review this restored agent before enabling payments")
+	}
 	a.Pay = p
 	if a.PaySecret == "" {
 		var secret [32]byte

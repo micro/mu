@@ -96,6 +96,9 @@ func SetLinks(owner, id, website, booking string) error {
 	if a == nil {
 		return errors.New("agent not found")
 	}
+	if !a.Ready() {
+		return errors.New("review this restored agent before adding public links")
+	}
 	a.Website, a.BookingURL = website, booking
 	return a.save()
 }

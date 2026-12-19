@@ -941,7 +941,7 @@ func resolveAgent(accountID, id string) *micro.Agent {
 	if accountID == "" || id == "" {
 		return nil
 	}
-	if a := For(accountID, id); a != nil {
+	if a := For(accountID, id); a != nil && a.Ready() {
 		return a.AsMicro()
 	}
 	if a := micro.UserAgentFor(accountID, id); a != nil {

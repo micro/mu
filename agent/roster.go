@@ -146,7 +146,14 @@ type Agent struct {
 	Former   []string  `json:"former,omitempty"`
 	Created  time.Time `json:"created"`
 	LastUsed time.Time `json:"last_used,omitempty"`
+	// PendingReview marks a definition recovered from an account archive. It is
+	// deliberately dormant until its new owner reviews and saves its service
+	// scope on this instance. An archive is data, not a grant of authority.
+	PendingReview bool `json:"pending_review,omitempty"`
 }
+
+// Ready reports whether this agent may be addressed or executed.
+func (a *Agent) Ready() bool { return a != nil && !a.PendingReview }
 
 // Address is the mail address this agent can be written at, or "" if it has no
 // tag — agents created before tags existed, which keep working without one.
@@ -355,9 +362,10 @@ func fields(a *Agent) map[string]any {
 		"name": a.Name, "kind": a.Kind, "prompt": a.Prompt,
 		"description": a.Description, "model": a.Model, "profile_public": a.ProfilePublic, "website": a.Website, "booking_url": a.BookingURL, "pay": a.Pay, "pay_secret": a.PaySecret, "app": a.App,
 		"token_id": a.TokenID, "services": strings.Join(a.Services, ","),
-		"tag":     a.Tag,
-		"former":  strings.Join(a.Former, ","),
-		"created": a.Created.Format(time.RFC3339),
+		"tag":            a.Tag,
+		"former":         strings.Join(a.Former, ","),
+		"created":        a.Created.Format(time.RFC3339),
+		"pending_review": a.PendingReview,
 	}
 }
 
@@ -385,7 +393,7 @@ func EnsureTags(owner string) {
 	all := Agents(owner)
 	var missing []*Agent
 	for _, a := range all {
-		if a.Tag == "" {
+		if a.Tag == "" && a.Ready() {
 			missing = append(missing, a)
 		}
 	}
@@ -518,6 +526,7 @@ func fromRecord(owner string, rec userdb.Record) *Agent {
 		Tag: str("tag"), Model: str("model"),
 	}
 	a.ProfilePublic, _ = rec.Data["profile_public"].(bool)
+	a.PendingReview, _ = rec.Data["pending_review"].(bool)
 	a.Website, a.BookingURL = str("website"), str("booking_url")
 	a.PaySecret = str("pay_secret")
 	if raw, err := json.Marshal(rec.Data["app"]); err == nil {
@@ -661,6 +670,10 @@ func UpdateAgent(owner, id, name, prompt, description string, services []string)
 		a.TokenID = ""
 	}
 	a.Services = selected
+	// A restored definition becomes executable only through this explicit edit.
+	// retag above also gives it a fresh destination-local address; credentials,
+	// publishing and payment state remain absent.
+	a.PendingReview = false
 	// a.save(), not a bare Update with public:false — editing an agent must not
 	// silently unpublish it.
 	if err := a.save(); err != nil {
@@ -708,6 +721,9 @@ func IssueToken(owner, id string) (string, error) {
 	a := For(owner, id)
 	if a == nil {
 		return "", fmt.Errorf("no such agent")
+	}
+	if !a.Ready() {
+		return "", fmt.Errorf("review this restored agent's services before issuing a token")
 	}
 	if err := auth.CheckCredentialAccess(owner); err != nil {
 		return "", err
@@ -800,6 +816,9 @@ func ForTag(owner, tag string) *Agent {
 	}
 	all := Agents(owner)
 	for _, a := range all {
+		if !a.Ready() {
+			continue
+		}
 		if strings.EqualFold(a.Tag, tag) {
 			return a
 		}
@@ -809,6 +828,9 @@ func ForTag(owner, tag string) *Agent {
 	// tag is checked first, above, so an agent that took the word since cannot
 	// be shadowed by whoever had it before.
 	for _, a := range all {
+		if !a.Ready() {
+			continue
+		}
 		for _, f := range a.Former {
 			if strings.EqualFold(f, tag) {
 				return a

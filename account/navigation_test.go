@@ -24,7 +24,7 @@ func TestAccountDestinations(t *testing.T) {
 		want   []string
 		absent []string
 	}{
-		{"/account", []string{"Account", "Email", "Password", "Notifications", "Tokens", "Balance", "Usage", "Your data", "Download export", "Import data", "Mu export ZIP", "historical mail", "delivery authentication, agent tags or provider connections", "Studio workflow definitions", "live agent, workflow, attachment and provider connections are not restored", "agents, schedules, run history and grants are not restored", "App definitions are not installed"}, []string{"Your mail and chat apps", "Developer billing", "Importing this archive into another account is not yet supported"}},
+		{"/account", []string{"Account", "Email", "Password", "Notifications", "Tokens", "Balance", "Usage", "Your data", "Download export", "Import data", "Mu export ZIP", "historical mail", "agent definitions", "remain dormant until you review and save their scope in Studio", "delivery authentication, agent tags or provider connections", "Studio workflow definitions", "live agent, workflow, attachment and provider connections are not restored", "schedules, run history and grants are not restored", "App definitions are not installed"}, []string{"Your mail and chat apps", "Developer billing", "Importing this archive into another account is not yet supported"}},
 		{"/account/usage", []string{"Usage", "History", "No transactions yet."}, []string{"API tokens"}},
 	} {
 		r := httptest.NewRequest("GET", tc.path, nil)

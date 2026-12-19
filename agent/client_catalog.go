@@ -34,7 +34,7 @@ func ClientAgents(owner string) []ClientAgent {
 	entries := []ClientAgent{}
 	seen := map[string]bool{}
 	for _, a := range Agents(owner) {
-		if a.Kind != Hosted {
+		if a.Kind != Hosted || !a.Ready() {
 			continue
 		}
 		slug := Slug(a)

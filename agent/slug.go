@@ -60,10 +60,10 @@ func BySlug(owner, slug string) (id string, ok bool) {
 		return "", false
 	}
 	if a != nil {
-		return a.ID, a.Owner == owner
+		return a.ID, a.Owner == owner && a.Ready()
 	}
 	// Legacy opaque IDs remain owner-scoped; ambiguous old names do not.
-	if a := For(owner, slug); a != nil {
+	if a := For(owner, slug); a != nil && a.Ready() {
 		return a.ID, true
 	}
 	return "", false

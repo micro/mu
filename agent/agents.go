@@ -209,6 +209,9 @@ func AgentsHandler(w http.ResponseWriter, r *http.Request) {
 	// asked — and an agent made here had no scope and no token.
 	var mine []lite
 	for _, a := range Agents(acc.ID) {
+		if !a.Ready() {
+			continue
+		}
 		m := a.AsMicro()
 		// AsMicro falls back to the system prompt when there is no description,
 		// which is right for the router — it needs a sentence to route on — and
@@ -281,9 +284,11 @@ func NewAgentHandler(w http.ResponseWriter, r *http.Request) {
 	var cur *micro.Agent
 	editID := ""
 	forkFrom := ""
+	restored := false
 	if id := r.URL.Query().Get("id"); id != "" {
 		if a := For(acc.ID, id); a != nil {
 			cur, editID = a.AsMicro(), id
+			restored = a.PendingReview
 		}
 	} else if fid := r.URL.Query().Get("fork"); fid != "" {
 		if a := For(acc.ID, fid); a != nil {
@@ -397,17 +402,21 @@ func NewAgentHandler(w http.ResponseWriter, r *http.Request) {
 	// not an answer to it — and what an answer actually called is now beside
 	// the answer in the conversation, where somebody looking at an odd one is.
 	publishing := ""
-	if editID != "" {
+	if editID != "" && !restored {
 		publishing = `<a href="` + html.EscapeString(publishingURL(editID)) + `">Publishing</a>`
 	}
-	b := `<div class="page-col">
+	restoredNotice := ""
+	if restored {
+		restoredNotice = `<div class="card card-warn"><strong>Review this restored agent.</strong><p>Its archived instructions and available service choices were recovered, but it cannot run, receive mail, publish or issue a token until you review and save its scope on this server.</p></div>`
+	}
+	b := `<div class="page-col">` + restoredNotice + `
  <form id="bform" class="form" onsubmit="return bSave(event)">
  <input type="hidden" id="b-id" value="` + html.EscapeString(editID) + `">
  <input type="hidden" id="b-fork" value="` + html.EscapeString(forkFrom) + `">` +
 		app.Field{ID: "b-name", Label: "Name", Max: 60, Required: true, Wide: true, Value: name}.HTML() +
 		app.Field{ID: "b-desc", Label: "Description", Max: 140, Wide: true, Value: desc}.HTML() +
 		app.Field{ID: "b-prompt", Label: "System prompt", Rows: 9, Required: true, Wide: true, Value: prompt}.HTML() +
-		app.ServiceSelect("b-scope", "b-service-list", "tool", scopeChoices) + modelHTML + `
+		app.ServiceSelectMode("b-scope", "b-service-list", "tool", scopeChoices, restored) + modelHTML + `
  <div class="form-actions"><button type="submit" class="btn">Save agent</button><a href="/agents">Cancel</a>` + publishing + `</div>
  </form></div>
 

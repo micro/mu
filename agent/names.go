@@ -128,6 +128,9 @@ func SetProfile(owner, id string, public bool) error {
 	if a == nil {
 		return fmt.Errorf("no such agent")
 	}
+	if !a.Ready() {
+		return fmt.Errorf("review this restored agent before publishing it")
+	}
 	a.ProfilePublic = public
 	return a.save()
 }

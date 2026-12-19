@@ -362,6 +362,9 @@ type entry struct {
 	Seen   string
 	When   string
 	Status string
+	// NoConnect is used for a restored definition that has no live address or
+	// credential until its owner reviews its scope.
+	NoConnect bool
 }
 
 // entryRow draws one.
@@ -387,7 +390,9 @@ func entryRow(e entry) string {
 	if e.Chat != "" {
 		b.WriteString(`<a class="link-button" href="` + html.EscapeString(e.Chat) + `">Chat</a>`)
 	}
-	b.WriteString(`<a class="link-button" href="/agent/connect?id=` + html.EscapeString(e.ID) + `">Connect</a>`)
+	if !e.NoConnect {
+		b.WriteString(`<a class="link-button" href="/agent/connect?id=` + html.EscapeString(e.ID) + `">Connect</a>`)
+	}
 	if e.Admin {
 		b.WriteString(`<a class="link-button" href="/agent/new?id=` + html.EscapeString(e.ID) + `">Edit</a>`)
 	}
@@ -438,19 +443,25 @@ func agentRow(a *Agent, csrf, base string) string {
 	// thing you additionally give something outside, not a different kind of
 	// agent. See the Kind field in roster.go.
 	open, chat := "/chats?agent="+url.QueryEscape(a.ID), Path(a.Owner, a.ID)+"?new=1"
+	status, noConnect := activity(a.Owner, a.ID), false
+	if !a.Ready() {
+		open, chat = "/agent/new?id="+url.QueryEscape(a.ID), ""
+		status, noConnect = "Review services before using", true
+	}
 
 	owner, _ := auth.GetAccount(a.Owner)
 	return entryRow(entry{
-		Name:   a.Name,
-		Status: activity(a.Owner, a.ID),
-		Path:   open,
-		Chat:   chat,
-		For:    for_,
-		Seen:   seenLine(a.Owner, a.ID),
-		When:   seenWhen(a.Owner, a.ID),
-		ID:     a.ID,
-		Admin:  owner != nil && owner.Admin,
-		Extra:  extra,
+		Name:      a.Name,
+		Status:    status,
+		Path:      open,
+		Chat:      chat,
+		For:       for_,
+		Seen:      seenLine(a.Owner, a.ID),
+		When:      seenWhen(a.Owner, a.ID),
+		ID:        a.ID,
+		Admin:     owner != nil && owner.Admin,
+		Extra:     extra,
+		NoConnect: noConnect,
 	})
 }
 

@@ -106,6 +106,9 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 	if r.URL.Query().Get("view") == "new" {
 		options := []app.Option{{Value: "", Label: "Micro", On: true}, {Value: "me", Label: "Me"}}
 		for _, a := range agent.Agents(acc.ID) {
+			if !a.Ready() {
+				continue
+			}
 			options = append(options, app.Option{Value: agent.Slug(a), Label: a.Name})
 		}
 		body := `<form method="POST" action="/work" class="form">` + app.CSRFField(auth.CSRFToken(r)) + app.Field{Name: "prompt", Label: "What needs doing?", Rows: 4, Max: 8000, Required: true, Wide: true}.HTML() + app.Field{Name: "agent", Label: "Assigned to", Options: options}.HTML() + `<div class="form-actions"><button>Save</button><a href="/work">Cancel</a></div></form>`

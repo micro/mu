@@ -44,6 +44,9 @@ func ConnectHandler(w http.ResponseWriter, r *http.Request) {
 	title, desc := "Connect to Micro", "How to reach the default agent"
 	body := defaultPanel(app.BaseURL(r))
 	switch {
+	case a != nil && !a.Ready():
+		title, desc = "Review "+a.Name, "Review this restored agent before using it"
+		body = `<div class="card card-warn"><strong>This restored agent is dormant.</strong><p>Review and save its service scope before it can run, receive mail, publish or issue a token.</p><a class="btn" href="/agent/new?id=` + html.EscapeString(a.ID) + `">Review agent</a></div>`
 	case a != nil:
 		title, desc = "Connect to "+a.Name, "How to reach "+a.Name
 		body = connectPanel(a, app.BaseURL(r), auth.CSRFToken(r))
