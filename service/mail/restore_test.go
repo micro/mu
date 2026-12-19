@@ -2,6 +2,7 @@ package mail
 
 import (
 	"encoding/base64"
+	"encoding/json"
 	"strings"
 	"testing"
 	"time"
@@ -38,6 +39,9 @@ func TestPrivateRestoreKeepsMailAsPrivateHistory(t *testing.T) {
 	root := restored[0]
 	if root.Arrival != nil || root.Tag != "" || root.SenderIP != "" || root.InReplyTo != "" || root.References != "" || !strings.HasSuffix(root.MessageID, "@import.invalid>") {
 		t.Fatalf("restored mail retained live authority: %+v", root)
+	}
+	if !strings.Contains(root.From, "person@example.test") || !strings.HasSuffix(root.FromID, "@import.invalid") {
+		t.Fatalf("historical correspondent was not separated from mailbox ownership: %+v", root)
 	}
 	if root.Attachment != imported[0].Attachment || root.RawHeaders != imported[0].RawHeaders {
 		t.Fatal("mail content or attachment was not preserved")
@@ -82,13 +86,20 @@ func TestPrivateRestoreSameAccountSkipsExistingAndAddsMissing(t *testing.T) {
 	auth.SetAccountForTest(&auth.Account{ID: owner, Name: "Owner"})
 	defer auth.RemoveAccountForTest(owner)
 	resetRestoreMailStore(t)
-	now := time.Now().UTC().Truncate(time.Second)
+	now := time.Now()
 	root := &Message{ID: "root", FromID: "person@example.test", ToID: owner, Subject: "Root", Body: "Existing", MessageID: "<root@example.test>", Tag: "agent", Arrival: &arrival{Authenticated: true}, CreatedAt: now}
 	mutex.Lock()
 	setMessages([]*Message{root})
 	rebuildInboxes()
 	mutex.Unlock()
-	archive := ExportMessages(owner)
+	archiveJSON, err := json.Marshal(ExportMessages(owner))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var archive []*Message
+	if err := json.Unmarshal(archiveJSON, &archive); err != nil {
+		t.Fatal(err)
+	}
 	archive = append(archive, &Message{ID: "reply", FromID: "person@example.test", ToID: owner, Subject: "Reply", Body: "Missing", ReplyTo: "root", ThreadID: "root", MessageID: "<reply@example.test>", CreatedAt: now.Add(time.Minute)})
 	plan, err := PreparePrivateRestore(owner, owner, archive)
 	if err != nil {

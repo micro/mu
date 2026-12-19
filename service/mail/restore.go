@@ -149,6 +149,12 @@ func normalizePrivateRestore(source, destination string, imported []*Message) ([
 		restored.InReplyTo = ""
 		restored.References = ""
 
+		if !strings.EqualFold(sourceMessage.FromID, source) {
+			restored.From = privateRestoreLabel(sourceMessage.From, sourceMessage.FromID)
+		}
+		if !strings.EqualFold(sourceMessage.ToID, source) {
+			restored.To = privateRestoreLabel(sourceMessage.To, sourceMessage.ToID)
+		}
 		restored.FromID = privateRestoreParty(sourceMessage.FromID, source, destination)
 		restored.ToID = privateRestoreParty(sourceMessage.ToID, source, destination)
 		if parent, ok := idMap[sourceMessage.ReplyTo]; sourceMessage.ReplyTo != "" && ok {
@@ -225,15 +231,29 @@ func samePrivateRestoreMessage(current, imported *Message, owner string) bool {
 	copy.MessageID = imported.MessageID
 	copy.InReplyTo = ""
 	copy.References = ""
+	if !copy.CreatedAt.Equal(imported.CreatedAt) {
+		return false
+	}
+	copy.CreatedAt = imported.CreatedAt
 	if copy.ThreadID == "" && copy.ReplyTo == "" {
 		copy.ThreadID = copy.ID
 	}
 	if sentBy(current, owner) {
 		copy.FromID = owner
+	} else if strings.EqualFold(current.FromID, imported.FromID) {
+		copy.FromID = imported.FromID
 	} else {
+		copy.From = privateRestoreLabel(current.From, current.FromID)
 		copy.FromID = privateRestoreParty(current.FromID, owner, owner)
 	}
-	copy.ToID = privateRestoreParty(current.ToID, owner, owner)
+	if strings.EqualFold(current.ToID, imported.ToID) {
+		copy.ToID = imported.ToID
+	} else if !strings.EqualFold(current.ToID, owner) {
+		copy.To = privateRestoreLabel(current.To, current.ToID)
+		copy.ToID = privateRestoreParty(current.ToID, owner, owner)
+	} else {
+		copy.ToID = privateRestoreParty(current.ToID, owner, owner)
+	}
 	return reflect.DeepEqual(&copy, imported)
 }
 
@@ -259,13 +279,26 @@ func privateRestoreParty(value, source, destination string) string {
 	if strings.EqualFold(value, source) {
 		return destination
 	}
-	if value == "" || IsExternalAddress(value) {
+	if value == "" {
 		return value
 	}
-	// A local account from the source server must never become a participant
-	// on the destination server merely because the same handle exists there.
+	// No correspondent identifier becomes mailbox ownership on the destination,
+	// whether it looks local now or is verified by an account later. The real
+	// address remains in the display label as historical data.
 	digest := stableMailRestoreID("party", destination, value)
 	return "history-" + digest[:24] + "@import.invalid"
+}
+
+func privateRestoreLabel(name, address string) string {
+	name = strings.TrimSpace(name)
+	address = strings.TrimSpace(address)
+	if address == "" || strings.Contains(strings.ToLower(name), strings.ToLower(address)) {
+		return name
+	}
+	if name == "" {
+		return address
+	}
+	return name + " <" + address + ">"
 }
 
 func validRestoreID(id string) bool {
