@@ -48,6 +48,18 @@ const (
 //
 // client narrows to one — "web", "mail" — and is ignored when empty.
 func Search(account, query, client string, limit int) []Hit {
+	return search(account, query, client, limit, false)
+}
+
+// SearchThreads finds matching conversations, most recent first. Each thread
+// appears at most once and the limit is applied only after that deduplication.
+// This is for product surfaces that link to a conversation rather than to an
+// individual matching message.
+func SearchThreads(account, query, client string, limit int) []Hit {
+	return search(account, query, client, limit, true)
+}
+
+func search(account, query, client string, limit int, distinctThreads bool) []Hit {
 	query = strings.TrimSpace(query)
 	if account == "" || query == "" {
 		return nil
@@ -67,15 +79,24 @@ func Search(account, query, client string, limit int) []Hit {
 		}
 
 		said := false
+		var latest Hit
 		for _, m := range messages[id] {
 			if !strings.Contains(strings.ToLower(m.Text), want) {
 				continue
 			}
 			said = true
-			hits = append(hits, Hit{Message: *m, Client: t.Client,
-				Subject: t.Subject, Where: InText})
+			hit := Hit{Message: *m, Client: t.Client,
+				Subject: t.Subject, Where: InText}
+			if distinctThreads {
+				latest = hit
+				continue
+			}
+			hits = append(hits, hit)
 		}
 		if said {
+			if distinctThreads {
+				hits = append(hits, latest)
+			}
 			continue
 		}
 
