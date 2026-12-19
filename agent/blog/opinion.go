@@ -81,34 +81,15 @@ Your measure of success:
 // pretending it has one now.
 func opinionCategories() []string { return blogsvc.Topics() }
 
-// Start begins the background opinion generation loop.
+// Start enrols the standing instruction on Events.
+// It no longer starts its own polling or engagement goroutine.
 func Start() {
 	if !model.BlogEnabled() {
 		return
 	}
-	memory = loadMemory()
-	go opinionLoop()
-	go opinionEngageLoop()
-}
-
-func opinionLoop() {
-	// Wait for other services to load first
-	time.Sleep(30 * time.Second)
-
-	for {
-		publishNextOpinion()
-		time.Sleep(30 * time.Minute) // check every 30m, actual pacing is time-based
+	if err := EnsureSchedule(time.Now()); err != nil {
+		app.Log("opinion", "could not ensure editorial schedule: %v", err)
 	}
-}
-
-// opinionEngageLoop runs the opinion agent's engagement cycle.
-// Every hour it checks for new human comments on today's opinion posts,
-// then reviews the discussion to extract learnings for editorial memory.
-// DISABLED: With no active users, this loop burns AI calls responding to
-// empty comment sections, reviewing nothing, and self-reflecting unnecessarily.
-// Re-enable when there are active users engaging with opinion posts.
-func opinionEngageLoop() {
-	app.Log("opinion", "Engagement loop disabled to reduce API costs")
 }
 
 // Publish across all configured topics daily, bounded by maxDailyOpinions.
@@ -154,37 +135,25 @@ func opinionsEnabled() bool {
 	return true
 }
 
-// publishNextOpinion finds the next category that needs an opinion today
-// and publishes it, respecting the spacing between posts.
-func publishNextOpinion() {
-	if !model.BlogEnabled() || !opinionsEnabled() {
-		return
-	}
+// nextOpinion finds the category due today without invoking a model or a
+// paid service. Keep the existing cap, rotation and minimum publish interval.
+func nextOpinion(now time.Time) (string, string) {
 	categories := opinionCategories()
 	if len(categories) == 0 {
-		return
+		return "", "No topics configured"
 	}
-
 	published := findTodayOpinionCategories()
-
-	// Cost control: limit daily opinion posts
 	want := dailyOpinions()
 	if len(published) >= want {
-		return
+		return "", "Daily limit reached"
 	}
-
-	// Find last publish time today
-	if last := latestTodayOpinionTime(); !last.IsZero() {
-		elapsed := time.Since(last)
-		interval := opinionInterval(want)
-		if elapsed < interval {
-			return // too soon
-		}
+	if last := latestTodayOpinionTime(); !last.IsZero() && now.Sub(last) < opinionInterval(want) {
+		return "", "Waiting for publication interval"
 	}
-
 	if cat := nextCategory(categories, published); cat != "" {
-		publishCategoryOpinion(cat)
+		return cat, ""
 	}
+	return "", "No remaining topic"
 }
 
 // nextCategory is the topic that has gone longest without a piece.
@@ -246,31 +215,50 @@ func opinionInterval(numCategories int) time.Duration {
 }
 
 // publishCategoryOpinion generates and publishes an opinion for a specific category.
-func publishCategoryOpinion(category string) {
+func publishCategoryOpinion(category string) error {
+	// Lazy load under the serialized run, not a racing startup goroutine.
+	if memory == nil {
+		memory = loadMemory()
+	}
 	title, body, err := generateOpinion(category)
 	if err != nil {
-		app.Log("opinion", "Opinion generation failed [%s]: %v", category, err)
-		return
+		return fmt.Errorf("opinion generation [%s]: %w", category, err)
 	}
 
-	tags := opinionTag + "," + strings.ToLower(category)
-	// Published through the tool, not the package. blog_create takes the author
-	// from the caller, and the caller is now Micro's own account — so the post
-	// is attributed, counted and priced exactly as it would be for anybody else
-	// publishing to their blog.
-	_, failed, err := api.ExecuteToolAs(auth.MicroID, "blog_create", map[string]any{
-		"title": title, "content": body, "tags": tags,
-	})
-	if err == nil && failed {
-		err = fmt.Errorf("blog_create refused the post")
+	if reason := postingBlock(); reason != "" {
+		return fmt.Errorf("editorial no longer eligible: %s", reason)
 	}
-	if err != nil {
-		app.Log("opinion", "Failed to create opinion post [%s]: %v", category, err)
-		return
+	if err := publishOpinion(title, body, category); err != nil {
+		return fmt.Errorf("opinion publication [%s]: %w", category, err)
 	}
-
 	recordOpinionTopic(title, category)
 	app.Log("opinion", "Opinion published [%s]: %s", category, title)
+	return nil
+}
+
+// publishOpinion uses the same service tool as any author. A successful
+// tool call is not sufficient without the native saved-post receipt.
+func publishOpinion(title, body, category string) error {
+	tags := opinionTag + "," + strings.ToLower(category)
+	result, failed, err := api.ExecuteToolAs(auth.MicroID, "blog_create", map[string]any{
+		"title": title, "content": body, "tags": tags,
+	})
+	if err != nil {
+		return fmt.Errorf("blog_create: %w", err)
+	}
+	if failed {
+		return fmt.Errorf("blog_create refused the post")
+	}
+	const prefix = "Published at /blog/post?id="
+	id, ok := strings.CutPrefix(result, prefix)
+	if !ok || !strings.HasSuffix(id, ".") || strings.TrimSuffix(id, ".") == "" {
+		return fmt.Errorf("blog_create returned no publication receipt")
+	}
+	saved := blogsvc.GetPost(strings.TrimSuffix(id, "."))
+	if saved == nil || saved.AuthorID != auth.MicroID || saved.Private {
+		return fmt.Errorf("blog_create receipt does not identify a public Micro post")
+	}
+	return nil
 }
 
 // FindTodayOpinions returns all opinion posts from today, newest first.

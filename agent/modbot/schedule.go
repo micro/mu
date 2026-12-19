@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"time"
 
+	"mu/agent/schedule"
 	"mu/internal/app"
 	"mu/internal/auth"
 	"mu/internal/model"
@@ -14,20 +15,16 @@ import (
 const ScheduleKind = "public_moderation"
 const ScheduleID = "system-modbot"
 
-func EnsureSchedule(now time.Time) error {
-	return events.EditOwned(auth.MicroID, func(records map[string]*events.Event) error {
-		if current := records[ScheduleID]; current != nil {
-			if current.Kind != ScheduleKind {
-				return fmt.Errorf("Modbot schedule identity conflict")
-			}
-			return nil
-		}
-		records[ScheduleID] = &events.Event{ID: ScheduleID, Owner: auth.MicroID, Kind: ScheduleKind, Builtin: true, Title: "Modbot public review", Repeat: events.RepeatHourly, When: now.UTC().Truncate(time.Hour).Add(time.Hour), Zone: "UTC", Created: now.UTC(), Sequence: 1}
-		return nil
-	})
+func Definition() schedule.System {
+	return schedule.System{Owner: auth.MicroID, ID: ScheduleID, Kind: ScheduleKind, Title: "Modbot public review"}
 }
+
+func EnsureSchedule(now time.Time) error {
+	return Definition().EnsureHourly(now)
+}
+
 func RunSchedule(s *events.Event, revision string, due time.Time) {
-	if s == nil || s.Owner != auth.MicroID || s.ID != ScheduleID || s.Kind != ScheduleKind || s.Paused || fmt.Sprint(s.Sequence) != revision || due.IsZero() {
+	if !Definition().Due(s, revision, due) {
 		return
 	}
 	if err := drain(time.Now(), runner{classify: classify, canAsk: Configured, current: current, hide: hide, approve: apps.ModerationApprove, notify: sendNotice}); err != nil {
@@ -37,7 +34,7 @@ func RunSchedule(s *events.Event, revision string, due time.Time) {
 func Status() (bool, string) {
 	var next time.Time
 	for _, s := range events.List(auth.MicroID) {
-		if s.ID == ScheduleID && s.Kind == ScheduleKind && !s.Paused {
+		if Definition().Owns(s) && !s.Paused {
 			next = s.When
 			break
 		}

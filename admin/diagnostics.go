@@ -7,6 +7,7 @@ import (
 	"strings"
 	"time"
 
+	agentblog "mu/agent/blog"
 	"mu/agent/digest"
 	"mu/agent/modbot"
 	agentsocial "mu/agent/social"
@@ -132,6 +133,7 @@ func runHealthChecks(testDigest, testFederation bool) []healthCheck {
 		checkNews(),
 		checkMarkets(),
 		checkDigest(testDigest),
+		checkBlogEditorial(),
 		checkSocialEditorial(),
 		checkModbot(),
 		checkMail(),
@@ -146,6 +148,15 @@ func checkModbot() healthCheck {
 		status = "warning"
 	}
 	return healthCheck{Name: "Modbot", Status: status, Detail: detail}
+}
+
+func checkBlogEditorial() healthCheck {
+	ok, detail := agentblog.Status()
+	status := "ok"
+	if !ok {
+		status = "warning"
+	}
+	return healthCheck{Name: "Blog editorial", Status: status, Detail: detail}
 }
 
 func checkSocialEditorial() healthCheck {

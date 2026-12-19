@@ -6,7 +6,9 @@ import (
 	"fmt"
 	"time"
 
+	agentblog "mu/agent/blog"
 	"mu/agent/modbot"
+	"mu/agent/schedule"
 	agentsocial "mu/agent/social"
 	"mu/internal/auth"
 	"mu/internal/group"
@@ -14,10 +16,33 @@ import (
 	"mu/service/markets"
 )
 
+const BlogEditorialKind = agentblog.ScheduleKind
+const BlogEditorialID = agentblog.ScheduleID
 const SocialEditorialKind = agentsocial.ScheduleKind
 const SocialEditorialID = agentsocial.ScheduleID
 const ModbotKind = modbot.ScheduleKind
 const ModbotScheduleID = modbot.ScheduleID
+
+// SystemSchedule resolves only the fixed built-in instructions. A recognised
+// kind with a foreign ID/owner, stale revision or paused clock is denied, never
+// reinterpreted as an ordinary user prompt by the work consumer.
+func SystemSchedule(e *events.Event, revision string, due time.Time) (system, allowed bool) {
+	if e == nil {
+		return false, false
+	}
+	var d schedule.System
+	switch e.Kind {
+	case BlogEditorialKind:
+		d = agentblog.Definition()
+	case SocialEditorialKind:
+		d = agentsocial.Definition()
+	case ModbotKind:
+		d = modbot.Definition()
+	default:
+		return false, false
+	}
+	return true, d.Due(e, revision, due)
+}
 
 // Included brief facts come from bounded owned records, never an open-ended
 // tool loop. Planning shares the same model call and morning delivery.
@@ -30,6 +55,13 @@ func RunScheduled(owner, id, revision string, due time.Time) (handled bool, answ
 		}
 	}
 	if schedule == nil {
+		return true, "", nil
+	}
+	if system, allowed := SystemSchedule(schedule, revision, due); system && !allowed {
+		return true, "", nil
+	}
+	if schedule.Kind == BlogEditorialKind {
+		agentblog.RunSchedule(schedule, revision, due)
 		return true, "", nil
 	}
 	if schedule.Kind == ModbotKind {
