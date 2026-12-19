@@ -87,6 +87,9 @@ func heldRow(r *http.Request, accountID string, t thread.Thread) string {
 // offering one would suggest that doing nothing is a decision somebody has to
 // make, and the reason this list is short is that most of it can be ignored.
 func heldActions(r *http.Request, t thread.Thread) string {
+	if t.Imported {
+		return ""
+	}
 	csrf := `<input type="hidden" name="_csrf" value="` + html.EscapeString(auth.CSRFToken(r)) + `">` +
 		`<input type="hidden" name="id" value="` + html.EscapeString(t.ID) + `">`
 
@@ -133,7 +136,7 @@ func HeldHandler(w http.ResponseWriter, r *http.Request) {
 	// Scoped to the reader: thread.Get returns nothing for somebody else's id,
 	// so neither branch below can act on a conversation that is not theirs.
 	t := thread.Get(acc.ID, id)
-	if t == nil {
+	if t == nil || t.Imported {
 		app.NotFound(w, r, "no conversation here with that id")
 		return
 	}

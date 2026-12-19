@@ -12,7 +12,7 @@ func TestAskCannotContinueImportedConversation(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
 	now := time.Now().UTC().Truncate(time.Second)
 	plan, err := thread.PreparePrivateRestore("owner", []thread.ExportThread{{
-		Thread:   thread.Thread{ID: "imported-chat", Account: "source", Client: thread.WebClient, Key: "source-run", Started: now, Updated: now},
+		Thread:   thread.Thread{ID: "imported-chat", Account: "source", Client: thread.WebClient, Key: "source-run", Started: now, Updated: now, Seen: now, Visited: now},
 		Messages: []thread.Message{{ID: "imported-turn", Thread: "imported-chat", Account: "source", Role: thread.RolePerson, Text: "Old question", At: now}},
 	}})
 	if err != nil {
@@ -20,6 +20,9 @@ func TestAskCannotContinueImportedConversation(t *testing.T) {
 	}
 	if _, err := thread.RestorePrivate(plan); err != nil {
 		t.Fatal(err)
+	}
+	if recent := RecentConversation("owner", ""); recent != nil {
+		t.Fatalf("imported history resumed as live chat: %#v", recent)
 	}
 
 	if _, err := Ask(AskRequest{Account: "owner", On: "imported-chat", Client: thread.WebClient, Text: "Continue"}); !errors.Is(err, errNoConversation) {

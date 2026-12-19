@@ -12,7 +12,7 @@ func TestPrivateConversationRestorePreservesHistoryWithoutLiveAuthority(t *testi
 	t.Setenv("HOME", t.TempDir())
 	now := time.Now().UTC().Truncate(time.Second)
 	exported := []ExportThread{{
-		Thread:   Thread{ID: "conversation-one", Account: "source", Client: "mail", Key: "<chain@example.test>", Subject: "Plans", Agent: "source-agent", Attachment: "brief:private", Parties: []Party{{Kind: RolePerson, Key: "friend@example.test", Name: "Friend", Joined: now}, {Kind: RoleAgent, Name: "Helper", Agent: "source-agent", Joined: now}}, Started: now, Updated: now},
+		Thread:   Thread{ID: "conversation-one", Account: "source", Client: "mail", Key: "<chain@example.test>", Subject: "Plans", Agent: "source-agent", Attachment: "brief:private", Parties: []Party{{Kind: RolePerson, Key: "friend@example.test", Name: "Friend", Joined: now}, {Kind: RoleAgent, Name: "Helper", Agent: "source-agent", Joined: now}}, Started: now, Updated: now, Held: true},
 		Messages: []Message{{ID: "message-one", Thread: "conversation-one", Account: "source", Role: RolePerson, Text: "Are we still meeting?", At: now, Ref: "<message@example.test>", From: "friend@example.test", To: "owner@example.test", Workflow: "run-private", Source: &Source{Service: "mail", ID: "private-source"}, SourceHTML: "<p>unsafe copy</p>", Results: []result.Item{{Kind: "note", ID: "private-note", URL: "/notes/private", Title: "Plan", Body: "Remember the plan"}}}},
 	}}
 	plan, err := PreparePrivateRestore("destination", exported)
@@ -26,7 +26,7 @@ func TestPrivateConversationRestorePreservesHistoryWithoutLiveAuthority(t *testi
 		t.Fatalf("restore = %d, %v", added, err)
 	}
 	got := Get("destination", "conversation-one")
-	if got == nil || got.Account != "destination" || !got.Imported || got.Agent != "" || got.Attachment != "" || len(got.Parties) != 2 || got.Parties[0].Name != "Friend" || got.Parties[1].Agent != "" {
+	if got == nil || got.Account != "destination" || !got.Imported || got.Held || got.Agent != "" || got.Attachment != "" || len(got.Parties) != 2 || got.Parties[0].Name != "Friend" || got.Parties[1].Agent != "" {
 		t.Fatalf("thread = %#v", got)
 	}
 	if Get("source", "conversation-one") != nil || Get("another", "conversation-one") != nil {
