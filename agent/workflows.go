@@ -24,6 +24,7 @@ import (
 
 const workflowNamespace = "studio/workflows"
 const workflowCollection = "definitions"
+const workflowMaxRecords = 200
 const WorkflowScheduleKind = "workflow"
 
 var errWorkflowChanged = errors.New("Workflow or price changed. Review it again before running.")
@@ -130,7 +131,7 @@ func workflowFromRecord(r userdb.Record) (Workflow, error) {
 // Studio; execution still recompiles against the destination's current,
 // explicitly scoped catalogue.
 func PreparePrivateWorkflowRestore(destination string, exported userdb.ExportCollection) ([]userdb.Record, error) {
-	if exported.Namespace != workflowNamespace || exported.Collection != workflowCollection || len(exported.Records) > userdb.MaxRecords {
+	if exported.Namespace != workflowNamespace || exported.Collection != workflowCollection || len(exported.Records) > workflowMaxRecords {
 		return nil, errors.New("workflow collection does not match the archive path")
 	}
 	records, err := userdb.RemapPrivateRecordIDs(workflowNamespace, destination, workflowCollection, exported.Records)
@@ -161,6 +162,13 @@ func PreparePrivateWorkflowRestore(destination string, exported userdb.ExportCol
 		}
 	}
 	return records, nil
+}
+
+// ValidatePrivateWorkflowRestore applies Studio's product capacity in addition
+// to the shared record-store checks. It counts the destination after merging,
+// so identical retry records are skipped rather than consuming capacity.
+func ValidatePrivateWorkflowRestore(destination string, records []userdb.Record) error {
+	return userdb.ValidateRestorePrivateLimit(workflowNamespace, destination, workflowCollection, records, workflowMaxRecords)
 }
 
 func templateWorkflow(a *Specialist) Workflow {
@@ -299,7 +307,7 @@ func SaveWorkflow(owner string, w Workflow) (Workflow, error) {
 		if e != nil {
 			return Workflow{}, e
 		}
-		if len(records) >= 200 {
+		if len(records) >= workflowMaxRecords {
 			return Workflow{}, errors.New("Delete an old workflow before creating another.")
 		}
 		r, err = userdb.Create(workflowNamespace, owner, workflowCollection, fields, false)

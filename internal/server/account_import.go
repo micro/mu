@@ -150,7 +150,7 @@ func AccountImportHandler(w http.ResponseWriter, r *http.Request) {
 		app.Error(w, r, http.StatusConflict, "Conversations could not be imported: "+err.Error()+" Nothing was changed.")
 		return
 	}
-	if err := userdb.ValidateRestorePrivate("studio/workflows", acc.ID, "definitions", workflowRecords); err != nil {
+	if err := agent.ValidatePrivateWorkflowRestore(acc.ID, workflowRecords); err != nil {
 		app.Error(w, r, http.StatusConflict, "Workflows could not be imported: "+err.Error()+" Nothing was changed.")
 		return
 	}

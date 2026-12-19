@@ -104,8 +104,18 @@ func RestorePrivate(ns, owner, collection string, imported []Record) (int, error
 // stores. RestorePrivate repeats the checks under the lock because an ordinary
 // app write may occur between preflight and restore.
 func ValidateRestorePrivate(ns, owner, collection string, imported []Record) error {
+	return ValidateRestorePrivateLimit(ns, owner, collection, imported, MaxRecords)
+}
+
+// ValidateRestorePrivateLimit applies the restore checks with a product-level
+// capacity lower than the shared store maximum. Matching records do not count
+// twice, so a safe retry remains valid at the limit.
+func ValidateRestorePrivateLimit(ns, owner, collection string, imported []Record, limit int) error {
 	if owner == "" {
 		return ErrAuth
+	}
+	if limit < 1 || limit > MaxRecords {
+		return ErrFull
 	}
 	k, err := key(ns, collection)
 	if err != nil {
@@ -117,8 +127,20 @@ func ValidateRestorePrivate(ns, owner, collection string, imported []Record) err
 	if err != nil {
 		return err
 	}
-	_, _, err = planPrivateRestore(owner, current, imported)
-	return err
+	next, _, err := planPrivateRestore(owner, current, imported)
+	if err != nil {
+		return err
+	}
+	owned := 0
+	for _, record := range next {
+		if record.Owner == owner {
+			owned++
+		}
+	}
+	if owned > limit {
+		return ErrFull
+	}
+	return nil
 }
 
 func planPrivateRestore(owner string, current, imported []Record) ([]Record, []Record, error) {
