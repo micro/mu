@@ -16,6 +16,7 @@ import (
 	internalnotes "mu/internal/notes"
 	"mu/internal/userdb"
 	"mu/service/apps"
+	"mu/service/images"
 )
 
 const accountImportFormOverhead = 2 << 20
@@ -51,7 +52,7 @@ func AccountImportHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if r.PostFormValue("confirm") != "private" {
-		app.BadRequest(w, r, "Confirm that imported notes, files and app data should become private data in this account.")
+		app.BadRequest(w, r, "Confirm that imported notes, files, images and app data should become private data in this account.")
 		return
 	}
 	upload, _, err := r.FormFile("archive")
@@ -104,6 +105,11 @@ func AccountImportHandler(w http.ResponseWriter, r *http.Request) {
 		app.BadRequest(w, r, "The exported app data is invalid: "+err.Error())
 		return
 	}
+	imagePlan, err := readExportedImages(acc.ID, checked)
+	if err != nil {
+		app.BadRequest(w, r, "The exported images are invalid: "+err.Error())
+		return
+	}
 	if err := internalnotes.ValidateRestore(acc.ID, notes); err != nil {
 		app.Error(w, r, http.StatusConflict, "Notes could not be imported: "+err.Error()+" Nothing was changed.")
 		return
@@ -122,6 +128,11 @@ func AccountImportHandler(w http.ResponseWriter, r *http.Request) {
 	fileCount, err := internalfiles.Restore(acc.ID, files)
 	if err != nil {
 		app.Error(w, r, http.StatusConflict, "Files could not be imported: "+err.Error()+" Nothing was overwritten; matching imports are safe to retry.")
+		return
+	}
+	imageCount, err := images.RestorePrivate(imagePlan)
+	if err != nil {
+		app.Error(w, r, http.StatusConflict, "Images could not be imported: "+err.Error()+" Files already imported are private and a retry will skip them.")
 		return
 	}
 	noteCount, err := internalnotes.Restore(acc.ID, notes)
@@ -144,8 +155,91 @@ func AccountImportHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	body := fmt.Sprintf(`<div class="page-stack"><p role="status"><strong>Import complete.</strong></p><p>Added %d notes, %d files, %d app records and %d app data stores to this account. Existing matching items were left unchanged.</p><p>Imported items are private. App definitions must be installed separately. Account identity, credentials, connections, sharing, conversations, agents, workflows, schedules and payment records were not imported.</p><div class="form-actions"><a class="btn" href="/account#data">Back to Account</a><a href="/home?view=library">Open Library</a></div></div>`, noteCount, fileCount, appRecordCount, appStoreCount)
+	body := fmt.Sprintf(`<div class="page-stack"><p role="status"><strong>Import complete.</strong></p><p>Added %d notes, %d files, %d images, %d app records and %d app data stores to this account. Existing matching items were left unchanged.</p><p>Imported items are private. App definitions must be installed separately. Account identity, credentials, connections, sharing, conversations, agents, workflows, schedules and payment records were not imported.</p><div class="form-actions"><a class="btn" href="/account#data">Back to Account</a><a href="/home?view=library">Open Library</a></div></div>`, noteCount, fileCount, imageCount, appRecordCount, appStoreCount)
 	app.Respond(w, r, app.Response{Title: "Import complete", Description: "Mu account data import", HTML: app.EditorPage("/account#data", "Account", body)})
+}
+
+func readExportedImages(destination string, archive *account.ImportArchive) (*images.PrivateRestorePlan, error) {
+	const recordPath = "workspace/records/images/generated.json"
+	present := false
+	imagePaths := make(map[string]string)
+	for _, archivePath := range archive.Paths() {
+		if archivePath == recordPath {
+			present = true
+		}
+		if !strings.HasPrefix(archivePath, "images/") {
+			continue
+		}
+		name := strings.TrimPrefix(archivePath, "images/")
+		ext := strings.ToLower(path.Ext(name))
+		id := strings.TrimSuffix(name, path.Ext(name))
+		if id == "" || strings.Contains(id, "/") || (ext != ".png" && ext != ".jpg" && ext != ".jpeg" && ext != ".gif" && ext != ".webp") {
+			return nil, fmt.Errorf("invalid image path %q", archivePath)
+		}
+		if imagePaths[id] != "" {
+			return nil, fmt.Errorf("duplicate image bytes for %q", id)
+		}
+		imagePaths[id] = archivePath
+	}
+	if !present {
+		if len(imagePaths) != 0 {
+			return nil, fmt.Errorf("image bytes have no generated-image records")
+		}
+		return images.PreparePrivateRestore(destination, nil)
+	}
+	entry, err := archive.Open(recordPath)
+	if err != nil {
+		return nil, err
+	}
+	decoder := json.NewDecoder(entry)
+	decoder.DisallowUnknownFields()
+	var exported userdb.ExportCollection
+	decodeErr := decoder.Decode(&exported)
+	if decodeErr == nil {
+		if err := decoder.Decode(new(any)); err != io.EOF {
+			decodeErr = fmt.Errorf("invalid trailing image record data")
+		}
+	}
+	closeErr := entry.Close()
+	if decodeErr != nil {
+		return nil, decodeErr
+	}
+	if closeErr != nil {
+		return nil, closeErr
+	}
+	if exported.Namespace != "images" || exported.Collection != "generated" || len(exported.Records) > userdb.MaxRecords {
+		return nil, fmt.Errorf("generated-image collection does not match its archive path")
+	}
+	archived := make([]images.ArchivedImage, 0, len(exported.Records))
+	for _, record := range exported.Records {
+		archivePath := imagePaths[record.ID]
+		if archivePath == "" {
+			// Older records can contain only an expired provider URL. Do not
+			// restore metadata that cannot render independently.
+			continue
+		}
+		delete(imagePaths, record.ID)
+		imageEntry, err := archive.Open(archivePath)
+		if err != nil {
+			return nil, err
+		}
+		content, readErr := io.ReadAll(io.LimitReader(imageEntry, (12<<20)+1))
+		closeErr := imageEntry.Close()
+		if readErr != nil {
+			return nil, readErr
+		}
+		if closeErr != nil {
+			return nil, closeErr
+		}
+		if len(content) > 12<<20 {
+			return nil, fmt.Errorf("image %q exceeds the restore limit", record.ID)
+		}
+		archived = append(archived, images.ArchivedImage{Record: record, Content: content})
+	}
+	if len(imagePaths) != 0 {
+		return nil, fmt.Errorf("image bytes have no matching generated-image record")
+	}
+	return images.PreparePrivateRestore(destination, archived)
 }
 
 func readExportedAppRecords(destination string, archive *account.ImportArchive) ([]userdb.ExportCollection, error) {

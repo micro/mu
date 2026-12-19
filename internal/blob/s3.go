@@ -143,6 +143,9 @@ func (s *s3Store) get(key string, maxBytes int64) ([]byte, error) {
 		return nil, err
 	}
 	defer resp.Body.Close()
+	if resp.StatusCode == http.StatusNotFound {
+		return nil, ErrNotFound
+	}
 	if resp.StatusCode >= 300 {
 		return nil, s3Error("get", key, resp)
 	}

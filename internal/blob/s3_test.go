@@ -1,6 +1,7 @@
 package blob
 
 import (
+	"errors"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
@@ -8,7 +9,20 @@ import (
 	"reflect"
 	"strings"
 	"testing"
+	"time"
 )
+
+func TestS3GetDistinguishesMissingObject(t *testing.T) {
+	server := httptest.NewServer(http.NotFoundHandler())
+	defer server.Close()
+	store := &s3Store{
+		endpoint: server.URL, bucket: "bucket", region: "test",
+		accessKey: "access", secretKey: "secret", client: server.Client(), now: time.Now,
+	}
+	if _, err := store.Get("images/gen/missing.png"); !errors.Is(err, ErrNotFound) {
+		t.Fatalf("missing object = %v", err)
+	}
+}
 
 func TestWalkPortableListsDurableObjectsAndSkipsDerivedData(t *testing.T) {
 	objects := map[string]string{

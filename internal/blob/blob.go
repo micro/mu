@@ -17,7 +17,9 @@
 package blob
 
 import (
+	"errors"
 	"fmt"
+	"os"
 	"sort"
 	"strings"
 	"sync"
@@ -34,6 +36,11 @@ type Store interface {
 	// Name describes the store for the status page and logs.
 	Name() string
 }
+
+// ErrNotFound distinguishes an absent durable object from an unavailable or
+// misconfigured store. Recovery code must never overwrite a key merely because
+// a read failed for some other reason.
+var ErrNotFound = errors.New("blob not found")
 
 var (
 	mu      sync.Mutex
@@ -94,7 +101,13 @@ func (Local) Put(key string, content []byte, _ string) error {
 	return data.SaveFile(key, string(content))
 }
 
-func (Local) Get(key string) ([]byte, error) { return data.LoadFile(key) }
+func (Local) Get(key string) ([]byte, error) {
+	b, err := data.LoadFile(key)
+	if os.IsNotExist(err) {
+		return nil, ErrNotFound
+	}
+	return b, err
+}
 
 func (Local) Delete(key string) error { return data.DeleteFile(key) }
 
@@ -123,6 +136,11 @@ func Get(key string) ([]byte, error) {
 	}
 	if local, lerr := (Local{}).Get(key); lerr == nil {
 		return local, nil
+	} else if !errors.Is(lerr, ErrNotFound) {
+		return nil, lerr
+	}
+	if errors.Is(err, ErrNotFound) {
+		return nil, ErrNotFound
 	}
 	return nil, err
 }
