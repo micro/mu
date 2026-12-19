@@ -171,6 +171,19 @@ members' mailboxes. Existing encrypted XMPP groups remain assistant-free.
 
 ## Generated publication review
 
+Agents are authenticated actors, not privileged background processes. Built-in
+public editorial jobs publish via the same service operations as people and MCP
+callers under the reserved Micro agent account; account-owned agents use only
+their authorised owner's scoped capabilities. Never derive identity from model
+arguments or grant blanket administrator access. Blog opinions, Social and
+Modbot use the existing Events clock, system schedule identity checks and
+agent/exec work receipts. Blog checks hourly at half past UTC, retains its
+existing topic rotation and publication caps, and reserves a durable hourly
+attempt before model work. Do not add a separate polling loop for it. The
+cached world Brief, digest and moderation effects still have distinct paths;
+converge incrementally rather than bypassing scope or removing deterministic
+review/output validation.
+
 Automatic opinions and world digests must pass structural validation and a separate
 source-grounded model review before publication. Reviewer errors, malformed verdicts
 and rejection fail closed. Do not strip model protocol from a draft and publish the

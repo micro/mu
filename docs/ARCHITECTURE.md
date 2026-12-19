@@ -203,6 +203,17 @@ explicitly restricted and must never silently become a personal request.
 `internal/thread` stores conversation history. Inbox projects incoming messages
 and notifications; it is not a second execution engine. `agent/exec` owns delegated
 execution and `agent/work` its product view; `service/tasks` retains task records.
+Agents use the same authorised service capabilities as people and MCP clients.
+A built-in public writer acts as Micro; an agent acting for an account has
+only that account's granted scope. A schedule is a standing instruction, not
+an administrator credential. The reserved Blog opinion, Social and Modbot
+schedules share the Events clock and work receipt handling in `agent/exec`;
+`agent/schedule` verifies the fixed owner, kind, ID and revision before dispatch.
+Their role-specific gathering, validation and effects remain in their agent
+packages. Blog checks at half past UTC each hour and skips when no topic is
+due; its durable check/attempt prevents backlog or restart-driven extra calls.
+Other existing brief/digest and moderation paths are still being converged.
+
 Transport retries do not imply idempotency, and a lost connection does not prove
 that an action failed. Clients must not automatically repeat ambiguous mutations.
 

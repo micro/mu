@@ -9,7 +9,6 @@ import (
 
 	"mu/agent"
 	"mu/internal/app"
-	"mu/internal/auth"
 	"mu/internal/event"
 	"mu/internal/persist"
 	"mu/internal/service"
@@ -59,17 +58,15 @@ func requestFor(e event.Record) (request, error) {
 			return request{}, nil
 		}
 		r.Kind, r.Title, r.Prompt = events.Kind, schedule.Title, strings.TrimSpace(schedule.Prompt)
+		if system, allowed := agent.SystemSchedule(schedule, e.Version, r.Due); system {
+			if !allowed || r.Preparing {
+				return request{}, nil
+			}
+			r.Builtin, r.System = true, true
+			r.Prompt = ""
+			return r, nil
+		}
 		switch schedule.Kind {
-		case agent.ModbotKind:
-			if schedule.ID != agent.ModbotScheduleID || schedule.Owner != auth.MicroID || r.Preparing {
-				return request{}, nil
-			}
-			r.Builtin, r.System = true, true
-		case agent.SocialEditorialKind:
-			if schedule.ID != agent.SocialEditorialID || schedule.Owner != auth.MicroID || r.Preparing {
-				return request{}, nil
-			}
-			r.Builtin, r.System = true, true
 		case "brief", "research", "checkin", "moment", "group_brief":
 			r.Builtin = true
 		}

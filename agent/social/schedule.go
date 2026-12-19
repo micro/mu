@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"time"
 
+	"mu/agent/schedule"
 	"mu/internal/app"
 	"mu/internal/auth"
 	"mu/internal/model"
@@ -15,34 +16,23 @@ import (
 const ScheduleKind = "social_editorial"
 const ScheduleID = "system-social-editorial"
 
+func Definition() schedule.System {
+	return schedule.System{Owner: auth.MicroID, ID: ScheduleID, Kind: ScheduleKind, Title: "Social editorial update"}
+}
+
 // EnsureSchedule creates the schedule once; never move the saved due time at
 // startup. A previously enrolled schedule still checks its enablement on run.
 func EnsureSchedule(now time.Time) error {
 	if !model.SocialEnabled() {
 		return nil
 	}
-	return events.EditOwned(auth.MicroID, func(records map[string]*events.Event) error {
-		if current := records[ScheduleID]; current != nil {
-			if current.Kind != ScheduleKind {
-				return fmt.Errorf("editorial schedule identity conflict")
-			}
-			return nil
-		}
-		records[ScheduleID] = &events.Event{
-			ID: ScheduleID, Owner: auth.MicroID, Kind: ScheduleKind, Builtin: true,
-			Title: "Social editorial update", Repeat: events.RepeatHourly,
-			When: now.UTC().Truncate(time.Hour).Add(time.Hour),
-			Zone: "UTC", Created: now.UTC(), Sequence: 1,
-		}
-		return nil
-	})
+	return Definition().EnsureHourly(now)
 }
 
 // RunSchedule is deliberately not a general agent prompt: it can read only
 // public caches and publish at most one reviewed update as Micro.
 func RunSchedule(schedule *events.Event, revision string, due time.Time) {
-	if schedule == nil || schedule.Owner != auth.MicroID || schedule.ID != ScheduleID ||
-		schedule.Kind != ScheduleKind || schedule.Paused || fmt.Sprint(schedule.Sequence) != revision || due.IsZero() {
+	if !Definition().Due(schedule, revision, due) {
 		return
 	}
 	// An overdue event after downtime may consider new sources once, using
@@ -63,7 +53,7 @@ func Status() (bool, string) {
 	}
 	var next, created time.Time
 	for _, schedule := range events.List(auth.MicroID) {
-		if schedule.ID == ScheduleID && schedule.Kind == ScheduleKind && !schedule.Paused {
+		if Definition().Owns(schedule) && !schedule.Paused {
 			next, created = schedule.When, schedule.Created
 			break
 		}
@@ -142,7 +132,7 @@ func activeEditorialSchedule(now time.Time) bool {
 	}
 	for _, schedule := range events.List(auth.MicroID) {
 		if schedule.ID == ScheduleID {
-			return schedule.Kind == ScheduleKind && !schedule.Paused
+			return Definition().Owns(schedule) && !schedule.Paused
 		}
 	}
 	if _, err := auth.GetAccount(auth.MicroID); err != nil {
@@ -154,7 +144,7 @@ func activeEditorialSchedule(now time.Time) bool {
 	}
 	for _, schedule := range events.List(auth.MicroID) {
 		if schedule.ID == ScheduleID {
-			return schedule.Kind == ScheduleKind && !schedule.Paused
+			return Definition().Owns(schedule) && !schedule.Paused
 		}
 	}
 	return false
