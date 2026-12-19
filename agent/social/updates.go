@@ -143,6 +143,7 @@ type updateState struct {
 	LastCheck     time.Time            `json:"last_check,omitempty"`
 	LastAttempt   time.Time            `json:"last_attempt,omitempty"`
 	LastPublished time.Time            `json:"last_published,omitempty"`
+	RetrySince    time.Time            `json:"retry_since,omitempty"`
 	Seen          map[string]time.Time `json:"seen,omitempty"`
 	Retried       map[string]time.Time `json:"retried,omitempty"`
 	Candidates    int                  `json:"candidates,omitempty"`
@@ -176,8 +177,14 @@ func updateCutoff(state updateState, now time.Time) time.Time {
 		return now.Add(-maxUpdateLookback)
 	}
 	cutoff := last.Add(-updateInterval)
+	// A definite provider failure gets one later attempt against the same
+	// bounded source window. Without persisting that window, LastCheck advances
+	// and an older catch-up candidate disappears before the retry can see it.
+	if !state.RetrySince.IsZero() && state.RetrySince.Before(cutoff) {
+		cutoff = state.RetrySince
+	}
 	if oldest := now.Add(-maxUpdateLookback); cutoff.Before(oldest) {
-		return oldest
+		cutoff = oldest
 	}
 	return cutoff
 }
@@ -262,6 +269,9 @@ func runUpdate(now time.Time, r editorialRunner) error {
 	sources := novelSources(r.sources(cutoff, now), recent, state.Seen, now)
 	state.Candidates = len(sources)
 	state.LastCheck = now
+	// RetrySince is a one-shot source window. Clear it with the persisted hourly
+	// claim; retry() below restores a window only for newly failed candidates.
+	state.RetrySince = time.Time{}
 	if len(sources) == 0 {
 		state.Outcome = "No new eligible public material"
 		app.Log("social", "editorial update skipped: no new eligible public material")
@@ -277,12 +287,17 @@ func runUpdate(now time.Time, r editorialRunner) error {
 	// fingerprint on a later hourly check; interrupted claims, rejected
 	// proposals and successful publications are never retried.
 	retry := func() {
+		eligible := false
 		for _, src := range sources {
 			hash := sourceFingerprint(src)
 			if _, retried := state.Retried[hash]; !retried {
 				state.Retried[hash] = now
 				delete(state.Seen, hash)
+				eligible = true
 			}
+		}
+		if eligible {
+			state.RetrySince = cutoff
 		}
 	}
 	finish := func(outcome string, published bool) error {

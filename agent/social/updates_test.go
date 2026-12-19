@@ -186,10 +186,16 @@ func TestEditorialRetriesDefiniteModelFailureOnlyOnce(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
 	now := time.Date(2030, 1, 1, 10, 0, 0, 0, time.UTC)
 	src := updateSource{"blog", "A useful source", "https://example.test/article"}
+	sourceAt := now.Add(-3 * time.Hour)
 	calls := 0
 	r := editorialRunner{
-		sources: func(time.Time, time.Time) []updateSource { return []updateSource{src} },
-		recent:  func() []string { return nil },
+		sources: func(since, _ time.Time) []updateSource {
+			if sourceAt.Before(since) {
+				return nil
+			}
+			return []updateSource{src}
+		},
+		recent: func() []string { return nil },
 		ask: func(p *model.Prompt) (string, error) {
 			calls++
 			if p.MaxTokens < 1024 {
@@ -205,6 +211,21 @@ func TestEditorialRetriesDefiniteModelFailureOnlyOnce(t *testing.T) {
 	}
 	if calls != 2 {
 		t.Fatalf("expected one bounded retry, got %d calls", calls)
+	}
+	state, err := loadUpdateState()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !state.RetrySince.IsZero() {
+		t.Fatalf("retry window was not consumed: %+v", state)
+	}
+}
+
+func TestEditorialRetryWindowRemainsBoundedAfterDowntime(t *testing.T) {
+	now := time.Date(2030, 1, 2, 10, 0, 0, 0, time.UTC)
+	state := updateState{LastCheck: now.Add(-12 * time.Hour), RetrySince: now.Add(-24 * time.Hour)}
+	if got, want := updateCutoff(state, now), now.Add(-maxUpdateLookback); !got.Equal(want) {
+		t.Fatalf("retry cutoff = %v, want %v", got, want)
 	}
 }
 
