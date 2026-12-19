@@ -412,7 +412,7 @@ consumer; source reads and projection writes are serialized to prevent stale
 backfill from resurrecting a deleted message. External notification attempts are reserved before sending;
 a crash during delivery may require manual review rather than automatic replay.
 `Publish` remains the transient broker for existing integrations and hints;
-not all older publications have migrated to the durable outbox.
+not all older publications have migrated to the durable outbox. Platform-owned timed jobs reuse the persisted Events scheduler and Work receipts; do not restart a relative timer on boot. The optional Social editorial job has one stable Micro-owned hourly schedule and a saved last check, last attempt, last publication and bounded input fingerprints. It scans cached public content since its last check with a short overlap, bounds downtime catch-up, and skips unchanged inputs before model inference. Stream is a bounded display projection, not a reliable queue or audit log. For public moderation use durable publication/report events with resource identity and revision, not Stream or a periodic scan of private workspaces; the scheduler may drain pending review work but must never rescan unchanged items.
 
 Events carry resource identity, version and necessary arrival facts, rather
 than becoming a second store of private message bodies. Background consumers

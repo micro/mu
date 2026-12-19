@@ -42,6 +42,7 @@ func Load() {
 type request struct {
 	RetryBrief bool
 	Builtin    bool // Built-in schedules execute even without a custom prompt.
+	System     bool // System workflows log outcomes instead of delivering user reminders.
 	Preparing  bool
 	Prepared   bool
 	EventID    string

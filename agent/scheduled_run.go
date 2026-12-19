@@ -6,11 +6,15 @@ import (
 	"fmt"
 	"time"
 
+	agentsocial "mu/agent/social"
 	"mu/internal/auth"
 	"mu/internal/group"
 	"mu/service/events"
 	"mu/service/markets"
 )
+
+const SocialEditorialKind = agentsocial.ScheduleKind
+const SocialEditorialID = agentsocial.ScheduleID
 
 // Included brief facts come from bounded owned records, never an open-ended
 // tool loop. Planning shares the same model call and morning delivery.
@@ -23,6 +27,10 @@ func RunScheduled(owner, id, revision string, due time.Time) (handled bool, answ
 		}
 	}
 	if schedule == nil {
+		return true, "", nil
+	}
+	if schedule.Kind == SocialEditorialKind {
+		agentsocial.RunSchedule(schedule, revision, due)
 		return true, "", nil
 	}
 	if schedule.Kind == WorkflowScheduleKind {

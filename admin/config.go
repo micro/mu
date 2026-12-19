@@ -6,7 +6,9 @@ import (
 	"net/http"
 	"net/url"
 	"strings"
+	"time"
 
+	agentsocial "mu/agent/social"
 	"mu/internal/app"
 	"mu/internal/auth"
 	"mu/internal/settings"
@@ -45,7 +47,7 @@ func (g settingGroup) on() (bool, []string) {
 
 var settingGroups = []settingGroup{
 	{Name: "AI",
-		Does:  "The selected model handles requests. Only requests and personal daily briefs use models. Automatic content generation is disabled. Requests never retry on another provider.",
+		Does:  "The selected model handles requests. Requests and personal daily briefs use models; the optional bounded Blog and Social editors have separate settings. Other automatic content generation is disabled. Requests never retry on another provider.",
 		Needs: []string{"ANTHROPIC_API_KEY"},
 		Vars: []string{
 			"ANTHROPIC_API_KEY",
@@ -410,6 +412,9 @@ func ConfigHandler(w http.ResponseWriter, r *http.Request) {
 				}
 				settings.Set(key, val)
 			}
+		}
+		if err := agentsocial.EnsureSchedule(time.Now()); err != nil {
+			app.Log("social", "could not ensure editorial schedule: %v", err)
 		}
 		http.Redirect(w, r, "/admin/config?saved=1", http.StatusSeeOther)
 		return

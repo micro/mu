@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"mu/agent/digest"
+	agentsocial "mu/agent/social"
 	"mu/internal/app"
 	"mu/internal/auth"
 	"mu/internal/model"
@@ -130,9 +131,19 @@ func runHealthChecks(testDigest, testFederation bool) []healthCheck {
 		checkNews(),
 		checkMarkets(),
 		checkDigest(testDigest),
+		checkSocialEditorial(),
 		checkMail(),
 		checkFederation(testFederation),
 	}
+}
+
+func checkSocialEditorial() healthCheck {
+	ok, detail := agentsocial.Status()
+	status := "ok"
+	if !ok {
+		status = "warning"
+	}
+	return healthCheck{Name: "Social editorial", Status: status, Detail: detail}
 }
 
 // federationPeer is the server the live check dials.
