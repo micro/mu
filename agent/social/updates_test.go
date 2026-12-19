@@ -308,8 +308,12 @@ func TestUpdateTextBudgetIncludesSourceLink(t *testing.T) {
 // native store, preview and durable state. Only the model responses are faked.
 func TestEditorialPublishesThroughNativeSocialTool(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
-	auth.SetAccountForTest(&auth.Account{ID: auth.MicroID, Name: auth.MicroName, Agent: true, Approved: true})
+	// Existing installations can have the built-in agent record from before
+	// approval was persisted. Startup must reconcile that record before the
+	// normal public-write gate is exercised here.
+	auth.SetAccountForTest(&auth.Account{ID: auth.MicroID, Name: auth.MicroName, Agent: true})
 	defer auth.RemoveAccountForTest(auth.MicroID)
+	auth.EnsureMicro()
 	if err := service.Register(socialsvc.Spec); err != nil {
 		t.Fatal(err)
 	}

@@ -51,7 +51,8 @@ const (
 	MicroName = "Micro"
 )
 
-// EnsureMicro creates the instance's agent account if it is missing.
+// EnsureMicro creates the instance's agent account if it is missing and
+// reconciles the trust flags on an existing built-in agent account.
 //
 // After a human admin exists, never before. Account creation bootstraps the
 // first account on an empty instance as admin, so creating this at boot on a
@@ -62,7 +63,18 @@ const (
 //
 // Idempotent, and safe to call on every boot.
 func EnsureMicro() {
-	if _, err := GetAccount(MicroID); err == nil {
+	if acc, err := GetAccount(MicroID); err == nil {
+		// Approved became part of the built-in account after some instances had
+		// already persisted Micro. Leaving those records untouched means the
+		// normal public-write gate treats the instance's own agent as an
+		// unverified person. Only reconcile a record that is already marked as
+		// an agent: an older human account which happens to use this id must not
+		// gain trust merely because the runtime now has a built-in Micro.
+		if acc.Agent && !acc.Approved {
+			next := *acc
+			next.Approved = true
+			_ = UpdateAccount(&next)
+		}
 		return
 	}
 	if Operator() == "" {
