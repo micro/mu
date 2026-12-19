@@ -194,7 +194,7 @@ func AccountImportHandler(w http.ResponseWriter, r *http.Request) {
 		app.Error(w, r, http.StatusConflict, "Conversations could not be imported: "+err.Error()+" Earlier imported data is private and a retry will skip matching items.")
 		return
 	}
-	workflowCount, err := userdb.RestorePrivate("studio/workflows", acc.ID, "definitions", workflowRecords)
+	workflowCount, err := agent.RestorePrivateWorkflows(acc.ID, workflowRecords)
 	if err != nil {
 		app.Error(w, r, http.StatusConflict, "Workflows could not be imported: "+err.Error()+" Earlier imported data is private and a retry will skip matching items.")
 		return

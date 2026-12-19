@@ -76,6 +76,9 @@ func TestValidateRestorePrivateLimitCountsOnlyNewRecords(t *testing.T) {
 	if err := ValidateRestorePrivateLimit("restore", "destination", "limited", []Record{addition}, 1); !errors.Is(err, ErrFull) {
 		t.Fatalf("capacity result = %v", err)
 	}
+	if added, err := RestorePrivateLimit("restore", "destination", "limited", []Record{addition}, 1); added != 0 || !errors.Is(err, ErrFull) {
+		t.Fatalf("capacity restore = %d, %v", added, err)
+	}
 	if _, err := Get("restore", "destination", "limited", addition.ID); !errors.Is(err, ErrNotFound) {
 		t.Fatalf("capacity preflight changed collection: %v", err)
 	}

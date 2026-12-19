@@ -68,8 +68,18 @@ func RemapPrivateRecordIDs(ns, owner, collection string, imported []Record) ([]R
 // Matching records make retries safe; any conflict rejects the whole batch.
 // This is an internal recovery primitive, not an SDK or service operation.
 func RestorePrivate(ns, owner, collection string, imported []Record) (int, error) {
+	return RestorePrivateLimit(ns, owner, collection, imported, MaxRecords)
+}
+
+// RestorePrivateLimit repeats a product-level capacity check under the same
+// lock as the merge. A successful preflight cannot be invalidated by an
+// ordinary write that lands before the archive is committed.
+func RestorePrivateLimit(ns, owner, collection string, imported []Record, limit int) (int, error) {
 	if owner == "" {
 		return 0, ErrAuth
+	}
+	if limit < 1 || limit > MaxRecords {
+		return 0, ErrFull
 	}
 	k, err := key(ns, collection)
 	if err != nil {
@@ -84,6 +94,15 @@ func RestorePrivate(ns, owner, collection string, imported []Record) (int, error
 	next, added, err := planPrivateRestore(owner, current, imported)
 	if err != nil {
 		return 0, err
+	}
+	owned := 0
+	for _, record := range next {
+		if record.Owner == owner {
+			owned++
+		}
+	}
+	if owned > limit {
+		return 0, ErrFull
 	}
 	if len(added) == 0 {
 		return 0, nil

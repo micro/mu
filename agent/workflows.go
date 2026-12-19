@@ -171,6 +171,12 @@ func ValidatePrivateWorkflowRestore(destination string, records []userdb.Record)
 	return userdb.ValidateRestorePrivateLimit(workflowNamespace, destination, workflowCollection, records, workflowMaxRecords)
 }
 
+// RestorePrivateWorkflows repeats Studio's capacity check atomically with the
+// merge, after the account-wide import preflight has succeeded.
+func RestorePrivateWorkflows(destination string, records []userdb.Record) (int, error) {
+	return userdb.RestorePrivateLimit(workflowNamespace, destination, workflowCollection, records, workflowMaxRecords)
+}
+
 func templateWorkflow(a *Specialist) Workflow {
 	w := Workflow{Ref: "template/" + a.Slug, Name: a.Name, Description: a.Description, Example: a.Example, Template: true}
 	for _, step := range a.steps {
