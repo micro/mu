@@ -1,6 +1,7 @@
 package thread
 
 import (
+	"fmt"
 	"strings"
 	"testing"
 	"time"
@@ -103,6 +104,27 @@ func TestPrivateRestoreRechecksMessageIDsAtCommit(t *testing.T) {
 	}
 	if Get("destination", "imported-thread") != nil {
 		t.Fatal("restore partially committed after message collision")
+	}
+}
+
+func TestPrivateRestoreNoopIgnoresDestinationQuota(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	ensure()
+	mu.Lock()
+	for i := 0; i <= maxRestoreThreads; i++ {
+		id := fmt.Sprintf("existing-%d", i)
+		current := &Thread{ID: id, Account: "destination", Client: WebClient, Key: id}
+		threads[id] = current
+		ownUnlocked(current)
+	}
+	mu.Unlock()
+
+	plan, err := PreparePrivateRestore("destination", nil)
+	if err != nil {
+		t.Fatalf("empty restore failed at destination quota: %v", err)
+	}
+	if added, err := RestorePrivate(plan); err != nil || added != 0 {
+		t.Fatalf("empty restore = %d, %v", added, err)
 	}
 }
 

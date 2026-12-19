@@ -441,7 +441,7 @@ const railShown = 40
 func chatThreads(accountID, agentID string, named bool) []thread.Thread {
 	var out []thread.Thread
 	for _, t := range thread.List(accountID, 0) {
-		if thread.Arrived(t) {
+		if t.Imported || thread.Arrived(t) {
 			continue
 		}
 		if named && t.Agent != agentID {

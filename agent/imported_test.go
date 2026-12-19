@@ -27,6 +27,12 @@ func TestAskCannotContinueImportedConversation(t *testing.T) {
 	if got := openThread("owner", "imported-chat"); got != "" {
 		t.Fatalf("streaming continuation opened imported history: %q", got)
 	}
+	if got := chatThreads("owner", "", true); len(got) != 0 {
+		t.Fatalf("imported history selected for implicit resumption: %#v", got)
+	}
+	if got := ClientHistory("owner", "imported-chat"); got.ID != "" || len(got.Messages) != 0 {
+		t.Fatalf("JSON client resumed imported history: %#v", got)
+	}
 
 	if _, err := Ask(AskRequest{Account: "owner", On: "imported-chat", Client: thread.WebClient, Text: "Continue"}); !errors.Is(err, errNoConversation) {
 		t.Fatalf("Ask imported conversation error = %v", err)

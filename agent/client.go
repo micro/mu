@@ -30,8 +30,10 @@ type ClientConversation struct {
 // ClientHistory resumes the default web conversation. Explicit old links still
 // work, but an ID is never accepted as proof of ownership.
 func ClientHistory(account, id string) ClientConversation {
-	if id != "" && thread.Get(account, id) == nil {
-		id = ""
+	if id != "" {
+		if t := thread.Get(account, id); t == nil || t.Imported {
+			id = ""
+		}
 	}
 	if id == "" {
 		id = latestThreadFor(account, "", true)
@@ -95,7 +97,7 @@ func ClientHistoryForRequest(w http.ResponseWriter, r *http.Request, account str
 	}
 	if !explicit {
 		if c, err := r.Cookie("micro_conversation"); err == nil {
-			if t := thread.Get(account, c.Value); t != nil && t.Agent == "" && t.Client == thread.WebClient {
+			if t := thread.Get(account, c.Value); t != nil && !t.Imported && t.Agent == "" && t.Client == thread.WebClient {
 				id = t.ID
 			}
 		}

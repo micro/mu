@@ -274,6 +274,9 @@ func normalizePrivateRestoreLocked(owner string, imported []ExportThread) ([]Exp
 }
 
 func planPrivateRestoreLocked(owner string, imported []ExportThread) ([]ExportThread, error) {
+	if len(imported) == 0 {
+		return nil, nil
+	}
 	added := make([]ExportThread, 0, len(imported))
 	plannedThreads := make(map[string]bool, len(imported))
 	plannedMessages := make(map[string]bool)
@@ -306,6 +309,9 @@ func planPrivateRestoreLocked(owner string, imported []ExportThread) ([]ExportTh
 			!reflect.DeepEqual(messageValues(messages[current.ID]), item.Messages) {
 			return nil, fmt.Errorf("archived conversation %q conflicts with destination", item.Thread.ID)
 		}
+	}
+	if len(added) == 0 {
+		return added, nil
 	}
 	if len(owned[owner])+len(added) > maxRestoreThreads {
 		return nil, fmt.Errorf("destination has too many conversations")
