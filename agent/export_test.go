@@ -1,6 +1,11 @@
 package agent
 
-import "testing"
+import (
+	"testing"
+	"time"
+
+	"mu/internal/thread"
+)
 
 func TestExportFlowsReturnsDeepAccountSnapshot(t *testing.T) {
 	flowMu.Lock()
@@ -30,4 +35,24 @@ func TestExportFlowsReturnsDeepAccountSnapshot(t *testing.T) {
 		t.Fatal("export snapshot aliases the live flow")
 	}
 	flowMu.RUnlock()
+}
+
+func TestImportedConversationCannotDeleteDestinationWorkflow(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	flowMu.Lock()
+	before := flowStore
+	flowStore = map[string]*Flow{
+		"destination-run": {ID: "destination-run", AccountID: "owner", Status: "done", CreatedAt: time.Now().UTC()},
+	}
+	flowMu.Unlock()
+	defer func() {
+		flowMu.Lock()
+		flowStore = before
+		flowMu.Unlock()
+	}()
+
+	ForgetConversation(thread.Thread{Account: "owner", Client: thread.WebClient, Key: "destination-run", Imported: true})
+	if got := getFlow("destination-run"); got == nil {
+		t.Fatal("imported transcript deleted a destination workflow")
+	}
 }

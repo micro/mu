@@ -408,12 +408,12 @@ func conversation(w http.ResponseWriter, r *http.Request, accountID, id string, 
 		return
 	}
 
-	if t.Client == thread.WebClient && r.Method == http.MethodGet && !app.WantsJSON(r) {
+	if !t.Imported && t.Client == thread.WebClient && r.Method == http.MethodGet && !app.WantsJSON(r) {
 		http.Redirect(w, r, "/?session="+url.QueryEscape(t.ID), http.StatusSeeOther)
 		return
 	}
 
-	if r.Method == http.MethodGet && !app.WantsJSON(r) && t.Client == "mail" {
+	if !t.Imported && r.Method == http.MethodGet && !app.WantsJSON(r) && t.Client == "mail" {
 		for _, message := range thread.Messages(accountID, id, MessagesShown) {
 			if strings.Contains(message.To, "+checkin@") {
 				http.Redirect(w, r, "/checkin?id="+url.QueryEscape(id), http.StatusSeeOther)
@@ -483,8 +483,13 @@ func conversation(w http.ResponseWriter, r *http.Request, accountID, id string, 
 	// would go to so its caption can point at the Reply button rather than only
 	// saying what it is not.
 	msgs := thread.Messages(accountID, t.ID, MessagesShown)
+	assign, reply := "", ""
+	if !t.Imported {
+		assign = assignDialog(r, accountID, t, replyTo(accountID, t, msgs))
+		reply = inlineReply(r, accountID, t, msgs, draft...)
+	}
 	b.WriteString(conversationPane(accountID, t, msgs, len(msgs) >= MessagesShown, false,
-		assignDialog(r, accountID, t, replyTo(accountID, t, msgs)), inlineReply(r, accountID, t, msgs, draft...)))
+		assign, reply))
 	b.WriteString(`</div>`)
 
 	app.Respond(w, r, app.Response{Title: subject, Description: "A conversation", HTML: b.String()})

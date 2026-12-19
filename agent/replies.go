@@ -133,7 +133,7 @@ func submitReply(accountID, threadID, text, ref string, context ClientContext) e
 		return fmt.Errorf("account verification required")
 	}
 	t := thread.Get(accountID, threadID)
-	if t == nil || thread.IsHeld(*t) {
+	if t == nil || t.Imported || thread.IsHeld(*t) {
 		return errNoConversation
 	}
 	if t.Agent != "" && Platform(t.Agent) == nil {

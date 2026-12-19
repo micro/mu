@@ -74,7 +74,11 @@ const (
 // client knows what a conversation is on its own service, and this stores
 // whatever it says without interpreting it.
 type Thread struct {
-	Saved     bool       `json:"saved,omitempty"`
+	Saved bool `json:"saved,omitempty"`
+	// Imported marks a transcript restored from an account archive. Its
+	// provider identifiers remain useful provenance, but must not reconnect
+	// the history to new live traffic.
+	Imported  bool       `json:"imported,omitempty"`
 	Canonical string     `json:"canonical,omitempty"` // Legacy identity of a merged conversation.
 	Handled   time.Time  `json:"handled,omitempty"`
 	Evidence  []Evidence `json:"-"`
@@ -363,7 +367,7 @@ func Find(account, client, key string) *Thread {
 
 func findUnlocked(account, client, key string) *Thread {
 	for _, t := range owned[account] {
-		if t.Client == client && t.Key == key {
+		if !t.Imported && t.Client == client && t.Key == key {
 			if current := resolveUnlocked(account, t.ID); current != nil {
 				return current
 			}
@@ -406,6 +410,9 @@ func ByRef(account string, refs ...string) *Thread {
 	// would fan the conversation into a bush.
 	var best *Message
 	for id := range owned[account] {
+		if t := threads[id]; t == nil || t.Imported {
+			continue
+		}
 		for _, m := range messages[id] {
 			if m.Ref == "" || !want[m.Ref] {
 				continue
@@ -465,7 +472,7 @@ func Add(m Message) string {
 	defer mu.Unlock()
 
 	t := resolveUnlocked(m.Account, m.Thread)
-	if t == nil || t.Account != m.Account {
+	if t == nil || t.Account != m.Account || t.Imported {
 		return ""
 	}
 	m.Thread = t.ID

@@ -29,6 +29,9 @@ func Merge(account, sourceID, targetID string, copiedRefs map[string]bool, norma
 	if source == nil || target == nil {
 		return fmt.Errorf("conversation not found")
 	}
+	if source.Imported || target.Imported {
+		return fmt.Errorf("imported conversations are historical")
+	}
 	if source.ID == target.ID {
 		return nil
 	}

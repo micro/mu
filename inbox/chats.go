@@ -28,6 +28,9 @@ func Chats(owner string) []Chat {
 	var out []Chat
 	directThreads := map[string]thread.Thread{}
 	for _, t := range thread.List(owner, 0) {
+		if t.Imported {
+			continue
+		}
 		if t.Client == thread.ChatClient {
 			directThreads[t.Key] = t
 		}

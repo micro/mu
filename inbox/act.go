@@ -77,7 +77,7 @@ func action(w http.ResponseWriter, r *http.Request, accountID string) {
 	// Whose conversation it is, before anything is charged or run. Scoped to
 	// the reader, so somebody else's id is not a conversation.
 	t := thread.Get(accountID, id)
-	if t == nil {
+	if t == nil || t.Imported {
 		app.NotFound(w, r, "no conversation here with that id")
 		return
 	}
@@ -211,6 +211,9 @@ func AgentSaid(f func(accountID, threadID, text, agentID string)) {
 // which is a model call to decide what to offer before anybody has asked for
 // anything.
 func assignDialog(r *http.Request, accountID string, t *thread.Thread, replyWho string) string {
+	if t == nil || t.Imported {
+		return ""
+	}
 	canReply := replyWho != ""
 	var b strings.Builder
 	// A native <dialog>, so Escape closes it, focus is trapped and the backdrop

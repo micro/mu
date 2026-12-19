@@ -13,6 +13,9 @@ import (
 
 // inlineReply uses the existing send handler and keeps failed drafts in the reader.
 func inlineReply(r *http.Request, owner string, t *thread.Thread, messages []thread.Message, draft ...form) string {
+	if t == nil || t.Imported {
+		return ""
+	}
 	if t.Client == thread.WebClient {
 		return `<form class="form ib-compose" method="POST" action="/agent">` + app.CSRFField(auth.CSRFToken(r)) +
 			`<input type="hidden" name="message_id" value="` + rand.Text() + `"><input type="hidden" name="inbox_reply" value="1"><input type="hidden" name="id" value="` + html.EscapeString(t.ID) + `">` +

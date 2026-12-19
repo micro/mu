@@ -13,9 +13,11 @@ import (
 	"mu/account"
 	"mu/internal/auth"
 	"mu/internal/blob"
+	internalcontacts "mu/internal/contacts"
 	"mu/internal/data"
 	internalfiles "mu/internal/files"
 	internalnotes "mu/internal/notes"
+	internalthread "mu/internal/thread"
 	"mu/internal/userdb"
 	"mu/service/apps"
 )
@@ -29,11 +31,20 @@ func TestAccountImportHandlerRestoresPrivateNotesAndFilesAndRetries(t *testing.T
 	defer auth.RemoveAccountForTest(destination)
 	defer internalnotes.Clear(source)
 	defer internalnotes.Clear(destination)
+	defer internalthread.Forget(source)
+	defer internalthread.Forget(destination)
 
 	internalnotes.Add(source, "Moving note", "Only the destination should receive this.")
 	if _, err := internalfiles.Put(source, "move.txt", "text/plain", "portable file", "text"); err != nil {
 		t.Fatal(err)
 	}
+	sourceContact, err := internalcontacts.Add(source, "Sarah", "sarah@example.test", "+441234", "Supplier")
+	if err != nil {
+		t.Fatal(err)
+	}
+	sourceThread := internalthread.Open(source, "mail", "<portable-chain@example.test>")
+	internalthread.Join(source, sourceThread.ID, internalthread.Party{Kind: internalthread.RolePerson, Key: "sarah@example.test", Name: "Sarah"})
+	internalthread.Add(internalthread.Message{Account: source, Thread: sourceThread.ID, Role: internalthread.RolePerson, Text: "Can we speak Friday?", Ref: "<portable-message@example.test>", From: "sarah@example.test", To: "owner@example.test"})
 	sourceRecord, err := userdb.Create("apps/focus-queue", source, "items", map[string]any{"title": "Call supplier"}, true)
 	if err != nil {
 		t.Fatal(err)
@@ -103,7 +114,7 @@ func TestAccountImportHandlerRestoresPrivateNotesAndFilesAndRetries(t *testing.T
 	}
 
 	first := importOnce()
-	if first.Code != http.StatusOK || !bytes.Contains(first.Body.Bytes(), []byte("Added 1 notes, 1 files, 1 images, 1 app records and 1 app data stores")) {
+	if first.Code != http.StatusOK || !bytes.Contains(first.Body.Bytes(), []byte("Added 1 notes, 1 files, 1 images, 1 app records, 1 app data stores, 1 contacts and 1 conversations")) {
 		t.Fatalf("first import = %d %s", first.Code, first.Body.String())
 	}
 	if got := internalnotes.Get(destination, "Moving note"); got != "Only the destination should receive this." {
@@ -154,12 +165,27 @@ func TestAccountImportHandlerRestoresPrivateNotesAndFilesAndRetries(t *testing.T
 	if restoredContent, err := blob.Get(restoredKey); err != nil || !bytes.Equal(restoredContent, imageContent) {
 		t.Fatalf("restored image bytes = %x, %v", restoredContent, err)
 	}
+	restoredContacts := internalcontacts.List(destination)
+	if len(restoredContacts) != 1 || restoredContacts[0].ID == sourceContact.ID || restoredContacts[0].Owner != destination || restoredContacts[0].Email != "sarah@example.test" {
+		t.Fatalf("restored contacts = %+v", restoredContacts)
+	}
+	restoredThreads := internalthread.Export(destination)
+	if len(restoredThreads) != 1 || restoredThreads[0].Thread.ID == sourceThread.ID || restoredThreads[0].Thread.Account != destination || len(restoredThreads[0].Thread.Parties) != 1 || len(restoredThreads[0].Messages) != 1 {
+		t.Fatalf("restored conversations = %+v", restoredThreads)
+	}
+	if message := restoredThreads[0].Messages[0]; message.Account != destination || message.Thread != restoredThreads[0].Thread.ID || message.Ref != "<portable-message@example.test>" || message.From != "sarah@example.test" {
+		t.Fatalf("restored message = %+v", message)
+	}
 	if err := userdb.Delete("images", source, "generated", sourceImage.ID); err != nil {
 		t.Fatal(err)
 	}
+	if err := internalcontacts.Remove(source, sourceContact.ID); err != nil {
+		t.Fatal(err)
+	}
+	internalthread.Delete(source, sourceThread.ID)
 
 	second := importOnce()
-	if second.Code != http.StatusOK || !bytes.Contains(second.Body.Bytes(), []byte("Added 0 notes, 0 files, 0 images, 0 app records and 0 app data stores")) {
+	if second.Code != http.StatusOK || !bytes.Contains(second.Body.Bytes(), []byte("Added 0 notes, 0 files, 0 images, 0 app records, 0 app data stores, 0 contacts and 0 conversations")) {
 		t.Fatalf("retry import = %d %s", second.Code, second.Body.String())
 	}
 	if len(internalfiles.List(destination)) != 1 {
@@ -168,6 +194,12 @@ func TestAccountImportHandlerRestoresPrivateNotesAndFilesAndRetries(t *testing.T
 	retriedImages, err := userdb.List("images", destination, "generated", "mine", nil, "", "", 10)
 	if err != nil || len(retriedImages) != 1 || retriedImages[0].ID != restoredImage.ID {
 		t.Fatalf("retry duplicated or remapped image: %+v, %v", retriedImages, err)
+	}
+	if contacts := internalcontacts.List(destination); len(contacts) != 1 || contacts[0].ID != restoredContacts[0].ID {
+		t.Fatalf("retry duplicated or remapped contacts: %+v", contacts)
+	}
+	if conversations := internalthread.Export(destination); len(conversations) != 1 || conversations[0].Thread.ID != restoredThreads[0].Thread.ID {
+		t.Fatalf("retry duplicated or remapped conversations: %+v", conversations)
 	}
 }
 

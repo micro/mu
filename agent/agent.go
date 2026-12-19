@@ -405,6 +405,9 @@ func servePage(w http.ResponseWriter, r *http.Request) {
 
 func openThread(accountID, id string) string {
 	if th := thread.Get(accountID, id); th != nil {
+		if th.Imported {
+			return ""
+		}
 		return th.ID
 	}
 	chain := sessionChain(accountID, id)
@@ -438,7 +441,7 @@ const railShown = 40
 func chatThreads(accountID, agentID string, named bool) []thread.Thread {
 	var out []thread.Thread
 	for _, t := range thread.List(accountID, 0) {
-		if thread.Arrived(t) {
+		if t.Imported || thread.Arrived(t) {
 			continue
 		}
 		if named && t.Agent != agentID {

@@ -119,6 +119,42 @@ func TestReplyQueueRecovery(t *testing.T) {
 			t.Fatal("failure reason hidden from conversation")
 		}
 	})
+	t.Run("imported history is rejected before queue receipt", func(t *testing.T) {
+		replies.jobs = map[string]pendingReply{}
+		if err := data.SaveJSON(repliesFile, replies.jobs); err != nil {
+			t.Fatal(err)
+		}
+		now := time.Now().UTC().Truncate(time.Second)
+		plan, err := thread.PreparePrivateRestore(owner, []thread.ExportThread{{
+			Thread: thread.Thread{
+				ID:      "queue-imported-history",
+				Account: "source-account",
+				Client:  thread.WebClient,
+				Key:     "archived-conversation",
+				Started: now,
+				Updated: now,
+			},
+		}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if added, err := thread.RestorePrivate(plan); err != nil || added != 1 {
+			t.Fatalf("restore = %d, %v", added, err)
+		}
+		if err := SubmitReply(owner, "queue-imported-history", "new live reply", "imported-reply"); err != errNoConversation {
+			t.Fatalf("SubmitReply error = %v, want %v", err, errNoConversation)
+		}
+		if len(replies.jobs) != 0 {
+			t.Fatalf("imported reply persisted queue receipt: %+v", replies.jobs)
+		}
+		var stored map[string]pendingReply
+		if err := data.LoadJSON(repliesFile, &stored); err != nil {
+			t.Fatal(err)
+		}
+		if len(stored) != 0 {
+			t.Fatalf("imported reply persisted receipt on disk: %+v", stored)
+		}
+	})
 }
 
 func TestPendingPollReturnsOwnedSubmission(t *testing.T) {
