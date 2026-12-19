@@ -9,8 +9,11 @@ import (
 
 	"mu/account"
 	"mu/internal/auth"
+	"mu/internal/data"
 	internalfiles "mu/internal/files"
 	internalnotes "mu/internal/notes"
+	"mu/internal/userdb"
+	"mu/service/apps"
 )
 
 func TestAccountImportHandlerRestoresPrivateNotesAndFilesAndRetries(t *testing.T) {
@@ -25,6 +28,13 @@ func TestAccountImportHandlerRestoresPrivateNotesAndFilesAndRetries(t *testing.T
 
 	internalnotes.Add(source, "Moving note", "Only the destination should receive this.")
 	if _, err := internalfiles.Put(source, "move.txt", "text/plain", "portable file", "text"); err != nil {
+		t.Fatal(err)
+	}
+	sourceRecord, err := userdb.Create("apps/focus-queue", source, "items", map[string]any{"title": "Call supplier"}, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := data.SaveJSON("apps/focus-queue/"+source+".json", map[string]any{"layout": "compact"}); err != nil {
 		t.Fatal(err)
 	}
 
@@ -73,7 +83,7 @@ func TestAccountImportHandlerRestoresPrivateNotesAndFilesAndRetries(t *testing.T
 	}
 
 	first := importOnce()
-	if first.Code != http.StatusOK || !bytes.Contains(first.Body.Bytes(), []byte("Added 1 notes and 1 files")) {
+	if first.Code != http.StatusOK || !bytes.Contains(first.Body.Bytes(), []byte("Added 1 notes, 1 files, 1 app records and 1 app data stores")) {
 		t.Fatalf("first import = %d %s", first.Code, first.Body.String())
 	}
 	if got := internalnotes.Get(destination, "Moving note"); got != "Only the destination should receive this." {
@@ -87,9 +97,34 @@ func TestAccountImportHandlerRestoresPrivateNotesAndFilesAndRetries(t *testing.T
 	if err != nil || string(content) != "portable file" {
 		t.Fatalf("restored file = %q, %v", content, err)
 	}
+	var restoredRecords []userdb.Record
+	if err := userdb.ExportOwnerEach(destination, func(collection userdb.ExportCollection) error {
+		if collection.Namespace == "apps/focus-queue" && collection.Collection == "items" {
+			restoredRecords = append(restoredRecords, collection.Records...)
+		}
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if len(restoredRecords) != 1 || restoredRecords[0].ID == sourceRecord.ID || restoredRecords[0].Owner != destination || restoredRecords[0].Public || restoredRecords[0].Data["title"] != "Call supplier" {
+		t.Fatalf("restored app records = %+v", restoredRecords)
+	}
+	storeSeen := false
+	if got := apps.ExportStores(destination, func(slug string, store map[string]interface{}) error {
+		storeSeen = true
+		if slug != "focus-queue" || store["layout"] != "compact" {
+			t.Fatalf("restored app store = %s %#v", slug, store)
+		}
+		return nil
+	}); got != nil {
+		t.Fatal(got)
+	}
+	if !storeSeen {
+		t.Fatal("restored app store missing")
+	}
 
 	second := importOnce()
-	if second.Code != http.StatusOK || !bytes.Contains(second.Body.Bytes(), []byte("Added 0 notes and 0 files")) {
+	if second.Code != http.StatusOK || !bytes.Contains(second.Body.Bytes(), []byte("Added 0 notes, 0 files, 0 app records and 0 app data stores")) {
 		t.Fatalf("retry import = %d %s", second.Code, second.Body.String())
 	}
 	if len(internalfiles.List(destination)) != 1 {
