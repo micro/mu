@@ -44,7 +44,7 @@ func TestPostRequiresCallerAndRespectsLength(t *testing.T) {
 	if err := (Server{}).Post(ctx, &PostRequest{Content: "A useful public update."}, rsp); err != nil {
 		t.Fatal(err)
 	}
-	if rsp.ID == "" || rsp.URL != "/social/thread?id="+rsp.ID || !strings.Contains(UpdatesPreview(), "A useful public update.") || !strings.Contains(UpdatesPreview(), "Test author") {
+	if rsp.ID == "" || rsp.URL != "/social/thread?id="+rsp.ID || !strings.Contains(UpdatesPreview(), "A useful public update.") || !strings.Contains(UpdatesPreview(), `href="/@social-test-author">Test author</a>`) || !strings.Contains(AuthorPreview(id), "A useful public update.") || AuthorPreview("other-author") != "" {
 		t.Fatal("native post missing from preview")
 	}
 }

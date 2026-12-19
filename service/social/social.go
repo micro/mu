@@ -426,9 +426,10 @@ func handleGetFeed(w http.ResponseWriter, r *http.Request) {
 	mutex.RUnlock()
 
 	// Filter out flagged/banned messages and replies (only show threads in feed)
+	author := r.URL.Query().Get("author")
 	var visible []*Message
 	for _, p := range all {
-		if p.ReplyTo != "" {
+		if p.ReplyTo != "" || (author != "" && (p.AuthorID != author || !nativeUpdate(p))) {
 			continue
 		}
 		if !visibleMessage(p) {
@@ -444,10 +445,15 @@ func handleGetFeed(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	body := generatePageHTML(visible[pager.From:pager.To], counts, pager.Nav("/social"), r)
+	path, title := "/social", "Social"
+	if author != "" {
+		path += "?author=" + url.QueryEscape(author)
+		title = "Social · @" + author
+	}
+	body := generatePageHTML(visible[pager.From:pager.To], counts, pager.Nav(path), r)
 
 	app.Respond(w, r, app.Response{
-		Title:       "Social",
+		Title:       title,
 		Description: "Public updates and conversations",
 		HTML:        `<div class="page-stack">` + body + `</div>`,
 	})
@@ -590,7 +596,7 @@ func generateThreadHTML(p *Message, replies []*Message, r *http.Request) string 
 	controls := app.ItemControls(threadUserID, threadIsAdmin, "social", p.ID, p.AuthorID, "", "/social?id="+p.ID)
 
 	ts := p.PostedAt.Unix()
-	threadAuthorHTML := fmt.Sprintf(`<b>%s</b>`, htmlpkg.EscapeString(p.Author))
+	threadAuthorHTML := fmt.Sprintf(`<b>%s</b>`, authorLink(p.AuthorID, p.Author))
 	if p.AuthorID == "_system" {
 		threadAuthorHTML = fmt.Sprintf(`<span class="category">%s</span>`, htmlpkg.EscapeString(p.Author))
 	}
@@ -663,7 +669,7 @@ func generateThreadHTML(p *Message, replies []*Message, r *http.Request) string 
   </div>
   <div class="mt-1 breakable">%s</div>
 </div>`,
-			htmlpkg.EscapeString(reply.Author),
+			authorLink(reply.AuthorID, reply.Author),
 			rts,
 			app.TimeAgo(reply.PostedAt),
 			replyControls,
@@ -857,19 +863,19 @@ func generateCardHTML(allMessages []*Message) string {
 		}
 
 		ts := p.PostedAt.Unix()
-		authorHTML := htmlpkg.EscapeString(p.Author)
+		authorHTML := authorLink(p.AuthorID, p.Author)
 		if p.AuthorID == "_system" {
 			authorHTML = fmt.Sprintf(`<span class="category">%s</span>`, authorHTML)
 		}
 		sb.WriteString(fmt.Sprintf(`<div class="headline social-post">
-  <a href="/social/thread?id=%s"><span class="title">%s</span></a>
+  <span class="title">%s</span>
   <span class="description breakable">%s</span>%s
-  <div class="summary"><span data-timestamp="%d">%s</span>%s</div>
+  <div class="summary"><a href="/social/thread?id=%s" data-timestamp="%d">%s</a>%s</div>
 </div>`,
-			p.ID,
 			authorHTML,
 			content,
 			linkCard,
+			p.ID,
 			ts,
 			app.TimeAgo(p.PostedAt),
 			replyInfo,
@@ -953,19 +959,20 @@ func generatePageHTML(visible []*Message, counts map[string]int, nav string, r *
 		}
 
 		ts := p.PostedAt.Unix()
-		authorHTML := fmt.Sprintf(`<b>%s</b>`, htmlpkg.EscapeString(p.Author))
+		authorHTML := fmt.Sprintf(`<b>%s</b>`, authorLink(p.AuthorID, p.Author))
 		if p.AuthorID == "_system" {
 			authorHTML = fmt.Sprintf(`<span class="category">%s</span>`, htmlpkg.EscapeString(p.Author))
 		}
 		sb.WriteString(fmt.Sprintf(`<div class="headline social-post">
   <div class="so-head">
     <div>%s</div>
-    <div class="metadata-row"><span data-timestamp="%d" class="text-muted text-sm">%s</span>%s</div>
+    <div class="metadata-row"><a href="/social/thread?id=%s" data-timestamp="%d" class="text-muted text-sm">%s</a>%s</div>
   </div>
   <div class="mt-1 breakable">%s</div>%s
   <div class="mt-1">%s</div>
 </div>`,
 			authorHTML,
+			url.QueryEscape(p.ID),
 			ts,
 			app.TimeAgo(p.PostedAt),
 			controls,

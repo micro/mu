@@ -27,7 +27,11 @@ func previewPost(p *Post) string {
 		metadata += `<span>Private</span>`
 	}
 	if p.Author != "" {
-		metadata += `<span>` + html.EscapeString(p.Author) + `</span>`
+		if !p.Private && p.AuthorID != "" {
+			metadata += `<a href="/@` + url.PathEscape(p.AuthorID) + `">` + html.EscapeString(p.Author) + `</a>`
+		} else {
+			metadata += `<span>` + html.EscapeString(p.Author) + `</span>`
+		}
 	}
 	tags := ""
 	if p.Tags != "" {

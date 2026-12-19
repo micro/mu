@@ -278,15 +278,8 @@ func serve(addr string, initialize func()) {
 					return
 				}
 
-				// Otherwise it is the conversation with them.
-				//
-				// This served a profile — a name, a tick, a join date, a status
-				// box and a list of their posts — and POST to it set the status,
-				// through the content write gate, charged as a social post. All of
-				// that is gone with the page. /@somebody is what the two of you
-				// have said to each other now, which is a read of your own record
-				// and writes nothing: the message itself is posted to /inbox/new,
-				// where the gate for sending one already is.
+				// The person page projects public publications and (only for
+				// authenticated viewers) their relationship.
 				if !strings.Contains(rest, "/") {
 					inbox.PersonHandler(w, r)
 					return

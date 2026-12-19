@@ -105,7 +105,11 @@ type updateChoice struct {
 
 func composeUpdate(answer string, sources []updateSource, recent []string) (string, updateSource, bool) {
 	var choice updateChoice
-	if json.Unmarshal([]byte(strings.TrimSpace(answer)), &choice) != nil || choice.Source < 1 || choice.Source > len(sources) {
+	answer = strings.TrimSpace(answer)
+	if strings.HasPrefix(answer, "```json\n") && strings.HasSuffix(answer, "```") {
+		answer = strings.TrimSpace(strings.TrimSuffix(strings.TrimPrefix(answer, "```json\n"), "```"))
+	}
+	if json.Unmarshal([]byte(answer), &choice) != nil || choice.Source < 1 || choice.Source > len(sources) {
 		return "", updateSource{}, false
 	}
 	text := strings.TrimSpace(choice.Text)
@@ -158,16 +162,28 @@ func editorialLoop() {
 }
 
 func publishUpdate(now time.Time) {
-	if !model.SocialEnabled() || !model.Configured() {
+	if !model.SocialEnabled() {
+		app.Log("social", "editorial update skipped: disabled (SOCIAL_UPDATES)")
+		return
+	}
+	if !model.Configured() {
+		app.Log("social", "editorial update skipped: no model configured")
 		return
 	}
 	if _, err := auth.GetAccount(auth.MicroID); err != nil {
+		app.Log("social", "editorial update skipped: Micro account unavailable")
 		return
 	}
 	sources := updateSources(now)
-	if len(sources) == 0 || !reserveUpdateWindow(now) {
+	if len(sources) == 0 {
+		app.Log("social", "editorial update skipped: no eligible public sources from the last hour")
 		return
 	}
+	if !reserveUpdateWindow(now) {
+		app.Log("social", "editorial update skipped: hourly window reserved or state unavailable")
+		return
+	}
+	app.Log("social", "reviewing %d public sources for hourly editorial update", len(sources))
 	var recent []string
 	for _, p := range socialsvc.Threads() {
 		if p.AuthorID == auth.MicroID && p.ReplyTo == "" {
@@ -181,13 +197,14 @@ func publishUpdate(now time.Time) {
 		Sources []updateSource `json:"sources"`
 		Recent  []string       `json:"recent_micro_updates"`
 	}{sources, recent})
-	answer, err := model.Ask(&model.Prompt{System: updateSystem, Question: string(contextJSON), Model: model.BackgroundModel(), Priority: model.PriorityLow, MaxTokens: 250, Caller: "social-update"})
+	answer, err := model.Ask(&model.Prompt{System: updateSystem, Question: string(contextJSON), Model: model.BackgroundModel(), Priority: model.PriorityLow, MaxTokens: 500, Caller: "social-update"})
 	if err != nil {
 		app.Log("social", "editorial update unavailable: %v", err)
 		return
 	}
 	post, source, ok := composeUpdate(answer, sources, recent)
 	if !ok {
+		app.Log("social", "editorial update skipped: no valid, novel proposed post")
 		return
 	}
 	evidence, _ := json.Marshal(struct {
@@ -196,7 +213,12 @@ func publishUpdate(now time.Time) {
 		Recent []string     `json:"recent_micro_updates"`
 	}{source, post, recent})
 	approved, err := model.Ask(&model.Prompt{System: updateReviewSystem, Question: string(evidence), Model: model.BackgroundModel(), Priority: model.PriorityLow, MaxTokens: 16, Caller: "social-update-review"})
-	if err != nil || strings.TrimSpace(approved) != "OK" {
+	if err != nil {
+		app.Log("social", "editorial review unavailable: %v", err)
+		return
+	}
+	if !strings.EqualFold(strings.TrimSpace(approved), "OK") {
+		app.Log("social", "editorial update skipped: proposal did not pass review")
 		return
 	}
 	if !model.SocialEnabled() {
@@ -204,5 +226,7 @@ func publishUpdate(now time.Time) {
 	}
 	if _, failed, err := api.ExecuteToolAs(auth.MicroID, "social_post", map[string]any{"content": post}); err != nil || failed {
 		app.Log("social", "editorial publication failed: %s", fmt.Sprint(err))
+		return
 	}
+	app.Log("social", "published hourly editorial update")
 }

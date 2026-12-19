@@ -68,6 +68,32 @@ func TestCompletedPrivateReadingsAreOwnerOnly(t *testing.T) {
 	}
 }
 
+func TestAuthorPreviewPublicOnly(t *testing.T) {
+	mutex.Lock()
+	old := posts
+	posts = []*Post{
+		{ID: "public", Title: "Public work", Author: "Writer", AuthorID: "writer", CreatedAt: time.Now()},
+		{ID: "private", Title: "Secret reading", AuthorID: "writer", Private: true, Published: true},
+		{ID: "draft", Title: "Secret draft", AuthorID: "writer", Private: true},
+		{ID: "another", Title: "Other author", AuthorID: "other"},
+	}
+	mutex.Unlock()
+	defer func() { mutex.Lock(); posts = old; mutex.Unlock() }()
+	body := AuthorPreview("writer")
+	if !strings.Contains(body, "Public work") || !strings.Contains(body, `href="/@writer"`) || strings.Contains(body, "Secret") || strings.Contains(body, "Other author") {
+		t.Fatal(body)
+	}
+	for _, accept := range []string{"application/json"} {
+		req := httptest.NewRequest("GET", "/blog?author=writer", nil)
+		req.Header.Set("Accept", accept)
+		w := httptest.NewRecorder()
+		Handler(w, req)
+		if !strings.Contains(w.Body.String(), "Public work") || strings.Contains(w.Body.String(), "Secret") || strings.Contains(w.Body.String(), "Other author") {
+			t.Fatal(w.Body.String())
+		}
+	}
+}
+
 func TestReadingMetadataRepair(t *testing.T) {
 	p := &Post{ID: "reading-old", Title: "Islam", Content: "# Patience and agency\n\nAn essay.", Tags: "evening-reading", Private: true}
 	repairReading(p)

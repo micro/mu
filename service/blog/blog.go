@@ -631,6 +631,7 @@ func handleGetBlog(w http.ResponseWriter, r *http.Request) {
 	default:
 		view = "latest"
 	}
+	authorFilter := strings.TrimSpace(r.URL.Query().Get("author"))
 	tag := strings.TrimSpace(r.URL.Query().Get("tag"))
 	query := strings.TrimSpace(r.URL.Query().Get("q"))
 	matches := func(text string) bool {
@@ -652,6 +653,9 @@ func handleGetBlog(w http.ResponseWriter, r *http.Request) {
 		// Include completed private posts only for their owner.
 		var visiblePosts []*Post
 		for _, post := range posts {
+			if authorFilter != "" && (post.AuthorID != authorFilter || post.Private || auth.IsNewAccount(post.AuthorID)) {
+				continue
+			}
 			if r.URL.Query().Has("view") && !matchesBlogView(view, postView(post)) {
 				continue
 			}
@@ -677,7 +681,9 @@ func handleGetBlog(w http.ResponseWriter, r *http.Request) {
 	items := append([]listItem(nil), postsItems...)
 	if _, acc := auth.TrySession(r); acc != nil {
 		w.Header().Set("Cache-Control", "private, no-store")
-		items = append(privatePostItems(acc.ID), items...)
+		if authorFilter == "" {
+			items = append(privatePostItems(acc.ID), items...)
+		}
 		sort.SliceStable(items, func(i, j int) bool { return items[i].At.After(items[j].At) })
 	}
 	mutex.RUnlock()
@@ -687,7 +693,10 @@ func handleGetBlog(w http.ResponseWriter, r *http.Request) {
 	// round gives a page of nineteen because one of the twenty was blocked.
 	var selected []listItem
 	for _, item := range items {
-		if (matchesBlogView(view, item.View) || tag != "" && !r.URL.Query().Has("view")) && hasTag(item.Tags, tag) {
+		if authorFilter != "" && item.AuthorID != authorFilter {
+			continue
+		}
+		if (authorFilter != "" && !r.URL.Query().Has("view") || matchesBlogView(view, item.View) || tag != "" && !r.URL.Query().Has("view")) && hasTag(item.Tags, tag) {
 			selected = append(selected, item)
 		}
 	}
@@ -711,6 +720,9 @@ func handleGetBlog(w http.ResponseWriter, r *http.Request) {
 	case list != "":
 		navURL := "/blog"
 		params := url.Values{}
+		if authorFilter != "" {
+			params.Set("author", authorFilter)
+		}
 		if tag != "" {
 			params.Set("tag", tag)
 		}
