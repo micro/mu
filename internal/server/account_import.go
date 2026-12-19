@@ -20,6 +20,7 @@ import (
 	"mu/internal/userdb"
 	"mu/service/apps"
 	"mu/service/images"
+	"mu/service/mail"
 )
 
 const accountImportFormOverhead = 2 << 20
@@ -55,7 +56,7 @@ func AccountImportHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if r.PostFormValue("confirm") != "private" {
-		app.BadRequest(w, r, "Confirm that imported notes, files, images and app data should become private data in this account.")
+		app.BadRequest(w, r, "Confirm that supported workspace data should become private data in this account.")
 		return
 	}
 	upload, _, err := r.FormFile("archive")
@@ -128,6 +129,11 @@ func AccountImportHandler(w http.ResponseWriter, r *http.Request) {
 		app.BadRequest(w, r, "The exported workflows are invalid: "+err.Error())
 		return
 	}
+	mailPlan, err := readExportedMail(checked.SourceAccount(), acc.ID, checked)
+	if err != nil {
+		app.BadRequest(w, r, "The exported mail is invalid: "+err.Error())
+		return
+	}
 	if err := internalnotes.ValidateRestore(acc.ID, notes); err != nil {
 		app.Error(w, r, http.StatusConflict, "Notes could not be imported: "+err.Error()+" Nothing was changed.")
 		return
@@ -152,6 +158,10 @@ func AccountImportHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	if err := agent.ValidatePrivateWorkflowRestore(acc.ID, workflowRecords); err != nil {
 		app.Error(w, r, http.StatusConflict, "Workflows could not be imported: "+err.Error()+" Nothing was changed.")
+		return
+	}
+	if err := mail.ValidatePrivateRestore(mailPlan); err != nil {
+		app.Error(w, r, http.StatusConflict, "Mail could not be imported: "+err.Error()+" Nothing was changed.")
 		return
 	}
 
@@ -199,9 +209,49 @@ func AccountImportHandler(w http.ResponseWriter, r *http.Request) {
 		app.Error(w, r, http.StatusConflict, "Workflows could not be imported: "+err.Error()+" Earlier imported data is private and a retry will skip matching items.")
 		return
 	}
+	mailCount, err := mail.RestorePrivate(mailPlan)
+	if err != nil {
+		app.Error(w, r, http.StatusConflict, "Mail could not be imported: "+err.Error()+" Earlier imported data is private and a retry will skip matching items.")
+		return
+	}
 
-	body := fmt.Sprintf(`<div class="page-stack"><p role="status"><strong>Import complete.</strong></p><p>Added %d notes, %d files, %d images, %d app records, %d app data stores, %d contacts, %d conversations and %d workflows to this account. Existing matching items were left unchanged.</p><p>Imported items are private. Conversations retain their transcript, addresses and participants, but do not restore live agent, workflow, attachment or provider connections. Workflow definitions retain their steps, but do not restore agents, schedules, run history or grants. App definitions must be installed separately. Account identity, credentials, connections, sharing, agents, schedules and payment records were not imported.</p><div class="form-actions"><a class="btn" href="/account#data">Back to Account</a><a href="/home?view=library">Open Library</a></div></div>`, noteCount, fileCount, imageCount, appRecordCount, appStoreCount, contactCount, conversationCount, workflowCount)
+	body := fmt.Sprintf(`<div class="page-stack"><p role="status"><strong>Import complete.</strong></p><p>Added %d notes, %d files, %d images, %d app records, %d app data stores, %d contacts, %d conversations, %d workflows and %d mail messages to this account. Existing matching items were left unchanged.</p><p>Imported items are private. Mail retains its content, attachments and read state as history, but cannot carry delivery authentication, agent tags or provider connections into this account. Conversations retain their transcript, addresses and participants, but do not restore live agent, workflow, attachment or provider connections. Workflow definitions retain their steps, but do not restore agents, schedules, run history or grants. App definitions must be installed separately. Account identity, credentials, connections, sharing, agents, schedules and payment records were not imported.</p><div class="form-actions"><a class="btn" href="/account#data">Back to Account</a><a href="/home?view=library">Open Library</a></div></div>`, noteCount, fileCount, imageCount, appRecordCount, appStoreCount, contactCount, conversationCount, workflowCount, mailCount)
 	app.Respond(w, r, app.Response{Title: "Import complete", Description: "Mu account data import", HTML: app.EditorPage("/account#data", "Account", body)})
+}
+
+func readExportedMail(source, destination string, archive *account.ImportArchive) (*mail.PrivateRestorePlan, error) {
+	const archivePath = "workspace/mail.json"
+	present := false
+	for _, name := range archive.Paths() {
+		if name == archivePath {
+			present = true
+			break
+		}
+	}
+	if !present {
+		return mail.PreparePrivateRestore(source, destination, nil)
+	}
+	entry, err := archive.Open(archivePath)
+	if err != nil {
+		return nil, err
+	}
+	decoder := json.NewDecoder(entry)
+	decoder.DisallowUnknownFields()
+	var exported []*mail.Message
+	decodeErr := decoder.Decode(&exported)
+	if decodeErr == nil {
+		if err := decoder.Decode(new(any)); err != io.EOF {
+			decodeErr = fmt.Errorf("invalid trailing mail data")
+		}
+	}
+	closeErr := entry.Close()
+	if decodeErr != nil {
+		return nil, decodeErr
+	}
+	if closeErr != nil {
+		return nil, closeErr
+	}
+	return mail.PreparePrivateRestore(source, destination, exported)
 }
 
 func readExportedWorkflows(destination string, archive *account.ImportArchive) ([]userdb.Record, error) {
