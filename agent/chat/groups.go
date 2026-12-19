@@ -34,7 +34,7 @@ func answerGroup(id, room, actor, ref, text string) {
 		history = history[len(history)-40:]
 	}
 	scope := group.Scope(id)
-	if c.Agent != "" && agent.For(scope, c.Agent) == nil {
+	if a := agent.For(scope, c.Agent); c.Agent != "" && (a == nil || !a.Ready()) {
 		_ = chat.DeliverGroup(room, "micro", "This conversation's assistant is no longer available. Ask a group admin to select another.")
 		return
 	}

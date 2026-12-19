@@ -12,6 +12,7 @@ import (
 	"testing"
 
 	"mu/account"
+	"mu/agent"
 	"mu/internal/auth"
 	"mu/internal/blob"
 	internalcontacts "mu/internal/contacts"
@@ -65,6 +66,13 @@ func TestAccountImportHandlerRestoresPrivateNotesAndFilesAndRetries(t *testing.T
 	}
 	workflowSteps := `[{"agent":"micro-text","instruction":"Extract priorities"}]`
 	sourceWorkflow, err := userdb.Create("studio/workflows", source, "definitions", map[string]any{"name": "Personal brief", "description": "Prepare the day", "example": "Notes", "steps": workflowSteps, "ignored": "not portable"}, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	sourceAgent, err := userdb.Create("agents", source, "agents", map[string]any{
+		"name": "Research", "kind": "hosted", "prompt": "Find evidence", "description": "Research assistant", "services": "",
+		"token_id": "source-token", "profile_public": true, "website": "https://source.example", "tag": "research",
+	}, true)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -133,7 +141,7 @@ func TestAccountImportHandlerRestoresPrivateNotesAndFilesAndRetries(t *testing.T
 	}
 
 	first := importOnce()
-	if first.Code != http.StatusOK || !bytes.Contains(first.Body.Bytes(), []byte("Added 1 notes, 1 files, 1 images, 1 app records, 1 app data stores, 1 contacts, 1 conversations, 1 workflows and 2 mail messages")) {
+	if first.Code != http.StatusOK || !bytes.Contains(first.Body.Bytes(), []byte("Added 1 notes, 1 files, 1 images, 1 app records, 1 app data stores, 1 contacts, 1 conversations, 1 agents, 1 workflows and 2 mail messages")) {
 		t.Fatalf("first import = %d %s", first.Code, first.Body.String())
 	}
 	if got := internalnotes.Get(destination, "Moving note"); got != "Only the destination should receive this." {
@@ -202,6 +210,13 @@ func TestAccountImportHandlerRestoresPrivateNotesAndFilesAndRetries(t *testing.T
 	if workflow := restoredWorkflows[0]; workflow.ID == sourceWorkflow.ID || workflow.Owner != destination || workflow.Public || workflow.Data["name"] != "Personal brief" || workflow.Data["steps"] != workflowSteps || workflow.Data["ignored"] != nil {
 		t.Fatalf("restored workflow = %+v", workflow)
 	}
+	restoredAgents := agent.Agents(destination)
+	if len(restoredAgents) != 1 || restoredAgents[0].ID == sourceAgent.ID || !restoredAgents[0].PendingReview || restoredAgents[0].Name != "Research" || restoredAgents[0].TokenID != "" || restoredAgents[0].ProfilePublic || restoredAgents[0].Website != "" || restoredAgents[0].Tag != "" {
+		t.Fatalf("restored agents = %+v", restoredAgents)
+	}
+	if _, err := agent.AskAs(destination, restoredAgents[0].ID); err == nil {
+		t.Fatal("restored agent ran before scope review")
+	}
 	restoredMail := mail.ExportMessages(destination)
 	var restoredRoot, restoredReply *mail.Message
 	for _, message := range restoredMail {
@@ -232,10 +247,13 @@ func TestAccountImportHandlerRestoresPrivateNotesAndFilesAndRetries(t *testing.T
 	if err := userdb.Delete("studio/workflows", source, "definitions", sourceWorkflow.ID); err != nil {
 		t.Fatal(err)
 	}
+	if err := userdb.Delete("agents", source, "agents", sourceAgent.ID); err != nil {
+		t.Fatal(err)
+	}
 	mail.DeleteInbox(source)
 
 	second := importOnce()
-	if second.Code != http.StatusOK || !bytes.Contains(second.Body.Bytes(), []byte("Added 0 notes, 0 files, 0 images, 0 app records, 0 app data stores, 0 contacts, 0 conversations, 0 workflows and 0 mail messages")) {
+	if second.Code != http.StatusOK || !bytes.Contains(second.Body.Bytes(), []byte("Added 0 notes, 0 files, 0 images, 0 app records, 0 app data stores, 0 contacts, 0 conversations, 0 agents, 0 workflows and 0 mail messages")) {
 		t.Fatalf("retry import = %d %s", second.Code, second.Body.String())
 	}
 	if len(internalfiles.List(destination)) != 1 {
@@ -253,6 +271,9 @@ func TestAccountImportHandlerRestoresPrivateNotesAndFilesAndRetries(t *testing.T
 	}
 	if workflows, err := userdb.List("studio/workflows", destination, "definitions", "own", nil, "", "", 10); err != nil || len(workflows) != 1 || workflows[0].ID != restoredWorkflows[0].ID {
 		t.Fatalf("retry duplicated or remapped workflows: %+v, %v", workflows, err)
+	}
+	if agents := agent.Agents(destination); len(agents) != 1 || agents[0].ID != restoredAgents[0].ID {
+		t.Fatalf("retry duplicated or remapped agents: %+v", agents)
 	}
 	if retriedMail := mail.ExportMessages(destination); len(retriedMail) != 2 || !sameMailIDs(retriedMail, restoredMail) {
 		t.Fatalf("retry duplicated or remapped mail: %+v", retriedMail)

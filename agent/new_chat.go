@@ -79,14 +79,14 @@ func newChatHandler(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		if id == "" {
-			if selected != "" && For(acc.ID, selected) == nil && Platform(selected) == nil {
+			if a := For(acc.ID, selected); selected != "" && (a == nil || !a.Ready()) && Platform(selected) == nil {
 				app.BadRequest(w, r, "Choose an assistant")
 				return
 			}
 			http.Redirect(w, r, Path(acc.ID, selected)+"?new=1", 303)
 			return
 		}
-		if selected != "" && selected != "none" && For(scope, selected) == nil {
+		if a := For(scope, selected); selected != "" && selected != "none" && (a == nil || !a.Ready()) {
 			app.BadRequest(w, r, "Choose a group assistant")
 			return
 		}
@@ -163,6 +163,9 @@ func newChatHandler(w http.ResponseWriter, r *http.Request) {
 			available = nil
 		}
 		for _, a := range available {
+			if !a.Ready() {
+				continue
+			}
 			selected := ""
 			if a.ID == r.URL.Query().Get("agent") {
 				selected = " selected"

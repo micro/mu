@@ -267,6 +267,9 @@ func groupsHandler(w http.ResponseWriter, r *http.Request) {
 	case "agents":
 		b.WriteString(`<p>Micro is available by default. Group assistants use shared context; personal accounts stay private.</p><div class="collection-list"><div class="collection-item"><strong>Micro</strong><span>Default assistant</span></div>`)
 		for _, a := range agent.Agents(scope) {
+			if !a.Ready() {
+				continue
+			}
 			b.WriteString(`<div class="collection-item"><div class="record-card"><strong>` + html.EscapeString(a.Name) + `</strong>`)
 			if admin {
 				b.WriteString(`<section class="record-card"><h3>Edit assistant</h3>` + form("agent", `<input type="hidden" name="agent_id" value="`+a.ID+`"><label>Name<input name="name" value="`+html.EscapeString(a.Name)+`" required></label><label>Instructions<textarea name="prompt" required>`+html.EscapeString(a.Prompt)+`</textarea></label><button>Save assistant</button>`) + `</section>`)

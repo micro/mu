@@ -77,7 +77,7 @@ func workflowAgents(owner string, c Catalogue) map[string]*Specialist {
 	// Never fall back to all tools, silently narrow a private scope, or invoke
 	// an external/paid app agent as if it were a portable instruction.
 	for _, a := range Agents(owner) {
-		if a.Kind != Hosted || len(a.Services) == 0 || a.Pay != nil || a.App != nil {
+		if a.Kind != Hosted || !a.Ready() || len(a.Services) == 0 || a.Pay != nil || a.App != nil {
 			continue
 		}
 		item := &Specialist{Slug: a.ID, Kind: "agent", Name: a.Name + " (your agent)", Services: a.Services, Calls: 1, instructions: namedSystem(a.Name, a.Prompt), model: a.Model}

@@ -34,8 +34,10 @@ type appSettings = pb.AgentApp
 
 var appTurns [64]sync.Mutex
 
-func appPath(a *Agent) string    { return "/agent/" + Slug(a) + "/app/" }
-func appPublished(a *Agent) bool { return a != nil && a.App != nil && a.App.Published }
+func appPath(a *Agent) string { return "/agent/" + Slug(a) + "/app/" }
+func appPublished(a *Agent) bool {
+	return a != nil && a.Ready() && a.App != nil && a.App.Published
+}
 func appName(a *Agent) string {
 	if a.App != nil && a.App.Name != "" {
 		return a.App.Name
@@ -253,7 +255,7 @@ func askApp(r *http.Request, a *Agent, customer string, q *pb.AppPrompt) (*pb.Ap
 	lock.Lock()
 	defer lock.Unlock()
 	a = For(a.Owner, a.ID)
-	if !appPublished(a) {
+	if !a.Ready() || !appPublished(a) {
 		return nil, errors.New("app is no longer available")
 	}
 	if err := r.Context().Err(); err != nil {
@@ -309,6 +311,10 @@ func askApp(r *http.Request, a *Agent, customer string, q *pb.AppPrompt) (*pb.Ap
 }
 
 func appSettingsHandler(w http.ResponseWriter, r *http.Request, a *Agent) {
+	if !a.Ready() {
+		http.Error(w, "Review this restored agent's service scope before configuring an app", http.StatusConflict)
+		return
+	}
 	if r.Method == "POST" {
 		r.Body = http.MaxBytesReader(w, r.Body, 3<<20)
 		if !auth.StrictCSRF(r) {
@@ -351,6 +357,8 @@ func appSettingsHandler(w http.ResponseWriter, r *http.Request, a *Agent) {
 		fresh := For(a.Owner, a.ID)
 		if fresh == nil {
 			err = errors.New("agent not found")
+		} else if !fresh.Ready() {
+			err = errors.New("agent needs review")
 		} else {
 			fresh.App = cfg
 			err = fresh.save()
@@ -462,6 +470,9 @@ func appSettingsLink(owner, id string) string {
 	a := For(owner, id)
 	if a == nil {
 		return `<p>Save the agent to configure its installable app.</p>`
+	}
+	if !a.Ready() {
+		return `<p>Review this restored agent's service scope before configuring an app.</p><a class="btn" href="/agent/new?id=` + url.QueryEscape(a.ID) + `">Review agent</a>`
 	}
 	return `<fieldset><legend>App</legend><p>Give customers a dedicated app with your name and icon.</p><a class="btn" href="` + appPath(a) + `settings">Configure app</a></fieldset>`
 }

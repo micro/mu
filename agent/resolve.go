@@ -45,10 +45,16 @@ func AskAs(accountID, ref string) (QueryOpts, error) {
 // know its uuid; by id first because an id is unambiguous and a name need not be.
 func findAgent(accountID, ref string) *Agent {
 	if a := For(accountID, ref); a != nil {
-		return a
+		if a.Ready() {
+			return a
+		}
+		return nil
 	}
 	want := strings.ToLower(ref)
 	for _, a := range Agents(accountID) {
+		if !a.Ready() {
+			continue
+		}
 		if strings.ToLower(a.Name) == want {
 			return a
 		}
@@ -68,6 +74,9 @@ func ListForCaller(accountID string) (string, error) {
 	}
 	out := []lite{{Name: "Micro", About: "The default agent. Every tool you can reach."}}
 	for _, a := range Agents(accountID) {
+		if !a.Ready() {
+			continue
+		}
 		out = append(out, lite{
 			Name:  a.Name,
 			About: firstLine(a.Description, a.Prompt),
