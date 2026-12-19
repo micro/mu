@@ -49,6 +49,11 @@ func TestAccountImportHandlerRestoresPrivateNotesAndFilesAndRetries(t *testing.T
 	if err != nil {
 		t.Fatal(err)
 	}
+	workflowSteps := `[{"agent":"micro-text","instruction":"Extract priorities"}]`
+	sourceWorkflow, err := userdb.Create("studio/workflows", source, "definitions", map[string]any{"name": "Personal brief", "description": "Prepare the day", "example": "Notes", "steps": workflowSteps, "ignored": "not portable"}, true)
+	if err != nil {
+		t.Fatal(err)
+	}
 	if err := data.SaveJSON("apps/focus-queue/"+source+".json", map[string]any{"layout": "compact"}); err != nil {
 		t.Fatal(err)
 	}
@@ -114,7 +119,7 @@ func TestAccountImportHandlerRestoresPrivateNotesAndFilesAndRetries(t *testing.T
 	}
 
 	first := importOnce()
-	if first.Code != http.StatusOK || !bytes.Contains(first.Body.Bytes(), []byte("Added 1 notes, 1 files, 1 images, 1 app records, 1 app data stores, 1 contacts and 1 conversations")) {
+	if first.Code != http.StatusOK || !bytes.Contains(first.Body.Bytes(), []byte("Added 1 notes, 1 files, 1 images, 1 app records, 1 app data stores, 1 contacts, 1 conversations and 1 workflows")) {
 		t.Fatalf("first import = %d %s", first.Code, first.Body.String())
 	}
 	if got := internalnotes.Get(destination, "Moving note"); got != "Only the destination should receive this." {
@@ -176,6 +181,13 @@ func TestAccountImportHandlerRestoresPrivateNotesAndFilesAndRetries(t *testing.T
 	if message := restoredThreads[0].Messages[0]; message.Account != destination || message.Thread != restoredThreads[0].Thread.ID || message.Ref != "<portable-message@example.test>" || message.From != "sarah@example.test" {
 		t.Fatalf("restored message = %+v", message)
 	}
+	restoredWorkflows, err := userdb.List("studio/workflows", destination, "definitions", "own", nil, "", "", 10)
+	if err != nil || len(restoredWorkflows) != 1 {
+		t.Fatalf("restored workflows = %+v, %v", restoredWorkflows, err)
+	}
+	if workflow := restoredWorkflows[0]; workflow.ID == sourceWorkflow.ID || workflow.Owner != destination || workflow.Public || workflow.Data["name"] != "Personal brief" || workflow.Data["steps"] != workflowSteps || workflow.Data["ignored"] != nil {
+		t.Fatalf("restored workflow = %+v", workflow)
+	}
 	if err := userdb.Delete("images", source, "generated", sourceImage.ID); err != nil {
 		t.Fatal(err)
 	}
@@ -183,9 +195,12 @@ func TestAccountImportHandlerRestoresPrivateNotesAndFilesAndRetries(t *testing.T
 		t.Fatal(err)
 	}
 	internalthread.Delete(source, sourceThread.ID)
+	if err := userdb.Delete("studio/workflows", source, "definitions", sourceWorkflow.ID); err != nil {
+		t.Fatal(err)
+	}
 
 	second := importOnce()
-	if second.Code != http.StatusOK || !bytes.Contains(second.Body.Bytes(), []byte("Added 0 notes, 0 files, 0 images, 0 app records, 0 app data stores, 0 contacts and 0 conversations")) {
+	if second.Code != http.StatusOK || !bytes.Contains(second.Body.Bytes(), []byte("Added 0 notes, 0 files, 0 images, 0 app records, 0 app data stores, 0 contacts, 0 conversations and 0 workflows")) {
 		t.Fatalf("retry import = %d %s", second.Code, second.Body.String())
 	}
 	if len(internalfiles.List(destination)) != 1 {
@@ -200,6 +215,9 @@ func TestAccountImportHandlerRestoresPrivateNotesAndFilesAndRetries(t *testing.T
 	}
 	if conversations := internalthread.Export(destination); len(conversations) != 1 || conversations[0].Thread.ID != restoredThreads[0].Thread.ID {
 		t.Fatalf("retry duplicated or remapped conversations: %+v", conversations)
+	}
+	if workflows, err := userdb.List("studio/workflows", destination, "definitions", "own", nil, "", "", 10); err != nil || len(workflows) != 1 || workflows[0].ID != restoredWorkflows[0].ID {
+		t.Fatalf("retry duplicated or remapped workflows: %+v, %v", workflows, err)
 	}
 }
 

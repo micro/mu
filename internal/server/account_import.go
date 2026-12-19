@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"mu/account"
+	"mu/agent"
 	"mu/internal/app"
 	"mu/internal/auth"
 	internalcontacts "mu/internal/contacts"
@@ -122,6 +123,11 @@ func AccountImportHandler(w http.ResponseWriter, r *http.Request) {
 		app.BadRequest(w, r, "The exported conversations are invalid: "+err.Error())
 		return
 	}
+	workflowRecords, err := readExportedWorkflows(acc.ID, checked)
+	if err != nil {
+		app.BadRequest(w, r, "The exported workflows are invalid: "+err.Error())
+		return
+	}
 	if err := internalnotes.ValidateRestore(acc.ID, notes); err != nil {
 		app.Error(w, r, http.StatusConflict, "Notes could not be imported: "+err.Error()+" Nothing was changed.")
 		return
@@ -142,6 +148,10 @@ func AccountImportHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	if err := internalthread.ValidatePrivateRestore(conversationPlan); err != nil {
 		app.Error(w, r, http.StatusConflict, "Conversations could not be imported: "+err.Error()+" Nothing was changed.")
+		return
+	}
+	if err := userdb.ValidateRestorePrivate("studio/workflows", acc.ID, "definitions", workflowRecords); err != nil {
+		app.Error(w, r, http.StatusConflict, "Workflows could not be imported: "+err.Error()+" Nothing was changed.")
 		return
 	}
 
@@ -184,9 +194,49 @@ func AccountImportHandler(w http.ResponseWriter, r *http.Request) {
 		app.Error(w, r, http.StatusConflict, "Conversations could not be imported: "+err.Error()+" Earlier imported data is private and a retry will skip matching items.")
 		return
 	}
+	workflowCount, err := userdb.RestorePrivate("studio/workflows", acc.ID, "definitions", workflowRecords)
+	if err != nil {
+		app.Error(w, r, http.StatusConflict, "Workflows could not be imported: "+err.Error()+" Earlier imported data is private and a retry will skip matching items.")
+		return
+	}
 
-	body := fmt.Sprintf(`<div class="page-stack"><p role="status"><strong>Import complete.</strong></p><p>Added %d notes, %d files, %d images, %d app records, %d app data stores, %d contacts and %d conversations to this account. Existing matching items were left unchanged.</p><p>Imported items are private. Conversations retain their transcript, addresses and participants, but do not restore live agent, workflow, attachment or provider connections. App definitions must be installed separately. Account identity, credentials, connections, sharing, agents, workflows, schedules and payment records were not imported.</p><div class="form-actions"><a class="btn" href="/account#data">Back to Account</a><a href="/home?view=library">Open Library</a></div></div>`, noteCount, fileCount, imageCount, appRecordCount, appStoreCount, contactCount, conversationCount)
+	body := fmt.Sprintf(`<div class="page-stack"><p role="status"><strong>Import complete.</strong></p><p>Added %d notes, %d files, %d images, %d app records, %d app data stores, %d contacts, %d conversations and %d workflows to this account. Existing matching items were left unchanged.</p><p>Imported items are private. Conversations retain their transcript, addresses and participants, but do not restore live agent, workflow, attachment or provider connections. Workflow definitions retain their steps, but do not restore agents, schedules, run history or grants. App definitions must be installed separately. Account identity, credentials, connections, sharing, agents, schedules and payment records were not imported.</p><div class="form-actions"><a class="btn" href="/account#data">Back to Account</a><a href="/home?view=library">Open Library</a></div></div>`, noteCount, fileCount, imageCount, appRecordCount, appStoreCount, contactCount, conversationCount, workflowCount)
 	app.Respond(w, r, app.Response{Title: "Import complete", Description: "Mu account data import", HTML: app.EditorPage("/account#data", "Account", body)})
+}
+
+func readExportedWorkflows(destination string, archive *account.ImportArchive) ([]userdb.Record, error) {
+	const archivePath = "workspace/records/studio/workflows/definitions.json"
+	present := false
+	for _, name := range archive.Paths() {
+		if name == archivePath {
+			present = true
+			break
+		}
+	}
+	if !present {
+		return agent.PreparePrivateWorkflowRestore(destination, userdb.ExportCollection{Namespace: "studio/workflows", Collection: "definitions"})
+	}
+	entry, err := archive.Open(archivePath)
+	if err != nil {
+		return nil, err
+	}
+	decoder := json.NewDecoder(entry)
+	decoder.DisallowUnknownFields()
+	var exported userdb.ExportCollection
+	decodeErr := decoder.Decode(&exported)
+	if decodeErr == nil {
+		if err := decoder.Decode(new(any)); err != io.EOF {
+			decodeErr = fmt.Errorf("invalid trailing workflow data")
+		}
+	}
+	closeErr := entry.Close()
+	if decodeErr != nil {
+		return nil, decodeErr
+	}
+	if closeErr != nil {
+		return nil, closeErr
+	}
+	return agent.PreparePrivateWorkflowRestore(destination, exported)
 }
 
 func readExportedContacts(destination string, archive *account.ImportArchive) ([]userdb.Record, error) {

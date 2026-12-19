@@ -9,9 +9,36 @@ import (
 	"github.com/google/uuid"
 	"mu/internal/auth"
 	"mu/internal/service"
+	"mu/internal/userdb"
 	"mu/service/events"
 	"mu/service/web"
 )
+
+func TestPreparePrivateWorkflowRestoreRejectsInvalidDefinitions(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	now := time.Now().UTC()
+	record := userdb.Record{ID: "portable", Owner: "source", Public: true, Created: now, Updated: now, Data: map[string]interface{}{
+		"name": "Personal brief", "description": "Prepare the day", "example": "Notes",
+		"steps": `[{"agent":"micro-text","instruction":"Extract priorities"}]`, "unknown": "discard me",
+	}}
+	restored, err := PreparePrivateWorkflowRestore("destination", userdb.ExportCollection{Namespace: workflowNamespace, Collection: workflowCollection, Records: []userdb.Record{record}})
+	if err != nil || len(restored) != 1 {
+		t.Fatalf("prepare = %+v, %v", restored, err)
+	}
+	if restored[0].Data["unknown"] != nil || restored[0].Data["name"] != "Personal brief" {
+		t.Fatalf("unexpected restored fields: %+v", restored[0].Data)
+	}
+
+	invalid := record
+	invalid.ID = "invalid"
+	invalid.Data = map[string]interface{}{"name": "Personal brief", "steps": `[{"agent":"micro-text","instruction":""}]`}
+	if _, err := PreparePrivateWorkflowRestore("destination", userdb.ExportCollection{Namespace: workflowNamespace, Collection: workflowCollection, Records: []userdb.Record{invalid}}); err == nil {
+		t.Fatal("invalid workflow accepted")
+	}
+	if _, err := PreparePrivateWorkflowRestore("destination", userdb.ExportCollection{Namespace: "apps/fake", Collection: workflowCollection, Records: []userdb.Record{record}}); err == nil {
+		t.Fatal("mismatched collection accepted")
+	}
+}
 
 func TestWorkflowCreateRunScheduleAndOwnership(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
