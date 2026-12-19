@@ -4381,6 +4381,22 @@
       "type": "string"
     }
   },
+  "social.PostRequest": {
+    "content": {
+      "number": 1,
+      "type": "string"
+    }
+  },
+  "social.PostResponse": {
+    "id": {
+      "number": 1,
+      "type": "string"
+    },
+    "url": {
+      "number": 2,
+      "type": "string"
+    }
+  },
   "social.SearchRequest": {
     "limit": {
       "number": 2,

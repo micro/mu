@@ -12,6 +12,8 @@ option java_multiple_files = true;
 service Social {
   // Read the latest social posts from the network
   rpc List(ListRequest) returns (ListResponse);
+  // Publish a public status update (up to 500 characters) as the caller. Only when explicitly requested; never publish private account content
+  rpc Post(PostRequest) returns (PostResponse);
   // Search public posts on this instance by keyword. This is the instance's own feed, not the wider internet — use web_search for that
   rpc Search(SearchRequest) returns (SearchResponse);
 }
@@ -24,6 +26,16 @@ message ListRequest {
 message ListResponse {
   // Latest social posts from the network
   string text = 1 [json_name = "text"];
+}
+
+message PostRequest {
+  // A public update, at most 500 characters
+  string content = 1 [json_name = "content"];
+}
+
+message PostResponse {
+  string id = 1 [json_name = "id"];
+  string url = 2 [json_name = "url"];
 }
 
 message SearchRequest {

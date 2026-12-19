@@ -8,6 +8,7 @@ import (
 	"mime/multipart"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"mu/account"
@@ -20,6 +21,7 @@ import (
 	internalthread "mu/internal/thread"
 	"mu/internal/userdb"
 	"mu/service/apps"
+	"mu/service/mail"
 )
 
 func TestAccountImportHandlerRestoresPrivateNotesAndFilesAndRetries(t *testing.T) {
@@ -33,6 +35,8 @@ func TestAccountImportHandlerRestoresPrivateNotesAndFilesAndRetries(t *testing.T
 	defer internalnotes.Clear(destination)
 	defer internalthread.Forget(source)
 	defer internalthread.Forget(destination)
+	defer mail.DeleteInbox(source)
+	defer mail.DeleteInbox(destination)
 
 	internalnotes.Add(source, "Moving note", "Only the destination should receive this.")
 	if _, err := internalfiles.Put(source, "move.txt", "text/plain", "portable file", "text"); err != nil {
@@ -45,6 +49,16 @@ func TestAccountImportHandlerRestoresPrivateNotesAndFilesAndRetries(t *testing.T
 	sourceThread := internalthread.Open(source, "mail", "<portable-chain@example.test>")
 	internalthread.Join(source, sourceThread.ID, internalthread.Party{Kind: internalthread.RolePerson, Key: "sarah@example.test", Name: "Sarah"})
 	internalthread.Add(internalthread.Message{Account: source, Thread: sourceThread.ID, Role: internalthread.RolePerson, Text: "Can we speak Friday?", Ref: "<portable-message@example.test>", From: "sarah@example.test", To: "owner@example.test"})
+	if err := mail.SendMessageTo(mail.Delivery{From: "Sarah", FromID: "sarah@example.test", ToID: source, Subject: "Portable mail", Body: "The contract is attached.", MessageID: "<portable-mail@example.test>", Tag: "supplier", SenderIP: "192.0.2.10", Attachment: &mail.Attachment{Name: "contract.txt", Type: "text/plain", Content: []byte("portable attachment")}}); err != nil {
+		t.Fatal(err)
+	}
+	sourceMail := mail.FindMessageByMessageID("<portable-mail@example.test>")
+	if sourceMail == nil {
+		t.Fatal("source mail missing")
+	}
+	if err := mail.SendMessageTo(mail.Delivery{From: "Sarah", FromID: "sarah@example.test", ToID: source, Subject: "Re: Portable mail", Body: "One more detail.", ReplyTo: sourceMail.ID, MessageID: "<portable-mail-reply@example.test>"}); err != nil {
+		t.Fatal(err)
+	}
 	sourceRecord, err := userdb.Create("apps/focus-queue", source, "items", map[string]any{"title": "Call supplier"}, true)
 	if err != nil {
 		t.Fatal(err)
@@ -119,7 +133,7 @@ func TestAccountImportHandlerRestoresPrivateNotesAndFilesAndRetries(t *testing.T
 	}
 
 	first := importOnce()
-	if first.Code != http.StatusOK || !bytes.Contains(first.Body.Bytes(), []byte("Added 1 notes, 1 files, 1 images, 1 app records, 1 app data stores, 1 contacts, 1 conversations and 1 workflows")) {
+	if first.Code != http.StatusOK || !bytes.Contains(first.Body.Bytes(), []byte("Added 1 notes, 1 files, 1 images, 1 app records, 1 app data stores, 1 contacts, 1 conversations, 1 workflows and 2 mail messages")) {
 		t.Fatalf("first import = %d %s", first.Code, first.Body.String())
 	}
 	if got := internalnotes.Get(destination, "Moving note"); got != "Only the destination should receive this." {
@@ -188,6 +202,26 @@ func TestAccountImportHandlerRestoresPrivateNotesAndFilesAndRetries(t *testing.T
 	if workflow := restoredWorkflows[0]; workflow.ID == sourceWorkflow.ID || workflow.Owner != destination || workflow.Public || workflow.Data["name"] != "Personal brief" || workflow.Data["steps"] != workflowSteps || workflow.Data["ignored"] != nil {
 		t.Fatalf("restored workflow = %+v", workflow)
 	}
+	restoredMail := mail.ExportMessages(destination)
+	var restoredRoot, restoredReply *mail.Message
+	for _, message := range restoredMail {
+		switch message.Body {
+		case "The contract is attached.":
+			restoredRoot = message
+		case "One more detail.":
+			restoredReply = message
+		}
+	}
+	if len(restoredMail) != 2 || restoredRoot == nil || restoredReply == nil || restoredRoot.ID == sourceMail.ID || restoredRoot.ToID != destination || restoredReply.ToID != destination || restoredRoot.ThreadID != restoredReply.ThreadID {
+		t.Fatalf("restored mail = %+v", restoredMail)
+	}
+	if restoredRoot.Tag != "" || restoredRoot.SenderIP != "" || restoredRoot.Arrival != nil || !strings.HasSuffix(restoredRoot.MessageID, "@import.invalid>") {
+		t.Fatalf("restored mail retained live authority = %+v", restoredRoot)
+	}
+	attachment, err := base64.StdEncoding.DecodeString(restoredRoot.Attachment)
+	if err != nil || string(attachment) != "portable attachment" || restoredRoot.AttachmentName != "contract.txt" {
+		t.Fatalf("restored attachment = %q, %v", attachment, err)
+	}
 	if err := userdb.Delete("images", source, "generated", sourceImage.ID); err != nil {
 		t.Fatal(err)
 	}
@@ -198,9 +232,10 @@ func TestAccountImportHandlerRestoresPrivateNotesAndFilesAndRetries(t *testing.T
 	if err := userdb.Delete("studio/workflows", source, "definitions", sourceWorkflow.ID); err != nil {
 		t.Fatal(err)
 	}
+	mail.DeleteInbox(source)
 
 	second := importOnce()
-	if second.Code != http.StatusOK || !bytes.Contains(second.Body.Bytes(), []byte("Added 0 notes, 0 files, 0 images, 0 app records, 0 app data stores, 0 contacts, 0 conversations and 0 workflows")) {
+	if second.Code != http.StatusOK || !bytes.Contains(second.Body.Bytes(), []byte("Added 0 notes, 0 files, 0 images, 0 app records, 0 app data stores, 0 contacts, 0 conversations, 0 workflows and 0 mail messages")) {
 		t.Fatalf("retry import = %d %s", second.Code, second.Body.String())
 	}
 	if len(internalfiles.List(destination)) != 1 {
@@ -219,6 +254,22 @@ func TestAccountImportHandlerRestoresPrivateNotesAndFilesAndRetries(t *testing.T
 	if workflows, err := userdb.List("studio/workflows", destination, "definitions", "own", nil, "", "", 10); err != nil || len(workflows) != 1 || workflows[0].ID != restoredWorkflows[0].ID {
 		t.Fatalf("retry duplicated or remapped workflows: %+v, %v", workflows, err)
 	}
+	if retriedMail := mail.ExportMessages(destination); len(retriedMail) != 2 || !sameMailIDs(retriedMail, restoredMail) {
+		t.Fatalf("retry duplicated or remapped mail: %+v", retriedMail)
+	}
+}
+
+func sameMailIDs(left, right []*mail.Message) bool {
+	ids := make(map[string]bool, len(left))
+	for _, message := range left {
+		ids[message.ID] = true
+	}
+	for _, message := range right {
+		if !ids[message.ID] {
+			return false
+		}
+	}
+	return len(left) == len(right)
 }
 
 func TestAccountImportHandlerRequiresConfirmationAndVerifiedArchive(t *testing.T) {

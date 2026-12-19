@@ -546,9 +546,17 @@ func addMessageToInbox(inbox *Inbox, msg *Message, userID string) {
 
 // Save messages to disk (caller must hold mutex)
 func save(facts ...event.Record) error {
+	return saveSnapshot(messages, facts...)
+}
+
+// saveSnapshot persists a complete mailbox snapshot without installing it in
+// memory. Restore uses this to keep preflight atomic: a failed disk write must
+// not leave imported messages visible until the next restart removes them.
+// The caller holds mutex, just as for save.
+func saveSnapshot(snapshot []*Message, facts ...event.Record) error {
 	// Make copies with encrypted fields for storage
-	encrypted := make([]*Message, len(messages))
-	for i, m := range messages {
+	encrypted := make([]*Message, len(snapshot))
+	for i, m := range snapshot {
 		cp := *m
 		if err := encryptMessage(&cp); err != nil {
 			app.Log("mail", "WARNING: Failed to encrypt message %s: %v", m.ID, err)
@@ -1749,10 +1757,17 @@ func ExportMessages(userID string) []*Message {
 	defer mutex.RUnlock()
 	var out []*Message
 	for _, message := range messages {
-		if message.FromID != userID && message.ToID != userID {
+		wrote := sentBy(message, userID)
+		if !wrote && !strings.EqualFold(message.ToID, userID) {
 			continue
 		}
 		copy := *message
+		// FromID is historically either an account id or one of that account's
+		// local addresses. The archive needs one portable ownership marker, not
+		// an address whose domain may belong to a different server on restore.
+		if wrote {
+			copy.FromID = userID
+		}
 		copy.SpamReasons = append([]string(nil), message.SpamReasons...)
 		out = append(out, &copy)
 	}
