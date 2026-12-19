@@ -111,6 +111,7 @@ func TestPrivateAgentRestoreIsDormantAndDropsAuthority(t *testing.T) {
 	repeatRequest := httptest.NewRequest(http.MethodPost, "/agents/data", strings.NewReader(form.Encode()))
 	repeatRequest.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	repeatRequest.AddCookie(&http.Cookie{Name: "session", Value: session.Token})
+	repeatRequest.Header.Set("X-CSRF-Token", auth.CSRFToken(repeatRequest))
 	repeatResponse := httptest.NewRecorder()
 	AgentsHandler(repeatResponse, repeatRequest)
 	if repeatResponse.Code != http.StatusForbidden {

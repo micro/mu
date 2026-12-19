@@ -59,6 +59,11 @@ func AgentsHandler(w http.ResponseWriter, r *http.Request) {
 			// account. This exception edits that record only; it cannot create or
 			// modify an already-live agent.
 			if !acc.Admin {
+				if !auth.StrictCSRF(r) {
+					w.WriteHeader(http.StatusForbidden)
+					_ = json.NewEncoder(w).Encode(map[string]string{"error": "Invalid form token"})
+					return
+				}
 				restored := For(acc.ID, r.PostFormValue("id"))
 				if restored == nil || !restored.PendingReview {
 					w.WriteHeader(http.StatusForbidden)
