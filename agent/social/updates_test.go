@@ -5,10 +5,14 @@ import (
 	"mu/internal/auth"
 	"mu/internal/data"
 	"mu/internal/model"
+	"mu/internal/service"
+	"mu/internal/tool"
 	"mu/service/events"
+	socialsvc "mu/service/social"
 	"strings"
 	"testing"
 	"time"
+	"unicode/utf8"
 )
 
 func TestComposeUpdate(t *testing.T) {
@@ -241,5 +245,139 @@ func TestEditorialRecoverySharesHourlyClaim(t *testing.T) {
 		if !editorialDue(state, now.Add(time.Hour)) {
 			t.Fatal("missed next hour")
 		}
+	}
+}
+
+func TestInvalidEditorialResponsesGetOneRetryButExplicitSkipDoesNot(t *testing.T) {
+	for _, tc := range []struct {
+		name, answer, review, outcome string
+		wantCalls                     int
+	}{
+		{"malformed proposal", "{}", "", "Invalid editorial proposal", 2},
+		{"malformed review", `{"source":1,"text":"A helpful observation."}`, "I think so", "Invalid editorial review", 4},
+		{"explicit skip", `{"source":0,"text":""}`, "", "Editor chose not to publish", 1},
+		{"rejected", `{"source":1,"text":"A helpful observation."}`, "REJECT", "Proposal did not pass review", 2},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Setenv("HOME", t.TempDir())
+			now := time.Date(2030, 1, 1, 10, 0, 0, 0, time.UTC)
+			source := updateSource{"blog", "Useful article", "https://example.test/article"}
+			calls := 0
+			r := editorialRunner{
+				sources: func(_, _ time.Time) []updateSource { return []updateSource{source} },
+				recent:  func() []string { return nil },
+				ask: func(p *model.Prompt) (string, error) {
+					calls++
+					if p.Caller == "social-update-review" {
+						return tc.review, nil
+					}
+					return tc.answer, nil
+				},
+				publish:    func(string) error { t.Fatal("unapproved update published"); return nil },
+				canPublish: func() bool { return true },
+			}
+			for _, at := range []time.Time{now, now.Add(time.Hour), now.Add(2 * time.Hour)} {
+				if err := runUpdate(at, r); err != nil {
+					t.Fatal(err)
+				}
+			}
+			state, err := loadUpdateState()
+			if err != nil || calls != tc.wantCalls || state.AttemptOutcome != tc.outcome {
+				t.Fatalf("calls=%d state=%+v err=%v", calls, state, err)
+			}
+		})
+	}
+}
+
+func TestUpdateTextBudgetIncludesSourceLink(t *testing.T) {
+	source := updateSource{"news", "Useful source", "https://example.test/" + strings.Repeat("a", 250)}
+	budget := updateTextBudget(source.URL)
+	if budget >= 350 {
+		t.Fatal("long link did not reduce budget")
+	}
+	p, _, ok := composeUpdate(fmt.Sprintf(`{"source":1,"text":%q}`, strings.Repeat("b", budget)), []updateSource{source}, nil)
+	if !ok || utf8.RuneCountInString(p) != 500 {
+		t.Fatalf("post length %d accepted=%t", len(p), ok)
+	}
+	if _, _, ok := composeUpdate(fmt.Sprintf(`{"source":1,"text":%q}`, strings.Repeat("b", budget+1)), []updateSource{source}, nil); ok {
+		t.Fatal("oversize post accepted")
+	}
+}
+
+// Exercise the real service tool, internal account authentication, gateway,
+// native store, preview and durable state. Only the model responses are faked.
+func TestEditorialPublishesThroughNativeSocialTool(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	auth.SetAccountForTest(&auth.Account{ID: auth.MicroID, Name: auth.MicroName, Agent: true, Approved: true})
+	defer auth.RemoveAccountForTest(auth.MicroID)
+	if err := service.Register(socialsvc.Spec); err != nil {
+		t.Fatal(err)
+	}
+	tool.DeriveTools()
+	now := time.Now().UTC()
+	r := editorialRunner{
+		sources: func(_, _ time.Time) []updateSource {
+			return []updateSource{{"blog", "A helpful article about saving energy", "https://micro.mu/blog/post?id=energy"}}
+		},
+		recent: recentMicroUpdates,
+		ask: func(p *model.Prompt) (string, error) {
+			if p.Caller == "social-update-review" {
+				return "OK", nil
+			}
+			return `{"source":1,"text":"Small energy-saving changes can add up. This article offers a practical starting point."}`, nil
+		},
+		publish:    publishSocialPost,
+		canPublish: func() bool { return true },
+	}
+	if err := runUpdate(now, r); err != nil {
+		t.Fatal(err)
+	}
+	state, err := loadUpdateState()
+	if err != nil || state.Outcome != "Published" || state.LastPublished.IsZero() {
+		t.Fatalf("publication state: %+v %v", state, err)
+	}
+	posts := socialsvc.Threads()
+	if len(posts) == 0 || posts[0].AuthorID != auth.MicroID || !strings.Contains(posts[0].Content, "practical starting point") {
+		t.Fatalf("missing native Micro post: %+v", posts)
+	}
+	if !strings.Contains(socialsvc.UpdatesPreview(), "practical starting point") {
+		t.Fatal("missing from feed preview")
+	}
+	var stored []*socialsvc.Message
+	if err := data.LoadJSON("social.json", &stored); err != nil || len(stored) == 0 || stored[0].ID != posts[0].ID {
+		t.Fatalf("missing durable social record: %+v %v", stored, err)
+	}
+}
+
+func TestEditorialRecoveryReenrolsMissingScheduleButHonoursPause(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	t.Setenv("SOCIAL_UPDATES", "on")
+	auth.SetAccountForTest(&auth.Account{ID: auth.MicroID, Agent: true, Approved: true})
+	defer auth.RemoveAccountForTest(auth.MicroID)
+	defer events.DeleteAll(auth.MicroID)
+	now := time.Now()
+	if !activeEditorialSchedule(now) {
+		t.Fatal("missing schedule was not recovered")
+	}
+	list := events.List(auth.MicroID)
+	if len(list) != 1 || list[0].ID != ScheduleID {
+		t.Fatal("missing recovered schedule")
+	}
+	want := list[0].When
+	if !activeEditorialSchedule(now.Add(time.Hour)) || !events.List(auth.MicroID)[0].When.Equal(want) {
+		t.Fatal("recovery moved the clock")
+	}
+	if err := events.EditOwned(auth.MicroID, func(records map[string]*events.Event) error {
+		records[ScheduleID].Paused = true
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if activeEditorialSchedule(now.Add(time.Hour)) {
+		t.Fatal("recovery ignored pause")
+	}
+	t.Setenv("SOCIAL_UPDATES", "off")
+	if activeEditorialSchedule(now.Add(time.Hour)) {
+		t.Fatal("recovery ignored opt-out")
 	}
 }
