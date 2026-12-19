@@ -1,6 +1,7 @@
 package thread
 
 import (
+	"strings"
 	"testing"
 	"time"
 
@@ -25,7 +26,7 @@ func TestPrivateConversationRestorePreservesHistoryWithoutLiveAuthority(t *testi
 		t.Fatalf("restore = %d, %v", added, err)
 	}
 	got := Get("destination", "conversation-one")
-	if got == nil || got.Account != "destination" || got.Agent != "" || got.Attachment != "" || len(got.Parties) != 2 || got.Parties[0].Name != "Friend" || got.Parties[1].Agent != "" {
+	if got == nil || got.Account != "destination" || !got.Imported || got.Agent != "" || got.Attachment != "" || len(got.Parties) != 2 || got.Parties[0].Name != "Friend" || got.Parties[1].Agent != "" {
 		t.Fatalf("thread = %#v", got)
 	}
 	if Get("source", "conversation-one") != nil || Get("another", "conversation-one") != nil {
@@ -38,8 +39,41 @@ func TestPrivateConversationRestorePreservesHistoryWithoutLiveAuthority(t *testi
 	if len(messages[0].Results) != 1 || messages[0].Results[0].Title != "Plan" || messages[0].Results[0].ID != "" || messages[0].Results[0].URL != "" {
 		t.Fatalf("safe result = %#v", messages[0].Results)
 	}
+	if found := Find("destination", got.Client, got.Key); found != nil {
+		t.Fatalf("imported provider identity resolved as live thread: %#v", found)
+	}
+	if found := ByRef("destination", "<message@example.test>"); found != nil {
+		t.Fatalf("imported message reference resolved as live thread: %#v", found)
+	}
+	if found := OpenAt("destination", got.Client, got.Key, now.Add(time.Hour)); found == nil || found.ID == got.ID {
+		t.Fatalf("live provider traffic reused imported thread: %#v", found)
+	}
 	if added, err := RestorePrivate(plan); err != nil || added != 0 {
 		t.Fatalf("retry = %d, %v", added, err)
+	}
+}
+
+func TestPreparePrivateRestoreRejectsMappedIDCollisions(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	ensure()
+	now := time.Now().UTC().Truncate(time.Second)
+	sourceID := "source"
+	mappedID := stableRestoreID("thread", "destination", sourceID)
+
+	// Force sourceID to remap, then include its deterministic destination ID
+	// as a second source record. The archive must not collapse the two.
+	foreign := &Thread{ID: sourceID, Account: "other", Client: "mail", Key: "foreign", Started: now, Updated: now}
+	mu.Lock()
+	threads[sourceID] = foreign
+	ownUnlocked(foreign)
+	mu.Unlock()
+
+	archive := []ExportThread{
+		{Thread: Thread{ID: sourceID, Account: "source", Client: "mail", Key: "one", Started: now, Updated: now}},
+		{Thread: Thread{ID: mappedID, Account: "source", Client: "mail", Key: "two", Started: now, Updated: now}},
+	}
+	if _, err := PreparePrivateRestore("destination", archive); err == nil || !strings.Contains(err.Error(), "same destination ID") {
+		t.Fatalf("PreparePrivateRestore collision error = %v", err)
 	}
 }
 

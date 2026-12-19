@@ -133,6 +133,7 @@ func normalizePrivateRestoreLocked(owner string, imported []ExportThread) ([]Exp
 		return nil, fmt.Errorf("conversation archive exceeds the account limit")
 	}
 	threadIDs := make(map[string]bool, len(imported))
+	mappedThreadIDs := make(map[string]bool, len(imported))
 	mapping := make(map[string]string, len(imported))
 	for _, item := range imported {
 		sourceID := item.Thread.ID
@@ -148,6 +149,10 @@ func normalizePrivateRestoreLocked(owner string, imported []ExportThread) ([]Exp
 		} else {
 			mapping[sourceID] = sourceID
 		}
+		if mappedThreadIDs[mapping[sourceID]] {
+			return nil, fmt.Errorf("archived conversations map to the same destination ID")
+		}
+		mappedThreadIDs[mapping[sourceID]] = true
 	}
 
 	ownedMessageIDs := map[string]string{}
@@ -157,6 +162,7 @@ func normalizePrivateRestoreLocked(owner string, imported []ExportThread) ([]Exp
 		}
 	}
 	seenMessages := map[string]bool{}
+	mappedMessageIDs := map[string]bool{}
 	messageCount := 0
 	out := make([]ExportThread, len(imported))
 	for i, item := range imported {
@@ -168,6 +174,7 @@ func normalizePrivateRestoreLocked(owner string, imported []ExportThread) ([]Exp
 		restored := cloneThread(source)
 		restored.ID = mapping[source.ID]
 		restored.Account = owner
+		restored.Imported = true
 		restored.Agent = ""
 		restored.Attachment = ""
 		restored.Evidence = nil
@@ -216,6 +223,10 @@ func normalizePrivateRestoreLocked(owner string, imported []ExportThread) ([]Exp
 			} else if existingThread, exists := ownedMessageIDs[sourceMessage.ID]; exists && existingThread != restored.ID {
 				messageID = stable
 			}
+			if mappedMessageIDs[messageID] {
+				return nil, fmt.Errorf("archived messages map to the same destination ID")
+			}
+			mappedMessageIDs[messageID] = true
 			message := cloneMessage(sourceMessage)
 			message.ID = messageID
 			message.Thread = restored.ID
