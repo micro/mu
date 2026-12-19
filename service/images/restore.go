@@ -97,6 +97,9 @@ func copyRecordData(in map[string]interface{}) (map[string]interface{}, error) {
 	if err := json.Unmarshal(encoded, &out); err != nil {
 		return nil, err
 	}
+	if len(out) == 0 {
+		return nil, fmt.Errorf("metadata is required")
+	}
 	return out, nil
 }
 

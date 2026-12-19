@@ -82,6 +82,18 @@ func TestPreparePrivateImageRestoreRejectsNonImage(t *testing.T) {
 	}
 }
 
+func TestPreparePrivateImageRestoreRejectsMissingMetadata(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	now := time.Now().UTC().Truncate(time.Second)
+	_, err := PreparePrivateRestore("destination", []ArchivedImage{{
+		Record:  userdb.Record{ID: "missing-metadata", Created: now, Updated: now},
+		Content: portablePNG(t),
+	}})
+	if err == nil {
+		t.Fatal("missing image metadata accepted")
+	}
+}
+
 func TestPreparePrivateImageRestoreFailsClosedOnObjectStoreOutage(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		http.Error(w, "provider unavailable", http.StatusServiceUnavailable)
