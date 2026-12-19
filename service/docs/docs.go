@@ -30,6 +30,7 @@ package docs
 import (
 	"context"
 	"fmt"
+	"net/url"
 	"sort"
 	"strings"
 	"time"
@@ -346,9 +347,23 @@ func LoadService() {
 	}
 }
 
+// localSearch is a read-only projection for the account's universal search.
+func localSearch(ctx context.Context, query string, limit int) []service.LocalMatch {
+	owner := service.AccountFrom(ctx)
+	if owner == "" || service.RestrictedCaller(ctx) || limit <= 0 || strings.TrimSpace(query) == "" {
+		return nil
+	}
+	var matches []service.LocalMatch
+	for _, d := range All(owner, query, limit) {
+		matches = append(matches, service.LocalMatch{Kind: "document", Title: d.Title, Preview: d.Content, URL: "/docs?id=" + url.QueryEscape(d.ID)})
+	}
+	return matches
+}
+
 var Spec = service.Spec{
-	Name:    "docs",
-	Handler: new(Server),
+	LocalSearch: localSearch,
+	Name:        "docs",
+	Handler:     new(Server),
 	// It was "db", labelled "Database", and renaming it to Docs fixed the word
 	// while leaving a database behind it: the tool took a collection and a bag
 	// of JSON, and the page asked a person to type that JSON. A service is named

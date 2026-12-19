@@ -73,6 +73,41 @@ func Vocabulary() []string {
 	return []string{KindNews, KindPost, KindVideo, KindMarket, KindSocial, KindReminder}
 }
 
+// PublicArchiveEntry fails closed on malformed legacy ownership/visibility.
+// Ownerless personal kinds are not public, and old blog entries require an
+// explicit publication flag. Used by all archive-facing views.
+func PublicArchiveEntry(e *IndexEntry) bool {
+	if e == nil || e.Owner != "" {
+		return false
+	}
+	switch e.Type {
+	case KindPost:
+		published, _ := e.Metadata["public"].(bool)
+		return published
+	case KindNews, KindVideo, KindMarket, KindSocial, KindReminder:
+		return true
+	default:
+		return false
+	}
+}
+
+// VisibleEntry is the union of explicitly public and caller-owned entries.
+func VisibleEntry(e *IndexEntry, owner string) bool {
+	return PublicArchiveEntry(e) || (e != nil && owner != "" && e.Owner == owner)
+}
+
+// publicArchiveSQL is the SQL counterpart of PublicArchiveEntry, used before
+// limits and counts as well as at result rendering. prefix is a literal alias.
+func publicArchiveSQL(prefix string) string {
+	o, k, m := prefix+"owner", prefix+"type", prefix+"metadata"
+	return "(" + o + " = '' AND (" + k + " IN ('news','video','market','social','reminder') OR (" + k + " = 'post' AND CASE WHEN json_valid(" + m + ") THEN json_type(" + m + ",'$.public') = 'true' ELSE 0 END)))"
+}
+
+// visibleEntrySQL takes the caller owner as its only bound parameter.
+func visibleEntrySQL(prefix string) string {
+	return "(" + publicArchiveSQL(prefix) + " OR (" + prefix + "owner != '' AND " + prefix + "owner = ?))"
+}
+
 // Personal is the kinds that always carry an owner.
 //
 // Separate from Vocabulary because the two answer different questions.
@@ -148,7 +183,7 @@ func countKinds() []Kind {
 		if err != nil {
 			return nil
 		}
-		rows, err := db.Query(`SELECT type, COUNT(*) FROM index_entries WHERE owner = '' GROUP BY type`)
+		rows, err := db.Query(`SELECT type, COUNT(*) FROM index_entries WHERE ` + publicArchiveSQL("") + ` GROUP BY type`)
 		if err != nil {
 			return nil
 		}
@@ -164,7 +199,7 @@ func countKinds() []Kind {
 	} else {
 		indexMutex.RLock()
 		for _, e := range index {
-			if e.Owner != "" {
+			if !PublicArchiveEntry(e) {
 				continue
 			}
 			counts[e.Type]++
@@ -228,7 +263,7 @@ func KindsMatching(query string, opts ...SearchOption) []Kind {
 		rows, err := db.Query(`
 			SELECT e.type, COUNT(*)
 			FROM index_fts f JOIN index_entries e ON e.rowid = f.rowid
-			WHERE index_fts MATCH ? AND (e.owner = '' OR e.owner = ?)
+			WHERE index_fts MATCH ? AND `+visibleEntrySQL("e.")+`
 			GROUP BY e.type`, ftsQuery, options.Owner)
 		if err != nil {
 			return nil
@@ -248,7 +283,7 @@ func KindsMatching(query string, opts ...SearchOption) []Kind {
 		words := strings.Fields(strings.ToLower(query))
 		indexMutex.RLock()
 		for _, e := range index {
-			if e.Owner != "" && e.Owner != options.Owner {
+			if !VisibleEntry(e, options.Owner) {
 				continue
 			}
 			if scoreMatch(e, words) > 0 {

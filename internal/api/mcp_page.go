@@ -31,6 +31,8 @@ func MCPHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	w.Header().Set("Cache-Control", "private, no-store")
+
 	// A bound on the request, before anything reads it.
 	//
 	// Nothing capped this. serveMCP buffers the body to see whether the call is

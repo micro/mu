@@ -75,7 +75,7 @@ func nativeServices(public bool) []string {
 // AllAgentTools lists the service tools a user-defined agent may be scoped to —
 // every registered service (the private superset).
 func AllAgentTools() []string {
-	return nativeServices(false)
+	return selectedServices(QueryOpts{Tools: nativeServices(false)}, nativeServices(false))
 }
 
 // ToolLabel returns a friendly display label for a service tool id, from
@@ -140,9 +140,7 @@ func injectPrincipal(accountID, walletAgent string, restricted ...bool) gmai.Too
 			// the account is: a handler that needs to know cannot be given a
 			// field the caller could set. See service.InAgentRun.
 			ctx = service.WithAgentRun(service.WithAccount(ctx, accountID))
-			if walletAgent != "" {
-				ctx = service.WithWalletAgent(ctx, walletAgent)
-			}
+			ctx = service.WithWalletAgent(ctx, walletAgent)
 			if len(restricted) > 0 && restricted[0] {
 				ctx = service.WithRestrictedCaller(ctx)
 			}
@@ -383,11 +381,8 @@ func buildNativeAgent(accountID, prompt string, opts QueryOpts, wrappers ...gmai
 	// Use a fresh named agent for each request. Some go-micro providers keep
 	// per-agent conversation state keyed by name, so reusing a stable "assistant"
 	// name can leak prior independent prompts into fresh requests.
-	toolAccount := accountID
-	if opts.anonymousTools {
-		toolAccount = ""
-	}
-	toolWrappers := append([]gmai.ToolWrapper{acceptToolNamesWeAdvertise(), groupToolGuard(accountID, opts.GroupActor), blockDestructiveTools(), injectPrincipal(toolAccount, opts.walletAgent, len(opts.Tools) > 0 || composedModel(opts).Services != nil || opts.Public), dedupeNativeToolCalls(), limitNativeSearches(searchLimit()), retainEvidence(accountID, opts)}, wrappers...)
+	toolAccount, toolWalletAgent := nativeToolPrincipal(accountID, opts)
+	toolWrappers := append([]gmai.ToolWrapper{acceptToolNamesWeAdvertise(), enforceNativeScope(services, !restrictedServices(opts) && !opts.NoTools && !strings.HasPrefix(accountID, "group:")), groupToolGuard(accountID, opts.GroupActor), blockDestructiveTools(), injectPrincipal(toolAccount, toolWalletAgent, restrictedServices(opts)), dedupeNativeToolCalls(), limitNativeSearches(searchLimit()), retainEvidence(accountID, opts)}, wrappers...)
 	if opts.Stream.wants() {
 		toolWrappers = append([]gmai.ToolWrapper{streamToolReporter(opts.Stream)}, toolWrappers...)
 	}
@@ -447,7 +442,13 @@ func buildNativeAgent(accountID, prompt string, opts QueryOpts, wrappers ...gmai
 		}))
 	}
 	name := nativeAgentInstanceName()
-	a := service.NewAgent(name, sys, provider, key, services, agentOpts...)
+	// The framework interprets an empty list as discover everything, not
+	// discover nothing. Never represent an empty grant that way.
+	discovery := services
+	if len(discovery) == 0 {
+		discovery = []string{"!mu-no-services"}
+	}
+	a := service.NewAgent(name, sys, provider, key, discovery, agentOpts...)
 	return nativeRun{agent: a, question: question, name: name, runs: runs, provider: provider, key: key, model: model, baseURL: baseURL}, true
 }
 
@@ -817,8 +818,8 @@ func runNative(accountID, prompt string, opts QueryOpts) (answer string, runErr 
 	ctx, cancel := context.WithTimeout(runContext(opts), turnTimeout)
 	defer cancel()
 	if run.provider == "codex" {
-		if opts.anonymousTools {
-			return "", fmt.Errorf("public agent apps require an API model")
+		if opts.Public || opts.anonymousTools {
+			return "", fmt.Errorf("public agents require an API model")
 		}
 		var err error
 		ctx, err = codex.ForAccount(ctx, accountID)
@@ -827,7 +828,7 @@ func runNative(accountID, prompt string, opts QueryOpts) (answer string, runErr 
 		}
 	}
 	ctx = privacy.With(ctx)
-	if owner, err := auth.GetAccount(accountID); err == nil && !opts.anonymousTools {
+	if owner, err := auth.GetAccount(accountID); err == nil && !opts.Public && !opts.anonymousTools {
 		privacy.From(ctx).Remember(owner.Name)
 		privacy.From(ctx).Forget(owner.Secret)
 	}
@@ -924,11 +925,61 @@ func composedModel(opts QueryOpts) model.Model {
 	return m
 }
 
+// enforceNativeScope checks actual dispatch, not just what was advertised to
+// the model. Framework delegation creates a new agent without Mu's wrappers;
+// external A2A delegation can also send private context to another server.
+// Keep delegation disabled until it can carry the same grant and audience.
+func enforceNativeScope(services []string, management bool) gmai.ToolWrapper {
+	allowed := map[string]bool{}
+	for _, name := range services {
+		allowed[name] = true
+	}
+	return func(next gmai.ToolHandler) gmai.ToolHandler {
+		return func(ctx context.Context, call gmai.ToolCall) gmai.ToolResult {
+			name := strings.ToLower(strings.TrimSpace(call.Name))
+			if name == "plan" || name == "request_input" {
+				return next(ctx, call)
+			}
+			if management && (name == "micro_agents" || name == "micro_create_agent") {
+				return next(ctx, call)
+			}
+			parts := nativeToolNameParts(name)
+			if len(parts) >= 2 && allowed[parts[0]] {
+				return next(ctx, call)
+			}
+			return gmai.ToolResult{ID: call.ID, Refused: "not_permitted", Content: `{"error":"This tool is outside the agent's permitted services."}`}
+		}
+	}
+}
+
+// Public and shared audiences must not inherit the personal identity of the
+// human account that paid for the model call or happened to start the chat.
+func nativeToolPrincipal(accountID string, opts QueryOpts) (string, string) {
+	if opts.Public || opts.anonymousTools {
+		return "", ""
+	}
+	return accountID, opts.walletAgent
+}
+
+func restrictedServices(opts QueryOpts) bool {
+	return len(opts.Tools) > 0 || composedModel(opts).Services != nil || opts.Public || opts.anonymousTools
+}
+
 func selectedServices(opts QueryOpts, available []string) []string {
 	available = composedModel(opts).SelectServices(available)
 	available = filterServices(available, opts.Tools)
 	if opts.NoTools {
 		return nil
+	}
+	if restrictedServices(opts) {
+		var allowed []string
+		for _, name := range available {
+			if spec, ok := service.SpecFor(name); ok && spec.FullAccount {
+				continue
+			}
+			allowed = append(allowed, name)
+		}
+		return allowed
 	}
 	return available
 }

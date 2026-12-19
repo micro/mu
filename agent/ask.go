@@ -340,7 +340,7 @@ func Ask(r AskRequest) (Answer, error) {
 		// scope was declared in the registry and read in one place — the
 		// planner inside micro.Execute — so a conversation held here, or by
 		// mail, never saw it. See notes.ForScopedContext.
-		if plat.MemoryScope != "" && !r.Public {
+		if plat.MemoryScope != "" && !r.Public && len(filterServices([]string{"notes"}, opts.Tools)) == 1 && !opts.NoTools {
 			if mem := notes.ForScopedContext(r.Account, plat.MemoryScope); mem != "" {
 				opts.System += "\n\nWhat you know about them:\n" + mem
 			}

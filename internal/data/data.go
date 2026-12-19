@@ -543,12 +543,18 @@ func ByID(id string) *IndexEntry {
 			log.Printf("[data] SQLite ByID error: %v\n", err)
 			return nil
 		}
-		return entry
+		if PublicArchiveEntry(entry) {
+			return entry
+		}
+		return nil
 	}
 
 	indexMutex.RLock()
 	defer indexMutex.RUnlock()
-	return index[id]
+	if entry := index[id]; PublicArchiveEntry(entry) {
+		return entry
+	}
+	return nil
 }
 
 // Search performs full-text search across indexed content
@@ -617,7 +623,7 @@ func Search(query string, limit int, opts ...SearchOption) []*IndexEntry {
 
 		// Owner scoping: never surface another account's private entries.
 		// Public entries (empty Owner) are always eligible.
-		if entry.Owner != "" && entry.Owner != options.Owner {
+		if !VisibleEntry(entry, options.Owner) {
 			continue
 		}
 
@@ -676,7 +682,7 @@ func ByType(entryType string, limit int) []*IndexEntry {
 	for _, entry := range index {
 		// ByType is public-only: private entries are excluded so callers
 		// (e.g. topic generation) can never pull another account's content.
-		if entry.Type == entryType && entry.Owner == "" {
+		if entry.Type == entryType && PublicArchiveEntry(entry) {
 			entries = append(entries, entry)
 		}
 	}

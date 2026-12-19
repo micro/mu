@@ -180,7 +180,26 @@ func Load() {
 	}
 }
 
+// localSearch is a read-only projection for the account's universal search.
+func localSearch(ctx context.Context, query string, limit int) []service.LocalMatch {
+	owner := service.AccountFrom(ctx)
+	if owner == "" || service.RestrictedCaller(ctx) || limit <= 0 || strings.TrimSpace(query) == "" {
+		return nil
+	}
+	var matches []service.LocalMatch
+	for _, f := range List(owner) {
+		if strings.Contains(strings.ToLower(f.Name+" "+f.Type), strings.ToLower(query)) {
+			matches = append(matches, service.LocalMatch{Kind: "file", Title: f.Name, Preview: f.Type, URL: f.URL})
+			if len(matches) >= limit {
+				break
+			}
+		}
+	}
+	return matches
+}
+
 var Spec = service.Spec{
+	LocalSearch: localSearch,
 	Name:        "files",
 	Handler:     new(Server),
 	Description: "Store and share files",

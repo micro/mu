@@ -40,7 +40,7 @@ func SearchIDPage(query string, limit, offset int, opts ...SearchOption) ([]stri
 			if options.Type != "" && entry.Type != options.Type {
 				continue
 			}
-			if entry.Owner != "" && entry.Owner != options.Owner {
+			if !VisibleEntry(entry, options.Owner) {
 				continue
 			}
 			title, content := strings.ToLower(entry.Title), strings.ToLower(entry.Content)
@@ -59,7 +59,7 @@ func SearchIDPage(query string, limit, offset int, opts ...SearchOption) ([]stri
 	if err != nil {
 		return nil, err
 	}
-	scope := " AND (e.owner = '' OR e.owner = ?)"
+	scope := " AND " + visibleEntrySQL("e.")
 	args := []any{buildFTS5Query(words), options.Owner}
 	if options.Type != "" {
 		scope += " AND e.type = ?"
