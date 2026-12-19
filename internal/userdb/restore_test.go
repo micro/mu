@@ -62,6 +62,28 @@ func TestValidateRestorePrivateDoesNotChangeCollection(t *testing.T) {
 	}
 }
 
+func TestValidateRestorePrivateLimitCountsOnlyNewRecords(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	now := time.Now().UTC().Truncate(time.Second)
+	existing := Record{ID: "existing", Data: map[string]interface{}{"title": "Existing"}, Created: now, Updated: now}
+	if added, err := RestorePrivate("restore", "destination", "limited", []Record{existing}); err != nil || added != 1 {
+		t.Fatalf("seed = %d, %v", added, err)
+	}
+	if err := ValidateRestorePrivateLimit("restore", "destination", "limited", []Record{existing}, 1); err != nil {
+		t.Fatalf("matching retry rejected: %v", err)
+	}
+	addition := Record{ID: "addition", Data: map[string]interface{}{"title": "New"}, Created: now, Updated: now}
+	if err := ValidateRestorePrivateLimit("restore", "destination", "limited", []Record{addition}, 1); !errors.Is(err, ErrFull) {
+		t.Fatalf("capacity result = %v", err)
+	}
+	if added, err := RestorePrivateLimit("restore", "destination", "limited", []Record{addition}, 1); added != 0 || !errors.Is(err, ErrFull) {
+		t.Fatalf("capacity restore = %d, %v", added, err)
+	}
+	if _, err := Get("restore", "destination", "limited", addition.ID); !errors.Is(err, ErrNotFound) {
+		t.Fatalf("capacity preflight changed collection: %v", err)
+	}
+}
+
 func TestRemapPrivateRecordIDsIsStableAndDestinationScoped(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
 	now := time.Now().UTC().Truncate(time.Second)

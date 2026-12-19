@@ -24,6 +24,7 @@ import (
 
 const workflowNamespace = "studio/workflows"
 const workflowCollection = "definitions"
+const workflowMaxRecords = 200
 const WorkflowScheduleKind = "workflow"
 
 var errWorkflowChanged = errors.New("Workflow or price changed. Review it again before running.")
@@ -119,6 +120,61 @@ func workflowFromRecord(r userdb.Record) (Workflow, error) {
 	value, _ := r.Data["steps"].(string)
 	err := json.Unmarshal([]byte(value), &w.Steps)
 	return w, err
+}
+
+// PreparePrivateWorkflowRestore validates the portable, user-authored part of
+// a Studio workflow and makes it safe for a destination account. A workflow
+// definition is data, not authority: schedules, run history, grants and agent
+// credentials live in other stores and are deliberately not reconstructed.
+// Agent references are retained even when the destination does not currently
+// have the same agent installed, so the owner can repair the definition in
+// Studio; execution still recompiles against the destination's current,
+// explicitly scoped catalogue.
+func PreparePrivateWorkflowRestore(destination string, exported userdb.ExportCollection) ([]userdb.Record, error) {
+	if exported.Namespace != workflowNamespace || exported.Collection != workflowCollection || len(exported.Records) > workflowMaxRecords {
+		return nil, errors.New("workflow collection does not match the archive path")
+	}
+	records, err := userdb.RemapPrivateRecordIDs(workflowNamespace, destination, workflowCollection, exported.Records)
+	if err != nil {
+		return nil, err
+	}
+	for i := range records {
+		workflow, err := workflowFromRecord(records[i])
+		if err != nil {
+			return nil, fmt.Errorf("workflow %q has invalid steps", records[i].ID)
+		}
+		if strings.TrimSpace(workflow.Name) == "" || len(workflow.Name) > 100 || len(workflow.Description) > 400 || len(workflow.Example) > 12000 || len(workflow.Steps) < 1 || len(workflow.Steps) > 5 {
+			return nil, fmt.Errorf("workflow %q is outside the supported limits", records[i].ID)
+		}
+		for _, step := range workflow.Steps {
+			if strings.TrimSpace(step.Agent) == "" || len(step.Agent) > 200 || strings.TrimSpace(step.Instruction) == "" || len(step.Instruction) > 2000 {
+				return nil, fmt.Errorf("workflow %q has an invalid step", records[i].ID)
+			}
+		}
+		steps, _ := json.Marshal(workflow.Steps)
+		// Drop unknown archived fields. Only the fields SaveWorkflow itself
+		// writes can become a live definition on the destination.
+		records[i].Data = map[string]interface{}{
+			"name":        workflow.Name,
+			"description": workflow.Description,
+			"example":     workflow.Example,
+			"steps":       string(steps),
+		}
+	}
+	return records, nil
+}
+
+// ValidatePrivateWorkflowRestore applies Studio's product capacity in addition
+// to the shared record-store checks. It counts the destination after merging,
+// so identical retry records are skipped rather than consuming capacity.
+func ValidatePrivateWorkflowRestore(destination string, records []userdb.Record) error {
+	return userdb.ValidateRestorePrivateLimit(workflowNamespace, destination, workflowCollection, records, workflowMaxRecords)
+}
+
+// RestorePrivateWorkflows repeats Studio's capacity check atomically with the
+// merge, after the account-wide import preflight has succeeded.
+func RestorePrivateWorkflows(destination string, records []userdb.Record) (int, error) {
+	return userdb.RestorePrivateLimit(workflowNamespace, destination, workflowCollection, records, workflowMaxRecords)
 }
 
 func templateWorkflow(a *Specialist) Workflow {
@@ -257,7 +313,7 @@ func SaveWorkflow(owner string, w Workflow) (Workflow, error) {
 		if e != nil {
 			return Workflow{}, e
 		}
-		if len(records) >= 200 {
+		if len(records) >= workflowMaxRecords {
 			return Workflow{}, errors.New("Delete an old workflow before creating another.")
 		}
 		r, err = userdb.Create(workflowNamespace, owner, workflowCollection, fields, false)
