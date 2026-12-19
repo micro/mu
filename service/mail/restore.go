@@ -176,12 +176,14 @@ func normalizePrivateRestore(source, destination string, imported []*Message) ([
 	for _, message := range out {
 		byRestoredID[message.ID] = message
 	}
+	roots := make(map[string]string, len(out))
+	states := make(map[string]uint8, len(out))
 	for _, message := range out {
-		root, err := restoredThreadRoot(message, byRestoredID)
+		root, err := restoredThreadRoot(message, byRestoredID, roots, states)
 		if err != nil {
 			return nil, err
 		}
-		message.ThreadID = root.ID
+		message.ThreadID = root
 	}
 	return out, nil
 }
@@ -257,21 +259,36 @@ func samePrivateRestoreMessage(current, imported *Message, owner string) bool {
 	return reflect.DeepEqual(&copy, imported)
 }
 
-func restoredThreadRoot(message *Message, items map[string]*Message) (*Message, error) {
-	seen := map[string]bool{}
+func restoredThreadRoot(message *Message, items map[string]*Message, roots map[string]string, states map[string]uint8) (string, error) {
+	path := make([]string, 0, 8)
 	current := message
-	for current.ReplyTo != "" {
-		if seen[current.ID] {
-			return nil, fmt.Errorf("mail archive contains a reply cycle")
+	root := ""
+	for {
+		if known := roots[current.ID]; known != "" {
+			root = known
+			break
 		}
-		seen[current.ID] = true
+		if states[current.ID] == 1 {
+			return "", fmt.Errorf("mail archive contains a reply cycle")
+		}
+		states[current.ID] = 1
+		path = append(path, current.ID)
+		if current.ReplyTo == "" {
+			root = current.ID
+			break
+		}
 		parent := items[current.ReplyTo]
 		if parent == nil {
+			root = current.ID
 			break
 		}
 		current = parent
 	}
-	return current, nil
+	for i := len(path) - 1; i >= 0; i-- {
+		roots[path[i]] = root
+		states[path[i]] = 2
+	}
+	return root, nil
 }
 
 func privateRestoreParty(value, source, destination string) string {

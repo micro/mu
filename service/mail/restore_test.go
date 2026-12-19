@@ -3,6 +3,7 @@ package mail
 import (
 	"encoding/base64"
 	"encoding/json"
+	"fmt"
 	"strings"
 	"testing"
 	"time"
@@ -63,6 +64,28 @@ func TestPrivateRestoreRejectsUnownedAndInvalidMail(t *testing.T) {
 	}
 	if _, err := PreparePrivateRestore("source", "destination", []*Message{{ID: "attachment", FromID: "person@example.test", ToID: "source", CreatedAt: now, Attachment: "not-base64"}}); err == nil {
 		t.Fatal("invalid attachment accepted")
+	}
+}
+
+func TestPrivateRestoreResolvesLongReplyChain(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	resetRestoreMailStore(t)
+	const count = 2000
+	items := make([]*Message, count)
+	for i := range items {
+		id := fmt.Sprintf("message-%d", i)
+		parent := ""
+		if i > 0 {
+			parent = fmt.Sprintf("message-%d", i-1)
+		}
+		items[i] = &Message{ID: id, FromID: "person@example.test", ToID: "source", ReplyTo: parent, CreatedAt: time.Unix(int64(i+1), 0).UTC()}
+	}
+	plan, err := PreparePrivateRestore("source", "destination", items)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(plan.items) != count || plan.items[0].ThreadID == "" || plan.items[count-1].ThreadID != plan.items[0].ThreadID {
+		t.Fatal("reply chain did not resolve to one root")
 	}
 }
 
