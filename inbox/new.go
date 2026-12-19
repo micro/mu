@@ -124,8 +124,10 @@ func NewHandler(w http.ResponseWriter, r *http.Request) {
 	// A conversation somebody else's id names is not a conversation. Checked on
 	// the way in rather than at the point it is written, so a forged id is a
 	// blank form and never a message filed onto a stranger's thread.
-	if f.On != "" && thread.Get(acc.ID, f.On) == nil {
-		f.On = ""
+	if f.On != "" {
+		if target := thread.Get(acc.ID, f.On); target == nil || target.Imported {
+			f.On = ""
+		}
 	}
 	if len(f.Body) > bodyLimit {
 		f.Body = f.Body[:bodyLimit]
