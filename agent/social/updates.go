@@ -177,14 +177,14 @@ func updateCutoff(state updateState, now time.Time) time.Time {
 		return now.Add(-maxUpdateLookback)
 	}
 	cutoff := last.Add(-updateInterval)
-	if oldest := now.Add(-maxUpdateLookback); cutoff.Before(oldest) {
-		cutoff = oldest
-	}
 	// A definite provider failure gets one later attempt against the same
 	// bounded source window. Without persisting that window, LastCheck advances
 	// and an older catch-up candidate disappears before the retry can see it.
 	if !state.RetrySince.IsZero() && state.RetrySince.Before(cutoff) {
-		return state.RetrySince
+		cutoff = state.RetrySince
+	}
+	if oldest := now.Add(-maxUpdateLookback); cutoff.Before(oldest) {
+		cutoff = oldest
 	}
 	return cutoff
 }
