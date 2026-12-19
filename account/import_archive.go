@@ -16,7 +16,10 @@ import (
 const (
 	maxAccountArchiveEntries = 100000
 	maxAccountManifestBytes  = 32 << 20
-	maxAccountZIPBytes       = maxAccountExportBytes + 2*maxAccountManifestBytes
+	// MaxImportArchiveBytes is the largest account export accepted for import.
+	// Handlers should allow a small additional multipart envelope, but must not
+	// let the uploaded ZIP itself exceed this value.
+	MaxImportArchiveBytes = maxAccountExportBytes + 2*maxAccountManifestBytes
 )
 
 // ImportArchive is the checked contents of a version-one account export.
@@ -34,7 +37,7 @@ type ImportArchive struct {
 // adapters must still validate each record schema and remap ownership and IDs
 // using the authenticated destination account, not data from this archive.
 func VerifyImportArchive(src io.ReaderAt, size int64) (*ImportArchive, error) {
-	if size <= 0 || size > maxAccountZIPBytes {
+	if size <= 0 || size > MaxImportArchiveBytes {
 		return nil, fmt.Errorf("invalid account archive size")
 	}
 	zr, err := zip.NewReader(src, size)

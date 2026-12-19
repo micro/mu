@@ -116,7 +116,7 @@ func TestVerifyImportArchiveRejectsTampering(t *testing.T) {
 }
 
 func TestVerifyImportArchiveRejectsOversizedUpload(t *testing.T) {
-	if _, err := VerifyImportArchive(bytes.NewReader(nil), maxAccountZIPBytes+1); err == nil {
+	if _, err := VerifyImportArchive(bytes.NewReader(nil), MaxImportArchiveBytes+1); err == nil {
 		t.Fatal("oversized upload accepted")
 	}
 }

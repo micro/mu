@@ -456,13 +456,18 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 				var accountLayout bool
 				if err := chromedp.Run(ctx, chromedp.Evaluate(`(() => {
 					const exportButton = document.querySelector('form[action="/account/export"] button');
+					const importForm = document.querySelector('form[action="/account/import"]');
+					const importFile = importForm && importForm.querySelector('input[type="file"][name="archive"]');
+					const importButton = importForm && importForm.querySelector('button[type="submit"]');
 					return [...document.querySelectorAll('.account-group>.card')].every(e=>getComputedStyle(e).boxShadow==='none') &&
-						!!exportButton && exportButton.getBoundingClientRect().right <= innerWidth;
+						!!exportButton && exportButton.getBoundingClientRect().right <= innerWidth &&
+						!!importFile && importFile.getBoundingClientRect().right <= innerWidth &&
+						!!importButton && importButton.getBoundingClientRect().right <= innerWidth;
 				})()`, &accountLayout)); err != nil {
 					t.Fatal(err)
 				}
 				if !accountLayout {
-					t.Fatal("Account settings or data export do not fit the shared layout")
+					t.Fatal("Account settings, data export or data import do not fit the shared layout")
 				}
 			}
 		}
