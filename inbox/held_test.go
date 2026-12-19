@@ -36,6 +36,9 @@ func TestImportedHeldSMSCannotBlockDestinationSender(t *testing.T) {
 	if got := thread.Get(owner, "imported-sms"); got == nil || got.Held {
 		t.Fatalf("restored SMS retained live held state: %#v", got)
 	}
+	if got := Bridge(owner); len(got) != 0 {
+		t.Fatalf("imported SMS exposed as routable IMAP mail: %#v", got)
+	}
 
 	values := url.Values{"id": {"imported-sms"}, "do": {"block"}}
 	r := httptest.NewRequest(http.MethodPost, "/inbox/held", strings.NewReader(values.Encode()))

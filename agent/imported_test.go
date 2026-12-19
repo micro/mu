@@ -24,6 +24,9 @@ func TestAskCannotContinueImportedConversation(t *testing.T) {
 	if recent := RecentConversation("owner", ""); recent != nil {
 		t.Fatalf("imported history resumed as live chat: %#v", recent)
 	}
+	if got := openThread("owner", "imported-chat"); got != "" {
+		t.Fatalf("streaming continuation opened imported history: %q", got)
+	}
 
 	if _, err := Ask(AskRequest{Account: "owner", On: "imported-chat", Client: thread.WebClient, Text: "Continue"}); !errors.Is(err, errNoConversation) {
 		t.Fatalf("Ask imported conversation error = %v", err)

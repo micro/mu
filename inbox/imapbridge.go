@@ -64,6 +64,9 @@ func Bridge(accountID string) []*mail.Message {
 
 	var out []*mail.Message
 	for _, t := range thread.List(accountID, bridgeThreads) {
+		if t.Imported {
+			continue
+		}
 		// Mail comes from mail. Web and CLI conversations are already visible
 		// where the person is working; they are not incoming correspondence.
 		if t.Client == mailClient || (!thread.Arrived(t) && !strings.HasPrefix(t.Key, "checkin:")) {
@@ -248,7 +251,7 @@ func ReplyWithRef(accountID, to, text, ref string) (bool, error) {
 	if at := strings.LastIndex(to, "@"); at > 0 && strings.EqualFold(to[at+1:], mail.ConfiguredDomain()) && strings.HasSuffix(to[:at], ".conversation") {
 		id := strings.TrimSuffix(to[:at], ".conversation")
 		t := thread.Get(accountID, id)
-		if t == nil || thread.IsHeld(*t) {
+		if t == nil || t.Imported || thread.IsHeld(*t) {
 			return true, fmt.Errorf("conversation not available")
 		}
 		if Continue == nil {

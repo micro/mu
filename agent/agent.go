@@ -405,6 +405,9 @@ func servePage(w http.ResponseWriter, r *http.Request) {
 
 func openThread(accountID, id string) string {
 	if th := thread.Get(accountID, id); th != nil {
+		if th.Imported {
+			return ""
+		}
 		return th.ID
 	}
 	chain := sessionChain(accountID, id)
