@@ -283,8 +283,13 @@ No TLS needed — Tor provides end-to-end encryption for .onion addresses.
 **Export your workspace:** sign in, open [Account → Your data](/account#data),
 and select **Download export**. The ZIP contains your account-owned workspace
 content and a manifest of inclusions and exclusions, not provider credentials,
-payment credentials or wallet keys. Importing this ZIP into a different account
-is not yet supported.
+payment credentials or wallet keys. The same section accepts a Mu export ZIP
+and can safely import its private notes and files into another account. The
+whole archive is verified first; imported items start private, conflicts do not
+overwrite existing data and identical retries are skipped. Keep the original
+archive: account identity, connections, conversations, apps, agents, workflows,
+schedules, sharing and payment records are exported for portability but are not
+yet restored by the Account importer.
 
 **Back up the server:** [Admin → Backups](/admin/backup) shows automatic local
 snapshots and lets an administrator take a snapshot immediately. A snapshot
