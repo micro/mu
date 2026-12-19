@@ -113,12 +113,7 @@ func find(ctx context.Context, owner, q, kind string, limit int) []*Result {
 		counts[k]++
 	}
 	if include("conversation") {
-		seen := map[string]bool{}
-		for _, hit := range thread.Search(owner, q, "", limit*4) {
-			if seen[hit.Thread] {
-				continue
-			}
-			seen[hit.Thread] = true
+		for _, hit := range thread.SearchThreads(owner, q, "", limit) {
 			add("conversation", hit.Subject, hit.Text, "/inbox?id="+url.QueryEscape(hit.Thread))
 		}
 	}
