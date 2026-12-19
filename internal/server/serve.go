@@ -71,7 +71,7 @@ func serve(addr string, initialize func()) {
 					return
 				}
 			}
-			if !browserWriteAllowed(r) {
+			if !boundedBrowserWriteAllowed(w, r) {
 				app.Error(w, r, http.StatusForbidden, "This form could not be verified. Reopen the page and try again.")
 				return
 			}

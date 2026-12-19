@@ -3,9 +3,29 @@ package server
 import (
 	"net/http"
 
+	"mu/account"
 	"mu/internal/auth"
 	"mu/internal/origin"
 )
+
+// boundedBrowserWriteAllowed installs route-specific request limits before the
+// browser write gate asks StrictCSRF for a multipart form value. FormValue may
+// parse and spool the complete upload, so setting the limit in the eventual
+// handler alone is too late. Keep the handler's own limit as defence in depth
+// for direct invocation and tests that do not pass through serve.
+func boundedBrowserWriteAllowed(w http.ResponseWriter, r *http.Request) bool {
+	return boundedBrowserWriteAllowedAt(w, r, account.MaxImportArchiveBytes+accountImportFormOverhead)
+}
+
+func boundedBrowserWriteAllowedAt(w http.ResponseWriter, r *http.Request, max int64) bool {
+	if r.Method == http.MethodPost && r.URL.Path == "/account/import" {
+		if r.ContentLength > max {
+			return false
+		}
+		r.Body = http.MaxBytesReader(w, r.Body, max)
+	}
+	return browserWriteAllowed(r)
+}
 
 // Browser cookies are ambient credentials. An Authorization header or an MCP
 // path does not exempt a request that actually authenticated with a cookie.
