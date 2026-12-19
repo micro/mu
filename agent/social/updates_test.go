@@ -221,6 +221,14 @@ func TestEditorialRetriesDefiniteModelFailureOnlyOnce(t *testing.T) {
 	}
 }
 
+func TestEditorialRetryWindowRemainsBoundedAfterDowntime(t *testing.T) {
+	now := time.Date(2030, 1, 2, 10, 0, 0, 0, time.UTC)
+	state := updateState{LastCheck: now.Add(-12 * time.Hour), RetrySince: now.Add(-24 * time.Hour)}
+	if got, want := updateCutoff(state, now), now.Add(-maxUpdateLookback); !got.Equal(want) {
+		t.Fatalf("retry cutoff = %v, want %v", got, want)
+	}
+}
+
 func TestEditorialRecoverySharesHourlyClaim(t *testing.T) {
 	now := time.Date(2030, 1, 1, 10, 5, 0, 0, time.UTC)
 	if !editorialDue(updateState{}, now) {
