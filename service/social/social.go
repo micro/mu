@@ -316,40 +316,17 @@ func handleCreateThread(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	content := strings.TrimSpace(r.FormValue("content"))
-	if content == "" {
-		app.BadRequest(w, r, "Content is required")
+	p, err := publishUpdate(acc.ID, acc.Name, r.FormValue("content"))
+	if err != nil {
+		app.BadRequest(w, r, err.Error())
 		return
 	}
-	if len(content) > 500 {
-		app.BadRequest(w, r, "Messages must be 500 characters or less")
-		return
-	}
-	if len(strings.Fields(content)) < 2 {
-		app.BadRequest(w, r, "Message must contain at least 2 words")
-		return
-	}
-
-	threadID := fmt.Sprintf("%d", time.Now().UnixNano())
-
-	p := &Message{
-		ID:       threadID,
-		Author:   acc.Name,
-		AuthorID: acc.ID,
-		Content:  content,
-		PostedAt: time.Now(),
-	}
-
-	addMessage(p)
-
-	// Async content moderation
-
-	app.Log("social", "New thread by %s (%s)", acc.Name, acc.ID)
-
+	app.Log("social", "New update by %s (%s)", acc.Name, acc.ID)
 	if app.SendsJSON(r) {
-		app.RespondJSON(w, map[string]interface{}{"success": true, "id": threadID})
+		app.RespondJSON(w, map[string]interface{}{"success": true, "id": p.ID})
 		return
 	}
+
 	http.Redirect(w, r, "/social", http.StatusSeeOther)
 }
 
@@ -385,23 +362,13 @@ func handleJSONRequest(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if len(content) > 500 {
-		http.Error(w, "Messages must be 500 characters or less", 400)
+	p, err := publishUpdate(acc.ID, acc.Name, content)
+	if err != nil {
+		app.BadRequest(w, r, err.Error())
 		return
 	}
+	app.RespondJSON(w, map[string]interface{}{"success": true, "id": p.ID})
 
-	threadID := fmt.Sprintf("%d", time.Now().UnixNano())
-	p := &Message{
-		ID:       threadID,
-		Author:   acc.Name,
-		AuthorID: acc.ID,
-		Content:  content,
-		PostedAt: time.Now(),
-	}
-
-	addMessage(p)
-
-	app.RespondJSON(w, map[string]interface{}{"success": true, "id": threadID})
 }
 
 func handleDeleteMessage(w http.ResponseWriter, r *http.Request) {
@@ -481,7 +448,7 @@ func handleGetFeed(w http.ResponseWriter, r *http.Request) {
 
 	app.Respond(w, r, app.Response{
 		Title:       "Social",
-		Description: "Threads and conversations",
+		Description: "Public updates and conversations",
 		HTML:        `<div class="page-stack">` + body + `</div>`,
 	})
 }
@@ -822,7 +789,7 @@ func indexMessages(toIndex []*Message) {
 
 func generateCardHTML(allMessages []*Message) string {
 	if len(allMessages) == 0 {
-		return `<p class="text-muted">No threads yet. Be the first to start one.</p>`
+		return `<p class="text-muted">No updates yet.</p>`
 	}
 
 	// Show up to 4 latest threads, one per author for variety
@@ -854,7 +821,7 @@ func generateCardHTML(allMessages []*Message) string {
 	}
 
 	if len(selected) == 0 {
-		return `<p class="text-muted">No threads yet. Be the first to start one.</p>`
+		return `<p class="text-muted">No updates yet.</p>`
 	}
 
 	var sb strings.Builder
@@ -920,12 +887,12 @@ func generatePageHTML(visible []*Message, counts map[string]int, nav string, r *
 	_, acc := auth.TrySession(r)
 	if acc != nil {
 		sb.WriteString(`<div class="mb-5">
-  <form class="form" method="POST" action="/social" id="social-form">
-    <textarea name="content" id="social-content" rows="3" placeholder="Start a thread..." required
+  <form class="form" method="POST" action="/social" id="social-form">` + app.CSRFField(auth.CSRFToken(r)) + `
+    <textarea name="content" id="social-content" rows="3" maxlength="500" aria-label="Public update" placeholder="Share a public update..." required
       class="form-area"></textarea>
     <div class="d-flex between items-center mt-2">
       <span id="social-char-count" class="text-sm text-muted">0/500</span>
-      <button type="submit" class="btn">Start Thread</button>
+      <button type="submit" class="btn">Post</button>
     </div>
   </form>
   <script>
@@ -939,12 +906,12 @@ func generatePageHTML(visible []*Message, counts map[string]int, nav string, r *
 </div>`)
 	} else {
 		sb.WriteString(`<div class="panel mb-5">
-  <a href="/login" class="so-name">Log in</a> to start a thread
+  <a href="/login" class="so-name">Log in</a> to post an update
 </div>`)
 	}
 
 	if len(visible) == 0 {
-		sb.WriteString(`<p class="text-muted">No threads yet. Be the first to start one.</p>`)
+		sb.WriteString(`<p class="text-muted">No updates yet.</p>`)
 		return sb.String()
 	}
 

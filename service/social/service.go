@@ -6,6 +6,7 @@ import (
 	"strings"
 	"time"
 
+	"mu/internal/auth"
 	"mu/internal/data"
 	"mu/internal/flag"
 	"mu/internal/quota"
@@ -35,12 +36,13 @@ func (Server) List(_ context.Context, req *ListRequest, rsp *ListResponse) error
 var Spec = service.Spec{
 	Name:        "social",
 	Handler:     new(Server),
-	Description: "Share posts and replies",
+	Description: "Share public updates and replies",
 	Page:        "/social",
 	Icon:        "social.svg",
 	Card:        service.Timed(func() (string, time.Time) { return CardHTML(), CardAt() }),
 	Endpoints: map[string]service.Endpoint{
 		"List": {Aliases: []string{"social"}, Doc: "Read the latest social posts from the network"},
+		"Post": {Writes: true, Needs: service.Caller, Cost: quota.OpSocialPost, Doc: "Publish a public status update (up to 500 characters) as the caller. Only when explicitly requested; never publish private account content"},
 		"Search": {
 			Doc: "Search public posts on this instance by keyword. This is the instance's own feed, not the wider internet — use web_search for that",
 			// The index is this instance's, so the search costs a model call
@@ -104,5 +106,39 @@ func (Server) Search(ctx context.Context, req *SearchRequest, rsp *SearchRespons
 		return nil
 	}
 	rsp.Text = fmt.Sprintf("Posts matching %s:\n%s", q, b.String())
+	return nil
+}
+
+type PostRequest struct {
+	Content string `json:"content" required:"true" description:"A public update, at most 500 characters"`
+}
+type PostResponse struct {
+	ID  string `json:"id"`
+	URL string `json:"url"`
+}
+
+// Post uses the same native store and moderation event as the web composer.
+// @example {"content":"I have published a new article about Go."}
+func (Server) Post(ctx context.Context, req *PostRequest, rsp *PostResponse) error {
+	owner := service.AccountFrom(ctx)
+	if owner == "" {
+		return fmt.Errorf("sign in to post")
+	}
+	if !auth.CanPost(owner) {
+		return fmt.Errorf("%s", auth.PostBlockReason(owner))
+	}
+	if err := auth.CheckPostRate(owner); err != nil {
+		return err
+	}
+	acc, err := auth.GetAccount(owner)
+	if err != nil {
+		return err
+	}
+	p, err := publishUpdate(owner, acc.Name, req.Content)
+	if err != nil {
+		return err
+	}
+	rsp.ID = p.ID
+	rsp.URL = "/social/thread?id=" + p.ID
 	return nil
 }

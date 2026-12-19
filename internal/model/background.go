@@ -2,7 +2,9 @@ package model
 
 import (
 	"fmt"
+	"mu/internal/origin"
 	"mu/internal/settings"
+	"net/url"
 	"strings"
 )
 
@@ -20,8 +22,27 @@ func BlogEnabled() bool {
 	return true
 }
 
+// SocialEnabled is independent of blog generation and the old network
+// watcher. Hosted Micro runs the bounded editor by default; self-hosted
+// operators must opt in to these additional model calls.
+func SocialEnabled() bool {
+	switch strings.ToLower(strings.TrimSpace(settings.Get("SOCIAL_UPDATES"))) {
+	case "on", "true", "yes", "1":
+		return true
+	case "off", "false", "no", "0":
+		return false
+	}
+	u, err := url.Parse(origin.Self())
+	return err == nil && strings.EqualFold(u.Hostname(), "micro.mu")
+}
+
 func checkBackground(caller string) error {
 	switch caller {
+	case "social-update", "social-update-review":
+		if !SocialEnabled() {
+			return fmt.Errorf("social editorial updates are disabled")
+		}
+		return nil
 	case "daily-digest", "opinion-generate", "publication-review":
 		if !BlogEnabled() {
 			return fmt.Errorf("blog digests are disabled")

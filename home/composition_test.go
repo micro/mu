@@ -91,6 +91,30 @@ func TestLibraryRequiresAccountAndKeepsNotesPrivate(t *testing.T) {
 	if w.Code != 200 || !strings.Contains(w.Body.String(), "My library note") || strings.Contains(w.Body.String(), "Foreign secret") {
 		t.Fatal("incorrect library ownership")
 	}
+	for _, tc := range []struct {
+		filter string
+		links  []string
+	}{
+		{"", []string{"/notes", "/docs", "/files", "/studio"}},
+		{"note", []string{"/notes", "/notes?new=1"}},
+		{"document", []string{"/docs", "/docs?new=1"}},
+		{"file", []string{"/files", "/files?import=1"}},
+		{"app", []string{"/studio", "/studio?view=new-app", "/home/apps"}},
+	} {
+		r := httptest.NewRequest("GET", "/home/library?type="+tc.filter, nil)
+		r.AddCookie(&http.Cookie{Name: "session", Value: sess.Token})
+		w := httptest.NewRecorder()
+		LibraryHandler(w, r)
+		for _, link := range tc.links {
+			if w.Code != 200 || !strings.Contains(w.Body.String(), `href="`+link+`"`) {
+				t.Errorf("%s: missing %s", tc.filter, link)
+			}
+		}
+		if strings.Contains(w.Body.String(), "Your workspace is asleep") || strings.Contains(w.Body.String(), "Foreign secret") {
+			t.Fatal("unexpected Library content")
+		}
+	}
+
 	w = httptest.NewRecorder()
 	LibraryHandler(w, httptest.NewRequest("GET", "/home/library", nil))
 	if w.Code != 303 {

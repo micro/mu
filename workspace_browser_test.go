@@ -172,7 +172,17 @@ func TestWorkspaceOnboardingBrowser(t *testing.T) {
 		}
 		run("Inbox owns only communication views", chromedp.Navigate(origin+"/inbox"),
 			chromedp.Poll(`document.querySelectorAll('nav[aria-label="Inbox sections"] a').length === 2`, nil, chromedp.WithPollingTimeout(5*time.Second)))
+		run("Library links to owning services", chromedp.Navigate(origin+"/home/library"), chromedp.Poll(`['/notes','/docs','/files','/studio'].every(path=>!!document.querySelector('main a[href="'+path+'"]')) && !document.querySelector('main').textContent.includes('Your workspace is asleep') && document.documentElement.scrollWidth <= innerWidth`, nil, chromedp.WithPollingTimeout(5*time.Second)))
+		screenshot(fmt.Sprintf("library-%d", width))
+		run("Library notes links to creation", chromedp.Click(`a[href="/home/library?type=note"]`, chromedp.ByQuery), chromedp.WaitVisible(`main a[href="/notes?new=1"]`, chromedp.ByQuery))
+		run("follow Library creation link", chromedp.Click(`main a[href="/notes?new=1"]`, chromedp.ByQuery), chromedp.WaitVisible(`main input[name="title"]`, chromedp.ByQuery), chromedp.Poll(`location.pathname==='/notes' && new URLSearchParams(location.search).get('new')==='1'`, nil, chromedp.WithPollingTimeout(5*time.Second)))
+
 	}
+	run("open native Social composer from Feed", chromedp.Navigate(origin+"/home?view=feed"), chromedp.WaitVisible("#home-social a[href='/social#social-form']", chromedp.ByQuery), chromedp.Click("#home-social a[href='/social#social-form']", chromedp.ByQuery), chromedp.WaitVisible("#social-content", chromedp.ByQuery))
+	run("publish a native update", chromedp.SendKeys("#social-content", "A useful update from this local workspace.", chromedp.ByQuery), chromedp.Click("#social-form button[type=submit]", chromedp.ByQuery), chromedp.WaitVisible(".social-post", chromedp.ByQuery), chromedp.Poll(`document.querySelector('.social-post')?.textContent.includes('A useful update from this local workspace.')`, nil, chromedp.WithPollingTimeout(5*time.Second)))
+	run("view published update in Feed", chromedp.Navigate(origin+"/home?view=feed"), chromedp.Poll(`document.querySelector('#home-social')?.textContent.includes('A useful update from this local workspace.')`, nil, chromedp.WithPollingTimeout(5*time.Second)))
+	screenshot("social-feed")
+
 	run("restore phone viewport", emulation.SetDeviceMetricsOverride(390, 844, 1, true))
 	run("preserve legacy Chats deep links", chromedp.Navigate(origin+"/agent?view=chats&agent=micro"),
 		chromedp.WaitVisible(nav("/agents")+"[aria-current=page]", chromedp.ByQuery),

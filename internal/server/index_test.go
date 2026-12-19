@@ -1,14 +1,18 @@
 package server
 
 import (
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
 	"mu/internal/auth"
 	"mu/internal/thread"
 	"mu/service/apps"
+	"mu/service/news"
+	"mu/service/video"
 )
 
 func TestLandingHomeAndLegacyConversationRoutes(t *testing.T) {
@@ -180,12 +184,12 @@ func TestHostedWorkspaceEntryPoints(t *testing.T) {
 				!strings.Contains(body, `href="/studio"`) || !strings.Contains(body, `href="/pricing"`) || strings.Contains(body, `landing-introduction`) {
 				t.Fatal("public app hub is missing app or sign-in navigation")
 			}
-			for _, control := range []string{`data-demo-form`, `action="/news"`, `id="guest-blog"`, `id="guest-video"`, `id="guest-markets"`, `id="guest-home-title">Your personal AI workspace`, `href="https://github.com/micro/mu"`, `href="/studio">Open Studio`, `id="guest-apps-title">Apps`, `AI and paid tools use`, `href="/install">run it yourself</a>`, `href="/signup"`} {
+			for _, control := range []string{`data-demo-form`, `id="guest-home-title">Home`, `href="https://github.com/micro/mu"`, `id="guest-apps-title">Apps`, `href="/news">All headlines`, `href="/install">Install Mu</a>`, `href="/signup"`} {
 				if !strings.Contains(body, control) {
 					t.Errorf("guest Home is missing %s", control)
 				}
 			}
-			if !strings.Contains(body, `Make a shopping list`) || !strings.Contains(body, "Preview the Feed") || !strings.Contains(body, "Plan my morning.") || !strings.Contains(body, `id="guest-feed-intro-title">Your daily Feed`) || !strings.Contains(body, `href="/blog">Blog`) ||
+			if !strings.Contains(body, `Make a shopping list`) || strings.Contains(body, "Preview the Feed") || strings.Contains(body, "Plan my morning.") ||
 				strings.Contains(body, "/apps/hub-paid-fixture") || strings.Contains(body, "/apps/hub-private-fixture") {
 				t.Fatal("public app hub must show free public apps only")
 			}
@@ -217,5 +221,23 @@ func TestHostedWorkspaceBehindReverseProxy(t *testing.T) {
 	IndexHandler(w, req)
 	if w.Code != http.StatusOK || !strings.Contains(w.Body.String(), "public-app-hub") {
 		t.Fatal("configured hosted origin must show the public hub behind a reverse proxy")
+	}
+}
+
+func TestGuestFeedContent(t *testing.T) {
+	posts := []*news.Post{nil, {Title: "Unsafe link", URL: "javascript:alert(1)"}, {Title: "<b>Headline</b>", ID: "a&b", URL: "https://example.com/story", PostedAt: time.Now().Add(-time.Hour)}}
+	for i := 0; i < 9; i++ {
+		posts = append(posts, &news.Post{Title: fmt.Sprintf("Story %d", i), URL: "https://example.com/article"})
+	}
+	body := guestNewsHTML(posts)
+	if strings.Count(body, `class="collection-item"`) != 4 || !strings.Contains(body, `href="/news?id=a%26b"`) || !strings.Contains(body, "&lt;b&gt;Headline&lt;/b&gt;") || !strings.Contains(body, "example.com") || strings.Contains(body, "Unsafe link") || strings.Contains(body, "Story 3") {
+		t.Fatalf("invalid public news preview: %s", body)
+	}
+	body = guestVideoHTML([]*video.Result{nil, {ID: "invalid", Title: "Invalid video"}, {ID: "abcdefghijk", Title: "<b>Video</b>", Channel: "<channel>"}})
+	if !strings.Contains(body, `href="/video?id=abcdefghijk"`) || !strings.Contains(body, `src="/video/thumb?id=abcdefghijk"`) || !strings.Contains(body, "&lt;b&gt;Video&lt;/b&gt;") || strings.Contains(body, "Invalid video") || strings.Contains(body, "<channel>") {
+		t.Fatalf("invalid public video preview: %s", body)
+	}
+	if guestFeedCard("video", "Video", "/video", " ") != "" {
+		t.Fatal("empty previews must be omitted")
 	}
 }

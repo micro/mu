@@ -17,7 +17,7 @@ package shell
 // and on a small one an eviction — room() stops the machine somebody else is
 // not using, and "somebody opened a page" is not a good enough reason to take
 // another person's away. So a machine that is asleep reports itself asleep and
-// the page says so. The files are safe in the volume either way; they come back
+// the page can omit the inactive listing or link to Workspace. The files are safe in the volume either way; they come back
 // the moment the account asks for something.
 //
 // # It does not charge
@@ -48,8 +48,8 @@ type File struct {
 // without waking it.
 type Workspace struct {
 	// Awake says whether the machine was up to be asked. False means unknown
-	// rather than empty, and a page must say which — "no files" and "asleep"
-	// are different sentences and only one of them is alarming.
+	// rather than empty: callers may omit the inactive listing, but must not
+	// describe an unseen workspace as empty.
 	Awake bool
 	// Home is where the files are: /work on a machine of your own, and
 	// /work/<you> in a shared pool.

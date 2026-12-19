@@ -1,0 +1,50 @@
+package social
+
+import (
+	"context"
+	"strings"
+	"testing"
+	"time"
+
+	"mu/internal/auth"
+	"mu/internal/service"
+)
+
+func TestUpdatesPreviewIsCompactAndNative(t *testing.T) {
+	now := time.Now()
+	posts := []*Message{
+		nil,
+		{ID: "external", AuthorID: "_system", Content: "External import", PostedAt: now},
+		{ID: "reply", AuthorID: "user", ReplyTo: "parent", Content: "Reply content", PostedAt: now},
+		{ID: "first", AuthorID: "user", Author: "<author>", Content: "<native update>", PostedAt: now},
+		{ID: "second", AuthorID: "micro", Author: "Micro", Content: "Another update", PostedAt: now},
+		{ID: "third", AuthorID: "user", Content: "Third update", PostedAt: now},
+	}
+	body := updatesPreview(posts)
+	if strings.Count(body, "preview-entry") != 2 || !strings.Contains(body, "&lt;native update&gt;") || !strings.Contains(body, "&lt;author&gt;") || !strings.Contains(body, "/social/thread?id=second") || strings.Contains(body, "Third update") || strings.Contains(body, "External import") || strings.Contains(body, "Reply content") {
+		t.Fatalf("unexpected native preview: %s", body)
+	}
+}
+func TestPostRequiresCallerAndRespectsLength(t *testing.T) {
+	if err := (Server{}).Post(context.Background(), &PostRequest{Content: "Public update"}, new(PostResponse)); err == nil {
+		t.Fatal("anonymous agent posted")
+	}
+	t.Setenv("HOME", t.TempDir())
+	const id = "social-test-author"
+	auth.SetAccountForTest(&auth.Account{ID: id, Name: "Test author", Approved: true})
+	defer auth.RemoveAccountForTest(id)
+	ctx := service.WithAccount(context.Background(), id)
+	for _, content := range []string{" ", strings.Repeat("界", 501)} {
+		if err := (Server{}).Post(ctx, &PostRequest{Content: content}, new(PostResponse)); err == nil {
+			t.Fatal("invalid update accepted")
+		}
+	}
+	// A real service call uses the native store and attributes to the caller.
+	rsp := new(PostResponse)
+	if err := (Server{}).Post(ctx, &PostRequest{Content: "A useful public update."}, rsp); err != nil {
+		t.Fatal(err)
+	}
+	if rsp.ID == "" || rsp.URL != "/social/thread?id="+rsp.ID || !strings.Contains(UpdatesPreview(), "A useful public update.") || !strings.Contains(UpdatesPreview(), "Test author") {
+		t.Fatal("native post missing from preview")
+	}
+}

@@ -10,6 +10,7 @@ import (
 
 	"mu/internal/app"
 	"mu/internal/auth"
+	"mu/internal/service"
 	"mu/service/markets"
 	"mu/service/news"
 	"mu/service/video"
@@ -20,6 +21,9 @@ const editFeedURL = feedURL + "&amp;edit=1"
 
 func feedCardOptions() map[string]string {
 	cards := map[string]string{"brief": "Brief", "blog": "Blog"}
+	if _, ok := service.SpecFor("social"); ok {
+		cards["social"] = "Social"
+	}
 	for _, spec := range feedServices() {
 		cards[spec.Name] = spec.NavLabel()
 	}

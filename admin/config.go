@@ -232,9 +232,10 @@ var settingGroups = []settingGroup{
 			"PASSKEY_RP_ID",
 		}},
 	{Name: "Social",
-		Does:  "Posting out to the ATProto network.",
+		Does:  "Native editorial updates and optional ATProto viewing.",
 		Needs: nil,
 		Vars: []string{
+			"SOCIAL_UPDATES",
 			"SOCIAL_ATPROTO",
 		}},
 	// The machine an account gets, and the shell door onto it. Every one of

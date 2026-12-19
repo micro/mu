@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"mu/internal/app"
+	"mu/internal/auth"
 	"mu/internal/data"
 )
 
@@ -66,7 +67,11 @@ func browse(r *http.Request, all map[string]Channel) string {
 	for _, v := range items[start:end] {
 		b.WriteString(`<article id="reading-` + html.EscapeString("video_"+v.ID) + `" class="reading-row"><a href="/video?id=` + url.QueryEscape(v.ID) + `"><img src="` + html.EscapeString(thumbSrc(v.ID, v.Thumbnail)) + `" loading="lazy" alt=""><h3>` + html.EscapeString(v.Title) + `</h3></a><div class="reading-meta">` + channelLink(v.Channel, v.ChannelID) + " · " + html.EscapeString(app.TimeAgo(v.Published)) + ` · <a href="/video?id=` + url.QueryEscape(v.ID) + `&amp;audio=1">Audio only</a></div>` + app.ReadingActions(r, "video_"+v.ID) + `</article>`)
 	}
-	return fmt.Sprintf(Template, "", b.String()+`</div>`) + app.ReadingPages("/video", category, page, len(items), 9) + ``
+	body := b.String() + `</div>` + app.ReadingPages("/video", category, page, len(items), 9)
+	if _, acc := auth.TrySession(r); acc == nil {
+		return `<div class="form-actions"><a href="/login?redirect=%2Fvideo">Sign in to search videos</a></div>` + body
+	}
+	return fmt.Sprintf(Template, "", body)
 }
 
 // channelLink keeps channel names selectable on every video surface.

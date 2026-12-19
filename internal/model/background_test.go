@@ -36,3 +36,23 @@ func TestBlogGenerationCanBeDisabled(t *testing.T) {
 		}
 	}
 }
+
+func TestSocialEditorialSwitch(t *testing.T) {
+	t.Setenv("MU_DOMAIN", "example.test")
+	t.Setenv("SOCIAL_UPDATES", "")
+	if SocialEnabled() {
+		t.Fatal("self-hosted must opt in")
+	}
+	t.Setenv("MU_DOMAIN", "micro.mu")
+	if !SocialEnabled() {
+		t.Fatal("hosted editorial updates should be enabled")
+	}
+	t.Setenv("SOCIAL_UPDATES", "off")
+	if checkBackground("social-update") == nil || checkBackground("social-update-review") == nil {
+		t.Fatal("disabled editor still calls model")
+	}
+	t.Setenv("SOCIAL_UPDATES", "on")
+	if checkBackground("social-update") != nil || BackgroundEnabled() {
+		t.Fatal("social must not activate unrelated background agents")
+	}
+}

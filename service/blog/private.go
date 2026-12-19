@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"html"
 	"net/url"
+	"sort"
 	"strings"
 	"time"
 
@@ -138,4 +139,28 @@ func LatestFor(owner string) *Post {
 	}
 	post := *latest
 	return &post
+}
+
+// RecentPublic snapshots up to limit public posts created during the given
+// window. Editorial agents must not get private readings or suppressed posts.
+func RecentPublic(since time.Time, limit int) []*Post {
+	if limit <= 0 {
+		return nil
+	}
+	mutex.RLock()
+	defer mutex.RUnlock()
+	var result []*Post
+	for _, p := range posts {
+		if p == nil || p.Private || p.CreatedAt.Before(since) || flag.IsHidden("post", p.ID) || auth.IsBanned(p.AuthorID) || (p.AuthorID != "" && auth.IsNewAccount(p.AuthorID)) {
+			continue
+		}
+		copy := *p
+		copy.Comments = nil
+		result = append(result, &copy)
+	}
+	sort.Slice(result, func(i, j int) bool { return result[i].CreatedAt.After(result[j].CreatedAt) })
+	if len(result) > limit {
+		result = result[:limit]
+	}
+	return result
 }
