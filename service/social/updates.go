@@ -20,23 +20,51 @@ func UpdatesPreview() string {
 }
 
 func updatesPreview(posts []*Message) string {
+	return nativePreview(posts, "", 2)
+}
+
+// AuthorPreview projects only the account's public, visible native updates.
+func AuthorPreview(owner string) string {
+	if owner == "" {
+		return ""
+	}
+	return nativePreview(Threads(), owner, 5)
+}
+
+func nativeUpdate(m *Message) bool {
+	return visibleMessage(m) && m.ReplyTo == "" && m.AuthorID != "" && m.AuthorID != "_system" && !auth.IsNewAccount(m.AuthorID) && !flag.Profane(m.Content)
+}
+
+func nativePreview(posts []*Message, owner string, limit int) string {
 	var b strings.Builder
 	n := 0
 	for _, m := range posts {
-		if !visibleMessage(m) || m.ReplyTo != "" || m.AuthorID == "" || m.AuthorID == "_system" || auth.IsNewAccount(m.AuthorID) || flag.Profane(m.Content) {
+		if !nativeUpdate(m) || (owner != "" && m.AuthorID != owner) {
 			continue
 		}
-		name := m.Author
-		if name == "" {
-			name = m.AuthorID
-		}
-		fmt.Fprintf(&b, `<article class="preview-entry"><div class="metadata-row"><strong><a href="/social/thread?id=%s">%s</a></strong><span>%s</span></div><p class="breakable">%s</p></article>`, url.QueryEscape(m.ID), html.EscapeString(name), html.EscapeString(app.TimeAgo(m.PostedAt)), html.EscapeString(m.Content))
+		fmt.Fprintf(&b, `<article class="preview-entry"><div class="metadata-row"><strong>%s</strong><a href="/social/thread?id=%s">%s</a></div><p class="breakable">%s</p></article>`, authorLink(m.AuthorID, m.Author), url.QueryEscape(m.ID), html.EscapeString(app.TimeAgo(m.PostedAt)), linkifyURLs(html.EscapeString(m.Content)))
 		n++
-		if n == 2 {
+		if n == limit {
 			break
 		}
 	}
 	return b.String()
+}
+
+// authorLink points local authors at their canonical person page; imported
+// categories and remote identities without a local account remain plain text.
+func authorLink(id, name string) string {
+	if name == "" {
+		name = id
+	}
+	label := html.EscapeString(name)
+	if id == "" || id == "_system" {
+		return label
+	}
+	if _, err := auth.GetAccount(id); err != nil {
+		return label
+	}
+	return `<a href="/@` + url.PathEscape(id) + `">` + label + `</a>`
 }
 
 // publishUpdate is shared by the web composer and caller-scoped agent tool.

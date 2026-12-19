@@ -144,6 +144,22 @@ func LatestFor(owner string) *Post {
 // RecentPublic snapshots up to limit public posts created during the given
 // window. Editorial agents must not get private readings or suppressed posts.
 func RecentPublic(since time.Time, limit int) []*Post {
+	return publicByAuthor("", since, limit)
+}
+
+// AuthorPreview is a public projection, never the owner’s private readings or drafts.
+func AuthorPreview(owner string) string {
+	if owner == "" {
+		return ""
+	}
+	var b strings.Builder
+	for _, p := range publicByAuthor(owner, time.Time{}, 5) {
+		b.WriteString(previewPost(p))
+	}
+	return b.String()
+}
+
+func publicByAuthor(owner string, since time.Time, limit int) []*Post {
 	if limit <= 0 {
 		return nil
 	}
@@ -151,7 +167,7 @@ func RecentPublic(since time.Time, limit int) []*Post {
 	defer mutex.RUnlock()
 	var result []*Post
 	for _, p := range posts {
-		if p == nil || p.Private || p.CreatedAt.Before(since) || flag.IsHidden("post", p.ID) || auth.IsBanned(p.AuthorID) || (p.AuthorID != "" && auth.IsNewAccount(p.AuthorID)) {
+		if p == nil || (owner != "" && p.AuthorID != owner) || p.Private || p.CreatedAt.Before(since) || flag.IsHidden("post", p.ID) || auth.IsBanned(p.AuthorID) || (p.AuthorID != "" && auth.IsNewAccount(p.AuthorID)) {
 			continue
 		}
 		copy := *p

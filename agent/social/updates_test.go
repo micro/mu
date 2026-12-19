@@ -17,6 +17,9 @@ func TestComposeUpdate(t *testing.T) {
 			t.Errorf("accepted %s", answer)
 		}
 	}
+	if _, _, ok := composeUpdate("```json\n{\"source\":1,\"text\":\"A thoughtful update.\"}\n```", sources, nil); !ok {
+		t.Fatal("valid fenced JSON rejected")
+	}
 	if _, _, ok := composeUpdate(`{"source":1,"text":"A new take"}`, sources, []string{post}); ok {
 		t.Fatal("repeated source")
 	}

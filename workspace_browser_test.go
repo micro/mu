@@ -182,6 +182,13 @@ func TestWorkspaceOnboardingBrowser(t *testing.T) {
 	run("publish a native update", chromedp.SendKeys("#social-content", "A useful update from this local workspace.", chromedp.ByQuery), chromedp.Click("#social-form button[type=submit]", chromedp.ByQuery), chromedp.WaitVisible(".social-post", chromedp.ByQuery), chromedp.Poll(`document.querySelector('.social-post')?.textContent.includes('A useful update from this local workspace.')`, nil, chromedp.WithPollingTimeout(5*time.Second)))
 	run("view published update in Feed", chromedp.Navigate(origin+"/home?view=feed"), chromedp.Poll(`document.querySelector('#home-social')?.textContent.includes('A useful update from this local workspace.')`, nil, chromedp.WithPollingTimeout(5*time.Second)))
 	screenshot("social-feed")
+	run("open author from Feed", chromedp.Click("#home-social a[href='/@"+username+"']", chromedp.ByQuery), chromedp.WaitVisible(".ib-person", chromedp.ByQuery), chromedp.Poll(`location.pathname === '/@workspace_admin' && document.querySelector('.ib-person').textContent.includes('A useful update from this local workspace.')`, nil, chromedp.WithPollingTimeout(5*time.Second)))
+	run("inspect mobile author page", emulation.SetDeviceMetricsOverride(390, 844, 1, true), chromedp.Poll(`document.documentElement.scrollWidth <= innerWidth`, nil, chromedp.WithPollingTimeout(5*time.Second)))
+	screenshot("publications-mobile")
+	run("write a public blog post", chromedp.Navigate(origin+"/blog?write=true"), chromedp.WaitVisible("#post-content", chromedp.ByQuery), chromedp.SendKeys("#post-title", "Public fixture article", chromedp.ByQuery), chromedp.SendKeys("#post-content", "This is a longer article published for the local profile regression test.", chromedp.ByQuery), chromedp.Click("#blog-form button[type=submit]", chromedp.ByQuery), chromedp.WaitVisible(".editorial-entry", chromedp.ByQuery))
+	run("write a private draft", chromedp.Navigate(origin+"/blog?write=true"), chromedp.WaitVisible("#post-content", chromedp.ByQuery), chromedp.SendKeys("#post-title", "Private fixture draft", chromedp.ByQuery), chromedp.SendKeys("#post-content", "This is a private draft that must not appear in the public profile.", chromedp.ByQuery), chromedp.SetValue("#post-visibility", "private", chromedp.ByQuery), chromedp.Click("#blog-form button[type=submit]", chromedp.ByQuery), chromedp.Sleep(300*time.Millisecond))
+	run("profile contains public work only", chromedp.Navigate(origin+"/@"+username), chromedp.Poll(`document.querySelector('.ib-person')?.textContent.includes('Public fixture article') && !document.querySelector('.ib-person')?.textContent.includes('Private fixture draft')`, nil, chromedp.WithPollingTimeout(5*time.Second)))
+	screenshot("publications-and-blog-mobile")
 
 	run("restore phone viewport", emulation.SetDeviceMetricsOverride(390, 844, 1, true))
 	run("preserve legacy Chats deep links", chromedp.Navigate(origin+"/agent?view=chats&agent=micro"),
@@ -209,6 +216,9 @@ func TestWorkspaceOnboardingBrowser(t *testing.T) {
 		chromedp.Click(".account-menu-links a[href='/logout']", chromedp.ByQuery),
 		chromedp.WaitVisible("a.btn[href='/signup']", chromedp.ByQuery))
 	screenshot("start-mobile")
+	run("guest sees only public author content", chromedp.Navigate(origin+"/@"+username), chromedp.WaitVisible(".ib-person", chromedp.ByQuery), chromedp.Poll(`document.querySelector('.ib-person').textContent.includes('Public fixture article') && document.querySelector('.ib-person').textContent.includes('A useful update from this local workspace.') && !/Private fixture draft|Workspace fixture|Here now|Edit profile|Add status|Conversations with/.test(document.querySelector('.ib-person').textContent)`, nil, chromedp.WithPollingTimeout(5*time.Second)))
+	screenshot("public-author-guest-mobile")
+	run("return to landing", chromedp.Navigate(origin+"/"), chromedp.WaitVisible("a.btn[href='/signup']", chromedp.ByQuery))
 	run("open signup", chromedp.Click("a.btn[href='/signup']", chromedp.ByQuery),
 		chromedp.WaitVisible("form#signup input#id", chromedp.ByQuery))
 	screenshot("signup-mobile")

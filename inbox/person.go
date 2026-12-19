@@ -1,56 +1,9 @@
 package inbox
 
-// /@somebody is the person: who they are, how to reach them, and what you have
-// with them.
-//
-// It was a profile once and the profile was deleted, correctly: a name, a tick,
-// a join date, a status box, an apps grid and a list of their posts. That is a
-// social network's page, and this is not a social network — internal/app/
-// content.go says so in as many words, where Save, Hide and Block went because
-// "those three are the controls of a feed… Mu has no feed."
-//
-// What replaced it went one step too far the other way. The page became the
-// correspondence — the newest conversation rendered whole, with the others
-// listed underneath — and a page whose top line is a name and whose remaining
-// screen is a wall of messages is not answering "who is @henrik". It is
-// answering "what did we last say", which is a question /inbox?id= already
-// answers, in a reader built for it.
-//
-// So: the person, and the relationship, and nothing rendered whole. Identity is
-// what survived the first deletion — "everything has an address" is one of four
-// commitments, and an address is worth having in proportion to what it lets you
-// do — and the relationship is what a profile is *for* here, because on this
-// instance knowing somebody means having said something to them.
-//
-// # What that means in practice
-//
-// One reader, not two. A conversation is read at /inbox?id=, with its reply
-// box, its threading and its read-marking. This page linked to that for every
-// conversation but the newest and kept its own copy of the call for that one, so
-// a fix to one was a fix to one.
-//
-// No channel is the real one. Somebody who writes to you by mail and by
-// WhatsApp has two conversations, and rendering the newest whole declared that
-// one the important one on the grounds that it happened most recently.
-//
-// Your own page says where people reach you. Your addresses were on /account,
-// behind a click, in a section about configuration — and they are not
-// configuration. They are your identity here, which is exactly what a profile
-// is for.
-//
-// Offers, not redirects. Somebody you have never written to used to bounce
-// straight to /inbox/new: you click @micro expecting @micro and the address bar
-// says something else, with nothing explaining it. The empty state of a thing is
-// that thing, empty.
-//
-// It is not public. What this renders is *your* history with them, so there is
-// nothing to show a stranger and nothing for a crawler to take. That retires the
-// problem writeLink worked around — a public profile published every account's
-// mailbox to anybody who opened it.
-//
-// And it is uniform. A person, an agent, a service — all of them answer the
-// same question at the same kind of address, which is what turns an addressing
-// scheme into something that does work rather than a way of spelling URLs.
+// /@somebody is the person: their explicitly published work, and, for a
+// signed-in viewer, the relationship. Only accounts with visible public work
+// get a guest projection. Presence, status, contact actions, private apps and
+// correspondence remain in the authenticated view.
 
 import (
 	"html"
@@ -62,6 +15,8 @@ import (
 	"mu/internal/auth"
 	"mu/internal/thread"
 	"mu/internal/user"
+	"mu/service/blog"
+	"mu/service/social"
 )
 
 // PersonHandler serves /@name.
@@ -72,18 +27,34 @@ func PersonHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Signed in, and not as a formality. There is no version of this page for
-	// somebody with no account: it renders one person's correspondence, so a
-	// stranger is not being refused a view, there is no view to refuse them.
-	_, acc, err := auth.RequireSession(r)
-	if err != nil {
-		app.RedirectToLogin(w, r)
-		return
-	}
-
+	_, acc := auth.TrySession(r)
 	them, err := auth.GetAccount(name)
 	if err != nil {
-		app.NotFound(w, r, "nobody here is called @"+name)
+		if acc == nil {
+			app.RedirectToLogin(w, r)
+		} else {
+			app.NotFound(w, r, "nobody here is called @"+name)
+		}
+		return
+	}
+	updates, articles := social.AuthorPreview(them.ID), blog.AuthorPreview(them.ID)
+	w.Header().Set("Cache-Control", "private, no-store")
+	if acc == nil {
+		if r.Method != http.MethodGet && r.Method != http.MethodHead {
+			app.Unauthorized(w, r)
+			return
+		}
+		publishedApps := personApps(them.ID, "")
+		if updates == "" && articles == "" && publishedApps == "" {
+			app.RedirectToLogin(w, r)
+			return
+		}
+		app.Respond(w, r, app.Response{
+			Title:       profileTitle(them),
+			Description: "Publications by @" + them.ID,
+			HTML: `<div class="ib-person page-stack">` + publicProfileHeader(them) +
+				personPublications(them.ID, updates, articles, false) + publishedApps + `</div>`,
+		})
 		return
 	}
 
@@ -123,6 +94,7 @@ func PersonHandler(w http.ResponseWriter, r *http.Request) {
 	var b strings.Builder
 	b.WriteString(`<div class="ib-person page-stack">`)
 	b.WriteString(profileHeader(r, them, you))
+	b.WriteString(personPublications(them.ID, updates, articles, you))
 	b.WriteString(personApps(them.ID, acc.ID))
 	// New message belongs on a page that already has one.
 	//
@@ -307,6 +279,46 @@ func conversationsWith(who string, convs []thread.Thread) string {
 			`</span></span></li>`)
 	}
 	b.WriteString(`</ul></section>`)
+	return b.String()
+}
+
+func profileTitle(person *auth.Account) string {
+	if name := strings.TrimSpace(person.Name); name != "" {
+		return name
+	}
+	return "@" + person.ID
+}
+
+// No private status, account avatar, presence, contact information or actions
+// are included in the guest-facing identity card.
+func publicProfileHeader(person *auth.Account) string {
+	identity := &auth.Account{ID: person.ID, Name: person.Name}
+	return `<section class="section-card section-stack"><div class="inline-row items-center">` +
+		app.Avatar(identity) + `<div><h2>` + html.EscapeString(profileTitle(person)) +
+		`</h2><span class="text-muted">@` + html.EscapeString(person.ID) + `</span></div></div></section>`
+}
+
+func personPublications(owner, updates, articles string, own bool) string {
+	var b strings.Builder
+	for _, section := range []struct{ title, path, body, create, empty string }{
+		{"Social", "/social", updates, "/social", "Post an update"},
+		{"Blog", "/blog", articles, "/blog?write=true", "Write a post"},
+	} {
+		if section.body == "" && !own {
+			continue
+		}
+		b.WriteString(`<section class="section-card section-stack"><div class="section-card-head"><h2>` + section.title + `</h2>`)
+		if section.body != "" {
+			b.WriteString(`<a class="section-more" href="` + section.path + `?author=` + url.QueryEscape(owner) + `">View all</a>`)
+		} else {
+			b.WriteString(`<a class="section-more" href="` + section.create + `">` + section.empty + `</a>`)
+		}
+		b.WriteString(`</div>` + section.body)
+		if section.body == "" {
+			b.WriteString(`<p class="text-muted">No public posts yet.</p>`)
+		}
+		b.WriteString(`</section>`)
+	}
 	return b.String()
 }
 

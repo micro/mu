@@ -763,6 +763,8 @@ URL, callback URL and notification signing secret.
 
 Use the shared flat visual system throughout the runtime: neutral light-grey canvas, white surfaces, black text and primary actions, subtle grey borders and no decorative shadows or colour tints. Keep colours for meaningful status feedback, artwork and data only. Do not add outlined cards within cards. Use ViewNavigation for sibling tabs (one underline for the current view), compact view filters for subsets, and PageControls for tabs followed by contextual page actions and search. Do not repeat global navigation as local links or put action buttons inside tab rows.
 
+The canonical person address `/@name` projects recent authored public Social updates, Blog posts and discoverable Apps. Public author names link there; the public projection appears only when the account has visible public work. Never expose private drafts/readings, unlisted apps, account photos, status, presence, mail addresses or conversations to signed-out visitors. Signed-in viewers retain the private relationship and owner actions; publication lists are filtered by stable author ID and preserve public visibility rules.
+
 The personal space direction and outstanding connectivity work are documented in docs/PERSONAL_WORKSPACE.md. Home combines Ask Micro, Upcoming and Inbox previews, Recent and the app launcher. Do not add background generation or polling to populate these surfaces.
 
 Home is a bounded launcher: shared Feed section cards, Apps then Recent in the main column and Upcoming/Inbox stacked independently beside them. On phones these columns stack with Apps first. Categories and app creation live outside Home; Home links directly to Studio without embedding its builder.
