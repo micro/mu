@@ -11,6 +11,7 @@ import (
 	"mu/internal/auth"
 	"mu/internal/service"
 	"mu/internal/userdb"
+	pb "mu/proto/assistant/v1"
 	"mu/service/web"
 )
 
@@ -86,6 +87,18 @@ func TestPrivateAgentRestoreIsDormantAndDropsAuthority(t *testing.T) {
 	}
 	if added, err := RestorePrivateAgents("destination", prepared); err != nil || added != 0 {
 		t.Fatalf("safe retry = %d, %v", added, err)
+	}
+	if appPublished(&Agent{PendingReview: true, App: &appSettings{Published: true}}) {
+		t.Fatal("dormant restored agent appeared published")
+	}
+	settingsRequest := httptest.NewRequest(http.MethodGet, appPath(restored)+"settings", nil)
+	settingsResponse := httptest.NewRecorder()
+	appSettingsHandler(settingsResponse, settingsRequest, restored)
+	if settingsResponse.Code != http.StatusConflict {
+		t.Fatalf("dormant app settings = %d %s", settingsResponse.Code, settingsResponse.Body.String())
+	}
+	if _, err := askApp(httptest.NewRequest(http.MethodPost, appPath(restored), nil), restored, "customer", &pb.AppPrompt{Prompt: "Run"}); err == nil {
+		t.Fatal("dormant restored agent ran through its app")
 	}
 
 	// Saving the reviewed scope is the deliberate activation step. An ordinary
