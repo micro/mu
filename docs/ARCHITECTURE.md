@@ -72,7 +72,7 @@ taxonomy of features. The full server-rendered console has these destinations:
 | Destination | Canonical web entry | Ownership and subordinate views |
 | --- | --- | --- |
 | Home | `/home` | `home/`: Overview, Feed, Library. Compose personal context, recent activity, pinned apps and service shortcuts. |
-| Inbox | `/inbox` | `inbox/`: Messages (All, Unread, Saved, Sent, Junk filters), Chats, Contacts, Groups. Projections over existing records. |
+| Inbox | `/inbox` | `inbox/`: Messages (All, Unread, Saved, Sent, Junk filters), Chats. Projections over existing correspondence and conversation records. |
 | Agents | `/agents` | `agent/`: Agents, Work (`/work`), Scheduled (`/agents?view=scheduled`). Agent-specific conversations use `/agent/<name>`. |
 | Apps | `/apps` | `service/apps/` and personal projections in `home/`: My apps (`/home/apps`), Explore (`/apps`), Kids (`/home?view=kids`). |
 | Studio | `/studio` | `studio/`: Apps (default collection), Agents, Workflows, Requests. New app, Builds and Publish are actions or subordinate views of Apps. |
@@ -88,10 +88,16 @@ navigation. They do not define the hierarchy of the full runtime.
 
 - A service owns its capabilities and canonical data. A composition reads,
   links and acts on the same records with their existing permission checks;
-  it must not introduce a duplicate store or a second implementation.
+  it must not introduce a duplicate store or a second implementation. Compose
+  across services through their APIs, record projections or contextual links;
+  do not turn a service directory into a tab of an unrelated product view.
 - Communication is not execution. Mixed chat history is an Inbox view at
   `/inbox?view=chats`; the existing renderer composes chat and agent threads
-  with work status. Direct/group chat and contacts stay in their own services.
+  with work status. Contacts and Groups are canonical service pages at
+  `/contacts` and `/groups`, under Services, not Inbox tabs. Compose consumes
+  the address book in its recipient picker and contacts can open the Inbox
+  editor; New chat selects a group through its existing membership service.
+  Group invitations and chat history are Inbox activity, not group management.
   Agents own their conversation execution; Work and Scheduled belong to Agents,
   with their outcomes linked to the source conversation and Inbox.
 - Apps are used in Apps, configured and published in Studio. Both use the same

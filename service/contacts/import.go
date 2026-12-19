@@ -91,9 +91,24 @@ func importHandler(w http.ResponseWriter, r *http.Request) {
 }
 
 func googleCard(r *http.Request, owner, query string) string {
-	if !HasExternal(owner) {
+	if !CanConnectExternal() {
 		return ""
 	}
+	b := `<section class="card"><h2>Google Contacts</h2>`
+	switch r.URL.Query().Get("connection") {
+	case "connected":
+		b += `<p role="status">Connected.</p>`
+	case "service-disconnected":
+		b += `<p role="status">Disconnected in Mu. Other Google services are unchanged.</p>`
+	case "declined", "failed":
+		b += `<p role="status">Google Contacts was not connected. Please try again.</p>`
+	}
+	if !HasExternal(owner) {
+		return b + `<p>Look up contacts from Google without copying them into Mu. Read-only.</p><a class="btn" href="/oauth2/google/contacts">Connect Google Contacts</a></section>`
+	}
+	b += `<p>Connected · Read-only. Disconnecting here stops Mu from accessing Contacts without changing your other Google services.</p><div class="form-actions">` +
+		app.GoogleDisconnectForm("contacts", "Google Contacts", "/contacts", auth.CSRFToken(r)) +
+		`<a href="/account?view=google-access#google-access">Manage Google access</a></div>`
 	var people []google.Person
 	var next string
 	var err error
@@ -102,7 +117,6 @@ func googleCard(r *http.Request, owner, query string) string {
 	} else {
 		people, next, err = google.ContactPage(owner, r.PostFormValue("google_page"))
 	}
-	b := `<section class="card"><h3>Google Contacts</h3>`
 	if err != nil {
 		return b + `<p role="status">Could not load Google Contacts. Try again, or reconnect from Account.</p></section>`
 	}
@@ -110,7 +124,11 @@ func googleCard(r *http.Request, owner, query string) string {
 		b += `<p>No matching Google contacts.</p>`
 	}
 	for _, p := range people {
-		b += `<div class="thin-row"><strong>` + html.EscapeString(p.Name) + `</strong><div class="text-sm text-muted">` + html.EscapeString(strings.TrimSpace(p.Email+" "+p.Phone)) + `</div></div>`
+		b += `<div class="thin-row"><strong>` + html.EscapeString(p.Name) + `</strong><div class="text-sm text-muted">`
+		if p.Email != "" {
+			b += composeLink(p.Email, auth.CSRFToken(r))
+		}
+		b += html.EscapeString(p.Phone) + `</div></div>`
 	}
 	if next != "" {
 		b += `<form method="POST" action="/contacts" class="form-action mt-3">` + app.CSRFField(auth.CSRFToken(r)) + `<input type="hidden" name="q" value=""><input type="hidden" name="google_page" value="` + html.EscapeString(next) + `"><button>More Google contacts</button> <a href="/contacts">First page</a></form>`

@@ -112,16 +112,11 @@ func GoogleGrantConnect(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, "https://accounts.google.com/o/oauth2/v2/auth?"+q.Encode(), http.StatusSeeOther)
 }
 
-// GoogleGrantDisconnect withdraws every grant. POST only: forgetting a grant is
-// a state change, and the CSRF middleware guards the methods that make one.
-//
-// All-or-nothing because Google's revoke endpoint is: revoking the refresh
-// token takes the whole grant with it, and there is no way to hand back one
-// scope. Offering a per-scope button that quietly dropped everything would be
-// worse than saying so.
+// GoogleGrantDisconnect either prevents Mu from using one service (without
+// revoking Google's shared token), or revokes and removes the entire grant.
 func GoogleGrantDisconnect(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
-		http.Redirect(w, r, "/account", http.StatusSeeOther)
+		app.MethodNotAllowed(w, r)
 		return
 	}
 	_, acc, err := auth.RequireSession(r)
@@ -129,17 +124,33 @@ func GoogleGrantDisconnect(w http.ResponseWriter, r *http.Request) {
 		app.RedirectToLogin(w, r)
 		return
 	}
-	if !auth.StrictCSRF(r) {
+	r.Body = http.MaxBytesReader(w, r.Body, 8192)
+	if r.ParseForm() != nil || !auth.StrictCSRF(r) {
 		app.Forbidden(w, r, "Invalid form token")
 		return
 	}
-	google.Disconnect(acc.ID)
 
 	ret := "/account"
-	if v := strings.TrimSpace(r.FormValue("return")); strings.HasPrefix(v, "/") && !strings.HasPrefix(v, "//") {
-		ret = v
+	status := "disconnected"
+	if what := r.PostForm.Get("service"); what != "" {
+		g, ok := grants[what]
+		if !ok {
+			app.BadRequest(w, r, "Unknown Google service")
+			return
+		}
+		if err := google.DisconnectScope(acc.ID, g.scope); err != nil {
+			app.Error(w, r, http.StatusServiceUnavailable, "Could not disconnect Google service. Please try again.")
+			return
+		}
+		status = "service-disconnected"
+		// Return only to known pages, not an arbitrary URL from the form.
+		if r.PostForm.Get("return") == g.ret {
+			ret = g.ret
+		}
+	} else {
+		google.Disconnect(acc.ID)
 	}
-	http.Redirect(w, r, ret+"?connection=disconnected", http.StatusSeeOther)
+	http.Redirect(w, r, googleGrantReturn(ret)+"connection="+status, http.StatusSeeOther)
 }
 
 // finishGoogleGrant completes a grant from the shared callback.
@@ -185,7 +196,7 @@ func finishGoogleGrant(w http.ResponseWriter, r *http.Request, what, code string
 		http.Redirect(w, r, googleGrantReturn(g.ret)+"connection=failed", http.StatusSeeOther)
 		return
 	}
-	google.Store(acc.ID, info.Email, tok.RefreshToken, strings.Fields(tok.Scope))
+	google.StoreGrant(acc.ID, info.Email, tok.RefreshToken, strings.Fields(tok.Scope), g.scope)
 	http.Redirect(w, r, googleGrantReturn(g.ret)+"connection=connected", http.StatusSeeOther)
 }
 
@@ -262,6 +273,8 @@ func renderGoogleCard(r *http.Request, acc *auth.Account, status string) string 
 	b.WriteString(`<div class="card" id="google"><h4>Google</h4>` + googleSignIn(r, acc) + `<h5>Service access</h5><p>Read-only Google connections.</p>`)
 
 	switch status {
+	case "service-disconnected":
+		b.WriteString(`<p class="text-sm text-success">Service disconnected in Mu. Other Google connections are unchanged.</p>`)
 	case "disconnected":
 		b.WriteString(`<p class="text-sm text-success">Service access removed. Revocation was requested from Google.</p>`)
 	case "failed", "declined":
@@ -296,15 +309,18 @@ func renderGoogleCard(r *http.Request, acc *auth.Account, status string) string 
 			} else if item.key == "calendar" {
 				b.WriteString(`<a href="/events?view=settings">Calendar settings</a>`)
 			}
+			b.WriteString(app.GoogleDisconnectForm(item.key, item.label, "/account", auth.CSRFToken(r)))
 		} else {
+			if google.ScopeDisabled(acc.ID, grants[item.key].scope) {
+				b.WriteString(`<span class="connection-state">Disconnected in Mu</span>`)
+			}
 			b.WriteString(`<a class="btn" aria-label="Connect ` + item.label + `" href="/oauth2/google/` + item.key + `">Connect</a>`)
 		}
 		b.WriteString(`</div>`)
 	}
 	b.WriteString(`</div><p class="text-sm text-muted">Reading Gmail in Inbox does not send messages to AI. Information used by your assistant to answer you is sent to this instance’s configured AI provider.</p><details class="disclosure"><summary>What Micro can access</summary><p>Your assistant and scheduled tasks can use these connections. Mail and files are not bulk imported. Gmail is limited to messages received in the last seven days; searches return headers, and reading a message shares up to 8,000 characters. Recent messages may quote older correspondence.</p></details>`)
 
-	list := google.Grants(acc.ID)
-	if len(list) == 0 {
+	if !google.Connected(acc.ID) {
 		b.WriteString(`<p class="text-sm text-muted mt-2">No Gmail, Calendar, Contacts or Drive access.</p></details></div>`)
 		return b.String()
 	}
@@ -312,7 +328,7 @@ func renderGoogleCard(r *http.Request, acc *auth.Account, status string) string 
 	// Which Google account the access came from. Usually the one you sign in
 	// with and not necessarily — they are two separate grants and a person can
 	// have two accounts, so this says whose rather than assuming.
-	who := list[0].Email
+	who := google.ConnectedEmail(acc.ID)
 	if who != "" {
 		b.WriteString(`<p class="text-sm text-muted mt-2">Granted from <strong>` +
 			htmlpkg.EscapeString(who) + `</strong>. All read-only.</p>`)
@@ -321,9 +337,9 @@ func renderGoogleCard(r *http.Request, acc *auth.Account, status string) string 
 	b.WriteString(`<div class="action-block"><form method="POST" action="/oauth2/google/disconnect" class="form-action m-0">` +
 		`<input type="hidden" name="_csrf" value="` + htmlpkg.EscapeString(auth.CSRFToken(r)) + `">` +
 		`<input type="hidden" name="return" value="/account">` +
-		`<button type="submit" class="btn-plain text-sm">Disconnect services</button>` +
+		`<button type="submit" class="btn-plain text-sm">Disconnect all services</button>` +
 		`</form>`)
-	b.WriteString(`<p class="action-note">Removes all service connections above. Google sign-in is unchanged.</p></div>`)
+	b.WriteString(`<p class="action-note">Individual disconnects stop Mu from using that service but do not revoke the shared Google permission. Disconnect all services to also request revocation at Google. Google sign-in is unchanged.</p></div>`)
 	b.WriteString(`</details></div>`)
 	return b.String()
 }

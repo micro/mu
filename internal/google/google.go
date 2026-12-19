@@ -26,6 +26,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
@@ -50,11 +51,13 @@ var httpClient = &http.Client{Timeout: 15 * time.Second}
 // package, never logged, and never leaves this package — callers get answers,
 // not tokens.
 type Connection struct {
-	AccountID    string    `json:"account_id"`
-	Email        string    `json:"email,omitempty"`
-	RefreshToken string    `json:"refresh_token"`
-	Scopes       []string  `json:"scopes,omitempty"`
-	Connected    time.Time `json:"connected"`
+	AccountID    string   `json:"account_id"`
+	Email        string   `json:"email,omitempty"`
+	RefreshToken string   `json:"refresh_token"`
+	Scopes       []string `json:"scopes,omitempty"`
+	// DisabledScopes persists Mu-side opt-outs even after incremental Google consent.
+	DisabledScopes []string  `json:"disabled_scopes,omitempty"`
+	Connected      time.Time `json:"connected"`
 	// Nil preserves the primary-calendar default; an empty list selects none.
 	Calendars         []string `json:"calendars"`
 	CalendarReminders bool     `json:"calendar_reminders,omitempty"`
@@ -118,16 +121,58 @@ func HasScope(accountID, scope string) bool {
 	if !ok || c.RefreshToken == "" {
 		return false
 	}
-	for _, s := range c.Scopes {
-		if s == scope {
-			return true
-		}
+	return connectionScope(c, scope)
+}
+
+// ScopeDisabled reports a service explicitly disconnected in Mu, not revoked at Google.
+func ScopeDisabled(accountID, scope string) bool {
+	mu.RLock()
+	defer mu.RUnlock()
+	c := conns[accountID]
+	return c != nil && slices.Contains(c.DisabledScopes, scope)
+}
+
+// DisconnectScope stops Mu from accessing one service, without revoking the shared
+// Google token. Every Google API obtains its token through accessToken, which
+// enforces this account-local opt-out. Only explicit reconnect can re-enable it.
+func DisconnectScope(accountID, scope string) error {
+	if !serviceScope(scope) {
+		return fmt.Errorf("unknown Google service")
+	}
+	mu.Lock()
+	defer mu.Unlock()
+	c := conns[accountID]
+	if c == nil || !connectionScope(c, scope) {
+		return nil
+	}
+	next := *c
+	next.DisabledScopes = append(slices.Clone(c.DisabledScopes), scope)
+	next.Connected = time.Now()
+	if scope == CalendarScope {
+		next.CalendarReminders = false
+	}
+	conns[accountID] = &next
+	if err := save(); err != nil {
+		conns[accountID] = c
+		return err
+	}
+	delete(access, accountID)
+	return nil
+}
+
+func serviceScope(scope string) bool {
+	switch scope {
+	case GmailScope, DriveScope, CalendarScope, ContactsScope:
+		return true
 	}
 	return false
 }
 
 // connectionScope is called while holding mu.
 func connectionScope(c *Connection, scope string) bool {
+	if slices.Contains(c.DisabledScopes, scope) {
+		return false
+	}
 	for _, granted := range c.Scopes {
 		if granted == scope {
 			return true
@@ -179,6 +224,9 @@ func Grants(accountID string) []Grant {
 	}
 	out := make([]Grant, 0, len(c.Scopes))
 	for _, s := range c.Scopes {
+		if !connectionScope(c, s) {
+			continue
+		}
 		// openid and email come along with every grant as the price of knowing
 		// which Google account it is. They are not capabilities anybody chose,
 		// so listing them as such would pad the audit with noise.
@@ -234,6 +282,16 @@ func ConnectionVersion(accountID string) time.Time {
 // Google only returns one on the first consent, and overwriting a good token
 // with "" would silently disconnect someone who re-authorised.
 func Store(accountID, email, refreshToken string, scopes []string) {
+	storeGrant(accountID, email, refreshToken, scopes, "")
+}
+
+// StoreGrant records incremental consent and only clears the opt-out for the
+// service the person explicitly chose to reconnect.
+func StoreGrant(accountID, email, refreshToken string, scopes []string, requested string) {
+	storeGrant(accountID, email, refreshToken, scopes, requested)
+}
+
+func storeGrant(accountID, email, refreshToken string, scopes []string, requested string) {
 	if accountID == "" || refreshToken == "" {
 		return
 	}
@@ -245,7 +303,30 @@ func Store(accountID, email, refreshToken string, scopes []string) {
 		calendars = old.Calendars
 		reminders = old.CalendarReminders
 	}
+	var disabled []string
+	old := conns[accountID]
+	if old != nil {
+		for _, scope := range old.DisabledScopes {
+			if scope != requested || !slices.Contains(scopes, requested) {
+				disabled = append(disabled, scope)
+			}
+		}
+	}
+	// Incremental consent may include earlier project permissions even when Mu
+	// has no corresponding grant (e.g. a revoked/expired token). Never activate
+	// a service the user did not choose or already have connected to this
+	// Google identity.
+	if requested != "" {
+		for _, scope := range scopes {
+			if serviceScope(scope) && scope != requested &&
+				(old == nil || !strings.EqualFold(old.Email, email) || !connectionScope(old, scope)) &&
+				!slices.Contains(disabled, scope) {
+				disabled = append(disabled, scope)
+			}
+		}
+	}
 	conns[accountID] = &Connection{
+		DisabledScopes:    disabled,
 		Calendars:         calendars,
 		CalendarReminders: reminders,
 		AccountID:         accountID,

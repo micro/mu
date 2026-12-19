@@ -158,6 +158,22 @@ func TestWorkspaceOnboardingBrowser(t *testing.T) {
 			chromedp.Poll(fmt.Sprintf("location.pathname === %q", entry.path), nil, chromedp.WithPollingTimeout(5*time.Second)))
 		screenshot(strings.ToLower(entry.label) + "-mobile")
 	}
+	for _, width := range []int{390, 1440} {
+		run("service card widths and navigation", emulation.SetDeviceMetricsOverride(int64(width), 844, 1, width == 390),
+			chromedp.Navigate(origin+"/services"), chromedp.WaitVisible(".service-directory .directory-card", chromedp.ByQuery),
+			chromedp.Poll(`(() => {
+			  const rows = [...document.querySelectorAll('.service-directory .directory-card:not([hidden])')];
+			  return rows.length > 2 && rows.every(r => Math.abs(r.getBoundingClientRect().width - rows[0].getBoundingClientRect().width) < 1);
+			})()`, nil, chromedp.WithPollingTimeout(5*time.Second)))
+		screenshot(fmt.Sprintf("services-%d", width))
+		for _, path := range []string{"/contacts", "/groups"} {
+			run("open canonical service page", chromedp.Navigate(origin+path),
+				chromedp.Poll(`!!document.querySelector('.runtime-navigation a[href="/services"][aria-current="page"]') && !document.querySelector('nav[aria-label="Inbox sections"]')`, nil, chromedp.WithPollingTimeout(5*time.Second)))
+		}
+		run("Inbox owns only communication views", chromedp.Navigate(origin+"/inbox"),
+			chromedp.Poll(`document.querySelectorAll('nav[aria-label="Inbox sections"] a').length === 2`, nil, chromedp.WithPollingTimeout(5*time.Second)))
+	}
+	run("restore phone viewport", emulation.SetDeviceMetricsOverride(390, 844, 1, true))
 	run("preserve legacy Chats deep links", chromedp.Navigate(origin+"/agent?view=chats&agent=micro"),
 		chromedp.WaitVisible(nav("/agents")+"[aria-current=page]", chromedp.ByQuery),
 		chromedp.Poll(`location.pathname === '/chats' && new URLSearchParams(location.search).get('agent') === 'micro' && !new URLSearchParams(location.search).has('view')`, nil, chromedp.WithPollingTimeout(5*time.Second)))

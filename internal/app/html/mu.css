@@ -1444,7 +1444,7 @@ body.signed-in:has(.room-layout,.conversation-layout)>footer{display:none}
 .directory-card>a.directory-content:is(:hover,:focus-visible){background:transparent;box-shadow:none}
 .directory-card>.pin-form{position:relative;z-index:1}
 .directory-list.service-directory{grid-template-columns:minmax(0,1fr);gap:10px}
-.service-directory .directory-row{align-items:center;padding:12px 16px}
+.service-directory .directory-row{align-self:stretch;align-items:center;padding:12px 16px}
 .service-directory .directory-content{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;column-gap:12px}
 .service-directory .directory-content>.service-icon{grid-row:span 2}
 .service-directory .directory-description{grid-column:2}

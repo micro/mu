@@ -7,8 +7,6 @@ func InboxSections(active string) string {
 	return ViewNavigation("Inbox sections", active, []ViewLink{
 		{Key: "messages", Label: "Messages", URL: "/inbox"},
 		{Key: "chats", Label: "Chats", URL: "/inbox?view=chats"},
-		{Key: "contacts", Label: "Contacts", URL: "/contacts"},
-		{Key: "groups", Label: "Groups", URL: "/groups"},
 	}, false)
 }
 

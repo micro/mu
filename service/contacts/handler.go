@@ -147,8 +147,7 @@ func listPage(w http.ResponseWriter, r *http.Request) {
 			fmt.Fprintf(&b, `<tr><td class="contact-name">%s</td>`, html.EscapeString(c.Name))
 			mailLink := "—"
 			if c.Email != "" {
-				mailLink = `<a href="/mail?to=` + html.EscapeString(neturl.QueryEscape(c.Email)) + `">` +
-					html.EscapeString(c.Email) + `</a>`
+				mailLink = composeLink(c.Email, csrf)
 			}
 			fmt.Fprintf(&b, `<td class="contact-meta" data-label="Email">%s</td><td class="contact-meta" data-label="Phone">%s</td><td class="contact-meta" data-label="Note">%s</td>`,
 				mailLink, orDash(c.Phone), orDash(c.Note))
@@ -164,8 +163,14 @@ func listPage(w http.ResponseWriter, r *http.Request) {
 		b.WriteString(`</tbody></table></div>`)
 	}
 	b.WriteString(googleCard(r, sess.Account, query))
-	b.WriteString(connectCard(sess.Account, r.URL.Query().Get("connection")))
-	app.Respond(w, r, app.Response{Title: "Contacts", Description: "Your address book", HTML: app.PageControls("", app.InboxSections("contacts"), "") + b.String()})
+	app.Respond(w, r, app.Response{Title: "Contacts", Description: "Your address book", HTML: b.String()})
+}
+
+// composeLink opens the existing Inbox editor, never sends a message. Keep
+// personal addresses out of query strings.
+func composeLink(email, csrf string) string {
+	return `<form method="POST" action="/inbox/new" class="form-action">` + app.CSRFField(csrf) +
+		`<input type="hidden" name="to" value="` + html.EscapeString(email) + `"><input type="hidden" name="mode" value="email"><button class="link-button" name="action" value="compose">` + html.EscapeString(email) + `</button></form>`
 }
 
 func orDash(s string) string {
@@ -173,41 +178,4 @@ func orDash(s string) string {
 		return "—"
 	}
 	return html.EscapeString(s)
-}
-
-// "" styles the page and, below 600px, unmakes the table — the
-// same treatment the files list gets, for the same reason: five columns on a
-// phone either scroll sideways or crush the name.
-
-func connectCard(owner, status string) string {
-	if !CanConnectExternal() {
-		return ""
-	}
-
-	note := ""
-	switch status {
-	case "connected":
-		note = `<p class="text-sm text-success m-0 mb-2">Connected. Names are now resolved against ` + html.EscapeString(ExternalName) + ` too.</p>`
-	case "declined":
-		note = `<p class="text-sm text-muted m-0 mb-2">No access granted — nothing changed.</p>`
-	case "failed":
-		note = `<p class="notice bad">That didn't complete. Try again.</p>`
-	}
-
-	var b strings.Builder
-	b.WriteString(`<div class="card mt-24">`)
-	b.WriteString(note)
-	if HasExternal(owner) {
-		b.WriteString(`<h4 class="m-0 mb-2 text-base">` + html.EscapeString(ExternalName) + `</h4>`)
-		b.WriteString(`<p class="text-sm text-secondary m-0">Attached and read-only. Names are looked up when you ask; ` +
-			`nothing from it is copied here. Manage it in <a href="/account">your account</a>.</p>`)
-	} else {
-		b.WriteString(`<h4 class="m-0 mb-2 text-base">Connect your ` + html.EscapeString(ExternalName) + `</h4>`)
-		b.WriteString(`<p class="text-sm text-secondary m-0 mb-3">Right now a name only resolves if you typed it in above. ` +
-			`Connect your address book and "email Sarah about Thursday" works without teaching Mu who Sarah is. ` +
-			`Read-only, and nothing is copied — names are looked up when you ask.</p>`)
-		b.WriteString(`<a href="/oauth2/google/contacts" class="btn">Connect ` + html.EscapeString(ExternalName) + `</a>`)
-	}
-	b.WriteString(`</div>`)
-	return b.String()
 }
