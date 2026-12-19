@@ -116,6 +116,103 @@ func (x *ListResponse) GetText() string {
 	return ""
 }
 
+type PostRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// A public update, at most 500 characters
+	Content       string `protobuf:"bytes,1,opt,name=content,proto3" json:"content,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PostRequest) Reset() {
+	*x = PostRequest{}
+	mi := &file_service_social_v1_social_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PostRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PostRequest) ProtoMessage() {}
+
+func (x *PostRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_service_social_v1_social_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PostRequest.ProtoReflect.Descriptor instead.
+func (*PostRequest) Descriptor() ([]byte, []int) {
+	return file_service_social_v1_social_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *PostRequest) GetContent() string {
+	if x != nil {
+		return x.Content
+	}
+	return ""
+}
+
+type PostResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	Url           string                 `protobuf:"bytes,2,opt,name=url,proto3" json:"url,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PostResponse) Reset() {
+	*x = PostResponse{}
+	mi := &file_service_social_v1_social_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PostResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PostResponse) ProtoMessage() {}
+
+func (x *PostResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_service_social_v1_social_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PostResponse.ProtoReflect.Descriptor instead.
+func (*PostResponse) Descriptor() ([]byte, []int) {
+	return file_service_social_v1_social_proto_rawDescGZIP(), []int{3}
+}
+
+func (x *PostResponse) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *PostResponse) GetUrl() string {
+	if x != nil {
+		return x.Url
+	}
+	return ""
+}
+
 type SearchRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// What to look for in posts on this instance
@@ -128,7 +225,7 @@ type SearchRequest struct {
 
 func (x *SearchRequest) Reset() {
 	*x = SearchRequest{}
-	mi := &file_service_social_v1_social_proto_msgTypes[2]
+	mi := &file_service_social_v1_social_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -140,7 +237,7 @@ func (x *SearchRequest) String() string {
 func (*SearchRequest) ProtoMessage() {}
 
 func (x *SearchRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_service_social_v1_social_proto_msgTypes[2]
+	mi := &file_service_social_v1_social_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -153,7 +250,7 @@ func (x *SearchRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SearchRequest.ProtoReflect.Descriptor instead.
 func (*SearchRequest) Descriptor() ([]byte, []int) {
-	return file_service_social_v1_social_proto_rawDescGZIP(), []int{2}
+	return file_service_social_v1_social_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *SearchRequest) GetQuery() string {
@@ -180,7 +277,7 @@ type SearchResponse struct {
 
 func (x *SearchResponse) Reset() {
 	*x = SearchResponse{}
-	mi := &file_service_social_v1_social_proto_msgTypes[3]
+	mi := &file_service_social_v1_social_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -192,7 +289,7 @@ func (x *SearchResponse) String() string {
 func (*SearchResponse) ProtoMessage() {}
 
 func (x *SearchResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_service_social_v1_social_proto_msgTypes[3]
+	mi := &file_service_social_v1_social_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -205,7 +302,7 @@ func (x *SearchResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SearchResponse.ProtoReflect.Descriptor instead.
 func (*SearchResponse) Descriptor() ([]byte, []int) {
-	return file_service_social_v1_social_proto_rawDescGZIP(), []int{3}
+	return file_service_social_v1_social_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *SearchResponse) GetText() string {
@@ -223,14 +320,20 @@ const file_service_social_v1_social_proto_rawDesc = "" +
 	"\vListRequest\x12\x14\n" +
 	"\x05limit\x18\x01 \x01(\x03R\x05limit\"\"\n" +
 	"\fListResponse\x12\x12\n" +
-	"\x04text\x18\x01 \x01(\tR\x04text\";\n" +
+	"\x04text\x18\x01 \x01(\tR\x04text\"'\n" +
+	"\vPostRequest\x12\x18\n" +
+	"\acontent\x18\x01 \x01(\tR\acontent\"0\n" +
+	"\fPostResponse\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12\x10\n" +
+	"\x03url\x18\x02 \x01(\tR\x03url\";\n" +
 	"\rSearchRequest\x12\x14\n" +
 	"\x05query\x18\x01 \x01(\tR\x05query\x12\x14\n" +
 	"\x05limit\x18\x02 \x01(\x03R\x05limit\"$\n" +
 	"\x0eSearchResponse\x12\x12\n" +
-	"\x04text\x18\x01 \x01(\tR\x04text2\xac\x01\n" +
+	"\x04text\x18\x01 \x01(\tR\x04text2\xfb\x01\n" +
 	"\x06Social\x12M\n" +
-	"\x04List\x12!.mu.service.social.v1.ListRequest\x1a\".mu.service.social.v1.ListResponse\x12S\n" +
+	"\x04List\x12!.mu.service.social.v1.ListRequest\x1a\".mu.service.social.v1.ListResponse\x12M\n" +
+	"\x04Post\x12!.mu.service.social.v1.PostRequest\x1a\".mu.service.social.v1.PostResponse\x12S\n" +
 	"\x06Search\x12#.mu.service.social.v1.SearchRequest\x1a$.mu.service.social.v1.SearchResponseBP\n" +
 	"'mu.micro.client.proto.service.social.v1P\x01Z#mu/proto/service/social/v1;socialv1b\x06proto3"
 
@@ -246,20 +349,24 @@ func file_service_social_v1_social_proto_rawDescGZIP() []byte {
 	return file_service_social_v1_social_proto_rawDescData
 }
 
-var file_service_social_v1_social_proto_msgTypes = make([]protoimpl.MessageInfo, 4)
+var file_service_social_v1_social_proto_msgTypes = make([]protoimpl.MessageInfo, 6)
 var file_service_social_v1_social_proto_goTypes = []any{
 	(*ListRequest)(nil),    // 0: mu.service.social.v1.ListRequest
 	(*ListResponse)(nil),   // 1: mu.service.social.v1.ListResponse
-	(*SearchRequest)(nil),  // 2: mu.service.social.v1.SearchRequest
-	(*SearchResponse)(nil), // 3: mu.service.social.v1.SearchResponse
+	(*PostRequest)(nil),    // 2: mu.service.social.v1.PostRequest
+	(*PostResponse)(nil),   // 3: mu.service.social.v1.PostResponse
+	(*SearchRequest)(nil),  // 4: mu.service.social.v1.SearchRequest
+	(*SearchResponse)(nil), // 5: mu.service.social.v1.SearchResponse
 }
 var file_service_social_v1_social_proto_depIdxs = []int32{
 	0, // 0: mu.service.social.v1.Social.List:input_type -> mu.service.social.v1.ListRequest
-	2, // 1: mu.service.social.v1.Social.Search:input_type -> mu.service.social.v1.SearchRequest
-	1, // 2: mu.service.social.v1.Social.List:output_type -> mu.service.social.v1.ListResponse
-	3, // 3: mu.service.social.v1.Social.Search:output_type -> mu.service.social.v1.SearchResponse
-	2, // [2:4] is the sub-list for method output_type
-	0, // [0:2] is the sub-list for method input_type
+	2, // 1: mu.service.social.v1.Social.Post:input_type -> mu.service.social.v1.PostRequest
+	4, // 2: mu.service.social.v1.Social.Search:input_type -> mu.service.social.v1.SearchRequest
+	1, // 3: mu.service.social.v1.Social.List:output_type -> mu.service.social.v1.ListResponse
+	3, // 4: mu.service.social.v1.Social.Post:output_type -> mu.service.social.v1.PostResponse
+	5, // 5: mu.service.social.v1.Social.Search:output_type -> mu.service.social.v1.SearchResponse
+	3, // [3:6] is the sub-list for method output_type
+	0, // [0:3] is the sub-list for method input_type
 	0, // [0:0] is the sub-list for extension type_name
 	0, // [0:0] is the sub-list for extension extendee
 	0, // [0:0] is the sub-list for field type_name
@@ -276,7 +383,7 @@ func file_service_social_v1_social_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_service_social_v1_social_proto_rawDesc), len(file_service_social_v1_social_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   4,
+			NumMessages:   6,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
