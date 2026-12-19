@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"time"
 
+	"mu/agent/modbot"
 	agentsocial "mu/agent/social"
 	"mu/internal/auth"
 	"mu/internal/group"
@@ -15,6 +16,8 @@ import (
 
 const SocialEditorialKind = agentsocial.ScheduleKind
 const SocialEditorialID = agentsocial.ScheduleID
+const ModbotKind = modbot.ScheduleKind
+const ModbotScheduleID = modbot.ScheduleID
 
 // Included brief facts come from bounded owned records, never an open-ended
 // tool loop. Planning shares the same model call and morning delivery.
@@ -27,6 +30,10 @@ func RunScheduled(owner, id, revision string, due time.Time) (handled bool, answ
 		}
 	}
 	if schedule == nil {
+		return true, "", nil
+	}
+	if schedule.Kind == ModbotKind {
+		modbot.RunSchedule(schedule, revision, due)
 		return true, "", nil
 	}
 	if schedule.Kind == SocialEditorialKind {

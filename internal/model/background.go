@@ -36,8 +36,26 @@ func SocialEnabled() bool {
 	return err == nil && strings.EqualFold(u.Hostname(), "micro.mu")
 }
 
+// Moderation is independent from content generation. Hosted Micro enables
+// bounded public review; self-hosted instances can opt in.
+func ModerationEnabled() bool {
+	switch strings.ToLower(strings.TrimSpace(settings.Get("MODBOT_ENABLED"))) {
+	case "on", "true", "yes", "1":
+		return true
+	case "off", "false", "no", "0":
+		return false
+	}
+	u, err := url.Parse(origin.Self())
+	return err == nil && strings.EqualFold(u.Hostname(), "micro.mu")
+}
+
 func checkBackground(caller string) error {
 	switch caller {
+	case "modbot":
+		if !ModerationEnabled() {
+			return fmt.Errorf("Modbot AI review is disabled")
+		}
+		return nil
 	case "social-update", "social-update-review":
 		if !SocialEnabled() {
 			return fmt.Errorf("social editorial updates are disabled")

@@ -97,7 +97,7 @@ const (
 	// services to a fourth, and moderation for the whole instance silently off
 	// if that fourth one ever failed to load.
 	//
-	// Now they say what happened and stop. agent/flagged subscribes.
+	// Now they say what happened and stop. agent/modbot subscribes.
 	//
 	// The event is deliberately a reference, never a copy of what somebody
 	// wrote. A subscriber must re-read the canonical service record and verify
@@ -107,6 +107,7 @@ const (
 	//
 	// Data: kind, id, owner, revision.
 	ContentPublished = "content_published"
+	ContentReported  = "content_reported"
 )
 
 // PublicationContent is the canonical public state a moderation consumer may
@@ -127,8 +128,15 @@ type PublicationContent struct {
 // an in-flight review is prevented from acting on content that was edited or
 // made private after it was queued.
 func PublicationChanged(kind, id, owner, revision string) {
-	if kind == "" || id == "" || revision == "" {
+	if kind == "" || id == "" || owner == "" || revision == "" {
 		return
+	}
+	// Durable references survive restarts; legacy broker hints remain for
+	// observers that do not require reliable delivery.
+	if err := Commit(nil, Record{Type: ContentPublished, Service: kind, Account: owner, Resource: id, Version: revision}); err != nil {
+		// The service has already saved its resource. Modbot also reconciles
+		// canonical public revisions on startup to recover this boundary.
+		fmt.Printf("publication outbox: %s %s: %v\n", kind, id, err)
 	}
 	Publish(Event{Type: ContentPublished, Data: map[string]interface{}{
 		"kind":     kind,

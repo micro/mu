@@ -1,0 +1,61 @@
+package admin
+
+import (
+	"fmt"
+	"html"
+	"net/http"
+	"sort"
+	"strings"
+
+	"mu/agent/modbot"
+	"mu/internal/app"
+	"mu/internal/auth"
+)
+
+func modbotQueueHTML(r *http.Request) string {
+	_, detail := modbot.Status()
+	_, list, err := modbot.Snapshot()
+	if err != nil {
+		return `<p class="text-muted">Modbot review queue unavailable.</p>`
+	}
+	var b strings.Builder
+	b.WriteString(`<section class="page-stack"><h2>Modbot</h2><p class="text-muted">` + html.EscapeString(detail) + `</p><p>Only public submissions and reports are reviewed. Hidden content is reversible; private workspaces are not reviewed.</p>`)
+	sort.SliceStable(list, func(i, j int) bool {
+		priority := func(s string) int {
+			if s == "manual" || s == "notice_failed" {
+				return 0
+			}
+			return 1
+		}
+		return priority(list[i].Status) < priority(list[j].Status)
+	})
+	n := 0
+	for _, v := range list {
+		if v.Status != "manual" && v.Status != "notice_failed" && v.Status != "pending" {
+			continue
+		}
+		c, ok := modbot.Publication(v.Kind, v.ID)
+		if !ok || c.Owner != v.Owner || c.Revision != v.Revision {
+			continue
+		}
+		if n >= 30 {
+			b.WriteString(`<p class="text-muted">More reviews remain in the queue.</p>`)
+			break
+		}
+		n++
+		title := c.Title
+		if title == "" {
+			title = v.Kind
+		}
+		text := []rune(c.Text)
+		if len(text) > 300 {
+			text = text[:300]
+		}
+		fmt.Fprintf(&b, `<div class="card page-stack"><h3>%s</h3><p class="text-muted">%s · %s · %s</p><p class="whitespace-pre-wrap">%s</p><form method="POST" action="/admin/flagged" class="form-actions">%s<input type="hidden" name="key" value="%s"><input type="hidden" name="type" value="%s"><input type="hidden" name="id" value="%s"><button class="btn" name="action" value="modbot_approve">Approve</button><button class="btn" name="action" value="modbot_hide">%s</button></form></div>`, html.EscapeString(title), html.EscapeString(v.Kind), html.EscapeString(v.Status), html.EscapeString(v.Verdict), html.EscapeString(string(text)), app.CSRFField(auth.CSRFToken(r)), html.EscapeString(v.Key), html.EscapeString(v.Kind), html.EscapeString(v.ID), map[bool]string{true: "Retry notice", false: "Hide"}[v.Status == "notice_failed"])
+	}
+	if n == 0 {
+		b.WriteString(`<p class="text-muted">No pending reviews.</p>`)
+	}
+	b.WriteString(`</section>`)
+	return b.String()
+}

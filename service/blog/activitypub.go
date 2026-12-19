@@ -10,6 +10,7 @@ import (
 
 	"mu/internal/app"
 	"mu/internal/auth"
+	"mu/internal/flag"
 )
 
 // APDomain returns the configured domain for ActivityPub URLs.
@@ -151,12 +152,12 @@ func OutboxHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	base := apBaseURL()
-	userPosts := PostsByAuthor(acc.Name)
+	userPosts := PostsByAuthorID(acc.ID, acc.Name)
 
 	// Filter out private posts
 	var publicPosts []*Post
 	for _, post := range userPosts {
-		if !post.Private {
+		if !post.Private && !flag.IsHidden("post", post.ID) {
 			publicPosts = append(publicPosts, post)
 		}
 	}

@@ -30,7 +30,7 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 		<a class="section-link" href="/admin/backup">Backups</a>
 		<a class="section-link" href="/admin/config">Config</a>
 		<a class="section-link" href="/admin/errors">Errors</a>
-		<a class="section-link" href="/admin/flagged">Flagged</a>
+		<a class="section-link" href="/admin/flagged">Moderation</a>
 		<a class="section-link" href="/admin/log">Logs</a>
 		<a class="section-link" href="/admin/mail">Mail</a>
 		<a class="section-link" href="/admin/oauth">OAuth</a>

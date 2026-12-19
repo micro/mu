@@ -2,6 +2,7 @@ package blog
 
 import (
 	"fmt"
+	"mu/internal/flag"
 	"strings"
 )
 
@@ -18,7 +19,7 @@ func RecentText(limit int) string {
 	sb.WriteString("Recent blog posts:\n")
 	n := 0
 	for _, p := range posts {
-		if p == nil || p.Private {
+		if p == nil || p.Private || flag.IsHidden("post", p.ID) {
 			continue
 		}
 		title := strings.TrimSpace(p.Title)

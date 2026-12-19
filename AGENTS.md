@@ -770,3 +770,14 @@ The personal space direction and outstanding connectivity work are documented in
 Home is a bounded launcher: shared Feed section cards, Apps then Recent in the main column and Upcoming/Inbox stacked independently beside them. On phones these columns stack with Apps first. Categories and app creation live outside Home; Home links directly to Studio without embedding its builder.
 
 The Apps catalogue reads a configurable live HTTPS index (XYZ by default), caches metadata and downloads a checksummed JSON package only after explicit installation. Do not bundle selected XYZ apps into Mu or seed them at first boot. Installing reuses Apps creation, ownership and sandbox rules; refreshing the catalogue must not edit installed apps.
+
+Platform moderation is owned by `agent/modbot` (a registered no-tools
+platform identity for policy questions). Public publication references and
+reports feed its durable queue; a stable Micro-owned Events/Work schedule
+drains it hourly, with at most eight contextual calls per UTC hour. A
+boot-only public-reference reconciliation covers the legacy source-save/outbox
+handoff. Never scan private/unlisted content, do not place source text in
+the event or review journal, and revalidate owner/revision under the owning
+service lock before a reversible hide. Empty queues and unchanged revisions
+cost no inference. Unknown or oversized submissions and interrupted/exhausted
+reviews remain for a human operator. Modbot never deletes a publication.

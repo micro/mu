@@ -233,6 +233,7 @@ var settingGroups = []settingGroup{
 			"PASSKEY_ORIGIN",
 			"PASSKEY_RP_ID",
 		}},
+	{Name: "Moderation", Does: "Modbot reviews new public content; no private workspace access.", Vars: []string{"MODBOT_ENABLED"}},
 	{Name: "Social",
 		Does:  "Native editorial updates and optional ATProto viewing.",
 		Needs: nil,

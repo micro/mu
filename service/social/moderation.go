@@ -7,6 +7,8 @@ import (
 
 type moderationStore struct{}
 
+func (moderationStore) Public(id string) bool { _, ok := ModerationPublication(id); return ok }
+
 func (moderationStore) RefreshCache() {
 	mutex.Lock()
 	updateCacheLocked()

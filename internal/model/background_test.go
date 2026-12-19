@@ -56,3 +56,14 @@ func TestSocialEditorialSwitch(t *testing.T) {
 		t.Fatal("social must not activate unrelated background agents")
 	}
 }
+
+func TestModbotDedicatedBackgroundSwitch(t *testing.T) {
+	t.Setenv("MODBOT_ENABLED", "off")
+	if checkBackground("modbot") == nil {
+		t.Fatal("disabled Modbot permitted")
+	}
+	t.Setenv("MODBOT_ENABLED", "on")
+	if checkBackground("modbot") != nil || BackgroundEnabled() {
+		t.Fatal("Modbot should not enable other background producers")
+	}
+}

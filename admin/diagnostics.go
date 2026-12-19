@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"mu/agent/digest"
+	"mu/agent/modbot"
 	agentsocial "mu/agent/social"
 	"mu/internal/app"
 	"mu/internal/auth"
@@ -132,9 +133,19 @@ func runHealthChecks(testDigest, testFederation bool) []healthCheck {
 		checkMarkets(),
 		checkDigest(testDigest),
 		checkSocialEditorial(),
+		checkModbot(),
 		checkMail(),
 		checkFederation(testFederation),
 	}
+}
+
+func checkModbot() healthCheck {
+	ok, detail := modbot.Status()
+	status := "ok"
+	if !ok {
+		status = "warning"
+	}
+	return healthCheck{Name: "Modbot", Status: status, Detail: detail}
 }
 
 func checkSocialEditorial() healthCheck {

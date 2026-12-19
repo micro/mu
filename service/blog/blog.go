@@ -355,6 +355,7 @@ func Load() {
 
 	// Register with moderation subsystem
 	flag.RegisterDeleter("post", &postDeleter{})
+	flag.RegisterDeleter("comment", commentModeration{})
 
 	// Register with admin delete
 	data.RegisterDeleter("blog", DeletePost)
@@ -363,13 +364,15 @@ func Load() {
 // postDeleter implements flag.ContentDeleter interface
 type postDeleter struct{}
 
+func (*postDeleter) Public(id string) bool { _, ok := ModerationPublication("post", id); return ok }
+
 func (d *postDeleter) Delete(id string) error {
 	return DeletePost(id)
 }
 
 func (d *postDeleter) Get(id string) interface{} {
 	post := GetPost(id)
-	if post == nil {
+	if post == nil || post.Private {
 		return nil
 	}
 	return flag.PostContent{
@@ -1120,6 +1123,9 @@ func commentPublicationRevision(comment *Comment) string {
 func ModerationPublication(kind, id string) (event.PublicationContent, bool) {
 	mutex.RLock()
 	defer mutex.RUnlock()
+	return moderationPublicationLocked(kind, id)
+}
+func moderationPublicationLocked(kind, id string) (event.PublicationContent, bool) {
 	switch kind {
 	case "post":
 		post := postsMap[id]
@@ -1140,6 +1146,35 @@ func ModerationPublication(kind, id string) (event.PublicationContent, bool) {
 		}
 	}
 	return event.PublicationContent{}, false
+}
+
+func ModerationReferences() []event.Record {
+	mutex.RLock()
+	defer mutex.RUnlock()
+	var refs []event.Record
+	for _, p := range posts {
+		if p != nil && !p.Private && p.AuthorID != "" {
+			refs = append(refs, event.Record{Type: event.ContentPublished, Service: "post", Account: p.AuthorID, Resource: p.ID, Version: postPublicationRevision(p)})
+		}
+	}
+	for _, c := range comments {
+		if c != nil && c.AuthorID != "" {
+			if p := postsMap[c.PostID]; p != nil && !p.Private {
+				refs = append(refs, event.Record{Type: event.ContentPublished, Service: "comment", Account: c.AuthorID, Resource: c.ID, Version: commentPublicationRevision(c)})
+			}
+		}
+	}
+	return refs
+}
+func ModerationHide(c event.PublicationContent, reason string) (bool, error) {
+	mutex.RLock()
+	defer mutex.RUnlock()
+	current, ok := moderationPublicationLocked(c.Kind, c.ID)
+	if !ok || current.Owner != c.Owner || current.Revision != c.Revision || flag.IsApproved(c.Kind, c.ID) {
+		return false, nil
+	}
+	err := flag.AdminFlag(c.Kind, c.ID, "system:modbot:"+reason)
+	return err == nil && flag.IsHidden(c.Kind, c.ID), err
 }
 
 // GetComments retrieves all comments for a post
@@ -1564,6 +1599,14 @@ func PostHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// An upheld public moderation decision also blocks direct public links.
+	if !post.Private && flag.IsHidden("post", post.ID) {
+		_, viewer := auth.TrySession(r)
+		if viewer == nil || (!viewer.Admin && viewer.ID != post.AuthorID) {
+			http.NotFound(w, r)
+			return
+		}
+	}
 	// Private drafts are readable by their author and instance administrators.
 	if post.Private {
 		w.Header().Set("Cache-Control", "private, no-store")

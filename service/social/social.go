@@ -98,11 +98,35 @@ func socialPublicationRevision(message *Message) string {
 func ModerationPublication(id string) (event.PublicationContent, bool) {
 	mutex.RLock()
 	defer mutex.RUnlock()
+	return moderationPublicationLocked(id)
+}
+func moderationPublicationLocked(id string) (event.PublicationContent, bool) {
 	message := getMessage(id)
 	if message == nil || message.AuthorID == "" || message.AuthorID == "_system" {
 		return event.PublicationContent{}, false
 	}
 	return event.PublicationContent{Kind: "social", ID: id, Owner: message.AuthorID, Revision: socialPublicationRevision(message), Text: message.Content}, true
+}
+func ModerationReferences() []event.Record {
+	mutex.RLock()
+	defer mutex.RUnlock()
+	var refs []event.Record
+	for _, m := range messages {
+		if m != nil && m.AuthorID != "" && m.AuthorID != "_system" {
+			refs = append(refs, event.Record{Type: event.ContentPublished, Service: "social", Account: m.AuthorID, Resource: m.ID, Version: socialPublicationRevision(m)})
+		}
+	}
+	return refs
+}
+func ModerationHide(c event.PublicationContent, reason string) (bool, error) {
+	mutex.RLock()
+	defer mutex.RUnlock()
+	current, ok := moderationPublicationLocked(c.ID)
+	if !ok || current.Owner != c.Owner || current.Revision != c.Revision || flag.IsApproved("social", c.ID) {
+		return false, nil
+	}
+	err := flag.AdminFlag("social", c.ID, "system:modbot:"+reason)
+	return err == nil && flag.IsHidden("social", c.ID), err
 }
 
 func Load() {

@@ -9,7 +9,9 @@ import (
 	"sync"
 	"time"
 
+	"fmt"
 	"mu/internal/data"
+	"mu/internal/event"
 )
 
 // FlaggedItem represents a piece of content that has been flagged.
@@ -84,12 +86,27 @@ func Deleter(contentType string) (ContentDeleter, bool) {
 
 // Add adds a flag to content (returns new flag count, already flagged bool, error).
 func Add(contentType, contentID, username string) (int, bool, error) {
+	if username == "" || contentID == "" {
+		return 0, false, fmt.Errorf("missing report identity")
+	}
+	if d, ok := Deleter(contentType); ok {
+		if public, ok := d.(interface{ Public(string) bool }); ok && !public.Public(contentID) {
+			return 0, false, fmt.Errorf("content is not public")
+		}
+	}
 	key := contentType + ":" + contentID
 
 	mutex.Lock()
 	defer mutex.Unlock()
 
 	item, exists := flags[key]
+	previous := item
+	if exists {
+		copy := *item
+		copy.FlaggedBy = append([]string(nil), item.FlaggedBy...)
+		item = &copy
+		flags[key] = item
+	}
 	if !exists {
 		item = &FlaggedItem{
 			ContentType: contentType,
@@ -115,7 +132,23 @@ func Add(contentType, contentID, username string) (int, bool, error) {
 		item.Flagged = true
 	}
 
-	saveUnlocked()
+	b, err := json.Marshal(flags)
+	if err == nil {
+		switch contentType {
+		case "social", "post", "comment", "app":
+			err = event.Commit(map[string][]byte{"flags.json": b}, event.Record{Type: event.ContentReported, Service: contentType, Account: username, Resource: contentID})
+		default:
+			err = saveUnlocked()
+		}
+	}
+	if err != nil {
+		if exists {
+			flags[key] = previous
+		} else {
+			delete(flags, key)
+		}
+		return 0, false, err
+	}
 	return item.FlagCount, false, nil
 }
 
@@ -142,7 +175,9 @@ func Item(contentType, contentID string) *FlaggedItem {
 	mutex.RLock()
 	defer mutex.RUnlock()
 	if item, exists := flags[key]; exists {
-		return item
+		copy := *item
+		copy.FlaggedBy = append([]string(nil), item.FlaggedBy...)
+		return &copy
 	}
 	return nil
 }
@@ -154,7 +189,9 @@ func All() []*FlaggedItem {
 	var items []*FlaggedItem
 	for _, item := range flags {
 		if item.FlagCount > 0 {
-			items = append(items, item)
+			copy := *item
+			copy.FlaggedBy = append([]string(nil), item.FlaggedBy...)
+			items = append(items, &copy)
 		}
 	}
 	return items
@@ -193,7 +230,7 @@ func AdminFlag(contentType, contentID, username string) error {
 	mutex.Lock()
 	// Social messages are immutable. An operator's approval must also win
 	// against a classifier that was already in flight when Approve ran.
-	if item := flags[key]; contentType == "social" && strings.HasPrefix(username, "system:") && item != nil && item.Approved && !item.Flagged {
+	if item := flags[key]; strings.HasPrefix(username, "system:") && item != nil && item.Approved && !item.Flagged {
 		mutex.Unlock()
 		return nil
 	}
