@@ -177,7 +177,7 @@ func (x *HeadlinesResponse) GetItems() []*Headline {
 
 type ListRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// today to restrict headlines to the caller’s local calendar day
+	// today for the caller’s local calendar day; recent for the past 24 hours
 	Day string `protobuf:"bytes,1,opt,name=day,proto3" json:"day,omitempty"`
 	// Optional topic/category filter (e.g. tech, world, business)
 	Topic string `protobuf:"bytes,2,opt,name=topic,proto3" json:"topic,omitempty"`

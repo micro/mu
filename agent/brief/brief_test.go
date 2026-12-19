@@ -48,3 +48,16 @@ func TestAttemptReservationSurvivesRestart(t *testing.T) {
 		t.Fatal("restart lost the hourly attempt limit")
 	}
 }
+
+func TestSaidOnlyIncludesToday(t *testing.T) {
+	oldEntries := entries
+	defer func() { entries = oldEntries }()
+	entries = []Entry{
+		{Text: "Yesterday's brief", Day: time.Now().AddDate(0, 0, -1).Format("2006-01-02")},
+		{Text: "Today's brief", Day: today()},
+	}
+	got := said()
+	if len(got) != 1 || got[0] != "Today's brief" {
+		t.Fatalf("unexpected prior editions: %v", got)
+	}
+}

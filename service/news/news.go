@@ -905,12 +905,14 @@ func parsePublishTime(item *gofeed.Item) time.Time {
 				return parsed
 			}
 		}
-		app.Log("news", "Failed to parse timestamp for %s: %s - using current time", item.Link, item.Published)
+		app.Log("news", "Failed to parse publication timestamp for %s: %s", item.Link, item.Published)
 	} else {
-		app.Log("news", "No timestamp available for %s - using current time", item.Link)
+		app.Log("news", "No publication timestamp available for %s", item.Link)
 	}
 
-	return time.Now()
+	// An undated article can still be browsed, but must not be treated as
+	// freshly published merely because the feed was fetched again.
+	return time.Time{}
 }
 
 // cleanAndTruncateDescription cleans HTML and truncates description to first sentence

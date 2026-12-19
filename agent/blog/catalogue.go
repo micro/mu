@@ -79,8 +79,11 @@ func contributors(category string) []contributor {
 			// News is the spine of an opinion piece, so it is asked about this
 			// category specifically. Every other service is asked for whatever
 			// it has; a market price is not about "tech".
-			if spec.Name == "news" && category != "" {
-				c.args["topic"] = category
+			if spec.Name == "news" && name == "List" {
+				c.args["day"] = "recent"
+				if category != "" {
+					c.args["topic"] = category
+				}
 			}
 			out = append(out, c)
 		}
