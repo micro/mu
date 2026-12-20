@@ -44,11 +44,24 @@ func ConnectionFields(c Connection, firstRun bool) string {
 	esc := html.EscapeString
 	b.WriteString(`<label class="field-label">AI provider<select name="provider" class="form-input w-full">`)
 	if firstRun {
-		b.WriteString(`<option value="later">Set up later</option>`)
+		later := ""
+		if !ok {
+			later = " selected"
+		}
+		b.WriteString(`<option value="later"`+later+`>Set up later</option>`)
 	} else {
 		b.WriteString(`<option value="">Choose a provider</option>`)
 	}
-	for _, p := range Providers() {
+	// Keep the established web ordering while preserving CLI choice numbers.
+	providers := Providers()
+	for i, p := range providers {
+		if p.ID == "aimlapi" {
+			copy(providers[1:i+1], providers[:i])
+			providers[0] = p
+			break
+		}
+	}
+	for _, p := range providers {
 		sel := ""
 		if ok && selected.ID == p.ID {
 			sel = " selected"
@@ -57,7 +70,7 @@ func ConnectionFields(c Connection, firstRun bool) string {
 		if !firstRun {
 			savedModel = settings.Get(p.ModelSetting)
 		}
-		b.WriteString(`<option value="`+esc(p.ID)+`" data-key-url="`+esc(p.KeyURL)+`" data-model="`+esc(savedModel)+`"`+sel+`>`+esc(p.Name)+`</option>`)
+		b.WriteString(`<option value="`+esc(p.ID)+`"`+sel+` data-key-url="`+esc(p.KeyURL)+`" data-model="`+esc(savedModel)+`">`+esc(p.Name)+`</option>`)
 	}
 	b.WriteString(`</select></label>
 <div data-ai-connection-fields>
