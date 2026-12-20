@@ -1,13 +1,26 @@
 package social
 
 import (
+	"fmt"
+
 	"mu/internal/data"
 	"mu/internal/flag"
 )
 
 type moderationStore struct{}
 
+var _ flag.PublicReporter = moderationStore{}
+
 func (moderationStore) Public(id string) bool { _, ok := ModerationPublication(id); return ok }
+func (moderationStore) ReportPublic(id, username string) (int, bool, error) {
+	mutex.RLock()
+	defer mutex.RUnlock()
+	c, ok := moderationPublicationLocked(id)
+	if !ok {
+		return 0, false, fmt.Errorf("public social post not found")
+	}
+	return flag.AddRevision("social", id, c.Revision, username)
+}
 
 func (moderationStore) RefreshCache() {
 	mutex.Lock()

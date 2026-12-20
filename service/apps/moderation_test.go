@@ -103,7 +103,7 @@ func TestCatalogueRequiresCurrentReview(t *testing.T) {
 		t.Fatal(err)
 	}
 	check(true)
-	if err := flag.AdminFlag("app", a.Slug, "operator"); err != nil {
+	if hidden, _, err := ModerationHide(next, "OPERATOR_REVIEW"); err != nil || !hidden {
 		t.Fatal(err)
 	}
 	check(false)

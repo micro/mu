@@ -18,22 +18,22 @@ func TestVisibilityEventsShareTheDurableFlagBoundary(t *testing.T) {
 	// Community reports remain facts of their own. The threshold transition
 	// adds one explicit visibility event in the same durable flags commit.
 	for i := 1; i <= 3; i++ {
-		if _, _, err := Add("comment", "reported-comment", fmt.Sprintf("reporter-%d", i)); err != nil {
+		if _, _, err := AddRevision("comment", "reported-comment", "r1", fmt.Sprintf("reporter-%d", i)); err != nil {
 			t.Fatal(err)
 		}
 	}
 	want := []event.Record{
-		{Type: event.ContentReported, Service: "comment", Resource: "reported-comment"},
-		{Type: event.ContentReported, Service: "comment", Resource: "reported-comment"},
-		{Type: event.ContentReported, Service: "comment", Resource: "reported-comment"},
-		{Type: event.ContentHidden, Service: "comment", Resource: "reported-comment", Correlation: "1"},
+		{Type: event.ContentReported, Service: "comment", Resource: "reported-comment", Version: "r1"},
+		{Type: event.ContentReported, Service: "comment", Resource: "reported-comment", Version: "r1"},
+		{Type: event.ContentReported, Service: "comment", Resource: "reported-comment", Version: "r1"},
+		{Type: event.ContentHidden, Service: "comment", Resource: "reported-comment", Version: "r1", Correlation: "1"},
 	}
 	for _, kind := range []string{"post", "comment", "social", "app"} {
 		id := "operator-" + kind
-		if err := AdminFlag(kind, id, "operator"); err != nil {
+		if _, err := AdminFlagRevisionTransition(kind, id, "r1", "system:moderation"); err != nil {
 			t.Fatal(err)
 		}
-		want = append(want, event.Record{Type: event.ContentHidden, Service: kind, Resource: id, Correlation: "1"})
+		want = append(want, event.Record{Type: event.ContentHidden, Service: kind, Resource: id, Version: "r1", Correlation: "1"})
 		if err := ApproveRevision(kind, id, "r1"); err != nil {
 			t.Fatal(err)
 		}
@@ -60,6 +60,27 @@ func TestVisibilityEventsShareTheDurableFlagBoundary(t *testing.T) {
 	}
 	if b, err := persist.Read("flags.json"); err != nil || len(b) == 0 {
 		t.Fatalf("flag state was not committed with visibility facts: %v", err)
+	}
+}
+
+func TestReportsDoNotCarryVotesAcrossPublicationRevisions(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	mutex.Lock()
+	flags = make(map[string]*FlaggedItem)
+	mutex.Unlock()
+
+	for _, reporter := range []string{"one", "two"} {
+		if _, _, err := AddRevision("post", "edited-post", "r1", reporter); err != nil {
+			t.Fatal(err)
+		}
+	}
+	count, already, err := AddRevision("post", "edited-post", "r2", "three")
+	if err != nil || already || count != 1 || IsHidden("post", "edited-post") {
+		t.Fatalf("new revision inherited reports: count=%d already=%t hidden=%t err=%v", count, already, IsHidden("post", "edited-post"), err)
+	}
+	item := Item("post", "edited-post")
+	if item == nil || item.ReportedRevision != "r2" || len(item.FlaggedBy) != 1 || item.FlaggedBy[0] != "three" {
+		t.Fatalf("report revision state = %+v", item)
 	}
 }
 

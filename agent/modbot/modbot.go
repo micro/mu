@@ -49,6 +49,24 @@ func hide(c event.PublicationContent, reason string) (bool, string, error) {
 	return false, "", nil
 }
 
+// HidePublication applies one operator decision through the owning service's
+// revision guard. It never deletes the resource and cannot hide a private,
+// unlisted, missing or concurrently edited publication.
+func HidePublication(kind, id string) error {
+	c, ok := Publication(kind, id)
+	if !ok {
+		return fmt.Errorf("public resource not found")
+	}
+	applied, _, err := hide(c, "OPERATOR_REVIEW")
+	if err != nil {
+		return err
+	}
+	if !applied {
+		return fmt.Errorf("publication changed")
+	}
+	return nil
+}
+
 // Register a real platform identity for policy questions. Chat cannot read the
 // queue, execute a moderation action or grant an appeal.
 func register() {
