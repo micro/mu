@@ -139,10 +139,14 @@ func Add(contentType, contentID, username string) (int, bool, error) {
 
 	b, err := json.Marshal(flags)
 	if err == nil {
-		switch contentType {
-		case "social", "post", "comment", "app":
-			err = event.Commit(map[string][]byte{"flags.json": b}, event.Record{Type: event.ContentReported, Service: contentType, Account: username, Resource: contentID})
-		default:
+		if moderatedType(contentType) {
+			records := []event.Record{{Type: event.ContentReported, Service: contentType, Account: username, Resource: contentID}}
+			wasHidden := previous != nil && previous.Flagged
+			if item.Flagged && !wasHidden {
+				records = append(records, event.Record{Type: event.ContentHidden, Service: contentType, Account: username, Resource: contentID})
+			}
+			err = event.Commit(map[string][]byte{"flags.json": b}, records...)
+		} else {
 			err = saveUnlocked()
 		}
 	}
@@ -211,7 +215,14 @@ func ApproveRevision(contentType, contentID, revision string) error {
 	mutex.Lock()
 	old := flags[key]
 	flags[key] = &FlaggedItem{ContentType: contentType, ContentID: contentID, Approved: true, ApprovedRevision: revision}
-	err := saveUnlocked()
+	b, err := json.Marshal(flags)
+	if err == nil {
+		if old != nil && old.Flagged && moderatedType(contentType) {
+			err = event.Commit(map[string][]byte{"flags.json": b}, event.Record{Type: event.ContentRestored, Service: contentType, Account: "system:moderation", Resource: contentID, Version: revision})
+		} else {
+			err = saveUnlocked()
+		}
+	}
 	if err != nil {
 		if old == nil {
 			delete(flags, key)
@@ -258,8 +269,14 @@ func adminFlag(contentType, contentID, username, revision string) error {
 		mutex.Unlock()
 		return nil
 	}
+	old := flags[key]
+	wasHidden := old != nil && old.Flagged
 	adminFlagger := username + " (admin)"
 	if item, exists := flags[key]; exists {
+		copy := *item
+		copy.FlaggedBy = append([]string(nil), item.FlaggedBy...)
+		item = &copy
+		flags[key] = item
 		item.Approved = false
 		item.FlagCount = 3
 		item.Flagged = true
@@ -276,7 +293,21 @@ func adminFlag(contentType, contentID, username, revision string) error {
 			FlaggedAt:   time.Now(),
 		}
 	}
-	err := saveUnlocked()
+	b, err := json.Marshal(flags)
+	if err == nil {
+		if !wasHidden && moderatedType(contentType) {
+			err = event.Commit(map[string][]byte{"flags.json": b}, event.Record{Type: event.ContentHidden, Service: contentType, Account: username, Resource: contentID, Version: revision})
+		} else {
+			err = saveUnlocked()
+		}
+	}
+	if err != nil {
+		if old == nil {
+			delete(flags, key)
+		} else {
+			flags[key] = old
+		}
+	}
 	mutex.Unlock()
 
 	if err != nil {
@@ -320,6 +351,10 @@ func contains(slice []string, item string) bool {
 		}
 	}
 	return false
+}
+
+func moderatedType(contentType string) bool {
+	return contentType == "social" || contentType == "post" || contentType == "comment" || contentType == "app"
 }
 
 // PostContent represents post data for display in moderation views.

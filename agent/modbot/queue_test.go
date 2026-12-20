@@ -2,6 +2,9 @@ package modbot
 
 import (
 	"fmt"
+	"net/http"
+	"net/http/httptest"
+	"strings"
 	"testing"
 	"time"
 
@@ -154,6 +157,88 @@ func TestReviewNeverUsesPrivateOrStaleSource(t *testing.T) {
 	if err != nil || len(list) != 1 {
 		t.Fatalf("private content entered queue: %v %+v", err, list)
 	}
+	// The same real public record proves the reversible visibility lifecycle.
+	now := time.Date(2026, 12, 20, 9, 0, 0, 0, time.UTC)
+	if err := flag.AdminFlag(c.Kind, c.ID, "operator"); err != nil {
+		t.Fatal(err)
+	}
+	if err := recordVisibility(event.Record{Type: event.ContentHidden, Service: c.Kind, Account: "operator", Resource: c.ID, Version: c.Revision}, c, now); err != nil {
+		t.Fatal(err)
+	}
+	var notices []string
+	r := runner{
+		canAsk: func() bool { return false },
+		current: func(Review) (event.PublicationContent, bool) {
+			return blog.ModerationPublication("post", c.ID)
+		},
+		notify: func(v Review) error {
+			notices = append(notices, v.Notice)
+			return nil
+		},
+	}
+	if err := drain(now, r); err != nil {
+		t.Fatal(err)
+	}
+	_, list, err = Snapshot()
+	if err != nil || len(list) != 1 || list[0].Status != "hidden" || list[0].Notice != noticeHidden || list[0].NoticeStatus != "sent" {
+		t.Fatalf("hidden notice not durable: %v %+v", err, list)
+	}
+	k := list[0].Key
+	for _, id := range []string{c.Owner, "different-owner"} {
+		auth.SetAccountForTest(&auth.Account{ID: id, Name: id})
+		defer auth.RemoveAccountForTest(id)
+	}
+	request := func(owner, method string, csrf bool) *http.Request {
+		session, err := auth.CreateSession(owner)
+		if err != nil {
+			t.Fatal(err)
+		}
+		r := httptest.NewRequest(method, "/agent/modbot/appeal?review="+k, nil)
+		r.AddCookie(&http.Cookie{Name: "session", Value: session.Token})
+		if csrf {
+			r.Header.Set("X-CSRF-Token", auth.CSRFToken(r))
+		}
+		return r
+	}
+	w := httptest.NewRecorder()
+	AppealHandler(w, request("different-owner", http.MethodGet, false))
+	if w.Code != http.StatusNotFound {
+		t.Fatalf("another account discovered appeal metadata: %d", w.Code)
+	}
+	w = httptest.NewRecorder()
+	AppealHandler(w, request(c.Owner, http.MethodGet, false))
+	if w.Code != http.StatusOK || !strings.Contains(w.Body.String(), "Request human review") {
+		t.Fatalf("author appeal page: %d %s", w.Code, w.Body.String())
+	}
+	w = httptest.NewRecorder()
+	AppealHandler(w, request(c.Owner, http.MethodPost, false))
+	if w.Code != http.StatusForbidden {
+		t.Fatalf("appeal accepted without CSRF: %d", w.Code)
+	}
+	w = httptest.NewRecorder()
+	AppealHandler(w, request(c.Owner, http.MethodPost, true))
+	if w.Code != http.StatusSeeOther {
+		t.Fatalf("author appeal failed: %d %s", w.Code, w.Body.String())
+	}
+	if err := Appeal(k, c.Owner); err != nil {
+		t.Fatalf("appeal was not idempotent: %v", err)
+	}
+	if err := Resolve(k, false); err != nil {
+		t.Fatal(err)
+	}
+	if flag.IsHidden(c.Kind, c.ID) {
+		t.Fatal("approved appeal remained hidden")
+	}
+	if err := drain(now.Add(time.Hour), r); err != nil {
+		t.Fatal(err)
+	}
+	_, list, err = Snapshot()
+	if err != nil || len(list) != 1 || list[0].Status != "cleared" || list[0].Notice != noticeRestored || list[0].NoticeStatus != "sent" || !list[0].Appealed {
+		t.Fatalf("restoration notice not durable: %v %+v", err, list)
+	}
+	if len(notices) != 2 || notices[0] != noticeHidden || notices[1] != noticeRestored {
+		t.Fatalf("notice sequence %v", notices)
+	}
 	stale := c
 	stale.Revision = "stale"
 	if hidden, err := hide(stale, "HARMFUL"); hidden || err != nil {
@@ -264,5 +349,25 @@ func TestAppClearancePersistsWithoutReclassifying(t *testing.T) {
 	_, rows, err := Snapshot()
 	if err != nil || len(rows) != 1 || rows[0].Status != "cleared" || calls != 1 || approvals != 2 {
 		t.Fatalf("decision not resumed exactly: %+v %v calls=%d approvals=%d", rows, err, calls, approvals)
+	}
+}
+
+func TestEveryPublicKindRecordsExplicitNoticeState(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	now := time.Date(2026, 12, 20, 10, 0, 0, 0, time.UTC)
+	for _, kind := range []string{"post", "comment", "social", "app"} {
+		c := event.PublicationContent{Kind: kind, ID: "visibility-" + kind, Owner: "owner-" + kind, Revision: "r1"}
+		if err := recordVisibility(event.Record{Type: event.ContentHidden, Service: kind, Account: "operator", Resource: c.ID, Version: c.Revision}, c, now); err != nil {
+			t.Fatal(err)
+		}
+	}
+	_, rows, err := Snapshot()
+	if err != nil || len(rows) != 4 {
+		t.Fatalf("visibility queue: %v %+v", err, rows)
+	}
+	for _, row := range rows {
+		if row.Status != "notice" || row.Notice != noticeHidden || row.NoticeStatus != "pending" {
+			t.Fatalf("%s visibility state not explicit: %+v", row.Kind, row)
+		}
 	}
 }

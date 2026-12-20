@@ -43,18 +43,30 @@ func Status() (bool, string) {
 	if err != nil {
 		return false, "Review queue unavailable"
 	}
-	pending, manual, hidden := 0, 0, 0
+	pending, manual, hidden, resolvedDay := 0, 0, 0, 0
+	var oldestPending time.Time
+	now := time.Now()
 	for _, v := range list {
 		switch v.Status {
 		case "pending", "reviewing", "decision", "notice":
 			pending++
+			if oldestPending.IsZero() || v.Created.Before(oldestPending) {
+				oldestPending = v.Created
+			}
 		case "manual", "notice_failed":
 			manual++
 		case "hidden":
 			hidden++
 		}
+		if (v.Status == "cleared" || v.Status == "hidden") && v.Updated.After(now.Add(-24*time.Hour)) {
+			resolvedDay++
+		}
 	}
 	status := fmt.Sprintf("%d pending · %d need operator · %d hidden", pending, manual, hidden)
+	if !oldestPending.IsZero() {
+		status += " · Oldest pending: " + app.TimeAgo(oldestPending)
+	}
+	status += fmt.Sprintf(" · %d resolved in 24h", resolvedDay)
 	if next.IsZero() {
 		return false, "No active hourly schedule · " + status
 	}

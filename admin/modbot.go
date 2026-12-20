@@ -51,7 +51,15 @@ func modbotQueueHTML(r *http.Request) string {
 		if len(text) > 300 {
 			text = text[:300]
 		}
-		fmt.Fprintf(&b, `<div class="card page-stack"><h3>%s</h3><p class="text-muted">%s · %s · %s</p><p class="whitespace-pre-wrap">%s</p><form method="POST" action="/admin/flagged" class="form-actions">%s<input type="hidden" name="key" value="%s"><input type="hidden" name="type" value="%s"><input type="hidden" name="id" value="%s"><button class="btn" name="action" value="modbot_approve">Approve</button><button class="btn" name="action" value="modbot_hide">%s</button></form></div>`, html.EscapeString(title), html.EscapeString(v.Kind), html.EscapeString(v.Status), html.EscapeString(v.Verdict), html.EscapeString(string(text)), app.CSRFField(auth.CSRFToken(r)), html.EscapeString(v.Key), html.EscapeString(v.Kind), html.EscapeString(v.ID), map[bool]string{true: "Retry notice", false: "Hide"}[v.Status == "notice_failed"])
+		state := v.Status + " · " + v.Verdict
+		if v.Appealed {
+			state += " · author requested human review"
+		}
+		buttons := `<button class="btn" name="action" value="modbot_approve">Approve</button><button class="btn" name="action" value="modbot_hide">Hide</button>`
+		if v.Status == "notice_failed" {
+			buttons = `<button class="btn" name="action" value="modbot_hide">Retry notice</button>`
+		}
+		fmt.Fprintf(&b, `<div class="card page-stack"><h3>%s</h3><p class="text-muted">%s · %s</p><p class="whitespace-pre-wrap">%s</p><form method="POST" action="/admin/flagged" class="form-actions">%s<input type="hidden" name="key" value="%s"><input type="hidden" name="type" value="%s"><input type="hidden" name="id" value="%s">%s</form></div>`, html.EscapeString(title), html.EscapeString(v.Kind), html.EscapeString(state), html.EscapeString(string(text)), app.CSRFField(auth.CSRFToken(r)), html.EscapeString(v.Key), html.EscapeString(v.Kind), html.EscapeString(v.ID), buttons)
 	}
 	if n == 0 {
 		b.WriteString(`<p class="text-muted">No pending reviews.</p>`)
