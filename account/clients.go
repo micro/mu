@@ -12,6 +12,7 @@ import (
 	"mu/internal/app"
 	"mu/internal/auth"
 	"mu/internal/origin"
+	"mu/internal/sshaccess"
 )
 
 func handleTokenPage(w http.ResponseWriter, r *http.Request, accountID, sessionID string) {
@@ -105,14 +106,24 @@ func ClientsHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	w.Header().Set("Cache-Control", "private, no-store")
 	base := html.EscapeString(strings.TrimRight(origin.URL(r), "/"))
-	body := Navigation("/account/clients") + `<p>Use your Micro account from a mail app, chat app or your own code. Tokens act as passwords for these clients.</p>
+	body := Navigation("/account/clients") + `<p>Use the same workspace from the clients you already have. <a href="/download">Download Mu for Android or desktop</a>, or connect a client below. Mail and chat use scoped app passwords; terminal and file clients use SSH keys.</p>
  <h2>Mail</h2><p>Read and send Micro mail in your own mail app. This opens your Micro mailbox; it does not import another email account.</p><p><a href="/account/tokens?add=mail#create-token-form">Create mail token</a> and use it as the app’s password.</p>` + inbox.ClientSettings(acc.ID, "mail") +
 		`<h2>JMAP mail access (experimental)</h2><p>JMAP clients can discover your Micro mailbox at <code>` + base + `/.well-known/jmap</code>. Use your username and a mail token as the password. This first version supports reading messages and attachments, searching, read/unread changes and deletion. Drafts, sending, moving mail and custom folders are not supported yet; use IMAP with SMTP for a full mail client. Lttrs compatibility has not yet been verified.</p><h2>Chat (XMPP)</h2><p>Send and receive messages using an XMPP chat app.</p><p><a href="/account/tokens?add=xmpp#create-token-form">Create chat token</a> and use it as the app’s password.</p>` + inbox.ClientSettings(acc.ID, "chat") +
+		`<h2>Calendar and contacts</h2><p>Use <a href="/events">Calendar</a> and <a href="/contacts">Contacts</a> in Micro. Connecting external calendar and contacts clients directly with CalDAV and CardDAV is not supported yet.</p>` + terminalClientSettings() +
 		`<h2>Agent API</h2><p>Call your assistant from a script using your account’s allowance and balance. <a href="/account/tokens?add=api#create-token-form">Create an API token</a> with Agents and Allow actions selected. Set it as MICRO_TOKEN, then run:</p><pre>curl '` + base + `/agent' \
   -H "Authorization: Bearer $MICRO_TOKEN" \
   -H 'Content-Type: application/json' \
   -d '{"prompt":"Help me plan my week"}'</pre><p>The reply is in <code>text</code>. Include the returned <code>thread</code> as <code>thread</code> in your next request to continue. Keep tokens out of browser code and source control.</p>
  <h2>Service tools (MCP)</h2><p>Connect your own agent to Micro’s services using <code>` + base + `/mcp</code> and a <a href="/account/tokens?access=services#create-token-form">Services token</a>. This gives your client tools; it does not talk to your Micro assistant. <a href="/tools">Tool reference</a>.</p>
- <h2>OAuth and SSH</h2><p>For apps you build, register an OAuth client. For terminal and file access, add an SSH public key. Manage <a href="/account/tokens#oauth">OAuth clients</a> in Tokens and <a href="/account#security">SSH keys</a> in Account security.</p>`
+ <h2>OAuth</h2><p>For apps you build, register an <a href="/account/tokens#oauth">OAuth client</a> in Tokens.</p>`
 	app.Respond(w, r, app.Response{Title: "Clients", HTML: body})
+}
+
+func terminalClientSettings() string {
+	shell, files, enabled := sshaccess.ClientCommands()
+	body := `<h2>Files (SFTP) and terminal (SSH)</h2><p>SFTP opens the same private <a href="/files">Files</a> store used by Micro. SSH is a <a href="/shell">shell</a> in your account’s container, not on the host server. SFTP does not expose the container filesystem.</p>`
+	if !enabled {
+		return body + `<p>This instance has not enabled the SSH/SFTP listener.</p>`
+	}
+	return body + `<p><a href="/account#security">Register a public SSH key</a> in Account security. The same key works for both; the key, rather than the username, identifies your account. A terminal session also needs a working container runtime.</p><pre>` + html.EscapeString(files) + "\n" + html.EscapeString(shell) + `</pre>`
 }
