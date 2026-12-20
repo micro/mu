@@ -159,6 +159,14 @@ func recordVisibility(e event.Record, c event.PublicationContent, now time.Time)
 	})
 }
 
+func currentVisibilityRevision(e event.Record, c event.PublicationContent) bool {
+	// Operator/community visibility events created before publication events
+	// carried no version. Keep accepting those for the current resource, but a
+	// versioned transition must never change the moderation state of a later
+	// edit that happens to reuse the same public resource ID.
+	return e.Version == "" || e.Version == c.Revision
+}
+
 func ingest(e event.Record) error {
 	if !supported(e.Service) {
 		return nil
@@ -169,6 +177,9 @@ func ingest(e event.Record) error {
 	}
 	report := e.Type == event.ContentReported
 	visibility := e.Type == event.ContentHidden || e.Type == event.ContentRestored || report && flag.IsHidden(c.Kind, c.ID)
+	if visibility && !currentVisibilityRevision(e, c) {
+		return nil
+	}
 	if !report && !visibility && (c.Owner != e.Account || c.Revision != e.Version) {
 		return nil
 	}

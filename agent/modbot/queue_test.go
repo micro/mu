@@ -421,3 +421,16 @@ func TestEveryPublicKindRecordsExplicitNoticeState(t *testing.T) {
 		}
 	}
 }
+
+func TestVisibilityEventCannotChangeNewerRevision(t *testing.T) {
+	current := event.PublicationContent{Kind: "app", ID: "same-public-id", Owner: "owner", Revision: "r2"}
+	if currentVisibilityRevision(event.Record{Type: event.ContentRestored, Service: "app", Resource: current.ID, Version: "r1"}, current) {
+		t.Fatal("stale restore event applied to a newer app revision")
+	}
+	if !currentVisibilityRevision(event.Record{Type: event.ContentHidden, Service: "app", Resource: current.ID, Version: current.Revision}, current) {
+		t.Fatal("current visibility event was rejected")
+	}
+	if !currentVisibilityRevision(event.Record{Type: event.ContentHidden, Service: "app", Resource: current.ID}, current) {
+		t.Fatal("legacy unversioned visibility event was rejected")
+	}
+}
