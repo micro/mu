@@ -476,6 +476,14 @@ func TestVisibilityEventsCannotRewindRestoration(t *testing.T) {
 	if err != nil || len(rows) != 1 || rows[0].Notice != noticeRestored || rows[0].Transition != "2" || rows[0].NoticeID != restoredID {
 		t.Fatalf("delayed event rewound or duplicated restoration: %v %+v", err, rows)
 	}
+	newHide := event.Record{Type: event.ContentHidden, Service: c.Kind, Account: "system:community-reports", Resource: c.ID, Version: c.Revision, Correlation: "3"}
+	if err := recordVisibility(newHide, c, now.Add(4*time.Minute)); err != nil {
+		t.Fatal(err)
+	}
+	_, rows, err = Snapshot()
+	if err != nil || len(rows) != 1 || rows[0].Notice != noticeHidden || rows[0].Transition != "3" || rows[0].Verdict != "COMMUNITY_REPORTS" {
+		t.Fatalf("new hide retained an older transition reason: %v %+v", err, rows)
+	}
 }
 
 func TestThresholdReportWaitsForCorrelatedHideFact(t *testing.T) {

@@ -167,7 +167,7 @@ func recordVisibility(e event.Record, c event.PublicationContent, now time.Time)
 		v.Updated = now
 		if notice == noticeRestored {
 			v.Verdict = "Operator restored"
-		} else if v.Verdict == "" {
+		} else {
 			v.Verdict = visibilityReason(e)
 		}
 		s.Reviews[v.Key] = v
