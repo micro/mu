@@ -20,7 +20,7 @@ import (
 // use this same list; the provider IDs are the runtime's AI_PROVIDER values.
 type Provider struct {
 	ID, Name, KeyURL, KeySetting, ModelSetting string
-	catalog                                  string
+	catalog                                    string
 }
 
 func Providers() []Provider {
