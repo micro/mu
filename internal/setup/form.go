@@ -27,7 +27,8 @@ func ConnectionFields(c Connection, firstRun bool) string {
 	if !ok && !firstRun {
 		selected, ok = providerByID(settings.Get("AI_PROVIDER"))
 	}
-	if c.BaseURL == "" {
+	oldBase, oldErr := localBase(settings.Get("OPENAI_BASE_URL"))
+	if c.BaseURL == "" && !firstRun {
 		c.BaseURL = settings.Get("OPENAI_BASE_URL")
 	}
 	if c.BaseURL != "" {
@@ -37,7 +38,7 @@ func ConnectionFields(c Connection, firstRun bool) string {
 			c.BaseURL = ""
 		}
 	}
-	if c.Model == "" && ok {
+	if c.Model == "" && ok && !firstRun && (selected.ID != "local" || (oldErr == nil && (c.BaseURL == "" || c.BaseURL == oldBase))) {
 		c.Model = settings.Get(selected.ModelSetting)
 	}
 	esc := html.EscapeString
@@ -52,7 +53,11 @@ func ConnectionFields(c Connection, firstRun bool) string {
 		if ok && selected.ID == p.ID {
 			sel = " selected"
 		}
-		b.WriteString(`<option value="`+esc(p.ID)+`" data-key-url="`+esc(p.KeyURL)+`" data-model="`+esc(settings.Get(p.ModelSetting))+`"`+sel+`>`+esc(p.Name)+`</option>`)
+		savedModel := ""
+		if !firstRun {
+			savedModel = settings.Get(p.ModelSetting)
+		}
+		b.WriteString(`<option value="`+esc(p.ID)+`" data-key-url="`+esc(p.KeyURL)+`" data-model="`+esc(savedModel)+`"`+sel+`>`+esc(p.Name)+`</option>`)
 	}
 	b.WriteString(`</select></label>
 <div data-ai-connection-fields>
