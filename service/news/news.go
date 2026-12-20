@@ -1129,6 +1129,38 @@ func cardPosts(all []*Post) []*Post {
 	return out
 }
 
+// PreviewPosts selects recent, source-diverse headlines for a compact public
+// preview. GetFeed is grouped by category for /news and must not be sliced to
+// create a start page: that gives every slot to the alphabetically first feed.
+func PreviewPosts(posts []*Post, at time.Time, limit int) []*Post {
+	if limit <= 0 {
+		return nil
+	}
+	valid := make([]*Post, 0, len(posts))
+	for _, p := range newsForRecent(posts, at) {
+		u, err := url.Parse(p.URL)
+		if err != nil || u.Hostname() == "" || (u.Scheme != "https" && u.Scheme != "http") || strings.TrimSpace(p.Title) == "" {
+			continue
+		}
+		valid = append(valid, p)
+	}
+	var result []*Post
+	seen := map[string]bool{}
+	for _, p := range cardPosts(valid) {
+		u, _ := url.Parse(p.URL)
+		domain := strings.TrimPrefix(strings.ToLower(u.Hostname()), "www.")
+		if seen[domain] {
+			continue
+		}
+		seen[domain] = true
+		result = append(result, p)
+		if len(result) == limit {
+			break
+		}
+	}
+	return result
+}
+
 // cardHeadlines is how many make the card: one from each category, the freshest
 // first. Ten, because the card is a glance and the page under it is the feed.
 const cardHeadlines = 10
@@ -1387,7 +1419,8 @@ func Headlines() string {
 	return headlinesHtml
 }
 
-// GetFeed returns the current in-memory news feed (most recent first).
+// GetFeed returns the current in-memory feed, grouped by category. Use a
+// headline selection rather than slicing it for a compact preview.
 func GetFeed() []*Post {
 	mutex.RLock()
 	defer mutex.RUnlock()

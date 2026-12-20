@@ -2227,6 +2227,12 @@ func DeletePostsByAuthor(authorID string) {
 }
 
 func postExcerpt(markdown string) string {
+	return stdhtml.EscapeString(Excerpt(markdown))
+}
+
+// Excerpt returns bounded plain text for previews, without Markdown or HTML.
+// Callers escape this text for their own rendering format.
+func Excerpt(markdown string) string {
 	// An archive preview needs only the opening text, not a rendered copy of
 	// every complete article. Bound markdown parsing even for book-length posts.
 	const previewBytes = 4096
@@ -2253,7 +2259,7 @@ func postExcerpt(markdown string) string {
 	if len(runes) > 260 {
 		runes = append(runes[:260], '…')
 	}
-	return stdhtml.EscapeString(string(runes))
+	return string(runes)
 }
 
 // Operators can select or archive any public post. Shared system digests start

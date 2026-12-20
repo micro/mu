@@ -2071,7 +2071,11 @@ details:not(.account-menu):not(.runtime-more):not(.action-menu):not(.collection-
 .morning-brief h2{font-weight:600;font-size:1em;margin:22px 0 8px;padding:0;border:0}
 .morning-brief ul{margin:0;padding-left:1.2em}
 .morning-brief li+li{margin-top:8px}
-.morning-brief a{color:inherit;text-decoration:underline;text-underline-offset:3px}
+.morning-brief h3{font-weight:600;font-size:1em;margin:16px 0 4px;padding:0;border:0;line-height:1.4}
+.morning-brief p{line-height:1.55}
+.morning-brief h3+p{margin:4px 0 12px}
+.morning-brief a{color:inherit;font-weight:600;text-decoration:none;text-underline-offset:3px}
+.morning-brief a:is(:hover,:focus-visible){text-decoration:underline}
 .morning-brief blockquote{margin:8px 0;padding:0;border:0}
 .morning-brief p:has(img){margin:10px 0 16px}
 .morning-brief img{display:block;border-radius:8px;margin:0}

@@ -39,3 +39,23 @@ func TestParsePublishTimeDoesNotInventCurrentTimestamp(t *testing.T) {
 		t.Fatalf("valid publication timestamp lost: %s", got)
 	}
 }
+
+func TestPreviewPostsDoesNotSliceCategoryGroupedFeed(t *testing.T) {
+	now := time.Now()
+	posts := []*Post{
+		{Title: "Crypto A", Category: "Crypto", URL: "https://www.coindesk.com/a", PostedAt: now.Add(-time.Hour)},
+		{Title: "Crypto B", Category: "Crypto", URL: "https://coindesk.com/b", PostedAt: now.Add(-2 * time.Hour)},
+		{Title: "Same publisher", Category: "Dev", URL: "https://coindesk.com/c", PostedAt: now.Add(-3 * time.Hour)},
+		{Title: "World", Category: "World", URL: "https://aljazeera.com/d", PostedAt: now.Add(-time.Minute)},
+		{Title: "UK", Category: "UK", URL: "https://bbc.co.uk/e", PostedAt: now.Add(-2 * time.Hour)},
+		{Title: "Tech", Category: "Tech", URL: "https://techcrunch.com/f", PostedAt: now.Add(-4 * time.Hour)},
+		{Title: "Older than one day", Category: "Finance", URL: "https://cnbc.com/g", PostedAt: now.Add(-25 * time.Hour)},
+	}
+	got := PreviewPosts(posts, now, 4)
+	if len(got) != 4 || got[0].Title != "World" || got[1].Title != "Crypto A" || got[2].Title != "UK" || got[3].Title != "Tech" {
+		t.Fatalf("bad preview: %+v", got)
+	}
+	if got := PreviewPosts(posts[:3], now, 4); len(got) != 1 {
+		t.Fatalf("one publisher filled multiple slots: %+v", got)
+	}
+}

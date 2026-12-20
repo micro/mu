@@ -17,6 +17,7 @@ import (
 	"net/http"
 	"net/url"
 	"strings"
+	"time"
 )
 
 func hostedWorkspace(r *http.Request) bool {
@@ -116,7 +117,7 @@ func guestFeedCard(key, title, path, body string) string {
 func guestNewsHTML(posts []*news.Post) string {
 	var stories strings.Builder
 	count := 0
-	for _, headline := range posts {
+	for _, headline := range news.PreviewPosts(posts, time.Now(), 4) {
 		if headline == nil || strings.TrimSpace(headline.Title) == "" {
 			continue
 		}
