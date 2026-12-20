@@ -1,6 +1,8 @@
 package modbot
 
 import (
+	"context"
+	"errors"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
@@ -10,12 +12,178 @@ import (
 
 	"mu/agent/micro"
 	"mu/internal/auth"
+	"mu/internal/data"
 	"mu/internal/event"
 	"mu/internal/flag"
+	"mu/internal/service"
+	"mu/service/apps"
 	"mu/service/blog"
 	"mu/service/events"
 	"mu/service/mail"
+	"mu/service/social"
 )
+
+func consumeModerationEvents(t *testing.T, consumer string, count int) []event.Record {
+	t.Helper()
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	var records []event.Record
+	err := event.Consume(ctx, consumer, []string{event.ContentPublished, event.ContentHidden, event.ContentRestored}, func(record event.Record) error {
+		if err := ingest(record); err != nil {
+			return err
+		}
+		records = append(records, record)
+		if len(records) == count {
+			cancel()
+		}
+		return nil
+	})
+	if !errors.Is(err, context.Canceled) {
+		t.Fatalf("consume moderation events: %v", err)
+	}
+	if len(records) != count {
+		t.Fatalf("consumed %d moderation events, want %d", len(records), count)
+	}
+	return records
+}
+
+func exercisePublicFixtureLifecycle(t *testing.T) {
+	t.Helper()
+	const owner = "moderation-fixture-owner"
+	auth.SetAccountForTest(&auth.Account{ID: owner, Name: "Fixture owner", Approved: true})
+	defer auth.RemoveAccountForTest(owner)
+
+	post, err := blog.CreatePostRecord("Fixture post", "A real public fixture article with enough text to exercise the moderation lifecycle safely.", "Fixture owner", owner, "", false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	comment, err := blog.CreateComment(post.ID, "A real public fixture comment.", "Fixture owner", owner)
+	if err != nil {
+		t.Fatal(err)
+	}
+	slug := fmt.Sprintf("moderation-fixture-%d", time.Now().UnixNano())
+	appRecord, err := apps.CreateApp(owner, "Moderation fixture", slug, "A harmless public fixture app.", "Fixture", `<!doctype html><html><body><main>Moderation fixture</main></body></html>`, "", 0, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	socialResponse := new(social.PostResponse)
+	if err := (social.Server{}).Post(service.WithAccount(context.Background(), owner), &social.PostRequest{Content: "A real public fixture update."}, socialResponse); err != nil {
+		t.Fatal(err)
+	}
+
+	want := map[string]event.PublicationContent{}
+	for kind, id := range map[string]string{"post": post.ID, "comment": comment.ID, "app": appRecord.Slug, "social": socialResponse.ID} {
+		publication, ok := Publication(kind, id)
+		if !ok || publication.Owner != owner || publication.Revision == "" {
+			t.Fatalf("%s canonical public fixture: ok=%t publication=%+v", kind, ok, publication)
+		}
+		want[kind] = publication
+	}
+
+	for _, record := range consumeModerationEvents(t, "modbot-public-lifecycle-fixture", len(want)) {
+		publication, ok := want[record.Service]
+		if !ok || record.Type != event.ContentPublished || record.Account != publication.Owner || record.Resource != publication.ID || record.Version != publication.Revision || len(record.Data) != 0 {
+			t.Fatalf("publication event does not identify canonical source without content: %+v want=%+v", record, publication)
+		}
+	}
+
+	_, rows, err := Snapshot()
+	if err != nil || len(rows) != len(want) {
+		t.Fatalf("public fixtures did not reach durable queue: %v %+v", err, rows)
+	}
+	byKind := map[string]Review{}
+	for _, row := range rows {
+		publication, ok := want[row.Kind]
+		if !ok || row.ID != publication.ID || row.Owner != publication.Owner || row.Revision != publication.Revision || row.Status != "pending" {
+			t.Fatalf("queue row does not match canonical fixture: %+v", row)
+		}
+		byKind[row.Kind] = row
+		if err := Resolve(row.Key, true); err != nil {
+			t.Fatalf("hide %s: %v", row.Kind, err)
+		}
+	}
+	for _, record := range consumeModerationEvents(t, "modbot-public-lifecycle-fixture", len(want)) {
+		if record.Type != event.ContentHidden || record.Resource != want[record.Service].ID || record.Version != want[record.Service].Revision || record.Correlation == "" {
+			t.Fatalf("hide event does not identify canonical transition: %+v", record)
+		}
+	}
+
+	var notices []Review
+	r := runner{
+		canAsk: func() bool { return false },
+		classify: func(string, string) (string, error) {
+			t.Fatal("fixture lifecycle attempted model review")
+			return "", nil
+		},
+		current: current,
+		hide: func(event.PublicationContent, string) (bool, string, error) {
+			t.Fatal("fixture lifecycle attempted an extra hide")
+			return false, "", nil
+		},
+		notify: func(review Review) error {
+			if err := sendNotice(review); err != nil {
+				return err
+			}
+			notices = append(notices, review)
+			return nil
+		},
+	}
+	now := time.Date(2026, 12, 20, 6, 0, 0, 0, time.UTC)
+	if err := drain(now, r); err != nil {
+		t.Fatal(err)
+	}
+	for kind, row := range byKind {
+		if !flag.IsHidden(kind, row.ID) {
+			t.Fatalf("%s fixture was not reversibly hidden", kind)
+		}
+		if err := Appeal(row.Key, owner); err != nil {
+			t.Fatalf("appeal %s: %v", kind, err)
+		}
+		if err := Resolve(row.Key, false); err != nil {
+			t.Fatalf("restore %s: %v", kind, err)
+		}
+	}
+	for _, record := range consumeModerationEvents(t, "modbot-public-lifecycle-fixture", len(want)) {
+		if record.Type != event.ContentRestored || record.Resource != want[record.Service].ID || record.Version != want[record.Service].Revision || record.Correlation == "" {
+			t.Fatalf("restore event does not identify canonical transition: %+v", record)
+		}
+	}
+	if err := drain(now.Add(time.Hour), r); err != nil {
+		t.Fatal(err)
+	}
+
+	_, rows, err = Snapshot()
+	if err != nil || len(rows) != len(want) {
+		t.Fatalf("restored fixture queue: %v %+v", err, rows)
+	}
+	for _, row := range rows {
+		if flag.IsHidden(row.Kind, row.ID) || row.Status != "cleared" || !row.Appealed || row.Notice != noticeRestored || row.NoticeStatus != "sent" {
+			t.Fatalf("%s lifecycle did not complete: %+v", row.Kind, row)
+		}
+	}
+	if len(notices) != len(want)*2 {
+		t.Fatalf("sent %d author notices, want one hide and restore notice per fixture", len(notices))
+	}
+	counts := map[string]map[string]int{}
+	for _, notice := range notices {
+		message := mail.FindMessageByMessageID(noticeMessageID(notice))
+		if message == nil || message.ToID != owner || !strings.Contains(message.Body, notice.ID) {
+			t.Fatalf("%s %s author notice was not delivered locally: %+v", notice.Kind, notice.Notice, message)
+		}
+		if counts[notice.Kind] == nil {
+			counts[notice.Kind] = map[string]int{}
+		}
+		counts[notice.Kind][notice.Notice]++
+	}
+	for kind := range want {
+		if counts[kind][noticeHidden] != 1 || counts[kind][noticeRestored] != 1 {
+			t.Fatalf("%s notice sequence: %+v", kind, counts[kind])
+		}
+	}
+	if err := data.DeleteFile(stateFile); err != nil {
+		t.Fatalf("reset fixture queue: %v", err)
+	}
+}
 
 func TestDurableQueueBudgetAndUnchangedInputs(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
@@ -140,6 +308,7 @@ func TestUnavailableInferenceDoesNotStarveLocalTransitions(t *testing.T) {
 func TestReviewNeverUsesPrivateOrStaleSource(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
 	blog.Load()
+	exercisePublicFixtureLifecycle(t)
 	p, err := blog.CreatePostRecord("Public", "A normal public article for a moderation review. More than fifty characters.", "Owner", "ref-owner", "", false)
 	if err != nil {
 		t.Fatal(err)
