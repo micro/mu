@@ -108,6 +108,13 @@ const (
 	// Data: kind, id, owner, revision.
 	ContentPublished = "content_published"
 	ContentReported  = "content_reported"
+	// ContentHidden and ContentRestored are visibility facts. They carry only
+	// the canonical resource reference; Modbot re-fetches the current public
+	// record before recording or notifying anybody. Keeping them in the same
+	// durable commit as flags.json closes the crash window between a takedown
+	// or restore and its author notice.
+	ContentHidden   = "content_hidden"
+	ContentRestored = "content_restored"
 )
 
 // PublicationContent is the canonical public state a moderation consumer may

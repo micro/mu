@@ -2,6 +2,9 @@ package modbot
 
 import (
 	"fmt"
+	"net/http"
+	"net/http/httptest"
+	"strings"
 	"testing"
 	"time"
 
@@ -11,6 +14,7 @@ import (
 	"mu/internal/flag"
 	"mu/service/blog"
 	"mu/service/events"
+	"mu/service/mail"
 )
 
 func TestDurableQueueBudgetAndUnchangedInputs(t *testing.T) {
@@ -31,9 +35,9 @@ func TestDurableQueueBudgetAndUnchangedInputs(t *testing.T) {
 		t.Fatal(err)
 	}
 	calls := 0
-	r := runner{canAsk: func() bool { return true }, classify: func(_, _ string) (string, error) { calls++; return "OK", nil }, current: func(v Review) (event.PublicationContent, bool) { c, ok := inputs[v.ID]; return c, ok }, hide: func(event.PublicationContent, string) (bool, error) {
+	r := runner{canAsk: func() bool { return true }, classify: func(_, _ string) (string, error) { calls++; return "OK", nil }, current: func(v Review) (event.PublicationContent, bool) { c, ok := inputs[v.ID]; return c, ok }, hide: func(event.PublicationContent, string) (bool, string, error) {
 		t.Fatal("cleared content hidden")
-		return false, nil
+		return false, "", nil
 	}, notify: func(Review) error { t.Fatal("unexpected notice"); return nil }}
 	for _, at := range []time.Time{now, now.Add(time.Minute)} {
 		if err := drain(at, r); err != nil {
@@ -106,9 +110,10 @@ func TestUnavailableInferenceDoesNotStarveLocalTransitions(t *testing.T) {
 			c, ok := inputs[v.ID]
 			return c, ok
 		},
-		hide: func(c event.PublicationContent, _ string) (bool, error) {
+		hide: func(c event.PublicationContent, _ string) (bool, string, error) {
 			hidden[c.ID] = true
-			return true, flag.AdminFlag(c.Kind, c.ID, "modbot-test")
+			transition, err := flag.ModbotFlagTransition(c.Kind, c.ID, c.Revision, "test")
+			return err == nil, transition, err
 		},
 		notify: func(v Review) error {
 			noticed[v.ID] = true
@@ -154,9 +159,115 @@ func TestReviewNeverUsesPrivateOrStaleSource(t *testing.T) {
 	if err != nil || len(list) != 1 {
 		t.Fatalf("private content entered queue: %v %+v", err, list)
 	}
+	// The same real public record proves the reversible visibility lifecycle.
+	now := time.Date(2026, 12, 20, 9, 0, 0, 0, time.UTC)
+	if err := flag.AdminFlag(c.Kind, c.ID, "operator"); err != nil {
+		t.Fatal(err)
+	}
+	if err := recordVisibility(event.Record{Type: event.ContentHidden, Service: c.Kind, Account: "operator", Resource: c.ID, Version: c.Revision}, c, now); err != nil {
+		t.Fatal(err)
+	}
+	var notices []Review
+	r := runner{
+		canAsk: func() bool { return false },
+		current: func(Review) (event.PublicationContent, bool) {
+			return blog.ModerationPublication("post", c.ID)
+		},
+		notify: func(v Review) error {
+			notices = append(notices, v)
+			return nil
+		},
+	}
+	if err := drain(now, r); err != nil {
+		t.Fatal(err)
+	}
+	_, list, err = Snapshot()
+	if err != nil || len(list) != 1 || list[0].Status != "hidden" || list[0].Notice != noticeHidden || list[0].NoticeStatus != "sent" {
+		t.Fatalf("hidden notice not durable: %v %+v", err, list)
+	}
+	k := list[0].Key
+	for _, id := range []string{c.Owner, "different-owner"} {
+		auth.SetAccountForTest(&auth.Account{ID: id, Name: id})
+		defer auth.RemoveAccountForTest(id)
+	}
+	request := func(owner, method string, csrf bool) *http.Request {
+		session, err := auth.CreateSession(owner)
+		if err != nil {
+			t.Fatal(err)
+		}
+		r := httptest.NewRequest(method, "/agent/modbot/appeal?review="+k, nil)
+		r.AddCookie(&http.Cookie{Name: "session", Value: session.Token})
+		if csrf {
+			r.Header.Set("X-CSRF-Token", auth.CSRFToken(r))
+		}
+		return r
+	}
+	w := httptest.NewRecorder()
+	AppealHandler(w, request("different-owner", http.MethodGet, false))
+	if w.Code != http.StatusNotFound {
+		t.Fatalf("another account discovered appeal metadata: %d", w.Code)
+	}
+	w = httptest.NewRecorder()
+	AppealHandler(w, request(c.Owner, http.MethodGet, false))
+	if w.Code != http.StatusOK || !strings.Contains(w.Body.String(), "Request human review") {
+		t.Fatalf("author appeal page: %d %s", w.Code, w.Body.String())
+	}
+	w = httptest.NewRecorder()
+	AppealHandler(w, request(c.Owner, http.MethodPost, false))
+	if w.Code != http.StatusForbidden {
+		t.Fatalf("appeal accepted without CSRF: %d", w.Code)
+	}
+	w = httptest.NewRecorder()
+	AppealHandler(w, request(c.Owner, http.MethodPost, true))
+	if w.Code != http.StatusSeeOther {
+		t.Fatalf("author appeal failed: %d %s", w.Code, w.Body.String())
+	}
+	if err := Appeal(k, c.Owner); err != nil {
+		t.Fatalf("appeal was not idempotent: %v", err)
+	}
+	if err := Resolve(k, false); err != nil {
+		t.Fatal(err)
+	}
+	if flag.IsHidden(c.Kind, c.ID) {
+		t.Fatal("approved appeal remained hidden")
+	}
+	if err := drain(now.Add(time.Hour), r); err != nil {
+		t.Fatal(err)
+	}
+	_, list, err = Snapshot()
+	if err != nil || len(list) != 1 || list[0].Status != "cleared" || list[0].Notice != noticeRestored || list[0].NoticeStatus != "sent" || !list[0].Appealed {
+		t.Fatalf("restoration notice not durable: %v %+v", err, list)
+	}
+	if len(notices) != 2 || notices[0].Notice != noticeHidden || notices[1].Notice != noticeRestored || notices[0].NoticeID == "" || notices[1].NoticeID == "" {
+		t.Fatalf("notice sequence %v", notices)
+	}
+	firstRestoration := notices[1].NoticeID
+	// A later cycle on the same immutable revision is a new transition, not a
+	// retry of the earlier mail delivery.
+	if err := flag.AdminFlag(c.Kind, c.ID, "operator"); err != nil {
+		t.Fatal(err)
+	}
+	if err := recordVisibility(event.Record{Type: event.ContentHidden, Service: c.Kind, Account: "operator", Resource: c.ID, Version: c.Revision}, c, now.Add(2*time.Hour)); err != nil {
+		t.Fatal(err)
+	}
+	if err := drain(now.Add(2*time.Hour), r); err != nil {
+		t.Fatal(err)
+	}
+	if err := Appeal(k, c.Owner); err != nil {
+		t.Fatal(err)
+	}
+	if err := Resolve(k, false); err != nil {
+		t.Fatal(err)
+	}
+	if err := drain(now.Add(3*time.Hour), r); err != nil {
+		t.Fatal(err)
+	}
+	if len(notices) != 4 || notices[3].Notice != noticeRestored || notices[3].NoticeID == "" || notices[3].NoticeID == firstRestoration {
+		t.Fatalf("repeated restoration reused delivery identity: %v", notices)
+	}
 	stale := c
 	stale.Revision = "stale"
-	if hidden, err := hide(stale, "HARMFUL"); hidden || err != nil {
+	if hidden, _, err := hide(stale, "HARMFUL"); hidden || err != nil {
 		t.Fatal("stale moderation action")
 	}
 	bad, err := blog.CreatePostRecord("Safety test", "This deliberately contains fuck for the deterministic moderation boundary.", "Owner", "ref-owner", "", false)
@@ -174,10 +285,36 @@ func TestReviewNeverUsesPrivateOrStaleSource(t *testing.T) {
 	if !flag.IsHidden("post", bad.ID) {
 		t.Fatal("current deterministic violation was not hidden")
 	}
+	_, queued, err := Snapshot()
+	if err != nil {
+		t.Fatal(err)
+	}
+	var immediate Review
+	for _, row := range queued {
+		if row.ID == bad.ID {
+			immediate = row
+			break
+		}
+	}
+	if immediate.Status != "notice" || immediate.Notice != noticeHidden || immediate.NoticeStatus != "pending" || immediate.NoticeID == "" {
+		t.Fatalf("immediate hide lacked transition metadata: %+v", immediate)
+	}
+	if err := recordVisibility(event.Record{Type: event.ContentHidden, Service: bc.Kind, Account: "system:modbot:HARMFUL", Resource: bc.ID, Version: bc.Revision, Correlation: immediate.Transition}, bc, now.Add(4*time.Hour)); err != nil {
+		t.Fatal(err)
+	}
+	_, queued, err = Snapshot()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, row := range queued {
+		if row.ID == bad.ID && row.NoticeID != immediate.NoticeID {
+			t.Fatalf("visibility event duplicated immediate notice: before=%s after=%s", immediate.NoticeID, row.NoticeID)
+		}
+	}
 	if err := flag.ApproveRevision("post", p.ID, c.Revision); err != nil {
 		t.Fatal(err)
 	}
-	if hidden, err := hide(c, "HARMFUL"); hidden || err != nil {
+	if hidden, _, err := hide(c, "HARMFUL"); hidden || err != nil {
 		t.Fatal("operator approval overwritten")
 	}
 	if flag.IsApprovedRevision("post", p.ID, "new-revision") {
@@ -251,9 +388,9 @@ func TestAppClearancePersistsWithoutReclassifying(t *testing.T) {
 			}
 			return true, nil
 		},
-		hide: func(event.PublicationContent, string) (bool, error) {
+		hide: func(event.PublicationContent, string) (bool, string, error) {
 			t.Fatal("positive decision hid content")
-			return false, nil
+			return false, "", nil
 		}}
 	if err := drain(now, r); err == nil {
 		t.Fatal("expected durable approval failure")
@@ -264,5 +401,111 @@ func TestAppClearancePersistsWithoutReclassifying(t *testing.T) {
 	_, rows, err := Snapshot()
 	if err != nil || len(rows) != 1 || rows[0].Status != "cleared" || calls != 1 || approvals != 2 {
 		t.Fatalf("decision not resumed exactly: %+v %v calls=%d approvals=%d", rows, err, calls, approvals)
+	}
+}
+
+func TestEveryPublicKindRecordsExplicitNoticeState(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	now := time.Date(2026, 12, 20, 10, 0, 0, 0, time.UTC)
+	for _, kind := range []string{"post", "comment", "social", "app"} {
+		c := event.PublicationContent{Kind: kind, ID: "visibility-" + kind, Owner: "owner-" + kind, Revision: "r1"}
+		if err := recordVisibility(event.Record{Type: event.ContentHidden, Service: kind, Account: "operator", Resource: c.ID, Version: c.Revision}, c, now); err != nil {
+			t.Fatal(err)
+		}
+	}
+	_, rows, err := Snapshot()
+	if err != nil || len(rows) != 4 {
+		t.Fatalf("visibility queue: %v %+v", err, rows)
+	}
+	for _, row := range rows {
+		if row.Status != "notice" || row.Notice != noticeHidden || row.NoticeStatus != "pending" {
+			t.Fatalf("%s visibility state not explicit: %+v", row.Kind, row)
+		}
+	}
+}
+
+func TestVisibilityEventCannotChangeNewerRevision(t *testing.T) {
+	current := event.PublicationContent{Kind: "app", ID: "same-public-id", Owner: "owner", Revision: "r2"}
+	if currentVisibilityRevision(event.Record{Type: event.ContentRestored, Service: "app", Resource: current.ID, Version: "r1"}, current) {
+		t.Fatal("stale restore event applied to a newer app revision")
+	}
+	if !currentVisibilityRevision(event.Record{Type: event.ContentHidden, Service: "app", Resource: current.ID, Version: current.Revision}, current) {
+		t.Fatal("current visibility event was rejected")
+	}
+	if !currentVisibilityRevision(event.Record{Type: event.ContentHidden, Service: "app", Resource: current.ID}, current) {
+		t.Fatal("legacy unversioned visibility event was rejected")
+	}
+}
+
+func TestLegacyNoticeKeepsOriginalMessageID(t *testing.T) {
+	r := Review{Key: "legacy-review-key", Notice: "", NoticeID: ""}
+	want := "<modbot.legacy-review-key@" + mail.ConfiguredDomain() + ">"
+	if got := noticeMessageID(r); got != want {
+		t.Fatalf("legacy retry identity changed: got %q want %q", got, want)
+	}
+}
+
+func TestVisibilityEventsCannotRewindRestoration(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	now := time.Date(2026, 12, 20, 11, 0, 0, 0, time.UTC)
+	c := event.PublicationContent{Kind: "app", ID: "ordered-app", Owner: "owner", Revision: "r1"}
+	hidden := event.Record{Type: event.ContentHidden, Service: c.Kind, Account: "operator", Resource: c.ID, Version: c.Revision, Correlation: "1"}
+	restored := event.Record{Type: event.ContentRestored, Service: c.Kind, Account: "operator", Resource: c.ID, Version: c.Revision, Correlation: "2"}
+	if err := recordVisibility(hidden, c, now); err != nil {
+		t.Fatal(err)
+	}
+	if err := recordVisibility(restored, c, now.Add(time.Minute)); err != nil {
+		t.Fatal(err)
+	}
+	_, rows, err := Snapshot()
+	if err != nil || len(rows) != 1 {
+		t.Fatalf("restoration state: %v %+v", err, rows)
+	}
+	restoredID := rows[0].NoticeID
+	if rows[0].Notice != noticeRestored || rows[0].Transition != "2" || restoredID == "" {
+		t.Fatalf("newest transition not recorded: %+v", rows[0])
+	}
+	// A delayed older hide and a replay of the current restore are both no-ops.
+	if err := recordVisibility(hidden, c, now.Add(2*time.Minute)); err != nil {
+		t.Fatal(err)
+	}
+	if err := recordVisibility(restored, c, now.Add(3*time.Minute)); err != nil {
+		t.Fatal(err)
+	}
+	_, rows, err = Snapshot()
+	if err != nil || len(rows) != 1 || rows[0].Notice != noticeRestored || rows[0].Transition != "2" || rows[0].NoticeID != restoredID {
+		t.Fatalf("delayed event rewound or duplicated restoration: %v %+v", err, rows)
+	}
+	newHide := event.Record{Type: event.ContentHidden, Service: c.Kind, Account: "system:community-reports", Resource: c.ID, Version: c.Revision, Correlation: "3"}
+	if err := recordVisibility(newHide, c, now.Add(4*time.Minute)); err != nil {
+		t.Fatal(err)
+	}
+	_, rows, err = Snapshot()
+	if err != nil || len(rows) != 1 || rows[0].Notice != noticeHidden || rows[0].Transition != "3" || rows[0].Verdict != "COMMUNITY_REPORTS" {
+		t.Fatalf("new hide retained an older transition reason: %v %+v", err, rows)
+	}
+}
+
+func TestThresholdReportWaitsForCorrelatedHideFact(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	c := event.PublicationContent{Kind: "post", ID: "threshold-post", Owner: "threshold-owner", Revision: "r1", Text: "A public post reported by three distinct accounts."}
+	if err := flag.AdminFlag(c.Kind, c.ID, "threshold-reporter-3"); err != nil {
+		t.Fatal(err)
+	}
+	report := event.Record{Type: event.ContentReported, Service: c.Kind, Account: "threshold-reporter-3", Resource: c.ID}
+	if err := ingestPublication(report, c); err != nil {
+		t.Fatal(err)
+	}
+	_, rows, err := Snapshot()
+	if err != nil || len(rows) != 1 || rows[0].NoticeID != "" {
+		t.Fatalf("report allocated a competing notice identity: %v %+v", err, rows)
+	}
+	hidden := event.Record{Type: event.ContentHidden, Service: c.Kind, Account: "system:community-reports", Resource: c.ID, Correlation: "1"}
+	if err := ingestPublication(hidden, c); err != nil {
+		t.Fatal(err)
+	}
+	_, rows, err = Snapshot()
+	if err != nil || len(rows) != 1 || rows[0].Notice != noticeHidden || rows[0].Transition != "1" || rows[0].NoticeID == "" || rows[0].Verdict != "COMMUNITY_REPORTS" {
+		t.Fatalf("correlated hide did not own the notice: %v %+v", err, rows)
 	}
 }

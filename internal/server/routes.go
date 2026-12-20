@@ -19,6 +19,7 @@ import (
 	"mu/agent/brief"
 	"mu/agent/digest"
 	"mu/agent/micro"
+	"mu/agent/modbot"
 	"mu/agent/work"
 	webclient "mu/client/web"
 	help "mu/docs"
@@ -145,23 +146,24 @@ func authRequired() map[string]bool {
 		// Your WhatsApp threads. Sign-in checked in the handler, for the same
 		// reason as /sms: this map is matched by prefix and /whatsapp/twilio is
 		// the provider posting an inbound message with no session at all.
-		"/whatsapp":         false,
-		"/agent/session/":   true, // Deleting one of your conversations
-		"/bookmarks":        true,
-		"/alerts":           true,
-		"/recall":           true,  // Your own past — sign-in required
-		"/agent/connect":    true,  // How to reach one agent
-		"/agent/pending":    true,  // Has an in-flight run answered yet — your own conversations
-		"/tasks":            true,  // Your task list — sign-in required
-		"/social":           false, // Public viewing, auth for search
-		"/social/thread":    false, // Public thread view, auth for messaging
-		"/places":           false, // Public map, auth for search
-		"/weather":          false, // Public — the forecast, as a page or as JSON
-		"/hazards":          false, // Public — quakes and alerts are public record
-		"/flights":          false, // Public — aircraft broadcast their positions in clear
-		"/.well-known/jmap": false, // Mail token authentication in protocol handler
-		"/mail/jmap":        false,
-		"/mail":             true, // Require auth for inbox
+		"/whatsapp":            false,
+		"/agent/session/":      true, // Deleting one of your conversations
+		"/bookmarks":           true,
+		"/alerts":              true,
+		"/recall":              true,  // Your own past — sign-in required
+		"/agent/connect":       true,  // How to reach one agent
+		"/agent/pending":       true,  // Has an in-flight run answered yet — your own conversations
+		"/agent/modbot/appeal": true,  // Author-only human review of a reversible public-content decision
+		"/tasks":               true,  // Your task list — sign-in required
+		"/social":              false, // Public viewing, auth for search
+		"/social/thread":       false, // Public thread view, auth for messaging
+		"/places":              false, // Public map, auth for search
+		"/weather":             false, // Public — the forecast, as a page or as JSON
+		"/hazards":             false, // Public — quakes and alerts are public record
+		"/flights":             false, // Public — aircraft broadcast their positions in clear
+		"/.well-known/jmap":    false, // Mail token authentication in protocol handler
+		"/mail/jmap":           false,
+		"/mail":                true, // Require auth for inbox
 		// The token in the link is the credential, the same as /verify: it
 		// arrived at an address only the recipient reads. An unsubscribe link
 		// that asks you to sign in first is not an unsubscribe link.
@@ -519,6 +521,7 @@ func registerRoutes() {
 	})
 	http.HandleFunc("/agent/handoff", agent.HandoffHandler)
 	http.HandleFunc("/agent/title", agent.TitleHandler)
+	http.HandleFunc("/agent/modbot/appeal", modbot.AppealHandler)
 	http.HandleFunc("/agent/", agent.Handler)
 	http.HandleFunc("/agents/data", agent.AgentsHandler)
 	// The old path, so a page cached with the previous script keeps working.

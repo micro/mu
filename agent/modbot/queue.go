@@ -4,11 +4,15 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net/url"
 	"os"
 	"sort"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/google/uuid"
 
 	"mu/internal/app"
 	"mu/internal/auth"
@@ -25,6 +29,8 @@ const stateFile = "modbot.json"
 const maxCalls = 8
 const maxBatch = 32
 const maxAttempts = 3
+const noticeHidden = "hidden"
+const noticeRestored = "restored"
 
 type Review struct {
 	Key            string    `json:"key"`
@@ -37,6 +43,11 @@ type Review struct {
 	Reported       bool      `json:"reported,omitempty"`
 	Attempts       int       `json:"attempts,omitempty"`
 	NoticeAttempts int       `json:"notice_attempts,omitempty"`
+	Notice         string    `json:"notice,omitempty"`
+	NoticeID       string    `json:"notice_id,omitempty"`
+	NoticeStatus   string    `json:"notice_status,omitempty"`
+	Transition     string    `json:"visibility_transition,omitempty"`
+	Appealed       bool      `json:"appealed,omitempty"`
 	Created        time.Time `json:"created"`
 	Updated        time.Time `json:"updated"`
 	Next           time.Time `json:"next,omitempty"`
@@ -108,6 +119,77 @@ func current(r Review) (event.PublicationContent, bool) {
 	c, ok := Publication(r.Kind, r.ID)
 	return c, ok && c.Owner == r.Owner && c.Revision == r.Revision
 }
+
+func visibilityReason(e event.Record) string {
+	if e.Account == "system:community-reports" {
+		return "COMMUNITY_REPORTS"
+	}
+	if strings.HasPrefix(e.Account, "system:modbot:") {
+		return strings.TrimPrefix(e.Account, "system:modbot:")
+	}
+	if e.Type == event.ContentReported {
+		return "COMMUNITY_REPORTS"
+	}
+	return "OPERATOR_REVIEW"
+}
+
+func recordVisibility(e event.Record, c event.PublicationContent, now time.Time) error {
+	runMu.Lock()
+	defer runMu.Unlock()
+	return edit(func(s *store) bool {
+		changed := add(s, c, e.Type == event.ContentReported, now)
+		v := s.Reviews[key(c)]
+		notice := noticeHidden
+		if e.Type == event.ContentRestored {
+			notice = noticeRestored
+		}
+		if e.Correlation != "" && v.Transition != "" {
+			if e.Correlation == v.Transition {
+				return changed
+			}
+			incoming, incomingErr := strconv.ParseUint(e.Correlation, 10, 64)
+			current, currentErr := strconv.ParseUint(v.Transition, 10, 64)
+			if incomingErr == nil && currentErr == nil && incoming <= current {
+				return changed
+			}
+		}
+		if e.Correlation == "" && v.Notice == notice && v.NoticeStatus != "" {
+			return changed
+		}
+		v.Status = "notice"
+		v.Notice = notice
+		v.Transition = e.Correlation
+		v.NoticeID = noticeIdentity(v.Key, v.Transition)
+		v.NoticeStatus = "pending"
+		v.NoticeAttempts = 0
+		v.Next = time.Time{}
+		v.Appealed = false
+		v.Updated = now
+		if notice == noticeRestored {
+			v.Verdict = "Operator restored"
+		} else {
+			v.Verdict = visibilityReason(e)
+		}
+		s.Reviews[v.Key] = v
+		return true
+	})
+}
+
+func noticeIdentity(k, transition string) string {
+	if transition == "" {
+		return uuid.NewString()
+	}
+	return event.PublicationRevision(k, transition)
+}
+
+func currentVisibilityRevision(e event.Record, c event.PublicationContent) bool {
+	// Operator/community visibility events created before publication events
+	// carried no version. Keep accepting those for the current resource, but a
+	// versioned transition must never change the moderation state of a later
+	// edit that happens to reuse the same public resource ID.
+	return e.Version == "" || e.Version == c.Revision
+}
+
 func ingest(e event.Record) error {
 	if !supported(e.Service) {
 		return nil
@@ -116,11 +198,28 @@ func ingest(e event.Record) error {
 	if !ok || c.Owner == "" {
 		return nil
 	}
+	return ingestPublication(e, c)
+}
+
+func ingestPublication(e event.Record, c event.PublicationContent) error {
 	report := e.Type == event.ContentReported
-	if !report && (c.Owner != e.Account || c.Revision != e.Version) {
+	visibility := e.Type == event.ContentHidden || e.Type == event.ContentRestored
+	if visibility && !currentVisibilityRevision(e, c) {
+		return nil
+	}
+	if !report && !visibility && (c.Owner != e.Account || c.Revision != e.Version) {
 		return nil
 	}
 	now := time.Now().UTC()
+	if visibility {
+		return recordVisibility(e, c, now)
+	}
+	// The correlated ContentHidden fact immediately following a threshold
+	// report owns the notice identity. Record the report, but do not create a
+	// competing takedown transition while that durable fact is in flight.
+	if report && flag.IsHidden(c.Kind, c.ID) {
+		return edit(func(s *store) bool { return add(s, c, true, now) })
+	}
 	needsAction := false
 	if err := edit(func(s *store) bool {
 		changed := add(s, c, report, now)
@@ -156,12 +255,17 @@ func ingest(e event.Record) error {
 		}
 		v := old
 		v.Updated = now
-		applied, e := hide(c, v.Verdict)
+		applied, transition, e := hide(c, v.Verdict)
 		if e != nil {
 			return e
 		}
 		if applied {
 			v.Status = "notice"
+			v.Notice = noticeHidden
+			v.Transition = transition
+			v.NoticeID = noticeIdentity(v.Key, v.Transition)
+			v.NoticeStatus = "pending"
+			v.NoticeAttempts = 0
 		} else {
 			v.Status = "superseded"
 		}
@@ -221,7 +325,7 @@ func Load() {
 	}
 	go func() {
 		for {
-			if err := event.Consume(context.Background(), ID, []string{event.ContentPublished, event.ContentReported}, ingest); err != nil {
+			if err := event.Consume(context.Background(), ID, []string{event.ContentPublished, event.ContentReported, event.ContentHidden, event.ContentRestored}, ingest); err != nil {
 				app.Log(ID, "event queue unavailable: %v", err)
 			}
 			time.Sleep(5 * time.Second)
@@ -265,15 +369,43 @@ func sendNotice(r Review) error {
 	if _, err := auth.GetAccount(r.Owner); err != nil {
 		return err
 	}
-	// A stable Message-ID makes retry after crash idempotent in local mail.
-	return mail.DeliverHere(mail.Local{Display: "Modbot", From: "agent+modbot@" + mail.ConfiguredDomain(), To: r.Owner, Subject: "Modbot: public content hidden", Body: fmt.Sprintf("Your public %s was hidden by Modbot under the instance community guidelines (%s). This is a reversible visibility decision, not a deletion. If you believe it was a mistake, contact the instance operator for review. Reference: %s.", r.Kind, strings.ToLower(strings.ReplaceAll(r.Verdict, "_", " ")), r.ID), MessageID: fmt.Sprintf("<modbot.%s@%s>", r.Key, mail.ConfiguredDomain())})
+	subject := "Modbot: public content hidden"
+	body := fmt.Sprintf("Your public %s was hidden under the instance community guidelines (%s). This is a reversible visibility decision, not a deletion.\n\nRequest human review: %s\n\nReference: %s.", r.Kind, strings.ToLower(strings.ReplaceAll(r.Verdict, "_", " ")), appealLink(r.Key), r.ID)
+	if r.Notice == noticeRestored {
+		subject = "Modbot: public content restored"
+		body = fmt.Sprintf("Your public %s was restored after human review.\n\nReference: %s.", r.Kind, r.ID)
+	}
+	// A stable Message-ID per transition makes retry after crash idempotent in
+	// local mail without suppressing the later restoration notice.
+	return mail.DeliverHere(mail.Local{Display: "Modbot", From: "agent+modbot@" + mail.ConfiguredDomain(), To: r.Owner, Subject: subject, Body: body, MessageID: noticeMessageID(r)})
+}
+
+func noticeMessageID(r Review) string {
+	domain := mail.ConfiguredDomain()
+	if r.NoticeID == "" {
+		// Preserve the complete pre-transition format for an upgrade retry.
+		return fmt.Sprintf("<modbot.%s@%s>", r.Key, domain)
+	}
+	kind := r.Notice
+	if kind == "" {
+		kind = noticeHidden
+	}
+	return fmt.Sprintf("<modbot.%s.%s@%s>", kind, r.NoticeID, domain)
+}
+
+func appealLink(key string) string {
+	path := "/agent/modbot/appeal?review=" + url.QueryEscape(key)
+	if base := app.PublicURL(); base != "" {
+		return base + path
+	}
+	return path
 }
 
 type runner struct {
 	classify func(string, string) (string, error)
 	canAsk   func() bool
 	current  func(Review) (event.PublicationContent, bool)
-	hide     func(event.PublicationContent, string) (bool, error)
+	hide     func(event.PublicationContent, string) (bool, string, error)
 	approve  func(event.PublicationContent) (bool, error)
 	notify   func(Review) error
 }
@@ -347,7 +479,9 @@ func drain(now time.Time, r runner) error {
 		v.Updated = now
 		processed++
 		c, ok := r.current(v)
-		if !ok || flag.IsApprovedRevision(v.Kind, v.ID, v.Revision) {
+		// Operator approval supersedes an undecided review, but a restoration
+		// notice is created by that same approval and still has to be delivered.
+		if !ok || v.Status != "notice" && flag.IsApprovedRevision(v.Kind, v.ID, v.Revision) {
 			v.Status = "superseded"
 			if err = replace(old, v); err != nil {
 				return err
@@ -428,12 +562,17 @@ func drain(now time.Time, r runner) error {
 			continue
 		}
 		if v.Status == "decision" {
-			hidden, e := r.hide(c, v.Verdict)
+			hidden, transition, e := r.hide(c, v.Verdict)
 			if e != nil {
 				return e
 			} // Persisted decision can resume without another model call.
 			if hidden {
 				v.Status = "notice"
+				v.Notice = noticeHidden
+				v.Transition = transition
+				v.NoticeID = noticeIdentity(v.Key, v.Transition)
+				v.NoticeStatus = "pending"
+				v.NoticeAttempts = 0
 			} else {
 				v.Status = "superseded"
 			}
@@ -443,16 +582,25 @@ func drain(now time.Time, r runner) error {
 			old = v
 		}
 		if v.Status == "notice" {
-			if !flag.IsHidden(v.Kind, v.ID) {
+			if v.Notice != noticeRestored && !flag.IsHidden(v.Kind, v.ID) {
+				v.Status = "superseded"
+			} else if v.Notice == noticeRestored && flag.IsHidden(v.Kind, v.ID) {
 				v.Status = "superseded"
 			} else if e := r.notify(v); e != nil {
 				v.NoticeAttempts++
+				v.NoticeStatus = "pending"
 				v.Next = now.Add(time.Hour)
 				if v.NoticeAttempts >= maxAttempts {
 					v.Status = "notice_failed"
+					v.NoticeStatus = "failed"
 				}
 			} else {
-				v.Status = "hidden"
+				v.NoticeStatus = "sent"
+				if v.Notice == noticeRestored {
+					v.Status = "cleared"
+				} else {
+					v.Status = "hidden"
+				}
 			}
 			if err = replace(old, v); err != nil {
 				return err
@@ -466,6 +614,8 @@ func drain(now time.Time, r runner) error {
 // Resolve is called only by the authenticated operator's CSRF-protected admin
 // screen. It never sends content to a model and checks current publication scope.
 func Resolve(k string, hidden bool) error {
+	runMu.Lock()
+	defer runMu.Unlock()
 	_, list, err := Snapshot()
 	if err != nil {
 		return err
@@ -489,8 +639,9 @@ func Resolve(k string, hidden bool) error {
 			if old.Status == "notice_failed" {
 				v.Status = "notice"
 				v.NoticeAttempts = 0
+				v.NoticeStatus = "pending"
 			} else {
-				applied, e := hide(c, "OPERATOR_REVIEW")
+				applied, transition, e := hide(c, "OPERATOR_REVIEW")
 				if e != nil {
 					return e
 				}
@@ -499,15 +650,81 @@ func Resolve(k string, hidden bool) error {
 				}
 				v.Status = "notice"
 				v.Verdict = "OPERATOR_REVIEW"
+				v.Notice = noticeHidden
+				v.Transition = transition
+				v.NoticeID = noticeIdentity(v.Key, v.Transition)
+				v.NoticeStatus = "pending"
+				v.NoticeAttempts = 0
 			}
 		} else {
-			if err := flag.ApproveRevision(c.Kind, c.ID, c.Revision); err != nil {
+			wasHidden := flag.IsHidden(c.Kind, c.ID)
+			transition, err := flag.ApproveRevisionTransition(c.Kind, c.ID, c.Revision)
+			if err != nil {
 				return err
 			}
-			v.Status = "cleared"
-			v.Verdict = "Operator approved"
+			if wasHidden {
+				v.Status = "notice"
+				v.Notice = noticeRestored
+				v.Transition = transition
+				v.NoticeID = noticeIdentity(v.Key, v.Transition)
+				v.NoticeStatus = "pending"
+				v.NoticeAttempts = 0
+				v.Verdict = "Operator restored"
+			} else {
+				v.Status = "cleared"
+				v.Verdict = "Operator approved"
+			}
 		}
 		return replace(old, v)
 	}
 	return fmt.Errorf("review not found")
+}
+
+// Appeal moves one delivered, reversible takedown into the existing operator
+// queue. It neither restores the publication nor invokes a model. Ownership
+// and the exact current revision are checked again at the request boundary.
+func Appeal(k, owner string) error {
+	if k == "" || owner == "" {
+		return fmt.Errorf("review not found")
+	}
+	runMu.Lock()
+	defer runMu.Unlock()
+	_, list, err := Snapshot()
+	if err != nil {
+		return err
+	}
+	for _, old := range list {
+		if old.Key != k || old.Owner != owner {
+			continue
+		}
+		if old.Status == "manual" && old.Appealed {
+			return nil
+		}
+		c, ok := current(old)
+		if !ok || !flag.IsHidden(c.Kind, c.ID) || old.Status != "hidden" {
+			return fmt.Errorf("review changed")
+		}
+		v := old
+		v.Status = "manual"
+		v.Appealed = true
+		v.Updated = time.Now().UTC()
+		v.Next = time.Time{}
+		return replace(old, v)
+	}
+	return fmt.Errorf("review not found")
+}
+
+// AppealReview returns only the queue metadata belonging to this author. The
+// page never reads or displays another account's content.
+func AppealReview(k, owner string) (Review, bool) {
+	_, list, err := Snapshot()
+	if err != nil {
+		return Review{}, false
+	}
+	for _, v := range list {
+		if v.Key == k && v.Owner == owner {
+			return v, true
+		}
+	}
+	return Review{}, false
 }

@@ -5,6 +5,7 @@ package flag
 
 import (
 	"encoding/json"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -16,15 +17,16 @@ import (
 
 // FlaggedItem represents a piece of content that has been flagged.
 type FlaggedItem struct {
-	ApprovedRevision string    `json:"approved_revision,omitempty"`
-	ReviewedRevision string    `json:"reviewed_revision,omitempty"`
-	Approved         bool      `json:"approved,omitempty"`
-	ContentType      string    `json:"content_type"` // "post", "thread", etc.
-	ContentID        string    `json:"content_id"`
-	FlagCount        int       `json:"flag_count"`
-	Flagged          bool      `json:"flagged"`    // Hidden from public view
-	FlaggedBy        []string  `json:"flagged_by"` // Usernames who flagged
-	FlaggedAt        time.Time `json:"flagged_at"` // First flag timestamp
+	ApprovedRevision  string    `json:"approved_revision,omitempty"`
+	ReviewedRevision  string    `json:"reviewed_revision,omitempty"`
+	Approved          bool      `json:"approved,omitempty"`
+	ContentType       string    `json:"content_type"` // "post", "thread", etc.
+	ContentID         string    `json:"content_id"`
+	FlagCount         int       `json:"flag_count"`
+	Flagged           bool      `json:"flagged"`    // Hidden from public view
+	FlaggedBy         []string  `json:"flagged_by"` // Usernames who flagged
+	FlaggedAt         time.Time `json:"flagged_at"` // First flag timestamp
+	VisibilityVersion uint64    `json:"visibility_version,omitempty"`
 }
 
 // ContentDeleter interface — each building block that supports moderation
@@ -136,13 +138,22 @@ func Add(contentType, contentID, username string) (int, bool, error) {
 	if item.FlagCount >= 3 {
 		item.Flagged = true
 	}
+	wasHidden := previous != nil && previous.Flagged
+	transition := ""
+	if item.Flagged && !wasHidden {
+		item.VisibilityVersion++
+		transition = strconv.FormatUint(item.VisibilityVersion, 10)
+	}
 
 	b, err := json.Marshal(flags)
 	if err == nil {
-		switch contentType {
-		case "social", "post", "comment", "app":
-			err = event.Commit(map[string][]byte{"flags.json": b}, event.Record{Type: event.ContentReported, Service: contentType, Account: username, Resource: contentID})
-		default:
+		if moderatedType(contentType) {
+			records := []event.Record{{Type: event.ContentReported, Service: contentType, Account: username, Resource: contentID}}
+			if item.Flagged && !wasHidden {
+				records = append(records, event.Record{Type: event.ContentHidden, Service: contentType, Account: "system:community-reports", Resource: contentID, Correlation: transition})
+			}
+			err = event.Commit(map[string][]byte{"flags.json": b}, records...)
+		} else {
 			err = saveUnlocked()
 		}
 	}
@@ -206,12 +217,33 @@ func All() []*FlaggedItem {
 func Approve(contentType, contentID string) error { return ApproveRevision(contentType, contentID, "") }
 
 func ApproveRevision(contentType, contentID, revision string) error {
+	_, err := ApproveRevisionTransition(contentType, contentID, revision)
+	return err
+}
+
+// ApproveRevisionTransition returns the exact visibility transition committed
+// with the restore event. Callers must not reread mutable flag state to infer it.
+func ApproveRevisionTransition(contentType, contentID, revision string) (string, error) {
 	key := contentType + ":" + contentID
 
 	mutex.Lock()
 	old := flags[key]
-	flags[key] = &FlaggedItem{ContentType: contentType, ContentID: contentID, Approved: true, ApprovedRevision: revision}
-	err := saveUnlocked()
+	nextVisibility := uint64(0)
+	if old != nil {
+		nextVisibility = old.VisibilityVersion
+		if old.Flagged {
+			nextVisibility++
+		}
+	}
+	flags[key] = &FlaggedItem{ContentType: contentType, ContentID: contentID, Approved: true, ApprovedRevision: revision, VisibilityVersion: nextVisibility}
+	b, err := json.Marshal(flags)
+	if err == nil {
+		if old != nil && old.Flagged && moderatedType(contentType) {
+			err = event.Commit(map[string][]byte{"flags.json": b}, event.Record{Type: event.ContentRestored, Service: contentType, Account: "system:moderation", Resource: contentID, Version: revision, Correlation: strconv.FormatUint(nextVisibility, 10)})
+		} else {
+			err = saveUnlocked()
+		}
+	}
 	if err != nil {
 		if old == nil {
 			delete(flags, key)
@@ -222,14 +254,17 @@ func ApproveRevision(contentType, contentID, revision string) error {
 	mutex.Unlock()
 
 	if err != nil {
-		return err
+		return "", err
 	}
 
 	if deleter, ok := deleters[contentType]; ok {
 		deleter.RefreshCache()
 	}
 
-	return nil
+	if old != nil && old.Flagged && moderatedType(contentType) {
+		return strconv.FormatUint(nextVisibility, 10), nil
+	}
+	return "", nil
 }
 
 // IsHidden checks if content is flagged/hidden.
@@ -240,15 +275,24 @@ func IsHidden(contentType, contentID string) bool {
 
 // AdminFlag immediately hides content (for admin use).
 func AdminFlag(contentType, contentID, username string) error {
-	return adminFlag(contentType, contentID, username, "")
+	_, err := adminFlag(contentType, contentID, username, "")
+	return err
 }
 
 // ModbotFlag checks operator approval for the exact revision while holding the
 // same lock as ApproveRevision. An approval of an old edit is not a bypass.
 func ModbotFlag(contentType, contentID, revision, reason string) error {
+	_, err := ModbotFlagTransition(contentType, contentID, revision, reason)
+	return err
+}
+
+// ModbotFlagTransition returns the exact transition committed with the hide
+// event while the flag mutation is still serialized.
+func ModbotFlagTransition(contentType, contentID, revision, reason string) (string, error) {
 	return adminFlag(contentType, contentID, "system:modbot:"+reason, revision)
 }
-func adminFlag(contentType, contentID, username, revision string) error {
+
+func adminFlag(contentType, contentID, username, revision string) (string, error) {
 	key := contentType + ":" + contentID
 
 	mutex.Lock()
@@ -256,10 +300,16 @@ func adminFlag(contentType, contentID, username, revision string) error {
 	// against a classifier that was already in flight when Approve ran.
 	if item := flags[key]; strings.HasPrefix(username, "system:") && item != nil && item.Approved && !item.Flagged && (contentType == "social" || (revision != "" && item.ApprovedRevision == revision)) {
 		mutex.Unlock()
-		return nil
+		return "", nil
 	}
+	old := flags[key]
+	wasHidden := old != nil && old.Flagged
 	adminFlagger := username + " (admin)"
 	if item, exists := flags[key]; exists {
+		copy := *item
+		copy.FlaggedBy = append([]string(nil), item.FlaggedBy...)
+		item = &copy
+		flags[key] = item
 		item.Approved = false
 		item.FlagCount = 3
 		item.Flagged = true
@@ -276,18 +326,39 @@ func adminFlag(contentType, contentID, username, revision string) error {
 			FlaggedAt:   time.Now(),
 		}
 	}
-	err := saveUnlocked()
+	if !wasHidden {
+		flags[key].VisibilityVersion++
+	}
+	transition := ""
+	if moderatedType(contentType) && flags[key].VisibilityVersion > 0 {
+		transition = strconv.FormatUint(flags[key].VisibilityVersion, 10)
+	}
+	b, err := json.Marshal(flags)
+	if err == nil {
+		if !wasHidden && moderatedType(contentType) {
+			err = event.Commit(map[string][]byte{"flags.json": b}, event.Record{Type: event.ContentHidden, Service: contentType, Account: username, Resource: contentID, Version: revision, Correlation: transition})
+		} else {
+			err = saveUnlocked()
+		}
+	}
+	if err != nil {
+		if old == nil {
+			delete(flags, key)
+		} else {
+			flags[key] = old
+		}
+	}
 	mutex.Unlock()
 
 	if err != nil {
-		return err
+		return "", err
 	}
 
 	if deleter, ok := deleters[contentType]; ok {
 		go deleter.RefreshCache()
 	}
 
-	return nil
+	return transition, nil
 }
 
 // Delete removes both the flag and the content.
@@ -320,6 +391,10 @@ func contains(slice []string, item string) bool {
 		}
 	}
 	return false
+}
+
+func moderatedType(contentType string) bool {
+	return contentType == "social" || contentType == "post" || contentType == "comment" || contentType == "app"
 }
 
 // PostContent represents post data for display in moderation views.
