@@ -38,3 +38,17 @@ func TestDNSStatusDistinguishesPendingUnavailableAndMissing(t *testing.T) {
 		})
 	}
 }
+
+func TestMXStatusUsesSeparateCachedAnswer(t *testing.T) {
+	domain := "mail.example.invalid"
+	key := "mx:" + domain
+	dnsMu.Lock()
+	dnsAnswers[key] = &dnsAnswerState{checked: time.Now(), ok: true}
+	dnsMu.Unlock()
+	t.Cleanup(func() { dnsMu.Lock(); delete(dnsAnswers, key); dnsMu.Unlock() })
+
+	check := dnsMXStatus("MX DNS Record", domain)
+	if !check.Status || check.State != "" || check.Details != "Record published" {
+		t.Fatalf("unexpected MX check: %+v", check)
+	}
+}
