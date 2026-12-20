@@ -94,13 +94,12 @@ func FlagHandler(w http.ResponseWriter, r *http.Request) {
 	// item they previously approved. Ordinary reports retain the vote threshold.
 	count, alreadyFlagged, err := 0, false, error(nil)
 	if acc != nil && acc.Admin {
-		if contentType == "post" || contentType == "app" || contentType == "comment" {
-			if _, ok := modbot.Publication(contentType, contentID); !ok {
-				app.BadRequest(w, r, "Public resource not found")
-				return
-			}
+		switch contentType {
+		case "post", "app", "comment", "social":
+			err = modbot.HidePublication(contentType, contentID)
+		default:
+			err = flag.AdminFlag(contentType, contentID, acc.ID)
 		}
-		err = flag.AdminFlag(contentType, contentID, acc.ID)
 		count = 3
 	} else {
 		count, alreadyFlagged, err = flag.Add(contentType, contentID, flagger)

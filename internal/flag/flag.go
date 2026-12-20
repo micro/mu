@@ -19,6 +19,7 @@ import (
 type FlaggedItem struct {
 	ApprovedRevision  string    `json:"approved_revision,omitempty"`
 	ReviewedRevision  string    `json:"reviewed_revision,omitempty"`
+	ReportedRevision  string    `json:"reported_revision,omitempty"`
 	Approved          bool      `json:"approved,omitempty"`
 	ContentType       string    `json:"content_type"` // "post", "thread", etc.
 	ContentID         string    `json:"content_id"`
@@ -35,6 +36,14 @@ type ContentDeleter interface {
 	Delete(id string) error
 	Get(id string) interface{}
 	RefreshCache()
+}
+
+// PublicReporter lets the owning service bind a report to the exact public
+// revision while holding its own record lock. Moderated reports must use this
+// path: resolving a revision before the service lock would let an edit race a
+// threshold hide and apply old reports to new content.
+type PublicReporter interface {
+	ReportPublic(id, username string) (int, bool, error)
 }
 
 var (
@@ -85,18 +94,41 @@ func Deleter(contentType string) (ContentDeleter, bool) {
 //
 // The services publish event.ContentPublished now and agent/flagged
 // subscribes, which is the same shape as service/mail and agent/mail. What
-// reaches this package is AdminFlag, exactly as it does when a person presses
-// the flag button.
+// reaches this package is a revision-bound operator flag, exactly as it does
+// when a person presses the flag button.
 
 // Add adds a flag to content (returns new flag count, already flagged bool, error).
 func Add(contentType, contentID, username string) (int, bool, error) {
 	if username == "" || contentID == "" {
 		return 0, false, fmt.Errorf("missing report identity")
 	}
+	if moderatedType(contentType) {
+		d, ok := Deleter(contentType)
+		if !ok {
+			return 0, false, fmt.Errorf("public resource not found")
+		}
+		reporter, ok := d.(PublicReporter)
+		if !ok {
+			return 0, false, fmt.Errorf("public reporting is unavailable")
+		}
+		return reporter.ReportPublic(contentID, username)
+	}
 	if d, ok := Deleter(contentType); ok {
 		if public, ok := d.(interface{ Public(string) bool }); ok && !public.Public(contentID) {
 			return 0, false, fmt.Errorf("content is not public")
 		}
+	}
+	return AddRevision(contentType, contentID, "", username)
+}
+
+// AddRevision records a report for the exact canonical public revision. It is
+// called by an owning service while that service holds its record lock.
+func AddRevision(contentType, contentID, revision, username string) (int, bool, error) {
+	if username == "" || contentID == "" {
+		return 0, false, fmt.Errorf("missing report identity")
+	}
+	if moderatedType(contentType) && revision == "" {
+		return 0, false, fmt.Errorf("missing public revision")
 	}
 	key := contentType + ":" + contentID
 
@@ -110,6 +142,14 @@ func Add(contentType, contentID, username string) (int, bool, error) {
 		copy.FlaggedBy = append([]string(nil), item.FlaggedBy...)
 		item = &copy
 		flags[key] = item
+		// Reports are votes about one revision, not a permanent vote against a
+		// resource name. A later public edit starts a fresh report set unless the
+		// resource is already hidden pending a reversible operator decision.
+		if !item.Flagged && item.ReportedRevision != revision {
+			item.FlagCount = 0
+			item.FlaggedBy = nil
+			item.FlaggedAt = time.Time{}
+		}
 	}
 	if !exists {
 		item = &FlaggedItem{
@@ -122,6 +162,7 @@ func Add(contentType, contentID, username string) (int, bool, error) {
 		}
 		flags[key] = item
 	}
+	item.ReportedRevision = revision
 
 	for _, flagger := range item.FlaggedBy {
 		if flagger == username {
@@ -148,9 +189,9 @@ func Add(contentType, contentID, username string) (int, bool, error) {
 	b, err := json.Marshal(flags)
 	if err == nil {
 		if moderatedType(contentType) {
-			records := []event.Record{{Type: event.ContentReported, Service: contentType, Account: username, Resource: contentID}}
+			records := []event.Record{{Type: event.ContentReported, Service: contentType, Account: username, Resource: contentID, Version: revision}}
 			if item.Flagged && !wasHidden {
-				records = append(records, event.Record{Type: event.ContentHidden, Service: contentType, Account: "system:community-reports", Resource: contentID, Correlation: transition})
+				records = append(records, event.Record{Type: event.ContentHidden, Service: contentType, Account: "system:community-reports", Resource: contentID, Version: revision, Correlation: transition})
 			}
 			err = event.Commit(map[string][]byte{"flags.json": b}, records...)
 		} else {
@@ -273,10 +314,24 @@ func IsHidden(contentType, contentID string) bool {
 	return flagged
 }
 
-// AdminFlag immediately hides content (for admin use).
+// AdminFlag immediately hides legacy, non-moderated content. Public submitted
+// content must use AdminFlagRevisionTransition through its owning service.
 func AdminFlag(contentType, contentID, username string) error {
+	if moderatedType(contentType) {
+		return fmt.Errorf("public moderation requires an exact revision")
+	}
 	_, err := adminFlag(contentType, contentID, username, "")
 	return err
+}
+
+// AdminFlagRevisionTransition records an operator visibility decision for an
+// exact publication revision. The owning service must call it while holding
+// the same lock used to verify that revision.
+func AdminFlagRevisionTransition(contentType, contentID, revision, username string) (string, error) {
+	if moderatedType(contentType) && revision == "" {
+		return "", fmt.Errorf("missing public revision")
+	}
+	return adminFlag(contentType, contentID, username, revision)
 }
 
 // ModbotFlag checks operator approval for the exact revision while holding the
@@ -298,7 +353,7 @@ func adminFlag(contentType, contentID, username, revision string) (string, error
 	mutex.Lock()
 	// Social messages are immutable. An operator's approval must also win
 	// against a classifier that was already in flight when Approve ran.
-	if item := flags[key]; strings.HasPrefix(username, "system:") && item != nil && item.Approved && !item.Flagged && (contentType == "social" || (revision != "" && item.ApprovedRevision == revision)) {
+	if item := flags[key]; strings.HasPrefix(username, "system:modbot:") && item != nil && item.Approved && !item.Flagged && (contentType == "social" || (revision != "" && item.ApprovedRevision == revision)) {
 		mutex.Unlock()
 		return "", nil
 	}

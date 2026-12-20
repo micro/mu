@@ -364,7 +364,18 @@ func Load() {
 // postDeleter implements flag.ContentDeleter interface
 type postDeleter struct{}
 
+var _ flag.PublicReporter = (*postDeleter)(nil)
+
 func (*postDeleter) Public(id string) bool { _, ok := ModerationPublication("post", id); return ok }
+func (*postDeleter) ReportPublic(id, username string) (int, bool, error) {
+	mutex.RLock()
+	defer mutex.RUnlock()
+	c, ok := moderationPublicationLocked("post", id)
+	if !ok {
+		return 0, false, fmt.Errorf("public post not found")
+	}
+	return flag.AddRevision("post", id, c.Revision, username)
+}
 
 func (d *postDeleter) Delete(id string) error {
 	return DeletePost(id)
@@ -1170,10 +1181,17 @@ func ModerationHide(c event.PublicationContent, reason string) (bool, string, er
 	mutex.RLock()
 	defer mutex.RUnlock()
 	current, ok := moderationPublicationLocked(c.Kind, c.ID)
-	if !ok || current.Owner != c.Owner || current.Revision != c.Revision || flag.IsApprovedRevision(c.Kind, c.ID, c.Revision) {
+	operator := reason == "OPERATOR_REVIEW"
+	if !ok || current.Owner != c.Owner || current.Revision != c.Revision || !operator && flag.IsApprovedRevision(c.Kind, c.ID, c.Revision) {
 		return false, "", nil
 	}
-	transition, err := flag.ModbotFlagTransition(c.Kind, c.ID, c.Revision, reason)
+	var transition string
+	var err error
+	if operator {
+		transition, err = flag.AdminFlagRevisionTransition(c.Kind, c.ID, c.Revision, "system:moderation")
+	} else {
+		transition, err = flag.ModbotFlagTransition(c.Kind, c.ID, c.Revision, reason)
+	}
 	return err == nil && flag.IsHidden(c.Kind, c.ID), transition, err
 }
 

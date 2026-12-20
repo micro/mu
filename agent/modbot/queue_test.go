@@ -91,7 +91,7 @@ func TestUnavailableInferenceDoesNotStarveLocalTransitions(t *testing.T) {
 	}); err != nil {
 		t.Fatal(err)
 	}
-	if err := flag.AdminFlag("post", "notice", "operator"); err != nil {
+	if _, err := flag.AdminFlagRevisionTransition("post", "notice", "r1", "system:moderation"); err != nil {
 		t.Fatal(err)
 	}
 	hidden := map[string]bool{}
@@ -161,7 +161,7 @@ func TestReviewNeverUsesPrivateOrStaleSource(t *testing.T) {
 	}
 	// The same real public record proves the reversible visibility lifecycle.
 	now := time.Date(2026, 12, 20, 9, 0, 0, 0, time.UTC)
-	if err := flag.AdminFlag(c.Kind, c.ID, "operator"); err != nil {
+	if _, err := flag.AdminFlagRevisionTransition(c.Kind, c.ID, c.Revision, "system:moderation"); err != nil {
 		t.Fatal(err)
 	}
 	if err := recordVisibility(event.Record{Type: event.ContentHidden, Service: c.Kind, Account: "operator", Resource: c.ID, Version: c.Revision}, c, now); err != nil {
@@ -244,7 +244,7 @@ func TestReviewNeverUsesPrivateOrStaleSource(t *testing.T) {
 	firstRestoration := notices[1].NoticeID
 	// A later cycle on the same immutable revision is a new transition, not a
 	// retry of the earlier mail delivery.
-	if err := flag.AdminFlag(c.Kind, c.ID, "operator"); err != nil {
+	if _, err := flag.AdminFlagRevisionTransition(c.Kind, c.ID, c.Revision, "system:moderation"); err != nil {
 		t.Fatal(err)
 	}
 	if err := recordVisibility(event.Record{Type: event.ContentHidden, Service: c.Kind, Account: "operator", Resource: c.ID, Version: c.Revision}, c, now.Add(2*time.Hour)); err != nil {
@@ -489,7 +489,7 @@ func TestVisibilityEventsCannotRewindRestoration(t *testing.T) {
 func TestThresholdReportWaitsForCorrelatedHideFact(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
 	c := event.PublicationContent{Kind: "post", ID: "threshold-post", Owner: "threshold-owner", Revision: "r1", Text: "A public post reported by three distinct accounts."}
-	if err := flag.AdminFlag(c.Kind, c.ID, "threshold-reporter-3"); err != nil {
+	if _, err := flag.AdminFlagRevisionTransition(c.Kind, c.ID, c.Revision, "system:moderation"); err != nil {
 		t.Fatal(err)
 	}
 	report := event.Record{Type: event.ContentReported, Service: c.Kind, Account: "threshold-reporter-3", Resource: c.ID}

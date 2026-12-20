@@ -25,9 +25,17 @@ import (
 
 // ReportHandler serves /report.
 func ReportHandler(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		MethodNotAllowed(w, r)
+		return
+	}
 	sess, _, err := auth.RequireSession(r)
 	if err != nil {
 		RespondError(w, http.StatusUnauthorized, "sign in to report something")
+		return
+	}
+	if !auth.StrictCSRF(r) {
+		Forbidden(w, r, "could not verify report")
 		return
 	}
 	q := r.URL.Query()

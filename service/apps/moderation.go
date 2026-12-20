@@ -1,6 +1,8 @@
 package apps
 
 import (
+	"fmt"
+
 	"mu/internal/auth"
 	"mu/internal/event"
 	"mu/internal/flag"
@@ -9,7 +11,22 @@ import (
 
 type appModeration struct{}
 
+var _ flag.PublicReporter = appModeration{}
+
 func (appModeration) Public(id string) bool { return catalogueVisible(GetApp(id)) }
+func (appModeration) ReportPublic(id, username string) (int, bool, error) {
+	mutex.RLock()
+	defer mutex.RUnlock()
+	c, ok := moderationPublicationLocked(id)
+	// Reader reports are only valid for the revision currently distributed in
+	// the catalogue. ModerationPublication intentionally has a broader view so
+	// operators and Modbot can review pending submissions; do not expose that
+	// boundary to community reporting.
+	if !ok || !catalogueVisible(apps[id]) {
+		return 0, false, fmt.Errorf("public app not found")
+	}
+	return flag.AddRevision("app", id, c.Revision, username)
+}
 func (appModeration) Get(id string) interface{} {
 	c, ok := ModerationPublication(id)
 	if !ok {
