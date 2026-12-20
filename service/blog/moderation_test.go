@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"mu/internal/auth"
+	"mu/internal/flag"
 )
 
 func TestModerationPublicationUsesSavedIdentityAndPublicParent(t *testing.T) {
@@ -45,6 +46,22 @@ func TestModerationPublicationUsesSavedIdentityAndPublicParent(t *testing.T) {
 	if !ok || item.ID != public.ID || item.Owner != "owner" || item.Text != public.Content || item.Revision != postPublicationRevision(public) {
 		t.Fatalf("wrong public post reference: %#v", item)
 	}
+	if hidden, _, err := ModerationHide(item, "OPERATOR_REVIEW"); err != nil || !hidden {
+		t.Fatalf("hide public post: hidden=%t err=%v", hidden, err)
+	}
+	if err := UpdatePost(public.ID, public.Title, "This is the revised exact public record that was saved.", public.Tags, false); err != nil {
+		t.Fatal(err)
+	}
+	if applied, _, err := ModerationRestore(item); err != nil || applied || !flag.IsHidden("post", public.ID) {
+		t.Fatalf("stale post restore applied=%t hidden=%t err=%v", applied, flag.IsHidden("post", public.ID), err)
+	}
+	item, ok = ModerationPublication("post", public.ID)
+	if !ok {
+		t.Fatal("revised public post disappeared")
+	}
+	if applied, transition, err := ModerationRestore(item); err != nil || !applied || transition == "" || flag.IsHidden("post", public.ID) {
+		t.Fatalf("current post restore applied=%t transition=%q hidden=%t err=%v", applied, transition, flag.IsHidden("post", public.ID), err)
+	}
 	comment, err := CreateComment(public.ID, "A public reply", "Reader", "reader")
 	if err != nil {
 		t.Fatal(err)
@@ -52,6 +69,17 @@ func TestModerationPublicationUsesSavedIdentityAndPublicParent(t *testing.T) {
 	item, ok = ModerationPublication("comment", comment.ID)
 	if !ok || item.ID != comment.ID || item.Owner != "reader" || item.Text != comment.Content {
 		t.Fatalf("wrong public comment reference: %#v", item)
+	}
+	if hidden, _, err := ModerationHide(item, "OPERATOR_REVIEW"); err != nil || !hidden {
+		t.Fatalf("hide public comment: hidden=%t err=%v", hidden, err)
+	}
+	staleComment := item
+	staleComment.Revision = "stale"
+	if applied, _, err := ModerationRestore(staleComment); err != nil || applied || !flag.IsHidden("comment", comment.ID) {
+		t.Fatalf("stale comment restore applied=%t hidden=%t err=%v", applied, flag.IsHidden("comment", comment.ID), err)
+	}
+	if applied, transition, err := ModerationRestore(item); err != nil || !applied || transition == "" || flag.IsHidden("comment", comment.ID) {
+		t.Fatalf("current comment restore applied=%t transition=%q hidden=%t err=%v", applied, transition, flag.IsHidden("comment", comment.ID), err)
 	}
 	if err := UpdatePost(public.ID, public.Title, public.Content, public.Tags, true); err != nil {
 		t.Fatal(err)

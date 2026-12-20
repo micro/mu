@@ -344,6 +344,21 @@ func ModerationHide(c event.PublicationContent, reason string) (bool, string, er
 	return err == nil && flag.IsHidden("app", c.ID), transition, err
 }
 
+// ModerationRestore applies an operator approval only while the exact app
+// revision is still canonical. The service lock closes the edit race between
+// resolving a pending/hidden submission and clearing its visibility flag.
+func ModerationRestore(c event.PublicationContent) (bool, string, error) {
+	mutex.RLock()
+	current, ok := moderationPublicationLocked(c.ID)
+	if !ok || current.Owner != c.Owner || current.Revision != c.Revision {
+		mutex.RUnlock()
+		return false, "", nil
+	}
+	transition, err := flag.ApproveRevisionTransitionLocked("app", c.ID, c.Revision)
+	mutex.RUnlock()
+	return err == nil, transition, err
+}
+
 // Preview returns HTML for the home dashboard card.
 func Preview() string {
 	mutex.RLock()

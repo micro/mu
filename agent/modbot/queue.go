@@ -657,12 +657,14 @@ func Resolve(k string, hidden bool) error {
 				v.NoticeAttempts = 0
 			}
 		} else {
-			wasHidden := flag.IsHidden(c.Kind, c.ID)
-			transition, err := flag.ApproveRevisionTransition(c.Kind, c.ID, c.Revision)
+			applied, transition, err := restore(c)
 			if err != nil {
 				return err
 			}
-			if wasHidden {
+			if !applied {
+				return fmt.Errorf("publication changed")
+			}
+			if transition != "" {
 				v.Status = "notice"
 				v.Notice = noticeRestored
 				v.Transition = transition
