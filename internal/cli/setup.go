@@ -2,8 +2,10 @@ package cli
 
 import (
 	"bufio"
+	"context"
 	"fmt"
 	"os"
+	"strconv"
 	"strings"
 
 	"mu/internal/model"
@@ -21,48 +23,54 @@ func runSetup(_ []string) int {
 	in := bufio.NewReader(os.Stdin)
 	fmt.Println("Micro setup — configure an AI provider.")
 	fmt.Println()
-	fmt.Println("  1) Anthropic Claude")
-	fmt.Println("  2) Atlas Cloud / DeepSeek")
-	fmt.Println("  3) OpenRouter")
-	fmt.Println("  4) Ollama / OpenAI-compatible (local)")
-	fmt.Println("  5) AI/ML API (one key, many models)")
-	// Enter picks AI/ML API on an instance with no provider yet. On one that
-	// already has a provider, Enter keeps it: rerunning setup changes nothing
-	// unless a number is typed.
-	configured := model.Configured()
-	label := "Provider [1-5, Enter for 5]: "
-	if configured {
+	providers := setup.Providers()
+	for i, p := range providers {
+		fmt.Printf("  %d) %s\n", i+1, p.Name)
+	}
+	label := fmt.Sprintf("Provider [1-%d, Enter to skip]: ", len(providers))
+	if model.Configured() {
 		fmt.Println("A provider is already configured.")
-		label = "Provider [1-5, Enter to keep it]: "
+		label = fmt.Sprintf("Provider [1-%d, Enter to keep it]: ", len(providers))
 	}
 	choice := prompt(in, label)
-	if choice == "" && configured {
-		fmt.Println("No change.")
+	if choice == "" {
+		fmt.Println("No change. You can configure AI in Admin → Config later.")
 		return 0
 	}
-
-	var provider, key, baseURL string
-	switch choice {
-	case "1":
-		provider = "claude"
-		key = prompt(in, "Anthropic API key: ")
-	case "2":
-		provider = "atlas"
-		key = prompt(in, "Atlas Cloud API key: ")
-	case "3":
-		provider = "openrouter"
-		key = prompt(in, "OpenRouter API key: ")
-	case "4":
-		provider = "ollama"
-		baseURL = prompt(in, "Base URL [http://localhost:11434/v1]: ")
-	case "5", "":
-		provider = "aimlapi"
-		fmt.Println("Get a key at https://aimlapi.com/app/keys")
-		key = prompt(in, "AI/ML API key: ")
-	default:
-		return setupErr("pick 1, 2, 3, 4 or 5")
+	n, err := strconv.Atoi(choice)
+	if err != nil || n < 1 || n > len(providers) {
+		return setupErr("choose a provider number")
 	}
-	if err := setup.ApplyProvider(provider, key, baseURL); err != nil {
+	p := providers[n-1]
+	connection := setup.Connection{Provider: p.ID}
+	if p.ID == "local" {
+		connection.BaseURL = prompt(in, "Model server URL [existing or http://localhost:11434/v1]: ")
+		connection.Key = prompt(in, "API key (optional for local servers; Enter to keep): ")
+	} else {
+		fmt.Println("Get an API key at " + p.KeyURL)
+		connection.Key = prompt(in, "API key (Enter to keep an existing key): ")
+	}
+	if strings.ToLower(prompt(in, "Test connection and list models? [Y/n]: ")) != "n" {
+		models, err := setup.CheckConnection(context.Background(), connection)
+		if err != nil {
+			return setupErr(err.Error() + " You can retry or skip the test if configuring an offline server.")
+		}
+		fmt.Println("Catalog reachable. Advertised models (not an inference test):")
+		for i, id := range models {
+			if i == 20 {
+				fmt.Println("  … enter any advertised model ID if not shown.")
+				break
+			}
+			fmt.Println("  " + id)
+		}
+		if p.ID == "local" && len(models) == 1 {
+			connection.Model = models[0]
+		}
+	}
+	if connection.Model == "" {
+		connection.Model = prompt(in, "Model ID (Enter for existing/provider default): ")
+	}
+	if err := setup.SaveConnection(context.Background(), connection); err != nil {
 		return setupErr(err.Error())
 	}
 
