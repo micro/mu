@@ -116,6 +116,13 @@ func TestCatalogueRequiresCurrentReview(t *testing.T) {
 		t.Fatal(err)
 	}
 	check(false)
+	if applied, _, err := ModerationRestore(c); err != nil || applied || !flag.IsHidden("app", a.Slug) {
+		t.Fatalf("stale app restore applied=%t hidden=%t err=%v", applied, flag.IsHidden("app", a.Slug), err)
+	}
+	if applied, transition, err := ModerationRestore(next); err != nil || !applied || transition == "" || flag.IsHidden("app", a.Slug) {
+		t.Fatalf("current app restore applied=%t transition=%q hidden=%t err=%v", applied, transition, flag.IsHidden("app", a.Slug), err)
+	}
+	check(true)
 	// Edits to a release-curated package also need review.
 	curated.HTML = "<p>Locally modified</p>"
 	if catalogueVisible(curated) {

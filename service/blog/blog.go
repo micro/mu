@@ -1195,6 +1195,24 @@ func ModerationHide(c event.PublicationContent, reason string) (bool, string, er
 	return err == nil && flag.IsHidden(c.Kind, c.ID), transition, err
 }
 
+// ModerationRestore applies an operator approval only while the exact public
+// post or comment revision is still canonical. A concurrent edit or parent
+// withdrawal therefore cannot be exposed by an approval of older content.
+func ModerationRestore(c event.PublicationContent) (bool, string, error) {
+	mutex.RLock()
+	current, ok := moderationPublicationLocked(c.Kind, c.ID)
+	if !ok || current.Owner != c.Owner || current.Revision != c.Revision {
+		mutex.RUnlock()
+		return false, "", nil
+	}
+	transition, err := flag.ApproveRevisionTransitionLocked(c.Kind, c.ID, c.Revision)
+	mutex.RUnlock()
+	if err == nil && c.Kind == "post" {
+		updateCache()
+	}
+	return err == nil, transition, err
+}
+
 // GetComments retrieves all comments for a post
 func GetComments(postID string) []*Comment {
 	mutex.RLock()

@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"mu/internal/auth"
+	"mu/internal/flag"
 	"mu/internal/service"
 )
 
@@ -50,6 +51,17 @@ func TestPostRequiresCallerAndRespectsLength(t *testing.T) {
 	item, ok := ModerationPublication(rsp.ID)
 	if !ok || item.Owner != id || item.Text != "A useful public update." || item.Revision == "" {
 		t.Fatalf("native public update missing from moderation lookup: %#v", item)
+	}
+	if hidden, _, err := ModerationHide(item, "OPERATOR_REVIEW"); err != nil || !hidden {
+		t.Fatalf("hide public update: hidden=%t err=%v", hidden, err)
+	}
+	stale := item
+	stale.Revision = "stale"
+	if applied, _, err := ModerationRestore(stale); err != nil || applied || !flag.IsHidden("social", item.ID) {
+		t.Fatalf("stale social restore applied=%t hidden=%t err=%v", applied, flag.IsHidden("social", item.ID), err)
+	}
+	if applied, transition, err := ModerationRestore(item); err != nil || !applied || transition == "" || flag.IsHidden("social", item.ID) {
+		t.Fatalf("current social restore applied=%t transition=%q hidden=%t err=%v", applied, transition, flag.IsHidden("social", item.ID), err)
 	}
 	addMessage(&Message{ID: "imported-system-story", AuthorID: "_system", Content: "Imported public cache", PostedAt: time.Now()})
 	if _, ok := ModerationPublication("imported-system-story"); ok {

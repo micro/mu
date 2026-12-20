@@ -49,6 +49,18 @@ func hide(c event.PublicationContent, reason string) (bool, string, error) {
 	return false, "", nil
 }
 
+func restore(c event.PublicationContent) (bool, string, error) {
+	switch c.Kind {
+	case "post", "comment":
+		return blog.ModerationRestore(c)
+	case "social":
+		return social.ModerationRestore(c)
+	case "app":
+		return apps.ModerationRestore(c)
+	}
+	return false, "", nil
+}
+
 // HidePublication applies one operator decision through the owning service's
 // revision guard. It never deletes the resource and cannot hide a private,
 // unlisted, missing or concurrently edited publication.

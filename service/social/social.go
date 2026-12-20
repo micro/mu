@@ -138,6 +138,24 @@ func ModerationHide(c event.PublicationContent, reason string) (bool, string, er
 	return err == nil && flag.IsHidden("social", c.ID), transition, err
 }
 
+// ModerationRestore applies an operator approval only while the exact public
+// update is still canonical. Keep the same service-owned revision boundary as
+// reports and hides even though current Social updates are immutable.
+func ModerationRestore(c event.PublicationContent) (bool, string, error) {
+	mutex.RLock()
+	current, ok := moderationPublicationLocked(c.ID)
+	if !ok || current.Owner != c.Owner || current.Revision != c.Revision {
+		mutex.RUnlock()
+		return false, "", nil
+	}
+	transition, err := flag.ApproveRevisionTransitionLocked("social", c.ID, c.Revision)
+	mutex.RUnlock()
+	if err == nil {
+		(moderationStore{}).RefreshCache()
+	}
+	return err == nil, transition, err
+}
+
 func Load() {
 	flag.RegisterDeleter("social", moderationStore{})
 	if err := service.Register(Spec); err != nil {

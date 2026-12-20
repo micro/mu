@@ -263,8 +263,20 @@ func ApproveRevision(contentType, contentID, revision string) error {
 }
 
 // ApproveRevisionTransition returns the exact visibility transition committed
-// with the restore event. Callers must not reread mutable flag state to infer it.
+// with the restore event. Callers must not reread mutable flag state to infer
+// the transition.
 func ApproveRevisionTransition(contentType, contentID, revision string) (string, error) {
+	return approveRevisionTransition(contentType, contentID, revision, true)
+}
+
+// ApproveRevisionTransitionLocked is the owning-service variant for moderated
+// public content. The caller holds its canonical record lock through this
+// commit, then refreshes its projection after releasing that lock.
+func ApproveRevisionTransitionLocked(contentType, contentID, revision string) (string, error) {
+	return approveRevisionTransition(contentType, contentID, revision, false)
+}
+
+func approveRevisionTransition(contentType, contentID, revision string, refresh bool) (string, error) {
 	key := contentType + ":" + contentID
 
 	mutex.Lock()
@@ -298,8 +310,11 @@ func ApproveRevisionTransition(contentType, contentID, revision string) (string,
 		return "", err
 	}
 
-	if deleter, ok := deleters[contentType]; ok {
-		deleter.RefreshCache()
+	if refresh {
+		deleter, ok := deleters[contentType]
+		if ok {
+			deleter.RefreshCache()
+		}
 	}
 
 	if old != nil && old.Flagged && moderatedType(contentType) {
