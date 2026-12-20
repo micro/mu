@@ -55,6 +55,7 @@ type Review struct {
 	Updated        time.Time `json:"updated"`
 	Next           time.Time `json:"next,omitempty"`
 }
+
 // Historical distinguishes recovered/legacy pending content from live work.
 // Older persisted rows lack provenance; conservatively classify them as
 // historical unless a report or a publication gate needs attention.
