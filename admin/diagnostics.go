@@ -16,6 +16,7 @@ import (
 	"mu/internal/model"
 	"mu/internal/settings"
 	"mu/service/chat"
+	"mu/service/mail"
 	"mu/service/markets"
 	"mu/service/news"
 )
@@ -459,7 +460,7 @@ func checkDigest(test bool) healthCheck {
 }
 
 func checkMail() healthCheck {
-	domain := settings.Get("MAIL_DOMAIN")
+	domain := mail.Domain()
 	if domain == "" {
 		return healthCheck{
 			Name:   "Mail",
@@ -469,14 +470,41 @@ func checkMail() healthCheck {
 		}
 	}
 
-	// What the domain means, not just the domain. A bare "micro.mu" under a
-	// heading that says Mail is a fact with no claim attached — the reader has
-	// to supply "…is the domain mail is accepted for" themselves.
-	return healthCheck{
-		Name:   "Mail",
-		Status: "ok",
-		Detail: "Accepting mail for " + domain,
+	addr, incoming := app.ListenAddr("MAIL_PORT", app.MailPort)
+	dkim, _, _ := mail.DKIMStatus()
+	return mailHealth(domain, incoming, addr, dkim, mail.Relaying(), mail.RelayHostname())
+}
+
+// mailHealth describes only what this process can establish locally. A domain,
+// listener and key do not establish that public DNS, a TLS proxy, a firewall or
+// a recipient's spam filter agrees. The Server page performs bounded DNS
+// checks; a real client/delivery smoke test is still separate.
+func mailHealth(domain string, incoming bool, addr string, dkim, relaying bool, relay string) healthCheck {
+	status := "ok"
+	var gaps []string
+	if !incoming {
+		status = "warning"
+		gaps = append(gaps, "incoming SMTP is off")
 	}
+	if !dkim {
+		status = "warning"
+		gaps = append(gaps, "DKIM signing is off")
+	}
+
+	inbound := "incoming SMTP off"
+	if incoming {
+		inbound = "incoming SMTP configured at " + addr
+	}
+	outbound := "outbound direct to recipient MX"
+	if relaying {
+		outbound = "outbound through relay " + relay
+	}
+	detail := domain + ": " + inbound + "; " + outbound + ". Unknown personal senders are rejected unless allowed. Local configuration does not prove public reachability, recipient acceptance or inbox placement."
+	fix := "Review DNS and listener state in " + app.Link("Server", "/admin/server") + "; verify TLS and delivery with disposable accounts and a real client."
+	if len(gaps) > 0 {
+		fix = "Fix " + strings.Join(gaps, " and ") + ". " + fix
+	}
+	return healthCheck{Name: "Mail", Status: status, Detail: detail, Fix: fix}
 }
 
 func aiDiagnose(checks []healthCheck) string {
