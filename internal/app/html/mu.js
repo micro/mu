@@ -3000,3 +3000,76 @@ if(typeof document!=='undefined'){
   };
   window.addEventListener('pagehide', release);
 })();
+
+// Provider setup is shared by first run and Admin. Test only from the authenticated
+// Admin form, keeping the operator's unsaved key in the password input.
+if (typeof document !== 'undefined') document.querySelectorAll('[data-ai-provider-form]').forEach(box => {
+  const provider = box.querySelector('[name="provider"]');
+  const key = box.querySelector('[name="key"]');
+  const base = box.querySelector('[name="base_url"]');
+  const model = box.querySelector('[name="model"]');
+  const fields = box.querySelector('[data-ai-connection-fields]');
+  const local = box.querySelector('[data-ai-local-fields]');
+  const link = box.querySelector('[data-ai-key-link]');
+  const help = box.querySelector('[data-ai-key-help]');
+  const options = box.querySelector('datalist');
+  const check = box.querySelector('[data-ai-check]');
+  const status = box.querySelector('[data-ai-status]');
+  let generation = 0;
+  const refresh = changed => {
+    const p = provider.value;
+    const opt = provider.options[provider.selectedIndex];
+    const selected = p && p !== 'later';
+    fields.hidden = !selected;
+    local.hidden = p !== 'local';
+    key.disabled = model.disabled = !selected;
+    base.disabled = !selected || p !== 'local';
+    link.hidden = !opt?.dataset.keyUrl;
+    if (opt?.dataset.keyUrl) link.href = opt.dataset.keyUrl;
+    help.textContent = p === 'local' ? 'Optional for local servers. A saved key is reused only for the same endpoint.' : 'Leave blank to keep an existing key for this provider.';
+    if (changed) {
+      generation++;
+      key.value = '';
+      model.value = opt?.dataset.model || '';
+      options.replaceChildren();
+      if (status) status.textContent = '';
+    }
+    if (check) check.disabled = !selected;
+  };
+  provider.addEventListener('change', () => refresh(true));
+  for (const input of [key, base]) input.addEventListener('input', () => {
+    generation++;
+    options.replaceChildren();
+    if (status) status.textContent = '';
+    if (check) check.disabled = !provider.value;
+  });
+  refresh(false);
+  if (!check) return;
+  check.addEventListener('click', async () => {
+    const attempt = ++generation;
+    const body = new URLSearchParams(new FormData(box));
+    body.set('action', 'ai_check');
+    status.textContent = 'Checking model catalog…';
+    check.disabled = true;
+    try {
+      const response = await fetch('/admin/config', {
+        method: 'POST', credentials: 'same-origin', headers: {Accept: 'application/json'}, body
+      });
+      if (attempt !== generation) return;
+      const data = await response.json();
+      if (data.error || !response.ok) throw new Error(data.error || 'Connection check failed.');
+      options.replaceChildren();
+      for (const id of data.models || []) {
+        const option = document.createElement('option');
+        option.value = id;
+        options.appendChild(option);
+      }
+      if (!model.value && data.models?.length === 1) model.value = data.models[0];
+      status.textContent = 'Catalog reachable. ' + (data.models?.length || 0) + ' advertised models. Choose or type a chat model ID.';
+    } catch (err) {
+      if (attempt === generation) status.textContent = err.message || 'Connection check failed.';
+    } finally {
+      if (attempt === generation) check.disabled = !provider.value;
+    }
+  });
+});
