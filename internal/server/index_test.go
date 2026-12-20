@@ -1,7 +1,6 @@
 package server
 
 import (
-	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -225,13 +224,34 @@ func TestHostedWorkspaceBehindReverseProxy(t *testing.T) {
 }
 
 func TestGuestFeedContent(t *testing.T) {
-	posts := []*news.Post{nil, {Title: "Unsafe link", URL: "javascript:alert(1)"}, {Title: "<b>Headline</b>", ID: "a&b", URL: "https://example.com/story", PostedAt: time.Now().Add(-time.Hour)}}
-	for i := 0; i < 9; i++ {
-		posts = append(posts, &news.Post{Title: fmt.Sprintf("Story %d", i), URL: "https://example.com/article"})
+	now := time.Now()
+	posts := []*news.Post{
+		nil,
+		{Title: "Unsafe link", URL: "javascript:alert(1)", Category: "Invalid", PostedAt: now.Add(-time.Minute)},
+		{Title: "Crypto lead", URL: "https://www.coindesk.com/lead", Category: "Crypto", PostedAt: now.Add(-time.Hour)},
+		{Title: "Crypto second", URL: "https://coindesk.com/second", Category: "Crypto", PostedAt: now.Add(-2 * time.Hour)},
+		{Title: "Crypto third", URL: "https://coindesk.com/third", Category: "Crypto", PostedAt: now.Add(-3 * time.Hour)},
+		{Title: "Crypto fourth", URL: "https://coindesk.com/fourth", Category: "Crypto", PostedAt: now.Add(-4 * time.Hour)},
+		{Title: "<b>Headline</b>", ID: "a&b", URL: "https://example.com/story", Category: "World", PostedAt: now.Add(-30 * time.Minute)},
+		{Title: "Tech lead", URL: "https://tech.example/story", Category: "Tech", PostedAt: now.Add(-3 * time.Hour)},
+		{Title: "UK lead", URL: "https://uk.example/story", Category: "UK", PostedAt: now.Add(-2 * time.Hour)},
+		{Title: "Old headline", URL: "https://old.example/news", Category: "Politics", PostedAt: now.Add(-48 * time.Hour)},
+		{Title: "Undated headline", URL: "https://unknown.example/news", Category: "Finance"},
+		{Title: "Future headline", URL: "https://future.example/news", Category: "Dev", PostedAt: now.Add(time.Hour)},
 	}
 	body := guestNewsHTML(posts)
-	if strings.Count(body, `class="collection-item"`) != 4 || !strings.Contains(body, `href="/news?id=a%26b"`) || !strings.Contains(body, "&lt;b&gt;Headline&lt;/b&gt;") || !strings.Contains(body, "example.com") || strings.Contains(body, "Unsafe link") || strings.Contains(body, "Story 3") {
+	if strings.Count(body, `class="collection-item"`) != 4 || !strings.Contains(body, `href="/news?id=a%26b"`) || !strings.Contains(body, "&lt;b&gt;Headline&lt;/b&gt;") || !strings.Contains(body, "example.com") {
 		t.Fatalf("invalid public news preview: %s", body)
+	}
+	for _, excluded := range []string{"Unsafe link", "Crypto second", "Crypto third", "Crypto fourth", "Old headline", "Undated headline", "Future headline"} {
+		if strings.Contains(body, excluded) {
+			t.Fatalf("unbalanced or stale news preview: %s", body)
+		}
+	}
+	for _, included := range []string{"Crypto lead", "Tech lead", "UK lead"} {
+		if !strings.Contains(body, included) {
+			t.Fatalf("missing %s: %s", included, body)
+		}
 	}
 	body = guestVideoHTML([]*video.Result{nil, {ID: "invalid", Title: "Invalid video"}, {ID: "abcdefghijk", Title: "<b>Video</b>", Channel: "<channel>"}})
 	if !strings.Contains(body, `href="/video?id=abcdefghijk"`) || !strings.Contains(body, `src="/video/thumb?id=abcdefghijk"`) || !strings.Contains(body, "&lt;b&gt;Video&lt;/b&gt;") || strings.Contains(body, "Invalid video") || strings.Contains(body, "<channel>") {

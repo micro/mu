@@ -303,7 +303,11 @@ func briefNews(posts []*news.Post, now time.Time) (string, []BriefItem) {
 		}
 		seen[p.URL] = true
 		categories[p.Category]++
-		description := []rune(p.Description)
+		summary := strings.Join(strings.Fields(p.Description), " ")
+		if strings.EqualFold(summary, strings.Join(strings.Fields(p.Title), " ")) {
+			summary = ""
+		}
+		description := []rune(summary)
 		if len(description) > 400 {
 			description = description[:400]
 		}
@@ -313,7 +317,7 @@ func briefNews(posts []*news.Post, now time.Time) (string, []BriefItem) {
 			continue
 		}
 		lines = append(lines, line)
-		items = append(items, BriefItem{Text: p.Title, URL: p.URL})
+		items = append(items, BriefItem{Title: p.Title, Text: string(description), URL: p.URL})
 		if len(lines) == 8 {
 			break
 		}
@@ -366,10 +370,56 @@ func morningReminder(d *prayer.ReminderData, date string) string {
 func resolveMorningBrief(ctx context.Context, content BriefContent, err error, fallback BriefContent, reflection string) (BriefContent, error) {
 	if err == nil {
 		content.Weather = fallback.Weather
+		content.Headlines = groundedBriefHeadlines(content.Headlines, fallback.Headlines)
 		return content, nil
 	}
 	if ctx.Err() != nil || (len(fallback.Day)+len(fallback.Weather)+len(fallback.Markets)+len(fallback.Headlines) == 0 && reflection == "") {
 		return BriefContent{}, err
 	}
+	fallback.Headlines = groundedBriefHeadlines(nil, fallback.Headlines)
 	return fallback, nil
+}
+
+// Keep editorial judgement, but never trust a model to invent a URL or use
+// a title as its entire explanation. The exact source snapshot also provides
+// a readable edition when the model produces no usable headlines.
+func groundedBriefHeadlines(selected, sources []BriefItem) []BriefItem {
+	byURL := make(map[string]BriefItem, len(sources))
+	for _, source := range sources {
+		if source.URL != "" {
+			byURL[source.URL] = source
+		}
+	}
+	var out []BriefItem
+	seen := map[string]bool{}
+	add := func(item BriefItem) {
+		source, ok := byURL[item.URL]
+		if !ok || seen[item.URL] || len(out) >= 5 {
+			return
+		}
+		item.Title = strings.TrimSpace(item.Title)
+		if item.Title == "" {
+			item.Title = source.Title
+		}
+		item.Text = strings.TrimSpace(item.Text)
+		if item.Text == "" || strings.EqualFold(item.Text, item.Title) || strings.EqualFold(item.Text, source.Title) {
+			item.Text = strings.TrimSpace(source.Text)
+		}
+		if item.Text == "" {
+			return
+		}
+		seen[item.URL] = true
+		out = append(out, item)
+	}
+	for _, item := range selected {
+		add(item)
+	}
+	// A completely missing news section should not quietly discard the day's
+	// sourced material. Otherwise respect the model's finite editorial selection.
+	if len(out) == 0 {
+		for _, item := range sources {
+			add(item)
+		}
+	}
+	return out
 }

@@ -31,8 +31,11 @@ func TestBriefWorkOmitsOldBlockers(t *testing.T) {
 }
 func TestBriefNewsRequiresDatedLinkedRecentSources(t *testing.T) {
 	now := time.Now()
-	valid := &news.Post{Title: "Recent", URL: "https://example.com/recent", PostedAt: now.Add(-time.Hour), Published: now.Add(-time.Hour).Format(time.RFC3339)}
-	text, _ := briefNews([]*news.Post{valid, valid, {Title: "Old", URL: "https://example.com/old", PostedAt: now.Add(-48 * time.Hour), Published: now.Add(-48 * time.Hour).Format(time.RFC3339)}, {Title: "Undated", URL: "https://example.com/undated", PostedAt: now}}, now)
+	valid := &news.Post{Title: "Recent", Description: "The new service is running after repairs.", URL: "https://example.com/recent", PostedAt: now.Add(-time.Hour), Published: now.Add(-time.Hour).Format(time.RFC3339)}
+	text, headlines := briefNews([]*news.Post{valid, valid, {Title: "Old", URL: "https://example.com/old", PostedAt: now.Add(-48 * time.Hour), Published: now.Add(-48 * time.Hour).Format(time.RFC3339)}, {Title: "Undated", URL: "https://example.com/undated", PostedAt: now}}, now)
+	if len(headlines) != 1 || headlines[0].Title != valid.Title || headlines[0].Text != valid.Description {
+		t.Fatalf("fallback lost context: %+v", headlines)
+	}
 	if strings.Count(text, valid.URL) != 1 || strings.Contains(text, "Old") || strings.Contains(text, "Undated") {
 		t.Fatal(text)
 	}
@@ -71,5 +74,30 @@ func TestMorningForecastReadsNaturally(t *testing.T) {
 	f := &weather.WeatherForecast{ObservedAt: now, Current: &weather.CurrentConditions{TempC: 11.9, Description: "Cloudy"}, DailyItems: []weather.DailyItem{{Date: now, Description: "Rain", MaxTempC: 12.7, MinTempC: 3.5, RainChance: 40, RainMM: 1.49}}}
 	if got := briefForecast(f, now, "Hampton"); got != "Cloudy and 12°C in Hampton this morning. Today’s high is 13°C. There’s a 40% chance of rain." {
 		t.Fatal(got)
+	}
+}
+
+func TestMorningBriefHeadlinesKeepGroundedContext(t *testing.T) {
+	source := BriefItem{Title: "Rail services resume", Text: "The route reopened after overnight repairs.", URL: "https://example.com/rail"}
+	fallback := BriefContent{Headlines: []BriefItem{source}}
+	for _, selected := range [][]BriefItem{
+		nil,
+		{{Title: source.Title, URL: source.URL}},
+		{{Text: source.Title, URL: source.URL}},
+		{{Title: "Unrelated", Text: "Unverified", URL: "https://example.com/fabricated"}},
+	} {
+		got, err := resolveMorningBrief(context.Background(), BriefContent{Headlines: selected}, nil, fallback, "")
+		if err != nil || len(got.Headlines) != 1 || got.Headlines[0] != source {
+			t.Fatalf("lost source detail: %+v %v", got.Headlines, err)
+		}
+	}
+	parsed, err := parseBriefContent("{invalid", nil)
+	recovered, err := resolveMorningBrief(context.Background(), parsed, err, fallback, "")
+	if err != nil || len(recovered.Headlines) != 1 || recovered.Headlines[0] != source {
+		t.Fatalf("fallback failed: %+v %v", recovered, err)
+	}
+	got := groundedBriefHeadlines([]BriefItem{{Title: "Rail services", Text: "Repairs finished overnight; the route is open.", URL: source.URL}}, fallback.Headlines)
+	if len(got) != 1 || got[0].Text != "Repairs finished overnight; the route is open." {
+		t.Fatalf("editorial judgement lost: %+v", got)
 	}
 }

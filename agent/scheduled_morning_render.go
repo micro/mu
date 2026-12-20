@@ -23,7 +23,8 @@ func briefText(s string) string {
 }
 
 type morningCard struct {
-	Title, URL, Preview string
+	Title, URL, Preview, Summary string
+	Published                    time.Time
 }
 
 type morningFeed struct {
@@ -36,7 +37,7 @@ func loadMorningFeed(owner string) morningFeed {
 	prefs := auth.FeedSettings(owner)
 	if !slices.Contains(prefs.Hidden, "blog") {
 		if p := blog.LatestFor(owner); p != nil {
-			feed.post = morningCard{Title: p.Title, URL: base + "/blog/post?id=" + url.QueryEscape(p.ID)}
+			feed.post = morningCard{Title: p.Title, URL: base + "/blog/post?id=" + url.QueryEscape(p.ID), Summary: blog.Excerpt(p.Content), Published: p.CreatedAt}
 		}
 	}
 	if !slices.Contains(prefs.Hidden, "images") {
@@ -91,12 +92,9 @@ func renderMorningBrief(c BriefContent, name string, e *events.Event, now time.T
 				label = "**" + label + "**"
 			} else {
 				label, text = text, ""
-				if title == "Headlines" {
-					label = "**" + label + "**"
-				}
 			}
 			u, err := url.Parse(item.URL)
-			if (title == "Headlines" || item.Title != "") && err == nil && u.Hostname() != "" && (u.Scheme == "https" || u.Scheme == "http") && !strings.ContainsAny(item.URL, "\n\r<>") && !seenSources[u.String()] {
+			if item.Title != "" && err == nil && u.Hostname() != "" && (u.Scheme == "https" || u.Scheme == "http") && !strings.ContainsAny(item.URL, "\n\r<>") && !seenSources[u.String()] {
 				seenSources[u.String()] = true
 				label = "[" + label + "](<" + u.String() + ">)"
 			}
@@ -127,7 +125,31 @@ func renderMorningBrief(c BriefContent, name string, e *events.Event, now time.T
 	}
 	section("Upcoming", c.Day, 8, "No calendar items were available. This may not include all your commitments.")
 	if BriefWorldNews(e) {
-		section("Headlines", c.Headlines, 5, "")
+		count := 0
+		for _, item := range c.Headlines {
+			title, detail := briefText(item.Title), briefText(item.Text)
+			if title == "" && detail != "" {
+				title, detail = detail, "" // backwards-compatible with an older brief item
+			}
+			if title == "" {
+				continue
+			}
+			if count == 0 {
+				b.WriteString("\n## Headlines\n")
+			}
+			u, err := url.Parse(item.URL)
+			if err == nil && u.Hostname() != "" && (u.Scheme == "https" || u.Scheme == "http") && !strings.ContainsAny(item.URL, "\n\r<>") {
+				title = "[" + title + "](<" + u.String() + ">)"
+			}
+			fmt.Fprintf(&b, "\n### %s\n", title)
+			if detail != "" {
+				fmt.Fprintf(&b, "\n%s\n", detail)
+			}
+			count++
+			if count == 5 {
+				break
+			}
+		}
 	}
 	section("Markets", c.Markets, 8, "")
 	card := func(heading string, item morningCard) {
@@ -138,7 +160,13 @@ func renderMorningBrief(c BriefContent, name string, e *events.Event, now time.T
 		if title == "" {
 			title = heading
 		}
-		fmt.Fprintf(&b, "\n## %s\n\n[%s](<%s>)\n", heading, title, item.URL)
+		fmt.Fprintf(&b, "\n## %s\n\n[**%s**](<%s>)\n", heading, title, item.URL)
+		if !item.Published.IsZero() {
+			fmt.Fprintf(&b, "\nPublished %s.\n", item.Published.In(loc).Format("2 January 2006"))
+		}
+		if summary := briefText(item.Summary); summary != "" {
+			fmt.Fprintf(&b, "\n%s\n", summary)
+		}
 		if u, err := url.Parse(item.Preview); err == nil && !strings.ContainsAny(item.Preview, "\n\r<>") &&
 			((u.Host != "" && (u.Scheme == "https" || u.Scheme == "http")) || (strings.HasPrefix(item.Preview, "/") && !strings.HasPrefix(item.Preview, "//"))) {
 			fmt.Fprintf(&b, "\n[![%s](<%s>)](<%s>)\n", title, u.String(), item.URL)

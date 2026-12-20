@@ -67,9 +67,9 @@ func TestLandingCanvasBrowser(t *testing.T) {
 				if r.URL.Query().Has("populated") {
 					w.Header().Set("Content-Type", "text/html; charset=utf-8")
 					posts := []*news.Post{
-						{ID: "story-1", Title: "A new rail timetable brings more frequent local services", URL: "https://example.com/rail", PostedAt: time.Now().Add(-time.Hour)},
-						{ID: "story-2", Title: "Researchers share new findings on the night sky", URL: "https://example.com/science", PostedAt: time.Now().Add(-2 * time.Hour)},
-						{ID: "story-3", Title: "Community library opens its doors to readers", URL: "https://example.com/library", PostedAt: time.Now().Add(-3 * time.Hour)},
+						{ID: "story-1", Title: "A new rail timetable brings more frequent local services", URL: "https://rail.example/rail", Category: "UK", PostedAt: time.Now().Add(-time.Hour)},
+						{ID: "story-2", Title: "Researchers share new findings on the night sky", URL: "https://science.example/science", Category: "Tech", PostedAt: time.Now().Add(-2 * time.Hour)},
+						{ID: "story-3", Title: "Community library opens its doors to readers", URL: "https://library.example/library", Category: "World", PostedAt: time.Now().Add(-3 * time.Hour)},
 					}
 					preview := guestStartHTML(home.PublicTiles(apps.Public()), guestNewsHTML(posts), `<article class="preview-entry"><h3><a href="/blog/post?id=fixture">A story worth reading</a></h3><p>See what is new in the workspace today.</p></article>`, "", "", `<article class="preview-entry"><p>A short update from the community.</p></article>`)
 					fmt.Fprint(w, app.ConsoleHTML("Micro · Home", preview, nil))

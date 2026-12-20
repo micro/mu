@@ -85,7 +85,7 @@ func TestMorningFeedOrder(t *testing.T) {
 		t.Fatal(err)
 	}
 	c.feed = morningFeed{
-		post:  morningCard{Title: "Latest post", URL: "https://micro.mu/blog/post?id=1"},
+		post:  morningCard{Title: "Latest post", URL: "https://micro.mu/blog/post?id=1", Summary: "An opening paragraph explaining the article.", Published: time.Date(2026, 12, 19, 12, 0, 0, 0, time.UTC)},
 		image: morningCard{Title: "Landscape", URL: "https://micro.mu/images", Preview: "/images/file/123"},
 		video: morningCard{Title: "Watch", URL: "https://micro.mu/video?id=abc", Preview: "https://micro.mu/video/thumb?id=abc"},
 	}
@@ -98,8 +98,11 @@ func TestMorningFeedOrder(t *testing.T) {
 		}
 		last = pos
 	}
-	if strings.Contains(got, "TfL") || strings.Contains(got, "Fajr") || strings.Count(got, "## ") != 7 {
+	if strings.Contains(got, "TfL") || strings.Contains(got, "Fajr") || strings.Count(got, "\n## ") != 7 {
 		t.Fatal(got)
+	}
+	if !strings.Contains(got, "Published 19 December 2026.\n\nAn opening paragraph explaining the article.") {
+		t.Fatal("missing blog context", got)
 	}
 	if !strings.HasSuffix(got, "Closing verse.") {
 		t.Fatal(got)
@@ -139,12 +142,16 @@ func TestMorningBriefLinksSourcesInline(t *testing.T) {
 		Headlines: []BriefItem{{Title: "Rail service resumes", Text: "Repairs finished overnight.", URL: "https://example.com/rail"}},
 	}
 	result := renderMorningBrief(c, "", &events.Event{Zone: "UTC"}, time.Now(), "", false)
-	if strings.Contains(result, "[Source]") || !strings.Contains(result, "[**Rail service resumes**](<https://example.com/rail>) — Repairs finished overnight.") {
+	if strings.Contains(result, "[Source]") || !strings.Contains(result, "### [Rail service resumes](<https://example.com/rail>)\n\nRepairs finished overnight.") {
 		t.Fatal(result)
 	}
 	rendered := app.RenderString(result)
-	if !strings.Contains(rendered, "<strong>Rail service resumes</strong>") || !strings.Contains(rendered, `href="https://example.com/rail"`) {
+	if !strings.Contains(rendered, "<h3") || !strings.Contains(rendered, "<p>Repairs finished overnight.</p>") || !strings.Contains(rendered, `href="https://example.com/rail"`) {
 		t.Fatal("rendered hierarchy lost", rendered)
+	}
+	mail := app.RenderBriefMail(result, "https://micro.mu")
+	if strings.Contains(mail, "text-decoration:underline") || !strings.Contains(mail, "text-decoration:none") || !strings.Contains(mail, "Repairs finished overnight.") || !strings.Contains(mail, "<h3 style=") {
+		t.Fatal("email loses reading hierarchy", mail)
 	}
 	if strings.Contains(result, "Sources:") || strings.Contains(result, "https://micro.mu/events") {
 		t.Fatal(result)
