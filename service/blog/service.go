@@ -36,7 +36,8 @@ var Spec = service.Spec{
 	Icon:        "post.png",
 	Card:        service.Timed(func() (string, time.Time) { return Preview(), CardAt() }),
 	Endpoints: map[string]service.Endpoint{
-		"List": {Doc: "Read recent blog posts — titles, snippets and ids"},
+		"List":   {Doc: "Read recent blog posts — titles, snippets and ids"},
+		"Search": {Doc: "Find relevant public blog articles by topic, author or keywords. Returns excerpts, publication dates and canonical citation URLs. Free discovery; never searches private drafts or readings."},
 
 		// One post at a time. Implemented in posts.go.
 		"Read": {Doc: "Read one blog post in full, by id or by title. Use after blog_list has found a candidate and the summary is not enough"},

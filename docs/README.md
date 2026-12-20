@@ -14,6 +14,7 @@ want to use.
 - [Hosting and maintenance](HOSTING.md) — servers, domains, TLS and updates.
 - [Install app packages](APP_INSTALLATION.md) — add a private app through the browser.
 - [Agent apps](AGENT_APPS.md) — publish a branded, installable app for one agent.
+- [Publishing for people and agents](PUBLIC_CONTENT.md) — public discovery, distribution and planned creator commerce.
 - [Mu Pay](PAY.md) — accept payment for private, timed agent sessions.
 - [Agent integration](AGENT-API.md) — embed an agent and supply surrounding conversation context.
 - [Configuration](CONFIGURATION.md) — model providers, service keys and runtime settings.

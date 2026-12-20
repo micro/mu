@@ -201,6 +201,7 @@ func discoveryHandler(w http.ResponseWriter, r *http.Request) {
 	fmt.Fprintf(w, "# %s\n\nTools for agents\n\n- MCP: %s/mcp\n- Tools: %s/tools\n- API: %s/api/v1/\n\n%s\n", x402Name(), base, base, base, hostPaymentDescription())
 	if payment.Enabled() && origin.IsX402Host(r) && origin.Self() != "" && base != origin.Self() {
 		fmt.Fprintf(w, "OpenAPI: %s/openapi.json\n", base)
+		fmt.Fprintf(w, "\nPublic articles: %s/blog · RSS: %s/blog/rss.xml\nFree discovery: blog_search over MCP or POST %s/api/v1/blog/search. Article results link to their original publication.\n", origin.Self(), origin.Self(), base)
 		for _, j := range jobs() {
 			fmt.Fprintf(w, "- POST %s%s — %s\n", base, j.path(), j.description())
 		}

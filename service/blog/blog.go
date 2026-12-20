@@ -953,7 +953,12 @@ func handleGetBlog(w http.ResponseWriter, r *http.Request) {
 		content = `<div id="blog" class="editorial-page">` + app.PageControls(description, nav, actions+search) + `<div id="posts-list">` + list + `</div></div>`
 	}
 
-	app.Respond(w, r, app.Response{Title: "Blog", Description: "Writing about Micro and the ideas behind it.", BodyClass: "reading-page editorial-reading", HTML: content})
+	var metadata *app.DiscoveryMetadata
+	if _, acc := auth.TrySession(r); acc == nil && r.URL.RawQuery == "" {
+		base := origin.URL(r)
+		metadata = &app.DiscoveryMetadata{Canonical: base + "/blog", Title: "Blog", Description: "Public articles and commentary on this Micro instance.", Feed: base + "/blog/rss.xml", Type: "website"}
+	}
+	app.Respond(w, r, app.Response{Title: "Blog", Description: "Writing about Micro and the ideas behind it.", BodyClass: "reading-page editorial-reading", HTML: content, Discovery: metadata})
 }
 
 // blogViews keeps public posts and signed-in drafts on the same navigation.
@@ -1774,6 +1779,7 @@ func PostHandler(w http.ResponseWriter, r *http.Request) {
 
 	// Check if edit mode is requested
 	if r.URL.Query().Get("edit") == "true" {
+		w.Header().Set("X-Robots-Tag", "noindex, nofollow")
 		// Must be authenticated
 		_, acc, err := auth.RequireSession(r)
 		if err != nil {
@@ -1903,7 +1909,13 @@ func PostHandler(w http.ResponseWriter, r *http.Request) {
 	contentSB.WriteString(`<details class="disclosure"><summary>Comments</summary>` + renderComments(post.ID, r) + `</details></div>`)
 	content := contentSB.String()
 
-	app.Respond(w, r, app.Response{Title: title, Description: post.Content[:min(len(post.Content), 150)], BodyClass: "reading-page editorial-reading", HTML: content})
+	var metadata *app.DiscoveryMetadata
+	if discoverable(post) && r.URL.Query().Get("share") == "" {
+		metadata = articleMetadata(post, origin.URL(r), title)
+	} else {
+		w.Header().Set("X-Robots-Tag", "noindex, nofollow")
+	}
+	app.Respond(w, r, app.Response{Title: title, BodyClass: "reading-page editorial-reading", HTML: content, Discovery: metadata})
 }
 
 func min(a, b int) int {

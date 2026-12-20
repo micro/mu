@@ -13,6 +13,7 @@ import (
 
 	"mu/internal/app"
 	"mu/internal/auth"
+	"mu/internal/origin"
 	"mu/internal/thread"
 	"mu/internal/user"
 	"mu/service/blog"
@@ -49,7 +50,9 @@ func PersonHandler(w http.ResponseWriter, r *http.Request) {
 			app.RedirectToLogin(w, r)
 			return
 		}
+		canonical := origin.URL(r) + "/@" + url.PathEscape(them.ID)
 		app.Respond(w, r, app.Response{
+			Discovery:   &app.DiscoveryMetadata{Canonical: canonical, Title: profileTitle(them), Description: "Publications by @" + them.ID, Type: "profile", StructuredData: map[string]any{"@context": "https://schema.org", "@type": "ProfilePage", "url": canonical, "mainEntity": map[string]any{"@type": "Person", "name": profileTitle(them), "url": canonical}}},
 			Title:       profileTitle(them),
 			Description: "Publications by @" + them.ID,
 			HTML: `<div class="ib-person page-stack">` + publicProfileHeader(them) +

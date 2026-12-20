@@ -14,7 +14,7 @@ func TestRobotsPublicText(t *testing.T) {
 		if w.Code != 200 || !strings.HasPrefix(w.Header().Get("Content-Type"), "text/plain") {
 			t.Fatal(w.Code, w.Header())
 		}
-		if method == "GET" && !strings.Contains(w.Body.String(), "Disallow: /admin") {
+		if method == "GET" && (!strings.Contains(w.Body.String(), "Disallow: /admin") || !strings.Contains(w.Body.String(), "/sitemap.xml")) {
 			t.Fatal(w.Body.String())
 		}
 		if method == "HEAD" && w.Body.Len() != 0 {

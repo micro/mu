@@ -7,7 +7,8 @@ import (
 
 // PublicX402Tool limits anonymous purchases to public reads and explicitly priced actions.
 func PublicX402Tool(t Tool) bool {
-	if t.AccountOnly || t.OperatorOnly {
+	// Public publication discovery is free on both hosts; it sells no content.
+	if t.Name == "blog_search" || t.AccountOnly || t.OperatorOnly {
 		return false
 	}
 	paid := t.WalletOp != "" && quota.Metered(t.WalletOp)

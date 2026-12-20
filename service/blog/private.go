@@ -167,7 +167,7 @@ func publicByAuthor(owner string, since time.Time, limit int) []*Post {
 	defer mutex.RUnlock()
 	var result []*Post
 	for _, p := range posts {
-		if p == nil || (owner != "" && p.AuthorID != owner) || p.Private || p.CreatedAt.Before(since) || flag.IsHidden("post", p.ID) || auth.IsBanned(p.AuthorID) || (p.AuthorID != "" && auth.IsNewAccount(p.AuthorID)) {
+		if !discoverable(p) || (owner != "" && p.AuthorID != owner) || p.CreatedAt.Before(since) {
 			continue
 		}
 		copy := *p
