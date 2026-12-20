@@ -135,6 +135,10 @@ func RenderSettledInternalStatusHTML() string {
 				status.Config[i] = dnsStatus(check.Name, selector+"._domainkey."+domain, "v=DKIM1")
 			case "SPF DNS Record":
 				status.Config[i] = dnsStatus(check.Name, domain, "v=spf1")
+			case "DMARC DNS Record":
+				status.Config[i] = dnsStatus(check.Name, "_dmarc."+domain, "v=DMARC1")
+			case "MX DNS Record":
+				status.Config[i] = dnsMXStatus(check.Name, domain)
 			}
 			if status.Config[i].State == "pending" {
 				pending = true
@@ -308,9 +312,11 @@ func buildStatus() StatusResponse {
 
 	// Check DNS records — from the cache, never on the request. See dnsAnswer.
 	if mailDomain != "" && mailDomain != "localhost" && mailSelector != "" {
+		config = append(config, dnsMXStatus("MX DNS Record", mailDomain))
 		config = append(config, dnsStatus("DKIM DNS Record",
 			mailSelector+"._domainkey."+mailDomain, "v=DKIM1"))
 		config = append(config, dnsStatus("SPF DNS Record", mailDomain, "v=spf1"))
+		config = append(config, dnsStatus("DMARC DNS Record", "_dmarc."+mailDomain, "v=DMARC1"))
 	}
 
 	// Calculate overall health
@@ -420,12 +426,12 @@ func maskDomain(domain string) string {
 
 // A DNS lookup is not a page render.
 //
-// Two questions were asked live on every draw of /status and /admin/server: is
-// the DKIM record published, and is there an SPF record. `net.LookupTXT` has no
-// deadline, and against a resolver that is not answering it retries until the
-// stub gives up — seconds each, twice, on a page whose other work is
-// microseconds. That is what a twenty-five second /admin/server was, and
-// /status is public, so anyone could hold a request open that long.
+// Mail DNS questions were once asked live on every draw of /status and
+// /admin/server. Resolver calls have no useful page-render deadline, and
+// against a resolver that is not answering they retry until the stub gives up
+// — seconds on a page whose other work is microseconds. That is what a
+// twenty-five second /admin/server was, and /status is public, so anyone could
+// hold a request open that long.
 //
 // A published DNS record changes about once in the life of an instance, so the
 // answer keeps for dnsTTL and a stale one is refreshed behind the page rather
@@ -506,6 +512,57 @@ func lookupDNS(question, want string) {
 // is somebody's problem.
 func dnsStatus(name, question, want string) StatusCheck {
 	ok, known, unavailable := dnsAnswer(question, want)
+	return dnsCheck(name, ok, known, unavailable)
+}
+
+// dnsMXStatus reports whether the configured mail domain publishes at least
+// one MX target. It deliberately does not call that target reachable: firewall,
+// TLS proxy and listener checks require a real client from outside the host.
+func dnsMXStatus(name, domain string) StatusCheck {
+	ok, known, unavailable := dnsMXAnswer(domain)
+	return dnsCheck(name, ok, known, unavailable)
+}
+
+func dnsMXAnswer(domain string) (ok, known, unavailable bool) {
+	key := "mx:" + domain
+	dnsMu.Lock()
+	defer dnsMu.Unlock()
+
+	a := dnsAnswers[key]
+	if a == nil {
+		a = &dnsAnswerState{}
+		dnsAnswers[key] = a
+	}
+	ttl := dnsTTL
+	if a.unavailable {
+		ttl = dnsRetry
+	}
+	if !a.asking && time.Since(a.checked) > ttl {
+		a.asking = true
+		go lookupMX(key, domain)
+	}
+	return a.ok, !a.checked.IsZero(), a.unavailable
+}
+
+func lookupMX(key, domain string) {
+	ctx, cancel := context.WithTimeout(context.Background(), dnsTimeout)
+	defer cancel()
+
+	mx, err := net.DefaultResolver.LookupMX(ctx, domain)
+	dnsMu.Lock()
+	defer dnsMu.Unlock()
+	a := dnsAnswers[key]
+	if a == nil {
+		return
+	}
+	a.ok = err == nil && len(mx) > 0
+	var dnsErr *net.DNSError
+	a.unavailable = err != nil && !(errors.As(err, &dnsErr) && dnsErr.IsNotFound)
+	a.checked = time.Now()
+	a.asking = false
+}
+
+func dnsCheck(name string, ok, known, unavailable bool) StatusCheck {
 	c := StatusCheck{Name: name, Status: ok}
 	if !known {
 		c.Details = "checking…"

@@ -338,6 +338,20 @@ printf 'a1 LOGIN you TOKEN\r\na2 LOGOUT\r\n' | openssl s_client -quiet -crlf -co
 
 `stunnel` and Traefik do the same job if nginx is not what is in front.
 
+### What the diagnostics prove
+
+Admin → Status summarises local mail configuration. Admin → Server also checks
+the configured domain for MX, SPF, DKIM and DMARC records without sending a
+message. A listener or DNS tick is not a reachability or deliverability claim:
+test the advertised TLS endpoint from another machine with a disposable account
+and a real mail client. Recipient acceptance is not inbox placement.
+
+Reverse DNS belongs to the actual public IP used for direct outbound SMTP, not
+the web domain or MX record. Verify that IP with the hosting provider and a PTR
+lookup. If outbound mail uses a submission relay, its provider owns the sending
+IP and reputation; Mu still records the attempt and signs with the configured
+domain. Do not change MX merely to connect an existing external mailbox.
+
 Folders cannot be created, renamed or deleted from the client, and a client
 cannot upload mail into one. Folders here follow your addresses and your mail,
 so there is nothing for those commands to do that would still be true a minute
