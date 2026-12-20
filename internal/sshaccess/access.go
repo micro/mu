@@ -143,6 +143,16 @@ func connectLine(command, port string) string {
 	return command + " " + flag + " " + port + " you@" + host
 }
 
+// ClientCommands exposes the same connection details used by the Shell and
+// Files pages; account client setup does not need another listener or key store.
+func ClientCommands() (shell, files string, enabled bool) {
+	port := Port()
+	if port == "" || strings.EqualFold(port, "off") {
+		return "", "", false
+	}
+	return connectLine("ssh", port), connectLine("sftp", port), true
+}
+
 // Port is the shared SSH listener setting. The old Sandbox name remains an
 // unadvertised migration fallback for instances configured before the rename.
 func Port() string {

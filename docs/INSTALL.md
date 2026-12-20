@@ -35,7 +35,7 @@ start command next time. Your data stays in `~/.mu`.
 
 - [Hosting](HOSTING.md) — keep Mu running, use your own domain, update and back up.
 - [Configuration](CONFIGURATION.md) — models, service keys and optional features.
-- [Mail and messaging](CHANNELS.md) — connect email and XMPP.
+- [Clients and protocols](CHANNELS.md) — optional server setup for external clients. Once running, Account → Clients gives people their connection details and credentials.
 - [Architecture and development](ARCHITECTURE.md) — how it works and how to extend it.
 
 Prefer no installation? [Use Micro online](https://micro.mu).

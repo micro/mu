@@ -1,8 +1,27 @@
-# Mail and messaging
+# Clients and protocols
 
-Optional setup for your own mail domain, mail clients and XMPP.
-You do not need these steps to use Micro in a browser.
-See [Hosting](HOSTING.md) for TLS and server deployment.
+You can use Mu in a browser with no external client or model configured.
+For an ordinary account, open **Account → Clients** (`/account/clients`) for
+first-party downloads, supported external clients, connection details and the
+appropriate revocable credentials. You do not need to configure a listener,
+edit DNS, or manage TLS to connect to a server already operated for you.
+
+| Data or capability | Client protocol | Credential / availability |
+| --- | --- | --- |
+| Mail and inbox | IMAP, SMTP submission | Scoped mail app password; operator must expose TLS-protected client ports |
+| Mail | JMAP | Experimental, scoped mail token; not full sending or folder management |
+| Messaging | XMPP | Scoped chat app password; TLS proxy and optional federation configured by operator |
+| Files | SFTP | Registered account SSH public key; uses the same Files store |
+| Terminal | SSH | Same registered key; optional listener and container runtime |
+| Calendar, contacts | Web UI and service API/MCP | CalDAV and CardDAV client sync are not yet available |
+| Apps, services and agents | HTTP API, MCP, MUCP | Scoped token or OAuth, depending on client; a service token is not an agent login |
+
+**If you operate a server:** start with [Install](INSTALL.md) and
+[Hosting](HOSTING.md), then enable only the client protocols you need. Check
+the public address, DNS, TLS termination, listener and firewall for each
+enabled service. The following sections cover this optional operator setup.
+The advertised endpoint may differ from the process's bound address. A
+configured listener is not proof that a client can reach it externally.
 
 ## Operator inbox
 
