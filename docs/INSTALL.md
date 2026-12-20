@@ -24,9 +24,12 @@ If your terminal does not recognise `mu`, close and reopen it after installation
 
 Go to <http://localhost:8080> and create your account. Open **Apps → App catalogue**, choose an app and select **Install**. It appears on Home and starts private. You can share it when you choose.
 
-Choose an AI provider when you want to use the assistant.
-You can skip the provider for now; the assistant needs one to answer questions.
-A hosted provider needs an API key; a local provider needs a running model.
+Choose an AI provider when you want to use the assistant. Select one in first-run
+setup or later in **Admin → Config → AI provider**. The same choices are available
+interactively with `mu setup`. A hosted provider needs an API key; a local
+provider such as Ollama, llama.cpp or vLLM needs a running chat model.
+You can skip AI setup and still use the core workspace. See
+[AI provider configuration](CONFIGURATION.md#ai-provider) for the options.
 
 Keep the terminal open while using Micro. Press **Ctrl+C** to stop; run the same
 start command next time. Your data stays in `~/.mu`.

@@ -144,6 +144,46 @@ deployment configuration.
 
 ### AI provider
 
+Use **Admin → Config → AI provider**, the first-run setup page, or the interactive
+`mu setup` command. They share the same six provider choices:
+
+| Provider | Connection |
+|---|---|
+| Anthropic Claude | [API key](https://console.anthropic.com/) |
+| Atlas Cloud / DeepSeek | [API key](https://www.atlascloud.ai/) |
+| Google Gemini | [API key](https://aistudio.google.com/app/apikey) |
+| OpenRouter | [API key](https://openrouter.ai/keys) |
+| AI/ML API | [API key](https://aimlapi.com/app/keys) |
+| Local / OpenAI-compatible | Model server URL and model ID; API key optional for local servers |
+
+In Admin, choose a provider, enter its connection details, optionally **Test
+connection** to retrieve its advertised models, choose a tool-capable chat model
+and save. The test reads the model catalog without making a generation request;
+it does not prove inference access, credits or tool-calling support. The CLI
+offers the same test. First-run setup can be skipped; do not require cloud
+credentials for the workspace.
+
+Saving selects `AI_PROVIDER` explicitly and retains other provider credentials.
+An explicitly named `AGENT_MODEL` can still override it. Environment settings take
+precedence and must be edited where they were set. Use the advanced settings
+for provider-specific options or to remove old credentials.
+
+For example, with Ollama installed and running:
+
+```sh
+ollama pull qwen3:8b
+export AI_PROVIDER=local
+export OPENAI_BASE_URL=http://localhost:11434/v1
+export OPENAI_MODEL=qwen3:8b
+mu --serve
+```
+
+Use an endpoint reachable **from the Micro server** (not the browser). When
+running in Docker, use the model server's Compose service name or the documented
+host gateway. Keep local inference endpoints private or authenticated. Model
+selection and tool support depend on the model you have downloaded.
+
+
 One of these is needed for the agent — `mu setup` will prompt for it. Without
 one, the agent, chat and AI summaries are off and everything else works.
 
@@ -166,7 +206,7 @@ one, the agent, chat and AI summaries are off and everything else works.
 | `AIMLAPI_MODEL` | Override the AI/ML API model id (default `openai/gpt-4.1-mini`; any `openai/chat-completions` id from `https://api.aimlapi.com/v1/models`) |
 | `IMAGE_MODEL` | Override the image model |
 | `OPENAI_BASE_URL` · `OPENAI_API_KEY` | Any OpenAI-compatible endpoint — Ollama, vLLM, llama.cpp |
-| `OPENAI_MODEL` | Which model that endpoint serves — `llama3.2`, `qwen2.5`, whatever the machine has pulled. Required with `OPENAI_BASE_URL`: there is no default worth guessing, and the instance says it is not configured rather than asking a server for a model id somebody made up. `mu setup` fills it in by asking the endpoint |
+| `OPENAI_MODEL` | Which model that endpoint serves — `llama3.2`, `qwen2.5`, whatever the machine has pulled. Required with `OPENAI_BASE_URL`: there is no default worth guessing, and the instance says it is not configured rather than asking a server for a model id somebody made up. The guided setup can discover it when exactly one model is advertised; otherwise choose its ID from the catalog |
 | `MU_LOG_FILE` | Where the log is written (default `~/.mu/logs/mu.log`). Startup printed 313 lines, a hundred of them the framework announcing its own in-memory transport, and the line that mattered — "no model configured" — was third from the top and gone before the scroll stopped. The log goes to a file so the screen can say the address, what is still unconfigured, and where the rest went. Everything still reaches `/admin/logs` either way |
 | `MU_LOG_STDOUT` | `true` puts the whole log back on stdout. For Docker and systemd, which capture stdout and expect the log to be there — `docker logs` and `journalctl -u mu` are how an operator reads it, and a file inside a container is not. A choice about where this instance runs rather than about what it should say, which is why it is set rather than guessed |
 

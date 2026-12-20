@@ -23,10 +23,14 @@ func withStdin(t *testing.T, input string) {
 
 func TestSetupAIMLAPI(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
+	if err := settings.LoadForBackup(); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("AI_PROVIDER", "")
 	t.Setenv("AIMLAPI_API_KEY", "")
 	defer settings.Set("AIMLAPI_API_KEY", "")
 
-	withStdin(t, "5\naiml-test-key\n")
+	withStdin(t, "5\naiml-test-key\nn\n\n")
 	if code := runSetup(nil); code != 0 {
 		t.Fatalf("exit %d", code)
 	}
@@ -37,6 +41,10 @@ func TestSetupAIMLAPI(t *testing.T) {
 
 func TestSetupEnterPicksAIMLAPIOnFreshInstance(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
+	if err := settings.LoadForBackup(); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("AI_PROVIDER", "")
 	for _, k := range []string{"ANTHROPIC_API_KEY", "ATLASCLOUD_API_KEY", "ATLAS_API_KEY", "GEMINI_API_KEY",
 		"OPENROUTER_API_KEY", "AIMLAPI_API_KEY", "OPENAI_API_KEY"} {
 		t.Setenv(k, "")
@@ -44,7 +52,7 @@ func TestSetupEnterPicksAIMLAPIOnFreshInstance(t *testing.T) {
 	t.Setenv("OPENAI_BASE_URL", "")
 	defer settings.Set("AIMLAPI_API_KEY", "")
 
-	withStdin(t, "\naiml-test-key\n")
+	withStdin(t, "\naiml-test-key\nn\n\n")
 	if code := runSetup(nil); code != 0 {
 		t.Fatalf("exit %d", code)
 	}
@@ -55,15 +63,31 @@ func TestSetupEnterPicksAIMLAPIOnFreshInstance(t *testing.T) {
 
 func TestSetupEnterKeepsConfiguredProvider(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
+	if err := settings.LoadForBackup(); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("AI_PROVIDER", "")
 	t.Setenv("AIMLAPI_API_KEY", "")
 	t.Setenv("ANTHROPIC_API_KEY", "other-key")
 	defer settings.Set("AIMLAPI_API_KEY", "")
 
-	withStdin(t, "\naiml-test-key\n")
+	withStdin(t, "\naiml-test-key\nn\n\n")
 	if code := runSetup(nil); code != 0 {
 		t.Fatalf("exit %d", code)
 	}
 	if got := settings.Get("AIMLAPI_API_KEY"); got != "" {
 		t.Fatalf("rerun changed the provider: stored %q", got)
+	}
+}
+
+func TestSetupCanSkipOnFreshInstance(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	if err := settings.LoadForBackup(); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("AI_PROVIDER", "")
+	withStdin(t, "0\n")
+	if code := runSetup(nil); code != 0 || settings.Get("AI_PROVIDER") != "" {
+		t.Fatalf("skip changed provider: exit %d", code)
 	}
 }

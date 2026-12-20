@@ -12,6 +12,7 @@ import (
 	"mu/internal/app"
 	"mu/internal/auth"
 	"mu/internal/settings"
+	"mu/internal/setup"
 )
 
 // settingGroup is one capability and the values that switch it on.
@@ -48,7 +49,7 @@ func (g settingGroup) on() (bool, []string) {
 var settingGroups = []settingGroup{
 	{Name: "AI",
 		Does:  "The selected model handles requests. Requests and personal daily briefs use models; the optional bounded Blog and Social editors have separate settings. Other automatic content generation is disabled. Requests never retry on another provider.",
-		Needs: []string{"ANTHROPIC_API_KEY"},
+		Needs: nil,
 		Vars: []string{
 			"ANTHROPIC_API_KEY",
 			// Which provider, when there are keys for more than one.
@@ -390,35 +391,61 @@ func ConfigHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if r.Method == "POST" {
+	var aiConnection setup.Connection
+	var aiError string
+	if r.Method == http.MethodPost {
 		r.ParseForm() //nolint:errcheck
-		for _, group := range settingGroups {
-			for _, key := range group.Vars {
-				// The environment wins whatever is stored, so writing one of
-				// these would be storing a value nothing reads.
-				if settings.Source(key) == "env" {
-					continue
-				}
-				if r.FormValue("clear_"+key) != "" {
-					settings.Set(key, "")
-					continue
-				}
-				val := strings.TrimSpace(r.FormValue(key))
-				// A secret's box starts empty, so empty means "leave it alone"
-				// and clearing one is the checkbox beside it. A plain value's
-				// box holds the value, so empty means empty — which is the only
-				// way to unset anything, and there was not one before.
-				if val == "" && secret(key) {
-					continue
-				}
-				settings.Set(key, val)
+		switch r.PostFormValue("action") {
+		case "ai_check":
+			models, err := setup.CheckConnection(r.Context(), setup.FormConnection(r))
+			if err != nil {
+				app.RespondJSON(w, map[string]any{"error": err.Error()})
+				return
 			}
+			app.RespondJSON(w, map[string]any{"models": models})
+			return
+		case "ai_save":
+			aiConnection = setup.FormConnection(r)
+			if aiConnection.Provider == "" {
+				aiError = "Choose an AI provider."
+			} else if err := setup.SaveConnection(r.Context(), aiConnection); err != nil {
+				aiError = err.Error()
+			} else {
+				if err := agentsocial.EnsureSchedule(time.Now()); err != nil {
+					app.Log("social", "could not ensure editorial schedule: %v", err)
+				}
+				http.Redirect(w, r, "/admin/config?saved=1#ai", http.StatusSeeOther)
+				return
+			}
+		default:
+			for _, group := range settingGroups {
+				for _, key := range group.Vars {
+					// The environment wins whatever is stored, so writing one of
+					// these would be storing a value nothing reads.
+					if settings.Source(key) == "env" {
+						continue
+					}
+					if r.FormValue("clear_"+key) != "" {
+						settings.Set(key, "")
+						continue
+					}
+					val := strings.TrimSpace(r.FormValue(key))
+					// A secret's box starts empty, so empty means "leave it alone"
+					// and clearing one is the checkbox beside it. A plain value's
+					// box holds the value, so empty means empty — which is the only
+					// way to unset anything, and there was not one before.
+					if val == "" && secret(key) {
+						continue
+					}
+					settings.Set(key, val)
+				}
+			}
+			if err := agentsocial.EnsureSchedule(time.Now()); err != nil {
+				app.Log("social", "could not ensure editorial schedule: %v", err)
+			}
+			http.Redirect(w, r, "/admin/config?saved=1", http.StatusSeeOther)
+			return
 		}
-		if err := agentsocial.EnsureSchedule(time.Now()); err != nil {
-			app.Log("social", "could not ensure editorial schedule: %v", err)
-		}
-		http.Redirect(w, r, "/admin/config?saved=1", http.StatusSeeOther)
-		return
 	}
 
 	reveal := r.URL.Query().Get("reveal")
@@ -484,6 +511,7 @@ func ConfigHandler(w http.ResponseWriter, r *http.Request) {
 		b.WriteString(`</ul></div>`)
 	}
 
+	b.WriteString(setup.AdminForm(aiConnection, aiError))
 	b.WriteString(`<form class="form" method="POST" action="/admin/config">`)
 
 	for _, group := range settingGroups {
@@ -492,7 +520,11 @@ func ConfigHandler(w http.ResponseWriter, r *http.Request) {
 		} else {
 			b.WriteString(`<div class="card">`)
 		}
-		b.WriteString(fmt.Sprintf(`<h3>%s</h3>`, html.EscapeString(group.Name)))
+		if group.Name == "AI" {
+			b.WriteString(`<details><summary>Advanced model settings</summary>`)
+		} else {
+			b.WriteString(fmt.Sprintf(`<h3>%s</h3>`, html.EscapeString(group.Name)))
+		}
 
 		// What this is for, before the values that configure it. A name and a
 		// box asks somebody to already know what TWILIO_MESSAGING_SERVICE_SID
@@ -592,6 +624,9 @@ func ConfigHandler(w http.ResponseWriter, r *http.Request) {
 					html.EscapeString(key), html.EscapeString(val)))
 			}
 			b.WriteString(`</div>`)
+		}
+		if group.Name == "AI" {
+			b.WriteString(`</details>`)
 		}
 		b.WriteString(`</div>`)
 	}
