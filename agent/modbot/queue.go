@@ -121,6 +121,9 @@ func current(r Review) (event.PublicationContent, bool) {
 }
 
 func visibilityReason(e event.Record) string {
+	if e.Account == "system:community-reports" {
+		return "COMMUNITY_REPORTS"
+	}
 	if strings.HasPrefix(e.Account, "system:modbot:") {
 		return strings.TrimPrefix(e.Account, "system:modbot:")
 	}

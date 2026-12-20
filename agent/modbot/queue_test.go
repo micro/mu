@@ -492,12 +492,12 @@ func TestThresholdReportWaitsForCorrelatedHideFact(t *testing.T) {
 	if err != nil || len(rows) != 1 || rows[0].NoticeID != "" {
 		t.Fatalf("report allocated a competing notice identity: %v %+v", err, rows)
 	}
-	hidden := event.Record{Type: event.ContentHidden, Service: c.Kind, Account: "threshold-reporter-3", Resource: c.ID, Correlation: "1"}
+	hidden := event.Record{Type: event.ContentHidden, Service: c.Kind, Account: "system:community-reports", Resource: c.ID, Correlation: "1"}
 	if err := ingestPublication(hidden, c); err != nil {
 		t.Fatal(err)
 	}
 	_, rows, err = Snapshot()
-	if err != nil || len(rows) != 1 || rows[0].Notice != noticeHidden || rows[0].Transition != "1" || rows[0].NoticeID == "" {
+	if err != nil || len(rows) != 1 || rows[0].Notice != noticeHidden || rows[0].Transition != "1" || rows[0].NoticeID == "" || rows[0].Verdict != "COMMUNITY_REPORTS" {
 		t.Fatalf("correlated hide did not own the notice: %v %+v", err, rows)
 	}
 }

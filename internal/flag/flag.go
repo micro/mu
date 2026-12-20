@@ -150,7 +150,7 @@ func Add(contentType, contentID, username string) (int, bool, error) {
 		if moderatedType(contentType) {
 			records := []event.Record{{Type: event.ContentReported, Service: contentType, Account: username, Resource: contentID}}
 			if item.Flagged && !wasHidden {
-				records = append(records, event.Record{Type: event.ContentHidden, Service: contentType, Account: username, Resource: contentID, Correlation: transition})
+				records = append(records, event.Record{Type: event.ContentHidden, Service: contentType, Account: "system:community-reports", Resource: contentID, Correlation: transition})
 			}
 			err = event.Commit(map[string][]byte{"flags.json": b}, records...)
 		} else {
