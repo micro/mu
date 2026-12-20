@@ -1,8 +1,8 @@
 # Contributing to Mu
 
 Read [Mu CLA v1.0](CLA.md) before submitting contributions. Each human contributor
-must explicitly accept it for the PR head being reviewed. Contributions still
-use the applicable licences in [LICENSING.md](LICENSING.md); accepting the CLA
+must explicitly accept it for the PR head being reviewed except for the narrow
+owner-only policy below. Contributions still use the applicable licences in [LICENSING.md](LICENSING.md); accepting the CLA
 does not activate the proposed runtime licence or change earlier releases.
 
 ## Accepting on GitHub
@@ -27,7 +27,16 @@ use that contributor's GitHub noreply address so the check can resolve their
 account and, when present, verify its numeric ID. Unresolved identities fail the
 check. Automated accounts cannot accept for people; bot-only PRs need a human
 contributor to take responsibility through an authored commit and acceptance.
-No maintainer or organisation member is automatically exempt.
+
+### Repository owner-only contributions
+
+In `micro/mu`, Asim Aslam's verified GitHub user ID `17530` is exempt only
+when he opens the PR, every identified human contributor is that same account,
+and no contributor identity is unresolved. The check records this as an
+explicit repository policy exemption, not as CLA acceptance. Mixed-author PRs
+use the ordinary per-head process for every human contributor; bot-only PRs
+still require a human contributor. No other maintainer or organisation member
+is automatically exempt. The exemption does not apply in other repositories.
 
 ## DCO is different
 

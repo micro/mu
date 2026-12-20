@@ -8,6 +8,12 @@ import urllib.request
 
 CONTEXT = 'cla'
 
+# Explicit owner-authorized policy for this repository only. A stable GitHub
+# user ID (not a display name, login, org membership or PR-supplied flag)
+# identifies Asim. Mixed-author PRs retain the ordinary CLA process.
+OWNER_REPOSITORY = 'micro/mu'
+OWNER_USER_ID = 17530
+
 
 def statement(number, head, digest):
     return (f'I agree to Mu CLA v1.0 (SHA-256 {digest}) '
@@ -47,14 +53,21 @@ def contributors(pr, commits, resolve):
     return required, unresolved
 
 
-def evaluate(pr, commits, comments, digest, resolve):
+def evaluate(pr, commits, comments, digest, resolve, repository=None):
     required, unresolved = contributors(pr, commits, resolve)
     expected = statement(pr['number'], pr['head']['sha'], digest)
     signed = {c['user']['id']: c['html_url'] for c in comments
               if c['user'].get('type') != 'Bot' and c['body'].strip() == expected}
-    missing = [login for uid, login in required.items() if uid not in signed]
+    owner_exemption = None
+    if (repository == OWNER_REPOSITORY
+            and (pr.get('user') or {}).get('id') == OWNER_USER_ID
+            and set(required) == {OWNER_USER_ID}
+            and not unresolved):
+        owner_exemption = required[OWNER_USER_ID]
+    missing = [login for uid, login in required.items()
+               if uid not in signed and not (owner_exemption and uid == OWNER_USER_ID)]
     evidence = {login: signed[uid] for uid, login in required.items() if uid in signed}
-    return missing, unresolved, evidence, expected
+    return missing, unresolved, evidence, expected, owner_exemption
 
 
 class GitHub:
@@ -121,11 +134,16 @@ def main():
             if len(commits) != shared['commits'] or shared['commits'] >= 250:
                 raise RuntimeError('Commit list incomplete or too large; split this PR')
             comments = api.pages(f'{prefix}/issues/{shared_number}/comments')
-            missing, unresolved, evidence, expected = evaluate(
-                shared, commits, comments, digest, lambda login: api.request('/users/' + login))
+            missing, unresolved, evidence, expected, owner_exemption = evaluate(
+                shared, commits, comments, digest, lambda login: api.request('/users/' + login),
+                repository=repo)
             failed = failed or bool(missing or unresolved)
             summary.extend(['', f'### PR #{shared_number}', '',
-                            'Each contributor must post this exact sentence:', '', expected, '',
+                            ('Owner-only policy exemption: ' + owner_exemption
+                             if owner_exemption else
+                             'Each human contributor must post this exact sentence:'),
+                            '', expected if not owner_exemption else
+                            'No CLA acceptance is required for this owner-only PR.', '',
                             'Missing: ' + (', '.join(missing) or 'none'),
                             'Unresolved: ' + ('; '.join(unresolved) or 'none'), '',
                             'Acceptance evidence:', json.dumps(evidence, indent=2)])
@@ -137,7 +155,7 @@ def main():
         if failed:
             status('failure', 'CLA acceptance missing in a PR sharing this commit; see details')
             raise SystemExit(1)
-        status('success', 'All identified human contributors accepted this agreement and head')
+        status('success', 'All identified contributors accepted or qualify for the owner-only exemption')
     except Exception as exc:
         status('error', 'CLA verification could not complete; see workflow logs')
         raise RuntimeError('CLA verification failed') from exc

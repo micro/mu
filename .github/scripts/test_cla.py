@@ -1,5 +1,5 @@
 import unittest
-from cla import evaluate, statement
+from cla import evaluate, statement, OWNER_USER_ID, OWNER_REPOSITORY
 
 
 def user(uid, login, kind='User'):
@@ -20,7 +20,8 @@ class CLATest(unittest.TestCase):
                         'digest', lambda login: self.bob)
 
     def test_acceptance(self):
-        missing, unresolved, evidence, _ = self.check()
+        missing, unresolved, evidence, _, exemption = self.check()
+        self.assertIsNone(exemption)
         self.assertEqual((missing, unresolved, evidence), ([], [], {'alice': 'evidence'}))
 
     def test_missing_or_quoted_or_other_agreement(self):
@@ -65,6 +66,55 @@ class CLATest(unittest.TestCase):
 
     def test_deleted_acceptance_fails(self):
         self.assertEqual(self.check([])[0], ['alice'])
+
+    def owner_check(self, author=None, commits=None, comments=None, repository=OWNER_REPOSITORY):
+        owner = user(OWNER_USER_ID, 'asim')
+        pr = dict(self.pr, user=owner if author is None else author)
+        if commits is None:
+            commits = [dict(sha='abc', author=owner, commit={'message': 'change'})]
+        return evaluate(pr, commits, comments or [], 'digest', lambda login: self.bob,
+                        repository=repository)
+
+    def test_owner_only_exempt_no_false_acceptance(self):
+        missing, unresolved, evidence, _, exemption = self.owner_check()
+        self.assertEqual((missing, unresolved, evidence, exemption), ([], [], {}, 'asim'))
+        # An account rename doesn't change the verified ID.
+        renamed = user(OWNER_USER_ID, 'renamed-owner')
+        commits = [dict(sha='abc', author=renamed, commit={'message': 'change'})]
+        self.assertEqual(self.owner_check(author=renamed, commits=commits)[4], 'renamed-owner')
+
+    def test_owner_alias_and_other_repository_not_exempt(self):
+        impostor = user(1, 'asim')
+        commits = [dict(sha='abc', author=impostor, commit={'message': 'change'})]
+        self.assertEqual(self.owner_check(author=impostor, commits=commits)[0], ['asim'])
+        self.assertIsNone(self.owner_check(author=impostor, commits=commits)[4])
+        self.assertEqual(self.owner_check(repository='other/mu')[0], ['asim'])
+
+    def test_owner_mixed_author_and_coauthor_not_exempt(self):
+        owner = user(OWNER_USER_ID, 'asim')
+        for commits in [
+            [dict(sha='abc', author=self.bob, commit={'message': 'change'})],
+            [dict(sha='abc', author=owner,
+                  commit={'message': 'change\nCo-authored-by: Bob <2+bob@users.noreply.github.com>'})],
+        ]:
+            missing, unresolved, evidence, _, exemption = self.owner_check(commits=commits)
+            self.assertEqual(missing, ['asim', 'bob'])
+            self.assertIsNone(exemption)
+            self.assertEqual(evidence, {})
+            self.assertFalse(unresolved)
+
+    def test_owner_with_unresolved_author_not_exempt(self):
+        commits = [dict(sha='abc', author=None, commit={'message': 'change'})]
+        missing, unresolved, _, _, exemption = self.owner_check(commits=commits)
+        self.assertEqual(missing, ['asim'])
+        self.assertTrue(unresolved)
+        self.assertIsNone(exemption)
+
+    def test_bot_pr_not_owner_exempt_even_with_owner_commit(self):
+        bot = user(3, 'automation[bot]', 'Bot')
+        missing, _, _, _, exemption = self.owner_check(author=bot)
+        self.assertEqual(missing, ['asim'])
+        self.assertIsNone(exemption)
 
 
 if __name__ == '__main__':
@@ -135,3 +185,48 @@ class WorkflowTest(unittest.TestCase):
                         with self.assertRaises(SystemExit):
                             main()
                         self.assertEqual(statuses, ['pending', 'failure'])
+
+
+    def test_owner_workflow_summary_and_shared_head(self):
+        import json
+        import os
+        from pathlib import Path
+        import tempfile
+        from unittest.mock import patch
+        from cla import main
+        owner = user(OWNER_USER_ID, 'asim')
+        for external_peer in [False, True]:
+            with self.subTest(external_peer=external_peer), tempfile.TemporaryDirectory() as tmp:
+                event = Path(tmp) / 'event.json'
+                event.write_text(json.dumps({'pull_request': {'number': 10}}))
+                summary = Path(tmp) / 'summary'
+                pr = dict(number=10, user=owner, head={'sha': 'abc'}, state='open', commits=1)
+                peer = dict(pr, number=11, user=user(2, 'bob'))
+                statuses = []
+                class API:
+                    def request(self, path, data=None):
+                        if data is not None:
+                            statuses.append(data['state'])
+                            return {}
+                        return peer if path.endswith('/11') else pr
+
+                    def pages(self, path):
+                        if path.endswith('/pulls'):
+                            return [pr, peer] if external_peer else [pr]
+                        if path.endswith('/commits'):
+                            return [dict(sha='abc', author=owner, commit={'message': 'change'})]
+                        return []
+
+                env = {'GITHUB_EVENT_PATH': str(event), 'GITHUB_REPOSITORY': OWNER_REPOSITORY,
+                       'GITHUB_RUN_ID': '1', 'TRUSTED_SHA': 'trusted', 'GITHUB_STEP_SUMMARY': str(summary)}
+                with patch.dict(os.environ, env), patch('cla.GitHub', API):
+                    if external_peer:
+                        with self.assertRaises(SystemExit):
+                            main()
+                        self.assertEqual(statuses, ['pending', 'failure'])
+                        self.assertIn('Missing: bob, asim', summary.read_text())
+                    else:
+                        main()
+                        self.assertEqual(statuses, ['pending', 'success'])
+                    self.assertIn('Owner-only policy exemption: asim', summary.read_text())
+                    self.assertIn('Acceptance evidence:\n{}', summary.read_text())
