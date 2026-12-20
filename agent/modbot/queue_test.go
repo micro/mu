@@ -165,14 +165,14 @@ func TestReviewNeverUsesPrivateOrStaleSource(t *testing.T) {
 	if err := recordVisibility(event.Record{Type: event.ContentHidden, Service: c.Kind, Account: "operator", Resource: c.ID, Version: c.Revision}, c, now); err != nil {
 		t.Fatal(err)
 	}
-	var notices []string
+	var notices []Review
 	r := runner{
 		canAsk: func() bool { return false },
 		current: func(Review) (event.PublicationContent, bool) {
 			return blog.ModerationPublication("post", c.ID)
 		},
 		notify: func(v Review) error {
-			notices = append(notices, v.Notice)
+			notices = append(notices, v)
 			return nil
 		},
 	}
@@ -236,8 +236,32 @@ func TestReviewNeverUsesPrivateOrStaleSource(t *testing.T) {
 	if err != nil || len(list) != 1 || list[0].Status != "cleared" || list[0].Notice != noticeRestored || list[0].NoticeStatus != "sent" || !list[0].Appealed {
 		t.Fatalf("restoration notice not durable: %v %+v", err, list)
 	}
-	if len(notices) != 2 || notices[0] != noticeHidden || notices[1] != noticeRestored {
+	if len(notices) != 2 || notices[0].Notice != noticeHidden || notices[1].Notice != noticeRestored || notices[0].NoticeID == "" || notices[1].NoticeID == "" {
 		t.Fatalf("notice sequence %v", notices)
+	}
+	firstRestoration := notices[1].NoticeID
+	// A later cycle on the same immutable revision is a new transition, not a
+	// retry of the earlier mail delivery.
+	if err := flag.AdminFlag(c.Kind, c.ID, "operator"); err != nil {
+		t.Fatal(err)
+	}
+	if err := recordVisibility(event.Record{Type: event.ContentHidden, Service: c.Kind, Account: "operator", Resource: c.ID, Version: c.Revision}, c, now.Add(2*time.Hour)); err != nil {
+		t.Fatal(err)
+	}
+	if err := drain(now.Add(2*time.Hour), r); err != nil {
+		t.Fatal(err)
+	}
+	if err := Appeal(k, c.Owner); err != nil {
+		t.Fatal(err)
+	}
+	if err := Resolve(k, false); err != nil {
+		t.Fatal(err)
+	}
+	if err := drain(now.Add(3*time.Hour), r); err != nil {
+		t.Fatal(err)
+	}
+	if len(notices) != 4 || notices[3].Notice != noticeRestored || notices[3].NoticeID == "" || notices[3].NoticeID == firstRestoration {
+		t.Fatalf("repeated restoration reused delivery identity: %v", notices)
 	}
 	stale := c
 	stale.Revision = "stale"

@@ -11,6 +11,8 @@ import (
 	"sync"
 	"time"
 
+	"github.com/google/uuid"
+
 	"mu/internal/app"
 	"mu/internal/auth"
 	"mu/internal/data"
@@ -41,6 +43,7 @@ type Review struct {
 	Attempts       int       `json:"attempts,omitempty"`
 	NoticeAttempts int       `json:"notice_attempts,omitempty"`
 	Notice         string    `json:"notice,omitempty"`
+	NoticeID       string    `json:"notice_id,omitempty"`
 	NoticeStatus   string    `json:"notice_status,omitempty"`
 	Appealed       bool      `json:"appealed,omitempty"`
 	Created        time.Time `json:"created"`
@@ -140,6 +143,7 @@ func recordVisibility(e event.Record, c event.PublicationContent, now time.Time)
 		}
 		v.Status = "notice"
 		v.Notice = notice
+		v.NoticeID = uuid.NewString()
 		v.NoticeStatus = "pending"
 		v.NoticeAttempts = 0
 		v.Next = time.Time{}
@@ -328,7 +332,11 @@ func sendNotice(r Review) error {
 	if kind == "" {
 		kind = noticeHidden
 	}
-	return mail.DeliverHere(mail.Local{Display: "Modbot", From: "agent+modbot@" + mail.ConfiguredDomain(), To: r.Owner, Subject: subject, Body: body, MessageID: fmt.Sprintf("<modbot.%s.%s@%s>", kind, r.Key, mail.ConfiguredDomain())})
+	delivery := r.NoticeID
+	if delivery == "" { // Older durable rows retain their original retry identity.
+		delivery = r.Key
+	}
+	return mail.DeliverHere(mail.Local{Display: "Modbot", From: "agent+modbot@" + mail.ConfiguredDomain(), To: r.Owner, Subject: subject, Body: body, MessageID: fmt.Sprintf("<modbot.%s.%s@%s>", kind, delivery, mail.ConfiguredDomain())})
 }
 
 func appealLink(key string) string {
@@ -507,6 +515,7 @@ func drain(now time.Time, r runner) error {
 			if hidden {
 				v.Status = "notice"
 				v.Notice = noticeHidden
+				v.NoticeID = uuid.NewString()
 				v.NoticeStatus = "pending"
 				v.NoticeAttempts = 0
 			} else {
@@ -587,6 +596,7 @@ func Resolve(k string, hidden bool) error {
 				v.Status = "notice"
 				v.Verdict = "OPERATOR_REVIEW"
 				v.Notice = noticeHidden
+				v.NoticeID = uuid.NewString()
 				v.NoticeStatus = "pending"
 				v.NoticeAttempts = 0
 			}
@@ -598,6 +608,7 @@ func Resolve(k string, hidden bool) error {
 			if wasHidden {
 				v.Status = "notice"
 				v.Notice = noticeRestored
+				v.NoticeID = uuid.NewString()
 				v.NoticeStatus = "pending"
 				v.NoticeAttempts = 0
 				v.Verdict = "Operator restored"
