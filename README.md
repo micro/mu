@@ -1,6 +1,6 @@
 # Mu
 
-Mu is a personal AI workspace for building and using apps, agents and workflows. It runs on an open source, self-hostable runtime.
+Mu is the open-source, self-hostable runtime for your own place on the internet: a personal workspace with apps, services and an assistant that works for you.
 
 ## Overview
 
@@ -17,7 +17,7 @@ Mu hosts apps, agents, workflows and the services they use together. [Micro.mu](
 | Feature | What you can do |
 | --- | --- |
 | Home | Use your personal workspace, check the feed and keep up with your day. |
-| Inbox | Read email, including connected Gmail, browse chats and contacts, and receive agent updates. |
+| Inbox | Read email, including connected Gmail, browse chats, and receive agent updates. |
 | Studio | Build, test, iterate and publish apps; create agents and manage workflows. |
 | Apps | Discover, open or install interactive experiences. |
 | Agents | Talk to Micro and other agents, track delegated work and schedule prompts. |
@@ -42,7 +42,8 @@ an AI model.
 
 See [installation](docs/INSTALL.md) for setup,
 [hosting and maintenance](docs/HOSTING.md) for an internet-facing server,
-and [mail and messaging](docs/CHANNELS.md) for mail configuration.
+and [clients and protocols](docs/CHANNELS.md) for connecting mail, chat, file and terminal clients.
+Account → Clients shows connection details for your own instance. Use the web workspace, the [native downloads](https://micro.mu/download), or compatible external clients without creating a second copy of your data. Calendar and contacts are native services; direct CalDAV and CardDAV sync is planned, not yet available.
 
 ## How it fits together
 
