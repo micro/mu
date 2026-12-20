@@ -40,6 +40,11 @@ tools, connect external accounts when needed, and add a model provider when you
 want to use the assistant. Reading mail and using the core tools do not require
 an AI model.
 
+**Choose your AI:** Anthropic, Atlas Cloud, Google Gemini, OpenRouter, AI/ML API
+or a local OpenAI-compatible server (Ollama, llama.cpp, vLLM). Configure it in
+the first-run web UI, Admin → Config, or with `mu setup`.
+See [AI provider configuration](docs/CONFIGURATION.md#ai-provider) for setup and local inference.
+
 See [installation](docs/INSTALL.md) for setup,
 [hosting and maintenance](docs/HOSTING.md) for an internet-facing server,
 and [clients and protocols](docs/CHANNELS.md) for connecting mail, chat, file and terminal clients.
