@@ -39,6 +39,25 @@ The web console is server-rendered composition, not currently an independent MUC
 client. It provides the full personal space, including apps, mail, overview, direct
 service use and account management. These activities do not require a model call.
 
+### Open client protocols
+
+The user's connection experience and the operator's server configuration are
+separate. Account → Clients is the single discovery and setup page for external
+clients, using the same endpoint information and credential management already
+owned by each service. Operator settings describe actual listeners, public
+endpoints, TLS and upstream providers. See [Clients and protocols](CHANNELS.md).
+Do not imply a protocol works merely because a listener is configured.
+
+IMAP, SMTP submission, experimental JMAP, XMPP, SSH/SFTP, HTTP, MCP and MUCP
+are existing doors to the runtime. CalDAV and CardDAV are planned client
+protocols over Events and Contacts, not new stores or duplicated product pages.
+Stable resource identity, scoped revocable credentials, conditional writes,
+sync correctness and two-account isolation must be tested before advertising
+them. The account's data and quota remain owned by the corresponding service.
+First-party Android, web and desktop clients use the shared MUCP contract;
+test client releases against the current runtime instead of building alternate
+private APIs to compensate for UI drift.
+
 ## Layers and ownership
 
 | Layer / package | Responsibility |
