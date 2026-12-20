@@ -14,6 +14,7 @@ import (
 	"mu/internal/flag"
 	"mu/service/blog"
 	"mu/service/events"
+	"mu/service/mail"
 )
 
 func TestDurableQueueBudgetAndUnchangedInputs(t *testing.T) {
@@ -433,6 +434,14 @@ func TestVisibilityEventCannotChangeNewerRevision(t *testing.T) {
 	}
 	if !currentVisibilityRevision(event.Record{Type: event.ContentHidden, Service: "app", Resource: current.ID}, current) {
 		t.Fatal("legacy unversioned visibility event was rejected")
+	}
+}
+
+func TestLegacyNoticeKeepsOriginalMessageID(t *testing.T) {
+	r := Review{Key: "legacy-review-key", Notice: "", NoticeID: ""}
+	want := "<modbot.legacy-review-key@" + mail.ConfiguredDomain() + ">"
+	if got := noticeMessageID(r); got != want {
+		t.Fatalf("legacy retry identity changed: got %q want %q", got, want)
 	}
 }
 

@@ -330,7 +330,7 @@ func adminFlag(contentType, contentID, username, revision string) (string, error
 		flags[key].VisibilityVersion++
 	}
 	transition := ""
-	if !wasHidden && moderatedType(contentType) {
+	if moderatedType(contentType) && flags[key].VisibilityVersion > 0 {
 		transition = strconv.FormatUint(flags[key].VisibilityVersion, 10)
 	}
 	b, err := json.Marshal(flags)

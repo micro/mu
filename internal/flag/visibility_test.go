@@ -62,3 +62,18 @@ func TestVisibilityEventsShareTheDurableFlagBoundary(t *testing.T) {
 		t.Fatalf("flag state was not committed with visibility facts: %v", err)
 	}
 }
+
+func TestRepeatedHideReturnsCommittedTransition(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	mutex.Lock()
+	flags = make(map[string]*FlaggedItem)
+	mutex.Unlock()
+	first, err := ModbotFlagTransition("post", "retry-post", "r1", "HARMFUL")
+	if err != nil || first != "1" {
+		t.Fatalf("first hide transition: %q %v", first, err)
+	}
+	second, err := ModbotFlagTransition("post", "retry-post", "r1", "HARMFUL")
+	if err != nil || second != first {
+		t.Fatalf("retry lost committed transition: first=%q second=%q err=%v", first, second, err)
+	}
+}

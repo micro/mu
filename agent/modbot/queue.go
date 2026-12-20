@@ -374,15 +374,20 @@ func sendNotice(r Review) error {
 	}
 	// A stable Message-ID per transition makes retry after crash idempotent in
 	// local mail without suppressing the later restoration notice.
+	return mail.DeliverHere(mail.Local{Display: "Modbot", From: "agent+modbot@" + mail.ConfiguredDomain(), To: r.Owner, Subject: subject, Body: body, MessageID: noticeMessageID(r)})
+}
+
+func noticeMessageID(r Review) string {
+	domain := mail.ConfiguredDomain()
+	if r.NoticeID == "" {
+		// Preserve the complete pre-transition format for an upgrade retry.
+		return fmt.Sprintf("<modbot.%s@%s>", r.Key, domain)
+	}
 	kind := r.Notice
 	if kind == "" {
 		kind = noticeHidden
 	}
-	delivery := r.NoticeID
-	if delivery == "" { // Older durable rows retain their original retry identity.
-		delivery = r.Key
-	}
-	return mail.DeliverHere(mail.Local{Display: "Modbot", From: "agent+modbot@" + mail.ConfiguredDomain(), To: r.Owner, Subject: subject, Body: body, MessageID: fmt.Sprintf("<modbot.%s.%s@%s>", kind, delivery, mail.ConfiguredDomain())})
+	return fmt.Sprintf("<modbot.%s.%s@%s>", kind, r.NoticeID, domain)
 }
 
 func appealLink(key string) string {
