@@ -261,3 +261,37 @@ func TestGuestFeedContent(t *testing.T) {
 		t.Fatal("empty previews must be omitted")
 	}
 }
+
+func TestPublicHomeSharingMetadata(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	t.Setenv("MU_DOMAIN", "example.test")
+	for _, tc := range []struct {
+		host   string
+		origin string
+	}{
+		{"https://micro.mu/", "https://micro.mu"},
+		{"https://example.test/", "https://example.test"},
+	} {
+		req := httptest.NewRequest(http.MethodGet, tc.host, nil)
+		req.Header.Set("X-Forwarded-Host", "untrusted.test")
+		w := httptest.NewRecorder()
+		IndexHandler(w, req)
+		if w.Code != http.StatusOK {
+			t.Fatalf("root %s: status %d", tc.host, w.Code)
+		}
+		head, _, _ := strings.Cut(w.Body.String(), "</head>")
+		for _, want := range []string{
+			`<meta property="og:title" content="Micro — Your personal AI workspace">`,
+			`<meta property="og:url" content="` + tc.origin + `/">`,
+			`<meta property="og:image" content="` + tc.origin + `/workspace-preview.png">`,
+			`<meta name="twitter:card" content="summary_large_image">`,
+		} {
+			if !strings.Contains(head, want) {
+				t.Errorf("%s: missing %s", tc.host, want)
+			}
+		}
+		if strings.Contains(head, "untrusted.test") {
+			t.Fatal("reflected an untrusted forwarded host into metadata")
+		}
+	}
+}

@@ -63,11 +63,38 @@ func IndexHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	if hostedWorkspace(r) {
-		fmt.Fprint(w, app.ConsoleHTML("Micro · Home", publicHubHTML(r.URL.Query().Get("view") == "kids"), nil))
+	hosted := hostedWorkspace(r)
+	metadata := publicHomeMetadata(hosted)
+	if hosted {
+		fmt.Fprint(w, app.PublicConsoleHTML("Micro · Home", publicHubHTML(r.URL.Query().Get("view") == "kids"), metadata))
 		return
 	}
-	fmt.Fprint(w, app.ConsoleHTML("Micro", landingHTML(), nil))
+	fmt.Fprint(w, app.PublicConsoleHTML("Micro", landingHTML(), metadata))
+}
+
+// publicHomeMetadata describes only the public entry point, never a session
+// or the personalised workspace. Use the configured origin, not a forwarded
+// host header, when constructing URLs for self-hosted sharing cards.
+func publicHomeMetadata(hosted bool) *app.DiscoveryMetadata {
+	m := &app.DiscoveryMetadata{
+		Title:       "Micro — Your personal AI workspace",
+		Description: "Ask Micro, keep up with your day, and use apps, agents and services in an independent personal AI workspace.",
+		SiteName:    "Micro",
+		Type:        "website",
+	}
+	public := origin.Self()
+	if hosted {
+		public = "https://micro.mu"
+	}
+	u, err := url.Parse(public)
+	if err != nil || (u.Scheme != "https" && u.Scheme != "http") || u.Hostname() == "" || u.User != nil || u.RawQuery != "" || u.Fragment != "" || (u.Path != "" && u.Path != "/") {
+		return m
+	}
+	base := strings.TrimRight(public, "/")
+	m.Canonical = base + "/"
+	m.Image = base + "/workspace-preview.png"
+	m.ImageAlt = "Micro workspace overview with apps, recent activity, calendar and inbox."
+	return m
 }
 
 func publicHubHTML(kids bool) string {
