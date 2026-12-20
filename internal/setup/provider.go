@@ -130,7 +130,7 @@ func prepare(c Connection) (Provider, Connection, map[string]string, error) {
 			values[p.KeySetting] = c.Key
 		}
 		if c.Key == "" {
-			return p, c, nil, fmt.Errorf("Enter an API key for %s.", p.Name)
+			return p, c, nil, fmt.Errorf("Enter an API key for %s (%s).", p.Name, p.KeyURL)
 		}
 	}
 	if c.Model != "" {
