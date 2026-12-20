@@ -191,7 +191,7 @@ func browserLogin(ctx context.Context, h *http.Client, server string, output io.
 	}
 	defer listener.Close()
 	redirect := "http://" + listener.Addr().String() + "/callback"
-	payload, _ := json.Marshal(map[string]any{"client_name": "Mu CLI", "redirect_uris": []string{redirect}})
+	payload, _ := json.Marshal(map[string]any{"client_name": "Micro CLI", "redirect_uris": []string{redirect}})
 	var registered struct {
 		ID string `json:"client_id"`
 	}
@@ -232,7 +232,7 @@ func browserLogin(ctx context.Context, h *http.Client, server string, output io.
 			http.Error(w, "Callback already used", 400)
 			return
 		}
-		fmt.Fprintln(w, "You can return to Mu CLI.")
+		fmt.Fprintln(w, "You can return to Micro CLI.")
 	})}
 	defer callback.Close()
 	go callback.Serve(listener)

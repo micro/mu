@@ -57,7 +57,7 @@ public final class AssistantActivity extends Activity {
         agent = account.optString("agent", "micro"); label = account.optString("agent_name", "Micro");
         JSONObject threads = account.optJSONObject("threads");
         thread = threads == null ? "" : threads.optString(agent);
-        name.setText(publicMode ? "Mu · Public questions" : label);
+        name.setText(publicMode ? "Micro · Public questions" : label);
         open.setText(publicMode ? "Unlock" : "Open app");
         status.setText(publicMode ? "Ask public questions, such as weather in a town. Unlock for your agent." : "Speak to " + label);
         update();
@@ -83,9 +83,9 @@ public final class AssistantActivity extends Activity {
     private void listen() {
         if (!active || working) return;
         if (!publicMode && locked()) { finish(); return; }
-        if (!signedIn()) { status.setText("Unlock and open Mu to sign in."); return; }
+        if (!signedIn()) { status.setText("Unlock and open Micro to sign in."); return; }
         if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
-            if (locked()) { status.setText("Unlock and open Mu to allow microphone access."); return; }
+            if (locked()) { status.setText("Unlock and open Micro to allow microphone access."); return; }
             requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, 1); return;
         }
         wantListen = true;
@@ -103,7 +103,7 @@ public final class AssistantActivity extends Activity {
         }
         if (!voice.ready()) return;
         if (tts != null) tts.stop(); speaking = false;
-        listening = true; status.setText(publicMode ? "Mu is listening · public questions only" : label + " is listening…");
+        listening = true; status.setText(publicMode ? "Micro is listening · public questions only" : label + " is listening…");
         speak.performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY);
         voice.listen(false); update();
     }

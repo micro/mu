@@ -172,7 +172,7 @@ func forwardBody(m InboundMail, accountID string) (plain, htmlBody string) {
 —
 From %s · read and reply at %s/inbox
 
-You are getting this because mail sent to your Mu address is copied to you here.
+You are getting this because mail sent to your Micro address is copied to you here.
 Stop these emails: %s`, text, from, base, stop)
 
 	rendered := html.EscapeString(text)
@@ -187,7 +187,7 @@ Stop these emails: %s`, text, from, base, stop)
 <div style="white-space:pre-wrap">%s</div>
 <hr style="border:0;border-top:1px solid #e5e5e5;margin:24px 0 12px">
 <p style="color:#666;font-size:13px;margin:0 0 6px">From %s · <a href="%s/inbox" style="color:#333">read and reply</a></p>
-<p style="color:#999;font-size:12px;margin:0">You are getting this because mail sent to your Mu address is copied to you here.
+<p style="color:#999;font-size:12px;margin:0">You are getting this because mail sent to your Micro address is copied to you here.
 <a href="%s" style="color:#999">Stop these emails</a>.</p>
 </div>`,
 		rendered, html.EscapeString(from),

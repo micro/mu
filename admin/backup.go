@@ -85,7 +85,7 @@ func BackupHandler(w http.ResponseWriter, r *http.Request) {
 	sb.WriteString(`<p class="text-muted">This creates a local snapshot, not a downloadable server archive.</p></div>`)
 
 	sb.WriteString(`<div class="card"><span class="card-title">Full server archive</span>
-<p>To move or recover the entire instance, stop Mu and create a portable archive with the CLI. It includes sensitive credentials and keys; store it securely off this server.</p>
+<p>To move or recover the entire instance, stop Micro and create a portable archive with the CLI. It includes sensitive credentials and keys; store it securely off this server.</p>
 <pre><code>mu backup create mu-backup.tar.gz
 mu backup verify mu-backup.tar.gz
 mu backup restore mu-backup.tar.gz --to /srv/mu-restore-test</code></pre>

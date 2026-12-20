@@ -95,5 +95,5 @@ func namedSystem(name, prompt string) string {
 	if name == "" || name == DefaultName() {
 		return prompt
 	}
-	return fmt.Sprintf("You are %s, the selected agent running on Mu. Your name is %s. Micro is another agent, not your identity. Account names in tool results identify those accounts, not you; do not claim their handles as your own.\n\n%s", name, name, prompt)
+	return fmt.Sprintf("You are %s, the selected agent in the Micro workspace. Your name is %s. The default assistant is named Micro; that is a different agent, not your identity. Account names in tool results identify those accounts, not you; do not claim their handles as your own.\n\n%s", name, name, prompt)
 }

@@ -41,7 +41,7 @@ func indexHandler(w http.ResponseWriter, r *http.Request) {
 func x402Name() string {
 	v := strings.TrimSpace(settings.Get("X402_HOST"))
 	if v == "" {
-		return "Mu"
+		return "Micro"
 	}
 	v = strings.TrimPrefix(strings.TrimPrefix(v, "https://"), "http://")
 	if i := strings.IndexByte(v, '/'); i >= 0 {
@@ -57,7 +57,7 @@ func x402Name() string {
 	if v != "" {
 		return strings.ToUpper(v)
 	}
-	return "Mu"
+	return "Micro"
 }
 
 func hostPaymentDescription() string {

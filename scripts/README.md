@@ -51,7 +51,7 @@ the repository root, run:
 CHROME_PATH=/path/to/chrome ./scripts/test-workspace.sh
 ```
 
-The test builds Mu and starts a real loopback server with a disposable home
+The test builds Micro and starts a real loopback server with a disposable home
 directory, no external credentials and no AI model. It exercises first-run setup,
 mobile and desktop navigation, private app creation and ownership, member
 signup, explicit administrator account approval, two-way direct messaging,

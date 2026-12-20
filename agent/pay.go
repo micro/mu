@@ -149,7 +149,7 @@ func payForm(owner, id string) string {
 	if p.Enabled {
 		checked = " checked"
 	}
-	body := `<fieldset><legend>Mu Pay</legend><p>Charge for private, timed sessions. Payments fund usage on your Mu account. Ordinary conversations remain available.</p><label><input type="checkbox" id="b-pay" name="pay_enabled" value="true"` + checked + `> Enable paid sessions</label>`
+	body := `<fieldset><legend>Micro Pay</legend><p>Charge for private, timed sessions. Payments fund usage on your Micro account. Ordinary conversations remain available.</p><label><input type="checkbox" id="b-pay" name="pay_enabled" value="true"` + checked + `> Enable paid sessions</label>`
 	body += app.Field{ID: "b-pay-price", Name: "pay_price", Type: "number", Label: "Price per participant (minor units: 300 = £3 or $3)", Value: strconv.Itoa(int(p.Price)), Wide: true}.HTML()
 	body += app.Field{ID: "b-pay-currency", Name: "pay_currency", Label: "Currency", Wide: true, Options: []app.Option{{Value: "gbp", Label: "GBP", On: p.Currency == "gbp"}, {Value: "usd", Label: "USD", On: p.Currency == "usd"}}}.HTML()
 	body += app.Field{ID: "b-pay-minutes", Name: "pay_minutes", Type: "number", Label: "Duration in minutes", Value: strconv.Itoa(int(p.Minutes)), Wide: true}.HTML()
@@ -158,5 +158,5 @@ func payForm(owner, id string) string {
 	if secret != "" {
 		body += `<details><summary>Notification signing secret</summary><code>` + html.EscapeString(secret) + `</code><p>Keep this on your app server. Verify Mu-Pay-Signature before granting access.</p></details>`
 	}
-	return body + `<p>The host starts the clock after payment. Mu sets the credit grant at checkout.</p></fieldset>`
+	return body + `<p>The host starts the clock after payment. Micro sets the credit grant at checkout.</p></fieldset>`
 }

@@ -121,6 +121,6 @@ func connectHint(owner string) string {
 	if !CanConnectExternal() || HasExternal(owner) {
 		return ""
 	}
-	return "\n\n(Only your Mu address book was searched. Connect your " +
+	return "\n\n(Only your Micro address book was searched. Connect your " +
 		ExternalName + " at /contacts to resolve names from it too.)"
 }

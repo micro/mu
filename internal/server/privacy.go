@@ -89,7 +89,7 @@ func PrivacyHandler(w http.ResponseWriter, r *http.Request) {
 		 <a href="mailto:admin@micro.mu">admin@micro.mu</a>.`)
 
 	section("Self-hosting",
-		`Mu is one Go binary and the source is <a href="https://github.com/micro/mu">public</a>.
+		`Micro is one Go binary and the source is <a href="https://github.com/micro/mu">public</a>.
 		 Run your own instance and none of the above involves us at all: the data is
 		 on your disk, and you are the operator this page is describing.`)
 

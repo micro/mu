@@ -2,7 +2,7 @@
 
 Home is the launcher for your personal space at `/home`. It brings apps,
 recent activity and a view of the day together. The public `/` page introduces
-Mu; signed-in visitors continue to Home.
+Micro; signed-in visitors continue to Home.
 
 Open a free public app and choose **Add to Home** to keep it on your account.
 It appears before the usual app tiles, including on another device. **Remove
@@ -47,4 +47,4 @@ and honest empty states.
 See [the personal space direction](PERSONAL_WORKSPACE.md) for priorities and
 [architecture](ARCHITECTURE.md) for package ownership.
 
-Find new apps through **Apps → App catalogue**. The catalogue reads the XYZ index; browsing does not install anything. An administrator can install an app, which appears on their Home and starts private. New catalogue entries do not require a Mu update.
+Find new apps through **Apps → App catalogue**. The catalogue reads the XYZ index; browsing does not install anything. An administrator can install an app, which appears on their Home and starts private. New catalogue entries do not require a Micro update.

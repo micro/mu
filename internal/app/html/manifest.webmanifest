@@ -1,7 +1,7 @@
 {
-  "name": "Mu",
-  "short_name": "Mu",
-  "description": "Your Mu home, inbox, agents and services.",
+  "name": "Micro",
+  "short_name": "Micro",
+  "description": "Your Micro home, inbox, agents and services.",
   "id": "/",
   "scope": "/",
   "start_url": "/home",

@@ -1,6 +1,6 @@
 # App catalogue
 
-A self-hosted Mu instance starts without automatically installing XYZ apps. Local
+A self-hosted Micro instance starts without automatically installing XYZ apps. Local
 apps, Studio and service calls work without a catalogue. To install the shared
 collection and check hourly for updates, set `XYZ_AUTO_UPDATES=on`. This is
 the default only when the configured public origin is https://micro.mu.
@@ -17,9 +17,9 @@ The server operator can pause automatic XYZ updates in **Admin → App updates**
 or set `XYZ_AUTO_UPDATES=off` in the server environment. Pausing leaves the
 currently available versions in place and also pauses adding new XYZ apps.
 
-Mu links an identical public copy in place and keeps its existing owner and
+Micro links an identical public copy in place and keeps its existing owner and
 address. Private or changed copies keep their links and data. When an existing
-copy occupies an XYZ app's address, Mu puts the shared app at a separate
+copy occupies an XYZ app's address, Micro puts the shared app at a separate
 address. Operators can use **Make a copy** to customise a shared app independently.
 
 ## Custom catalogues
@@ -36,7 +36,7 @@ The index is a JSON array. Each entry has:
 - `sha256`: the lowercase SHA-256 digest of the exact downloaded package bytes.
 - `requirements`: optional plain-language dependencies.
 
-Mu checks the downloaded bytes against the checksum and validates the package.
+Micro checks the downloaded bytes against the checksum and validates the package.
 Automatic publication is limited to the built-in Micro XYZ repository.
 Packages are fetched without redirects and with size and time limits. A failed
 sync leaves previously downloaded apps available.

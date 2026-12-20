@@ -47,7 +47,7 @@ into the paid v2 payload. Only report public hostnames actually known and safe
 to share. Do not send full URLs, private hostnames, identifiers, or secrets.
 Unknown values can be omitted; no metadata is required. The original source and
 up to four ordered intermediaries are caller-reported, separate from the
-HTTP Referer, Bazaar registration, payment chain and transaction. Mu ignores
+HTTP Referer, Bazaar registration, payment chain and transaction. Micro ignores
 invalid reports, prefers the explicit headers, and removes the extension before
 contacting the facilitator. It never modifies pricing, signature validation or
 funds flow based on attribution. Admin x402 groups receipts by reported source
@@ -58,7 +58,7 @@ stages, receipts and CSV include the source and trail. Old entries remain valid.
 
 A v2 `PAYMENT-REQUIRED` header contains the base64-encoded challenge, including
 Bazaar discovery schemas. It can exceed nginx's default upstream response
-header buffer even when the Mu process is healthy. In the nginx location
+header buffer even when the Micro process is healthy. In the nginx location
 proxying the x402 host, configure, for example:
 
 ```nginx
@@ -70,7 +70,7 @@ proxy_busy_buffers_size 64k;
 Keep the buffers scoped to the appropriate virtual host/location, validate the
 configuration with `nginx -t`, and reload nginx. An unpaid POST should return
 402 with the complete `PAYMENT-REQUIRED` header, not 502. A large header can
-mark an upstream failed; `no live upstreams` alone does not imply a Mu crash
+mark an upstream failed; `no live upstreams` alone does not imply a Micro crash
 or a traffic attack. Use the actual upstream listen address when checking
 connectivity; compare direct and proxied requests and check the service journal.
 

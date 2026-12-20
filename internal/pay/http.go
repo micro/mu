@@ -34,7 +34,7 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
 	w.Header().Set("Referrer-Policy", "no-referrer")
 	if err != nil {
-		http.Error(w, "Mu Pay unavailable", 503)
+		http.Error(w, "Micro Pay unavailable", 503)
 		return
 	}
 	if !ok {
@@ -43,7 +43,7 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 	}
 	if r.URL.Query().Get("return") == "1" || record.Session.PaidAt != 0 {
 		body := `<p>Your app will confirm your payment. The session starts when its host presses Start.</p><div class="form-actions"><a class="btn" href="` + html.EscapeString(record.ReturnURL) + `">Return to your session</a></div>`
-		app.Respond(w, r, app.Response{Title: "Mu Pay", HTML: body})
+		app.Respond(w, r, app.Response{Title: "Micro Pay", HTML: body})
 		return
 	}
 	if view(record).Status == "expired" {

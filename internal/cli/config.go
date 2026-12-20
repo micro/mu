@@ -152,7 +152,7 @@ func (r *ResolvedConfig) Apply(file *Config) {
 // something required for a call.
 func (r *ResolvedConfig) Validate() error {
 	if r.URL == "" {
-		return errors.New("no Mu URL configured (set MU_URL, run `mu login`, or pass --url)")
+		return errors.New("no Micro URL configured (set MU_URL, run `mu login`, or pass --url)")
 	}
 	return nil
 }

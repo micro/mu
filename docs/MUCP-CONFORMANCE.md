@@ -4,7 +4,7 @@
 
 The test is whether an independent client can discover a runtime, send a request
 to an agent and recover its answer. It must not need an Android or web interface,
-Mu implementation imports, or knowledge of the runtime's storage.
+Micro implementation imports, or knowledge of the runtime's storage.
 
 Passing a smoke test is not full conformance. This document separates wire,
 runtime, client and deployment evidence. RPC names remain unchanged while the
@@ -19,18 +19,18 @@ and reports checks without printing account contents or credentials.
 
 | Environment | What it establishes |
 | --- | --- |
-| CI HTTP server | The independent client can use Mu's real routing, authentication and JSON parser |
+| CI HTTP server | The independent client can use Micro's real routing, authentication and JSON parser |
 | CI assistant runtime | Real Submit, persistent queue and result recovery work together; only the model answer is deterministic |
 | Deployed instance | The published origin, TLS, reverse proxy and deployed protocol are reachable and agree with the client |
 
-The same executable runs in all three. CI uses Mu's real handlers and also launches the built Linux binary in a
+The same executable runs in all three. CI uses Micro's real handlers and also launches the built Linux binary in a
 disposable directory with a local model fixture. The binary test creates its account
 through setup, discards an acceptance, concurrently repeats a queued submission,
 kills the process during execution and restarts it. Running work must remain
 interrupted; queued work must complete once. Revoked credentials must be denied.
 Run `python3 proto/conformance/deployment.py /path/to/mu` to repeat it locally. A separate unit peer tests that the probe rejects wrong correlation, does not
 follow redirects, and preserves its saved submission identity across invocations.
-It is not substituted for the Mu interoperability tests.
+It is not substituted for the Micro interoperability tests.
 
 ## SDK implementations
 
@@ -53,11 +53,11 @@ This checks availability and the primary contract, not agent execution. Add
 `--wire` for a bounded set of malformed/read-only requests from
 [wire.json](https://github.com/micro/mu/blob/main/proto/conformance/wire.json).
 Without a credential, authenticated cases are explicitly reported as not run.
-These cases currently target Mu's Assistant.ListAgents operation; they are a
+These cases currently target Micro's Assistant.ListAgents operation; they are a
 Mu-profile test suite, not a claim that every MUCP server must offer that endpoint.
 
 For agent/service discovery, provide `MU_TOKEN` through the test environment and
-run `--reads`. Required Mu scopes are `read api:agent api:services`. No conversation
+run `--reads`. Required Micro scopes are `read api:agent api:services`. No conversation
 contents are printed or changed. `--wire` with that token also checks authenticated
 parsing and the inclusive request-size boundary. Do not put tokens in arguments,
 URLs or committed test files. There is no scheduled production polling job.
@@ -93,7 +93,7 @@ The receipt contains no credential. Never switch principals when resuming: IDs a
 caller-scoped. The probe refuses a different origin, an overwritten receipt or
 replay after seven days. Preserve the receipt when a call fails ambiguously.
 
-CI performs this sequence against Mu's real assistant handler with a deterministic
+CI performs this sequence against Micro's real assistant handler with a deterministic
 answer at the model boundary. A second client process resumes the saved receipt,
 and the test asserts the runtime executed the request exactly once. This tests
 that particular recovery case; it does not promise exactly-once external effects.
@@ -108,7 +108,7 @@ that particular recovery case; it does not promise exactly-once external effects
 | HTTP-04 discovery | Same independent probe in CI and against live origin | Generic multi-contract/version negotiation not defined |
 | HTTP-05 responses | Probe checks echoed routing/correlation, media type and object; wrong-correlation peer test | Broader malformed-response corpus needed |
 | HTTP-06 authorization | TestMUCPRootAcceptsScopedToken, TestMUCPBoundary, TestCompositionIsolation, TestMUCPBrowserSessionRequiresCSRFForWrites | Live OAuth/revocation not exercised by token-based probe |
-| HTTP-07 errors | Fixture status/code/body checks; existing authorization tests | Mu authorization gate retains legacy bodies |
+| HTTP-07 errors | Fixture status/code/body checks; existing authorization tests | Micro authorization gate retains legacy bodies |
 | HTTP-08 uncertain outcome | TestMUCPIndependentDelegation, TestDurableOperationRecovery, TestMUCPDisconnectKeepsAcceptedWork | Release-binary SIGKILL covered; real external side effects remain untested |
 | Pagination ownership | TestMUCPPaginationIsolation, TestPagesBindCallerAndOperation | Live pagination under concurrent changes needs more coverage |
 
@@ -138,12 +138,12 @@ at a controlled tool boundary as well as counting returned receipts.
 On production, run the small public/read suite and opt-in dedicated-account task.
 Do not restart production or deliberately revoke a person's active credentials.
 A further independently written server is needed to validate that the specification
-is sufficient for implementations other than Mu. Go-micro implementation work
-must run these tests without importing Mu product packages.
+is sufficient for implementations other than Micro. Go-micro implementation work
+must run these tests without importing Micro product packages.
 
 ## Known specification work
 
-The documents now separate core, binding and Mu profile, but are still a working
+The documents now separate core, binding and Micro profile, but are still a working
 draft. Open items include general contract discovery/version selection, namespace
 and extension policy, uniform authorization errors, a portable OAuth bootstrap
 profile, full operation transition/concurrency guarantees, negotiated polling

@@ -325,7 +325,7 @@ func opinionContext() string {
 		pieces = pieces[:maxPieces]
 	}
 	var sb strings.Builder
-	sb.WriteString("## What Mu published since the last briefing\n\n")
+	sb.WriteString("## What Micro published since the last briefing\n\n")
 	for _, p := range pieces {
 		fmt.Fprintf(&sb, "### %s\n\n%s\n\n", p.Title, strings.TrimSpace(p.Content))
 	}
@@ -347,12 +347,12 @@ func digestSystem(fromPieces bool) string {
 	// not a repetition of their editorial conclusions.
 	source := `You will be given recent news headlines, market data, and video content.`
 	if fromPieces {
-		source = `You will be given, in this order: the pieces Mu itself published since the last briefing, and then the recent raw news headlines, market data and video.
+		source = `You will be given, in this order: the pieces Micro itself published since the last briefing, and then the recent raw news headlines, market data and video.
 
-Use the published pieces as background and reading links, not as independent confirmation of their claims. Ground factual reporting in the supplied original sources. Do not carry editorial interpretations into the roundup as facts, advertise Mu’s analysis, or assume the reader has read any earlier piece.`
+Use the published pieces as background and reading links, not as independent confirmation of their claims. Ground factual reporting in the supplied original sources. Do not carry editorial interpretations into the roundup as facts, advertise Micro’s analysis, or assume the reader has read any earlier piece.`
 	}
 
-	return `You are a senior analyst writing a daily briefing for Mu, an independent platform built in the UK. Your audience is global and diverse, with particular relevance to Muslim readers — but the content is for everyone.
+	return `You are a senior analyst writing a daily briefing for Micro, an independent platform built in the UK. Your audience is global and diverse, with particular relevance to Muslim readers — but the content is for everyone.
 
 ` + source + `
 

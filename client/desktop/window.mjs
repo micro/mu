@@ -83,7 +83,7 @@ export function menuTemplate(platform, navigate, downloads) {
     {
       role: "help",
       submenu: [
-        { id: "downloads", label: "Download latest Mu…", click: downloads },
+        { id: "downloads", label: "Download latest Micro…", click: downloads },
       ],
     },
   ];

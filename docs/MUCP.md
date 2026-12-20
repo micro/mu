@@ -6,12 +6,12 @@
 
 MUCP defines client-to-server communication for addressed, typed operations.
 Clients may be applications, scripts or agents. Services and assistants define
-the operations carried by the protocol. Mu (short for Micro) is a runtime using
-it; Mu's assistant and service contracts are separate from the communication core.
+the operations carried by the protocol. Micro is a runtime using
+it; Micro's assistant and service contracts are separate from the communication core.
 
 This is a working specification of `mucp/1`, not an IETF submission or an adopted
 Internet Standard. Its implemented binding is JSON over HTTPS. The goal is that
-independent implementations can interoperate without reading Mu's source code.
+independent implementations can interoperate without reading Micro's source code.
 Known gaps are recorded rather than silently treated as conformance requirements.
 
 The key words MUST, MUST NOT, REQUIRED, SHOULD, SHOULD NOT and MAY are interpreted
@@ -24,7 +24,7 @@ as in BCP 14 ([RFC 2119](https://www.rfc-editor.org/rfc/rfc2119) and
 | --- | --- |
 | This core | Roles, addressing, correlation, contract boundaries and evolution |
 | [HTTPS binding](MUCP-HTTP.md) | Exact requests, discovery, responses and errors for `mucp/1` |
-| [Mu runtime contracts](MUCP-RUNTIME.md) | Assistant operations, durable work, Home, Inbox and direct services |
+| [Micro runtime contracts](MUCP-RUNTIME.md) | Assistant operations, durable work, Home, Inbox and direct services |
 | [Conformance](MUCP-CONFORMANCE.md) | Executable checks, live-instance testing and unproven requirements |
 
 The specification and schemas must be used at the same pinned repository
@@ -38,14 +38,14 @@ A **service** is an addressable collection of operations. A **contract** defines
 their typed requests, results, authorization requirements and behaviour.
 
 Speaking MUCP and implementing a particular contract are separate claims. A server
-can speak MUCP without implementing personal assistants. A Mu-compatible assistant
-server additionally implements the named Mu contract and its semantics.
+can speak MUCP without implementing personal assistants. A Micro-compatible assistant
+server additionally implements the named Micro contract and its semantics.
 
 Go-micro is intended to provide a reusable client/server implementation of this
-communication layer. Today the public HTTPS binding is implemented in Mu's
+communication layer. Today the public HTTPS binding is implemented in Micro's
 `internal/mucp`; moving it into go-micro is subsequent work. Historical go-micro
 MUCP transports are not automatically compatible with this binding. Implementers
-in other languages do not need Go, go-micro or Mu implementation packages.
+in other languages do not need Go, go-micro or Micro implementation packages.
 
 ## Addressing and messages
 
@@ -94,7 +94,7 @@ Clients MUST NOT infer permission from an advertised capability. Absence of a
 feature means it is not established as supported. A client MUST reject an
 incompatible version rather than silently changing protocols or destinations.
 
-In `mucp/1`, discovery names one primary service/contract. Mu uses its Services
+In `mucp/1`, discovery names one primary service/contract. Micro uses its Services
 contract for additional service discovery. Generic multi-contract discovery,
 contract-version selection and a namespace allocation policy remain open design
 work. This draft does not reserve arbitrary third-party service names globally.

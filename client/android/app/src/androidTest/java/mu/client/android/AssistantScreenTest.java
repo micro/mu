@@ -33,7 +33,7 @@ public class AssistantScreenTest {
         try (ActivityScenario<AssistantActivity> scenario = ActivityScenario.launch(AssistantActivity.class)) {
             scenario.onActivity(a -> {
                 a.findViewById(R.id.assistant_speak).performClick();
-                assertEquals("Unlock and open Mu to sign in.", ((TextView)a.findViewById(R.id.assistant_status)).getText().toString());
+                assertEquals("Unlock and open Micro to sign in.", ((TextView)a.findViewById(R.id.assistant_status)).getText().toString());
                 assertEquals("", ((TextView)a.findViewById(R.id.assistant_answer)).getText().toString());
             });
             scenario.recreate();

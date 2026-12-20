@@ -10,7 +10,7 @@ import (
 	"strings"
 )
 
-const shortHelp = `mu — command line for the Mu platform
+const shortHelp = `mu — command line for the Micro platform
 
 USAGE
   mu <command> [flags]
@@ -56,7 +56,7 @@ MANAGEMENT
   mu version                     Which build this is
 
 FLAGS (any command)
-  --url URL        Mu instance URL (env: MU_URL, default: https://micro.mu)
+  --url URL        Micro instance URL (env: MU_URL, default: https://micro.mu)
   --token TOKEN    Session or PAT token (env: MU_TOKEN)
   --pretty         Force pretty-printed output
   --raw            Force raw JSON output

@@ -29,7 +29,7 @@ const runtime = createServer(async (req, res) => {
   res.setHeader("Content-Type", "application/json");
   if (url.pathname === "/oauth/register") {
     const registration = JSON.parse(raw);
-    assert.equal(registration.client_name, "Mu Desktop");
+    assert.equal(registration.client_name, "Micro Desktop");
     redirect = registration.redirect_uris[0];
     res.end('{"client_id":"desktop-test"}');
     return;

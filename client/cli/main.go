@@ -18,7 +18,7 @@ import (
 
 var version = "dev"
 
-const help = `Mu CLI — connect to a Mu runtime
+const help = `Micro CLI — connect to a Micro runtime
 
 Usage: mu-cli [flags] COMMAND [arguments]
 

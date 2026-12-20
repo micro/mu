@@ -8,9 +8,9 @@ No APK build or app store submission is needed.
 
 1. Create and save an agent, then open **Edit agent → Configure app**.
 2. Set the app name and description. Upload a PNG or JPEG icon under 2 MB;
-   Mu generates padded 192px and 512px icons.
+   Micro generates padded 192px and 512px icons.
 3. Choose free customer access or paid private sessions. For paid access,
-   first enable Mu Pay and set the price and duration in agent settings. Leave
+   first enable Micro Pay and set the price and duration in agent settings. Leave
    the return URL empty to use the hosted app.
 4. Enable **Publish app**, save, and share the displayed install link.
 
@@ -22,18 +22,18 @@ It does not erase existing conversations or refund earlier purchases.
 
 ## Customer experience
 
-Customers sign in using their own Mu account. Each has separate chat history;
+Customers sign in using their own Micro account. Each has separate chat history;
 the app contains no agent picker and no creator API token. Account management
-and authentication use the existing Mu pages, returning to the app after login.
+and authentication use the existing Micro pages, returning to the app after login.
 
 Free means free for the customer: the creator funds agent usage. Paid access uses
-Mu Pay: the customer pays, returns to the app, and presses **Check payment** if
+Micro Pay: the customer pays, returns to the app, and presses **Check payment** if
 the payment has not yet been confirmed. **Start session** starts the clock.
 Repeating Start does not extend it. After expiry, another payment is required.
 A session continues its bound conversation; clicking New chat during that period
 cannot use the same payment to open another paid conversation.
 
-Payments fund the creator's existing Mu credit balance; they are not cash payouts.
+Payments fund the creator's existing Micro credit balance; they are not cash payouts.
 The configured rate remains £3 for 300 credits. The hosted app sets its own
 checkout return address and does not send the external integration's notification
 callback. Customers cannot choose the credited owner, price or participant count.
@@ -64,9 +64,9 @@ contracts are defined in `proto/assistant/v1/app.proto`.
 ## Installation and offline behaviour
 
 Each app has its own manifest ID, start URL and scope, plus a worker scoped to
-its `/agent/NAME/app/` directory. Mu's original `/` identity and `/home` start
+its `/agent/NAME/app/` directory. Micro's original `/` identity and `/home` start
 URL are unchanged. Names and icons can change without changing the app identity.
-The apps share Mu's origin and sign-in: they are not separate browser security
+The apps share Micro's origin and sign-in: they are not separate browser security
 origins. Separate domains remain future work. Native Android builds can use the same
 published app; see the Android client README and customer API below.
 
@@ -108,7 +108,7 @@ Read-only tokens can POST history/list requests; chat and session start need
 write permission. Cookie requests still require strict CSRF on every POST.
 An explicit bearer token determines identity even if a browser cookie is present.
 
-Lists and transcripts exclude personal Mu chats and other agents' app chats.
+Lists and transcripts exclude personal Micro chats and other agents' app chats.
 Pagination tokens are scoped to the customer and agent. Only receipts bound to
 that customer at checkout are usable; external creator-created receipts cannot
 be adopted. Opening or listing sessions never starts their timer. Requests are

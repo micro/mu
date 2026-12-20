@@ -126,7 +126,7 @@ func ActorHandler(w http.ResponseWriter, r *http.Request) {
 		"url":               actorID,
 		"inbox":             fmt.Sprintf("%s/@%s/inbox", base, acc.ID),
 		"outbox":            fmt.Sprintf("%s/@%s/outbox", base, acc.ID),
-		"summary":           fmt.Sprintf("@%s on Mu", acc.ID),
+		"summary":           fmt.Sprintf("@%s on Micro", acc.ID),
 		"published":         acc.Created.Format(time.RFC3339),
 	}
 

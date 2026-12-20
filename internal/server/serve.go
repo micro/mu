@@ -405,7 +405,7 @@ func serve(addr string, initialize func()) {
 		} else {
 			app.Log("main", "Starting server on %s", addr)
 		}
-		app.Announce("  Mu is listening; restoring saved data in the background.")
+		app.Announce("  Micro is listening; restoring saved data in the background.")
 		go func() {
 			initialize()
 			close(initialized)

@@ -1,8 +1,8 @@
-# Mu desktop
+# Micro desktop
 
-Mu for Windows, macOS and Linux packages the React app with Electron. No Node.js,
-local server setup or Mu installation is required by users. Models and tools run
-on the chosen Mu server. The default is micro.mu; Settings selects another server.
+Micro for Windows, macOS and Linux packages the React app with Electron. No Node.js,
+local server setup or Micro installation is required by users. Models and tools run
+on the chosen Micro server. The default is micro.mu; Settings selects another server.
 
 Native menus provide New chat (Ctrl/Cmd+N), Settings (Ctrl/Cmd+,), and navigation
 to Home, Inbox, Agents, Services and All chats (Ctrl/Cmd+1–5). Window size and
@@ -37,7 +37,7 @@ chat check (Linux needs a graphical display, e.g. Xvfb). It keeps Electron's san
 ## Releases
 
 The desktop workflow builds Windows x64 NSIS, macOS arm64/x64 DMG, and Linux x64
-AppImage/DEB. Release CI attaches supported installers to the same Mu release.
+AppImage/DEB. Release CI attaches supported installers to the same Micro release.
 PR builds retain installers and screenshots as Actions artifacts.
 
 macOS consumer downloads require Developer ID signing and notarization. Configure
@@ -49,4 +49,4 @@ artifacts and are not presented as consumer downloads.
 Windows signing optionally uses `DESKTOP_WIN_CSC_LINK` and
 `DESKTOP_WIN_CSC_KEY_PASSWORD`; unsigned installers may display an unknown-publisher
 warning. Linux packages do not require an app store. Updates are currently manual:
-download the new installer from Mu. Automatic updates are not implemented.
+download the new installer from Micro. Automatic updates are not implemented.

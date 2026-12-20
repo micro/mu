@@ -274,7 +274,7 @@ func renderGoogleCard(r *http.Request, acc *auth.Account, status string) string 
 
 	switch status {
 	case "service-disconnected":
-		b.WriteString(`<p class="text-sm text-success">Service disconnected in Mu. Other Google connections are unchanged.</p>`)
+		b.WriteString(`<p class="text-sm text-success">Service disconnected in Micro. Other Google connections are unchanged.</p>`)
 	case "disconnected":
 		b.WriteString(`<p class="text-sm text-success">Service access removed. Revocation was requested from Google.</p>`)
 	case "failed", "declined":
@@ -312,7 +312,7 @@ func renderGoogleCard(r *http.Request, acc *auth.Account, status string) string 
 			b.WriteString(app.GoogleDisconnectForm(item.key, item.label, "/account", auth.CSRFToken(r)))
 		} else {
 			if google.ScopeDisabled(acc.ID, grants[item.key].scope) {
-				b.WriteString(`<span class="connection-state">Disconnected in Mu</span>`)
+				b.WriteString(`<span class="connection-state">Disconnected in Micro</span>`)
 			}
 			b.WriteString(`<a class="btn" aria-label="Connect ` + item.label + `" href="/oauth2/google/` + item.key + `">Connect</a>`)
 		}
@@ -339,7 +339,7 @@ func renderGoogleCard(r *http.Request, acc *auth.Account, status string) string 
 		`<input type="hidden" name="return" value="/account">` +
 		`<button type="submit" class="btn-plain text-sm">Disconnect all services</button>` +
 		`</form>`)
-	b.WriteString(`<p class="action-note">Individual disconnects stop Mu from using that service but do not revoke the shared Google permission. Disconnect all services to also request revocation at Google. Google sign-in is unchanged.</p></div>`)
+	b.WriteString(`<p class="action-note">Individual disconnects stop Micro from using that service but do not revoke the shared Google permission. Disconnect all services to also request revocation at Google. Google sign-in is unchanged.</p></div>`)
 	b.WriteString(`</details></div>`)
 	return b.String()
 }

@@ -53,7 +53,7 @@ func TestGoogleServiceDisconnectFromAccountOrContacts(t *testing.T) {
 	r := httptest.NewRequest("GET", "/account", nil)
 	r.AddCookie(&http.Cookie{Name: "session", Value: session.Token})
 	body := renderGoogleCard(r, acc, "service-disconnected")
-	for _, text := range []string{`aria-label="Disconnect Gmail in Mu"`, `aria-label="Connect Contacts"`, "Disconnected in Mu", "Disconnect all services"} {
+	for _, text := range []string{`aria-label="Disconnect Gmail in Micro"`, `aria-label="Connect Contacts"`, "Disconnected in Micro", "Disconnect all services"} {
 		if !strings.Contains(body, text) {
 			t.Fatalf("missing connection control: %s", text)
 		}

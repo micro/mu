@@ -154,14 +154,14 @@ func DownloadHandler(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 		if links != "" {
-			desktopHTML += `<section class="page-section"><h2>Mu for ` + platform.name + `</h2><div class="form-actions">` + links + `</div></section>`
+			desktopHTML += `<section class="page-section"><h2>Micro for ` + platform.name + `</h2><div class="form-actions">` + links + `</div></section>`
 		}
 	}
 	body := `<h1>Download</h1><p>Open Micro in your browser, install it on your Home Screen, or download an assistant client.</p>
 <section class="page-section" id="web"><h2>Micro in your browser</h2><p>Use your apps, see what’s coming up and talk to Micro on your phone, tablet or computer.</p><div class="form-actions">` + app.ActionLink("/home", "Open Micro") + `</div></section>
-<section class="page-section" id="android"><h2>Mu for Android</h2><p>A native client for conversations with your agents.</p>` + android + `</section>
-` + desktopHTML + `<section class="page-section" id="iphone"><h2>iPhone and iPad</h2><p>Open <a href="/home">Micro</a> in Safari. To keep Home, Inbox, Agents and Services on your Home Screen, open <a href="/home">Mu Home</a>, tap Share, then Add to Home Screen.</p></section>
-<section class="page-section"><h2>Standalone web client</h2><p>For a focused conversation interface, use <a href="/app/">Mu Web</a>.</p></section><p class="text-muted">For self-hosting and integrations, see <a href="/developers">Developers</a>.</p>`
+<section class="page-section" id="android"><h2>Micro for Android</h2><p>A native client for conversations with your agents.</p>` + android + `</section>
+` + desktopHTML + `<section class="page-section" id="iphone"><h2>iPhone and iPad</h2><p>Open <a href="/home">Micro</a> in Safari. To keep Home, Inbox, Agents and Services on your Home Screen, open <a href="/home">Micro Home</a>, tap Share, then Add to Home Screen.</p></section>
+<section class="page-section"><h2>Standalone web client</h2><p>For a focused conversation interface, use <a href="/app/">Micro Web</a>.</p></section><p class="text-muted">For self-hosting and integrations, see <a href="/developers">Developers</a>.</p>`
 	_, acc := auth.TrySession(r)
 	w.Header().Set("Cache-Control", "private, no-store")
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")

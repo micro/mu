@@ -194,7 +194,7 @@ func render(errMsg, username, provider, baseURL string) string {
 		open = " open"
 	}
 	body := `<div class="card form-col">
-  <h1 class="m-0 mb-2">Welcome to Mu</h1>
+  <h1 class="m-0 mb-2">Welcome to Micro</h1>
   <p class="text-secondary m-0 mb-5">Create your administrator account to start using your workspace.</p>
   ` + errHTML + `
   <form class="form" method="POST" action="/setup">
@@ -218,9 +218,9 @@ func render(errMsg, username, provider, baseURL string) string {
       </div>
     </details>
 
-    <button type="submit" class="btn w-full lead-15">Start Mu</button>
+    <button type="submit" class="btn w-full lead-15">Start Micro</button>
   </form>
   <p class="text-muted text-sm mt-4 m-0">Prefer the terminal? Run <code>mu setup</code>.</p>
 </div>`
-	return app.RenderHTML("Setup", "Set up your Mu instance", body, nil)
+	return app.RenderHTML("Setup", "Set up your Micro instance", body, nil)
 }

@@ -64,7 +64,7 @@ export async function serve(root, onCallback) {
       if (!valid || req.method !== "GET") {
         res.writeHead(400);
         res.end(
-          "Sign-in expired or could not be verified. Return to Mu and try again.",
+          "Sign-in expired or could not be verified. Return to Micro and try again.",
         );
         return;
       }
@@ -74,7 +74,7 @@ export async function serve(root, onCallback) {
       else result.error = u.searchParams.get("error");
       res.setHeader("Content-Type", "text/html; charset=utf-8");
       res.end(
-        '<!doctype html><meta name="viewport" content="width=device-width"><title>Mu</title><h1>Return to Mu</h1><p>You can close this browser tab.</p>',
+        '<!doctype html><meta name="viewport" content="width=device-width"><title>Micro</title><h1>Return to Micro</h1><p>You can close this browser tab.</p>',
       );
       onCallback(result);
       return;

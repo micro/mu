@@ -335,7 +335,7 @@ func appSettingsHandler(w http.ResponseWriter, r *http.Request, a *Agent) {
 			return
 		}
 		if cfg.Paid && (a.Pay == nil || !a.Pay.Enabled) {
-			http.Error(w, "Enable Mu Pay in agent settings first", 400)
+			http.Error(w, "Enable Micro Pay in agent settings first", 400)
 			return
 		}
 		f, _, err := r.FormFile("icon")
@@ -383,10 +383,10 @@ func appSettingsHandler(w http.ResponseWriter, r *http.Request, a *Agent) {
 	if cfg.Published {
 		checked = " checked"
 	}
-	body := `<form class="form record-editor" data-agent-app-settings method="post" enctype="multipart/form-data"><p>Publish a dedicated app for this agent. Customers sign in with their own Mu account. You fund usage; paid sessions add credits to your account. Only public tools are available; your private accounts and files are not shared.</p>`
+	body := `<form class="form record-editor" data-agent-app-settings method="post" enctype="multipart/form-data"><p>Publish a dedicated app for this agent. Customers sign in with their own Micro account. You fund usage; paid sessions add credits to your account. Only public tools are available; your private accounts and files are not shared.</p>`
 	body += app.Field{Name: "name", Label: "App name", Value: cfg.Name, Required: true, Max: 60, Wide: true}.HTML() + app.Field{Name: "description", Label: "Description", Value: cfg.Description, Max: 280, Wide: true}.HTML()
 	body += `<label>App icon (PNG or JPEG, up to 2 MB)<input type="file" name="icon" accept="image/png,image/jpeg"></label>`
-	body += app.Field{Name: "access", Label: "Access", Options: []app.Option{{Value: "free", Label: "Free for customers", On: !cfg.Paid}, {Value: "paid", Label: "Paid private sessions (Mu Pay)", On: cfg.Paid}}, Wide: true}.HTML()
+	body += app.Field{Name: "access", Label: "Access", Options: []app.Option{{Value: "free", Label: "Free for customers", On: !cfg.Paid}, {Value: "paid", Label: "Paid private sessions (Micro Pay)", On: cfg.Paid}}, Wide: true}.HTML()
 	body += `<label><input type="checkbox" name="published"` + checked + `> Publish app</label><div class="form-actions"><button class="btn" type="submit">Save app</button><a href="/agent/new?id=` + url.QueryEscape(a.ID) + `">Edit agent</a></div></form>`
 	if cfg.Published {
 		body += `<div class="record-card"><p>Share this install link:</p><a href="` + appPath(a) + `">` + html.EscapeString(origin.URL(r)+appPath(a)) + `</a></div>`

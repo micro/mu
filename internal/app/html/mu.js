@@ -249,7 +249,7 @@ if (document.readyState === 'loading') {
   setInterval(updateTimestamps, 60000);
 }
 
-// Only Mu's trusted same-origin app shell can declare a size. The
+// Only Micro's trusted same-origin app shell can declare a size. The
 // sandboxed document inside it remains opaque and cannot resize the host.
 function fitConversationApp(frame) {
   if (!frame || !frame.matches || !frame.matches('iframe.conversation-app')) return;
@@ -2539,7 +2539,7 @@ if (typeof document !== 'undefined') {
  const main = document.querySelector('main');
  if (!main) return;
  const notice = document.createElement('section'); notice.className = 'record-card';
- const text = document.createElement('p'); text.textContent = 'The Mu PWA opens your full home. The standalone assistant client is available separately.';
+ const text = document.createElement('p'); text.textContent = 'The Micro PWA opens your full home. The standalone assistant client is available separately.';
  const actions = document.createElement('div'); actions.className = 'form-actions';
  const open = document.createElement('a'); open.className = 'btn'; open.href = '/app/'; open.textContent = 'Open client';
  const dismiss = document.createElement('button'); dismiss.type = 'button'; dismiss.textContent = 'Dismiss';
@@ -2811,7 +2811,7 @@ if(typeof document!=='undefined')document.querySelector('[data-app-copy-link]')?
   const path=threadPath(u.pathname);
   const thread=path.startsWith('/agent')?(u.searchParams.get('session')||u.searchParams.get('continue')||form?.dataset.thread):u.searchParams.get('id');
   if(thread&&/^\/(agent(?:\/[a-zA-Z0-9_-]+)?|inbox|chat)$/.test(path)){
-   const heading=document.querySelector('[data-edit-thread],.ib-subject');remember({kind:'thread',title:heading?.textContent||document.title.replace(/ \| Mu$/,''),url:path+'?'+(path.startsWith('/agent')?'session':'id')+'='+encodeURIComponent(thread),icon:'/chat.png'});return;
+   const heading=document.querySelector('[data-edit-thread],.ib-subject');remember({kind:'thread',title:heading?.textContent||document.title.replace(/ \| (?:Micro|Mu)$/,''),url:path+'?'+(path.startsWith('/agent')?'session':'id')+'='+encodeURIComponent(thread),icon:'/chat.png'});return;
   }
   const service=services.find(s=>s.url===u.pathname);if(service)remember({kind:'service',title:service.title,url:service.url,icon:service.icon});
  }

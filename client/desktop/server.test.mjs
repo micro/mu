@@ -6,11 +6,11 @@ import { join } from "node:path";
 import { serve, secureOrigin, validSession } from "./server.mjs";
 test("loopback app verifies OAuth state and prevents replay and asset escape", async () => {
   const root = await mkdtemp(join(tmpdir(), "mu-desktop-"));
-  await writeFile(join(root, "index.html"), "Mu app");
+  await writeFile(join(root, "index.html"), "Micro app");
   const callbacks = [];
   const s = await serve(root, (r) => callbacks.push(r));
   try {
-    assert.equal(await (await fetch(s.url)).text(), "Mu app");
+    assert.equal(await (await fetch(s.url)).text(), "Micro app");
     assert.equal((await fetch(new URL("/", s.url))).status, 404);
     assert.equal((await fetch(s.url + "%2e%2e%2fpackage.json")).status, 404);
     assert.equal((await fetch(s.url, { method: "POST" })).status, 405);

@@ -1,6 +1,6 @@
 # How the personal space fits together
 
-Mu brings mail, apps and assistants into a space you can run yourself. This
+Micro brings mail, apps and assistants into a space you can run yourself. This
 document describes the product's parts; configured agent models belong to
 `internal/model`.
 
@@ -39,13 +39,13 @@ remain separate work; a profile label is not a security boundary.
 
 ## Ownership and cost
 
-Running Mu yourself gives you control of the installation and its stored data.
+Running Micro yourself gives you control of the installation and its stored data.
 External models and services still receive data for the operations you enable.
 Keep backups and test recovery before relying on the installation.
 
 Metered instances charge for model and paid service operations according to
 `quota.json`; local-storage operations are free. See [Configuration](CONFIGURATION.md)
-for billing settings and [Mu Pay](PAY.md) for paid agent sessions. App sharing is
+for billing settings and [Micro Pay](PAY.md) for paid agent sessions. App sharing is
 not a promise of free provider usage or cash payouts.
 
 ## Direction

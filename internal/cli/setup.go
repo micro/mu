@@ -19,7 +19,7 @@ func runSetup(_ []string) int {
 	settings.Load() // don't clobber existing settings
 
 	in := bufio.NewReader(os.Stdin)
-	fmt.Println("Mu setup — configure an AI provider.")
+	fmt.Println("Micro setup — configure an AI provider.")
 	fmt.Println()
 	fmt.Println("  1) Anthropic Claude")
 	fmt.Println("  2) Atlas Cloud / DeepSeek")

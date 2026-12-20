@@ -1,6 +1,6 @@
 ---
 name: micro-apps
-description: Create, test, repair, restore and share single-file HTML apps on Micro or a self-hosted Mu instance using the Apps MCP tools, CLI or service API.
+description: Create, test, repair, restore and share single-file HTML apps on Micro or a self-hosted Micro instance using the Apps MCP tools, CLI or service API.
 ---
 
 # Build a Micro app

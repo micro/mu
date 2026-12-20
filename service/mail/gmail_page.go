@@ -33,7 +33,7 @@ func gmailPage(w http.ResponseWriter, r *http.Request,
 	b.WriteString(mailPreferencesNav("all"))
 	render := func() { app.Respond(w, r, app.Response{Title: "Gmail", HTML: b.String()}) }
 	if !google.HasScope(acc.ID, google.GmailScope) {
-		b.WriteString(`<p>Read recent Gmail messages here without importing them into Mu.</p>`)
+		b.WriteString(`<p>Read recent Gmail messages here without importing them into Micro.</p>`)
 		if google.Configured() {
 			b.WriteString(`<a class="btn" href="` + SettingsURL + `#gmail">Connect Gmail</a>`)
 		} else {

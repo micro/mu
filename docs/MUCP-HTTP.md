@@ -17,7 +17,7 @@ TCP protocol or require HTTP/1.1 rather than HTTP/2 or HTTP/3.
 `GET /` with `Micro-Protocol: mucp/1` discovers the primary contract.
 `POST /` invokes an operation. Discovery does not require credentials. Invocation
 requires authentication as defined by the server's security profile. Other
-methods return 405 with `Allow: GET, POST` after MUCP routing. Mu retains `/mucp`
+methods return 405 with `Allow: GET, POST` after MUCP routing. Micro retains `/mucp`
 as a compatibility alias. Requests without the protocol header at `/` belong to
 the website and are outside this binding, not an anonymous invocation fallback.
 
@@ -89,9 +89,9 @@ MUST NOT contain account-private data and MUST NOT imply authorization. Secondar
 service discovery is contract-defined; this version does not pretend the primary
 operations array inventories every service on the instance.
 
-Mu's discovery values and authenticated service catalogue are defined in the
+Micro's discovery values and authenticated service catalogue are defined in the
 [runtime profile](MUCP-RUNTIME.md#discovery-profile). A different implementation
-can expose a different primary service and contract. Mu's current handler still
+can expose a different primary service and contract. Micro's current handler still
 hard-codes its primary discovery profile; extracting generic discovery into
 configurable go-micro code is follow-up implementation work.
 
@@ -100,7 +100,7 @@ configurable go-micro code is follow-up implementation work.
 A successful invocation MUST return HTTP 200, application/json, a JSON object and
 exact echoes of Micro-Protocol, Micro-Service, Micro-Endpoint and Micro-Id.
 Clients MUST verify protocol and correlation before accepting the result. Response
-metadata is not repeated in the body. Mu sets `Cache-Control: private, no-store`;
+metadata is not repeated in the body. Micro sets `Cache-Control: private, no-store`;
 servers implementing this binding MUST prevent shared caching of private results.
 
 An error before valid routing/correlation is established may omit echoes.
@@ -118,9 +118,9 @@ caller. Servers MUST reject invalid explicit credentials rather than falling
 back to another identity such as a cookie session.
 
 Cookie authentication, OAuth bootstrap, exact scope names, CSRF and CORS policy
-are deployment/profile concerns. Mu's profile defines them in
+are deployment/profile concerns. Micro's profile defines them in
 [accounts and sign-in](MUCP-RUNTIME.md#accounts-and-sign-in). A client cannot
-assume Mu's OAuth URLs or token lifetimes apply to an arbitrary MUCP server.
+assume Micro's OAuth URLs or token lifetimes apply to an arbitrary MUCP server.
 Authorization MUST be checked per operation and resource, including recovery reads.
 
 ## 7. Errors (HTTP-07)
@@ -148,11 +148,11 @@ mutation. Error messages MUST NOT be parsed to decide behaviour or executed as H
 | 429 | `rate_limited`; do not automatically replay a mutation |
 | 500 | `execution_failed`, `encoding_failed`; outcome may be uncertain |
 
-Contracts add operation-specific codes/statuses. Mu uses 402 for credits, 409 for
+Contracts add operation-specific codes/statuses. Micro uses 402 for credits, 409 for
 submission conflicts and 504 for an unfinished synchronous wait. These are not
 requirements to implement a payment system or an assistant in every MUCP server.
 
-Compatibility exception: Mu's existing product authorization gate sets
+Compatibility exception: Micro's existing product authorization gate sets
 `Micro-Error: authorization_failed` but may return a string-valued `error` rather
 than the object above. Clients MUST handle that response by status. Uniform
 structured authentication errors are a known gap, not a claim this PR fixes.
@@ -167,13 +167,13 @@ clients MUST stop at a terminal result or their local deadline. A deadline on
 polling does not cancel server work. This version has no negotiated polling
 interval or uniform Retry-After guarantee; defining one is open work.
 
-The Mu profile defines durable submission IDs and the seven-day minimum receipt
+The Micro profile defines durable submission IDs and the seven-day minimum receipt
 window separately from Micro-Id. Those semantics must not be generalized to every
 service operation.
 
 ## 9. Example
 
-The following invokes Mu's agent-discovery contract, not a mandatory core service.
+The following invokes Micro's agent-discovery contract, not a mandatory core service.
 Content-Length is illustrative for the two-byte body, excluding any display newline.
 
 ```http

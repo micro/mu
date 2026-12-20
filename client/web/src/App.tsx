@@ -37,7 +37,7 @@ function SessionStorageNotice() {
   return persistent === false ? (
     <p className="text-muted" data-session-storage="temporary">
       Secure storage is unavailable on this device. You’ll need to sign in again
-      after quitting Mu.
+      after quitting Micro.
     </p>
   ) : null;
 }
@@ -72,7 +72,7 @@ function ConnectionSettings() {
           autoComplete="url"
         />
         <p className="text-muted">
-          Use micro.mu or connect to your own Mu server. Changing servers
+          Use micro.mu or connect to your own Micro server. Changing servers
           disconnects this app from the current account.
         </p>
         <div className="form-actions">
@@ -89,7 +89,7 @@ function Connect({ error = "" }: { error?: string }) {
     [busy, setBusy] = useState(false);
   return (
     <section className="section-stack">
-      <h1>Welcome to Mu</h1>
+      <h1>Welcome to Micro</h1>
       <p>Sign in to talk to your agents.</p>
       <SessionStorageNotice />
       <div className="form-actions">
@@ -142,7 +142,7 @@ export default function App({
       <header>
         <span />
         <a className="brand" href="./">
-          Mu
+          Micro
         </a>
         {session ? (
           <nav className="desktop-navigation">
@@ -517,7 +517,7 @@ function Client({
             New chat
           </button>
         </div>
-        <h1>{subject || agent?.name || "Mu"}</h1>
+        <h1>{subject || agent?.name || "Micro"}</h1>
         {!messages.length && <p className="text-muted">{agent?.description}</p>}
         <div id="responses" role="log" aria-label="Chat" ref={responsePanel}>
           {messages.map((m, i) => (

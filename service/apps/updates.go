@@ -226,7 +226,7 @@ func serveUpdates(w http.ResponseWriter, r *http.Request, fetch catalogFetch) {
 		return
 	}
 	var b strings.Builder
-	b.WriteString(`<section class="record-card"><h2>XYZ catalogue</h2><p>When enabled, Mu installs public apps and updates them in the background. Pausing keeps the versions currently available on this server.</p>`)
+	b.WriteString(`<section class="record-card"><h2>XYZ catalogue</h2><p>When enabled, Micro installs public apps and updates them in the background. Pausing keeps the versions currently available on this server.</p>`)
 	if settings.Source(xyzSyncSetting) == "env" {
 		b.WriteString(`<p>Updates are controlled by the server environment.</p>`)
 	} else {

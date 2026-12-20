@@ -1,5 +1,5 @@
 [Unit]
-Description=Mu web socket
+Description=Micro web socket
 
 [Socket]
 # The port nginx proxies to. systemd owns this listening socket and keeps it

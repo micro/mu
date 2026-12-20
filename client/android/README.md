@@ -1,6 +1,6 @@
-# Mu for Android
+# Micro for Android
 
-A focused native client for your Mu account: text conversations, offline
+A focused native client for your Micro account: text conversations, offline
 English speech input, local spoken replies, and an optional “Hey Micro” listener
 while the app is visible. Tap **Apps** to browse free public apps from the selected server without signing in.
 **All apps** and **Studio** open the full directory and builder. Apps run in a
@@ -11,7 +11,7 @@ their single-agent experience.
 
 ## Account and conversation
 
-Tap **Connection**, keep `https://micro.mu` or enter your own HTTPS Mu origin,
+Tap **Connection**, keep `https://micro.mu` or enter your own HTTPS Micro origin,
 and sign in. Your browser handles login, signup and consent. After allowing access, tap **Open app** to return to the app. Existing browser
 sessions can be reused. Choose Assistant API / agent access and allow actions.
 The app uses S256 PKCE and validates a single-use, expiring state; it never sees
@@ -29,7 +29,7 @@ If access is revoked, sign in again. It does not silently resend prompts. If a
 request times out, check Chats before retrying.
 
 The server must include support for the Android OAuth callback allowlist.
-Older Mu versions reject this registration rather than accepting an unsafe
+Older Micro versions reject this registration rather than accepting an unsafe
 fallback.
 
 ## Voice
@@ -41,7 +41,7 @@ except during playback as described below. Turning the screen off or leaving
 the app stops listening and disables the switch. Nothing starts at boot.
 
 Vosk transcribes locally using the bundled English model. No microphone audio
-is uploaded. Only submitted text goes to your Mu server and its configured AI
+is uploaded. Only submitted text goes to your Micro server and its configured AI
 provider. Spoken replies use an installed offline English Android TTS voice;
 if none is installed, text still works. Long replies are spoken in bounded
 chunks and remain fully readable on screen. Resuming a paused readout restarts
@@ -143,12 +143,12 @@ Android visitors can use “Open in Android” on an agent chat page. Links use 
 
 Account → Add agent to home screen requests a launcher shortcut; Account → Share agent link shares an explicit app link. These require the app to be installed. Normal HTTPS agent links remain web links; verified Android App Links require a release signing certificate and domain association and are not configured here.
 
-The installed app and APKs are named Mu; Micro remains the general-purpose agent. Choose an agent → Create agent opens the existing web builder for instructions, permissions and tools.
+The installed app is named Micro; APK filenames and package IDs remain unchanged for compatibility. Micro is also the built-in general-purpose agent. Choose an agent → Create agent opens the existing web builder for instructions, permissions and tools.
 
 ### Phone assistant
 
-After signing in and allowing microphone access, choose **Account → Use Mu as
-phone assistant**, then select Mu in Android's assistant settings. Invoke the
+After signing in and allowing microphone access, choose **Account → Use Micro as
+phone assistant**, then select Micro in Android's assistant settings. Invoke the
 phone's supported assistant button/gesture to speak directly to the selected
 agent. The exact shortcut and lock-screen availability depend on the device.
 This does not enable background wake-word detection.
@@ -218,4 +218,4 @@ extend its time. Its saved chat is restored. Expiry is enforced on the server.
 This release consumes existing purchases only: it has no in-app checkout,
 external purchase link, Google Play Billing, automated store submission or
 creator build/download hosting. Store distribution and purchasing need their
-own release work. Ordinary Mu builds remain unchanged when `agentApp` is absent.
+own release work. Ordinary Micro builds remain unchanged when `agentApp` is absent.

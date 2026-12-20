@@ -1,5 +1,5 @@
 #!/bin/sh
-# Mu installer — downloads and runs Mu with one command.
+# Micro installer — downloads and runs Micro with one command.
 # Usage: curl -fsSL https://micro.mu/install.sh | sh
 set -e
 
@@ -16,7 +16,7 @@ case "$ARCH" in
   *) echo "Unsupported architecture: $ARCH"; exit 1 ;;
 esac
 
-echo "Installing Mu for ${OS}/${ARCH}..."
+echo "Installing Micro for ${OS}/${ARCH}..."
 
 # Install the same published version whether or not Go is available.
 case "$OS" in
@@ -25,7 +25,7 @@ case "$OS" in
 esac
 LATEST=$(curl -fsSL "https://api.github.com/repos/${REPO}/releases/latest" | grep '"tag_name"' | head -1 | cut -d'"' -f4)
 if ! printf '%s\n' "$LATEST" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$'; then
-  echo "Could not find a published Mu release. Try again later."
+  echo "Could not find a published Micro release. Try again later."
   exit 1
 fi
 URL="https://github.com/${REPO}/releases/download/${LATEST}/mu-${OS}-${ARCH}"
@@ -35,7 +35,7 @@ mkdir -p "$BIN_DIR"
 DOWNLOAD=$(mktemp "$BIN_DIR/.mu-download.XXXXXX")
 trap 'rm -f "$DOWNLOAD"' EXIT
 trap 'exit 1' HUP INT TERM
-echo "Downloading Mu ${LATEST}..."
+echo "Downloading Micro ${LATEST}..."
 if ! curl -fsSL "$URL" -o "$DOWNLOAD" || [ ! -s "$DOWNLOAD" ]; then
   echo "Could not download ${LATEST} for ${OS}/${ARCH}. Your existing installation is unchanged."
   echo "  ${URL}"
@@ -67,12 +67,12 @@ case ":$PATH:" in
 esac
 
 echo ""
-echo "✓ Mu installed to $BIN_DIR/mu"
+echo "✓ Micro installed to $BIN_DIR/mu"
 echo ""
 echo "Quick start:"
 echo ""
 echo "  mu --serve"
-echo "  # then open http://localhost:8080 — Mu walks you through"
+echo "  # then open http://localhost:8080 — Micro walks you through"
 echo "  # creating an admin account and picking an AI provider."
 echo ""
 echo "  # Prefer the terminal? Configure the provider first:"

@@ -1,13 +1,13 @@
-# Mu web client
+# Micro web client
 
-A standalone React + TypeScript client for Mu, built with Vite. It runs
+A standalone React + TypeScript client for Micro, built with Vite. It runs
 independently, connects to a runtime you choose, and signs in through that
 runtime's browser OAuth flow. When served at `/app/` by the selected runtime, it
 reuses the website session and normal login/signup flow. It uses MUCP for agents, chats and replies.
 
 The runtime's PWA is separate: install the full Home/Inbox/Agents/Services web
 experience from your runtime. This client has no PWA manifest or service worker.
-Mu also serves the client's production build at `/app/`. `/assistant` is removed.
+Micro also serves the client's production build at `/app/`. `/assistant` is removed.
 
 ## Run from source
 
@@ -18,13 +18,13 @@ npm ci
 npm run dev
 ```
 
-Open the local address Vite prints. Sign in to micro.mu, or choose your own server under Settings. No local Mu server, reverse proxy, model
+Open the local address Vite prints. Sign in to micro.mu, or choose your own server under Settings. No local Micro server, reverse proxy, model
 keys or dashboard session is required. The runtime must support browser-client
 OAuth/CORS and MUCP. Local runtimes may use HTTP on a loopback address.
 
 ## Run a release
 
-Download `mu-web.zip` from [Mu releases](https://github.com/micro/mu/releases),
+Download `mu-web.zip` from [Micro releases](https://github.com/micro/mu/releases),
 extract it, then run:
 
 ```sh
@@ -37,7 +37,7 @@ the launcher; it listens only on loopback by default. For public hosting, serve
 `static/` over HTTPS with any static web server.
 
 Desktop installers live in [client/desktop](../desktop/README.md) and bundle this app.
-Mu's Linux/macOS runtime binaries remain server software.
+Micro's Linux/macOS runtime binaries remain server software.
 
 ## Build and test
 
