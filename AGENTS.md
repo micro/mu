@@ -789,7 +789,10 @@ platform identity for policy questions). Public publication references and
 reports feed its durable queue; a stable Micro-owned Events/Work schedule
 drains it hourly, with at most eight contextual calls per UTC hour. A
 boot-only public-reference reconciliation covers the legacy source-save/outbox
-handoff. Never scan private/unlisted content, do not place source text in
+handoff. Serve reports and new public submissions before historical backfill;
+legacy pending rows have unknown provenance and count as backlog except reports
+and apps awaiting approval. Review context: factual reporting, legitimate
+quotations and source-code strings are not automatic violations. Never scan private/unlisted content, do not place source text in
 the event or review journal, and revalidate owner/revision under the owning
 service lock before a reversible hide. Empty queues and unchanged revisions
 cost no inference. Unknown or oversized submissions and interrupted/exhausted

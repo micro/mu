@@ -26,13 +26,13 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 	content := `<nav aria-label="Admin" class="section-stack">
 		<a class="section-link" href="/admin/activity">Activity</a>
 		<a class="section-link" href="/admin/alerts">Alerts` + alertBadge() + `</a>
-		<a class="section-link" href="/apps/-/updates">App updates</a>
+		<a class="section-link" href="/apps/-/updates">Apps</a>
 		<a class="section-link" href="/admin/backup">Backups</a>
 		<a class="section-link" href="/admin/config">Config</a>
 		<a class="section-link" href="/admin/errors">Errors</a>
-		<a class="section-link" href="/admin/flagged">Moderation</a>
 		<a class="section-link" href="/admin/log">Logs</a>
 		<a class="section-link" href="/admin/mail">Mail</a>
+		<a class="section-link" href="/admin/flagged">Modbot</a>
 		<a class="section-link" href="/admin/oauth">OAuth</a>
 		<a class="section-link" href="/admin/server">Server</a>
 		<a class="section-link" href="/admin/spam">Spam</a>

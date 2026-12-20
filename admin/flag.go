@@ -323,7 +323,8 @@ func FlaggedHandler(w http.ResponseWriter, r *http.Request) {
 	// reader does not already know — the rule that hides something at three
 	// flags — said once, in a sentence.
 	content := fmt.Sprintf(`<div class="page-action">`+filter+`</div><div id="flagged" class="page-stack">
-		<p class="text-sm text-muted">Reports from people and automatic checks appear here. Three reports hide an item; an admin flag or automatic profanity check hides it immediately. Approving restores it; deleting is permanent.</p>
+		<h2>Reports and hidden content</h2>
+		<p class="text-sm text-muted">Reports from people and automatic checks appear here. Three reports hide an item. Modbot reviews public content in context, and an operator can hide or restore it. A mention or quotation alone is not grounds for removal. Deleting is permanent.</p>
 		<div id="flagged-content" class="page-stack">
 			%s
 		</div>
@@ -331,9 +332,9 @@ func FlaggedHandler(w http.ResponseWriter, r *http.Request) {
 	</div>`, listHTML, newAccountPostsHTML)
 
 	if !modbot.Configured() {
-		content = `<p class="text-sm text-muted">Automatic AI review is off. Report buttons and profanity checks remain active.</p>` + content
+		content = `<p class="text-sm text-muted">Automatic AI review is off. Community reports and operator review remain available.</p>` + content
 	}
-	app.Respond(w, r, app.Response{Title: "Moderation", Description: "Modbot and reported content", HTML: modbotQueueHTML(r) + content})
+	app.Respond(w, r, app.Response{Title: "Modbot", Description: "Public content review and reports", HTML: modbotQueueHTML(r) + content})
 }
 
 func getViewPath(contentType string) string {

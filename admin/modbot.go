@@ -19,19 +19,28 @@ func modbotQueueHTML(r *http.Request) string {
 		return `<p class="text-muted">Modbot review queue unavailable.</p>`
 	}
 	var b strings.Builder
-	b.WriteString(`<section class="page-stack"><h2>Modbot</h2><p class="text-muted">` + html.EscapeString(detail) + `</p><p>Only public submissions and reports are reviewed. Hidden content is reversible; private workspaces are not reviewed.</p>`)
+	b.WriteString(`<section class="page-stack"><h2>Review queue</h2><p class="text-muted">` + html.EscapeString(detail) + `</p><p>Only public submissions and reports are reviewed. Hidden content is reversible; private workspaces are not reviewed.</p>`)
+	view := r.URL.Query().Get("review")
+	if view != "backlog" && view != "new" {
+		view = "operator"
+	}
+	b.WriteString(app.ViewNavigation("Review queue", view, []app.ViewLink{
+		{Key: "operator", Label: "Needs operator", URL: "/admin/flagged"},
+		{Key: "new", Label: "Awaiting review", URL: "/admin/flagged?review=new"},
+		{Key: "backlog", Label: "Historical backlog", URL: "/admin/flagged?review=backlog"},
+	}, false))
 	sort.SliceStable(list, func(i, j int) bool {
-		priority := func(s string) int {
-			if s == "manual" || s == "notice_failed" {
-				return 0
-			}
-			return 1
+		// Appeals need a human decision before other operator review.
+		if list[i].Appealed != list[j].Appealed {
+			return list[i].Appealed
 		}
-		return priority(list[i].Status) < priority(list[j].Status)
+		return list[i].Priority() < list[j].Priority()
 	})
 	n := 0
 	for _, v := range list {
-		if v.Status != "manual" && v.Status != "notice_failed" && v.Status != "pending" {
+		operator := v.Status == "manual" || v.Status == "notice_failed"
+		pending := v.Status == "pending"
+		if view == "operator" && !operator || view == "new" && (!pending || v.Historical()) || view == "backlog" && !v.Historical() {
 			continue
 		}
 		c, ok := modbot.Publication(v.Kind, v.ID)
@@ -62,7 +71,7 @@ func modbotQueueHTML(r *http.Request) string {
 		fmt.Fprintf(&b, `<div class="card page-stack"><h3>%s</h3><p class="text-muted">%s · %s</p><p class="whitespace-pre-wrap">%s</p><form method="POST" action="/admin/flagged" class="form-actions">%s<input type="hidden" name="key" value="%s"><input type="hidden" name="type" value="%s"><input type="hidden" name="id" value="%s">%s</form></div>`, html.EscapeString(title), html.EscapeString(v.Kind), html.EscapeString(state), html.EscapeString(string(text)), app.CSRFField(auth.CSRFToken(r)), html.EscapeString(v.Key), html.EscapeString(v.Kind), html.EscapeString(v.ID), buttons)
 	}
 	if n == 0 {
-		b.WriteString(`<p class="text-muted">No pending reviews.</p>`)
+		b.WriteString(`<p class="text-muted">No reviews in this view.</p>`)
 	}
 	b.WriteString(`</section>`)
 	return b.String()

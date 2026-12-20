@@ -306,7 +306,7 @@ func serveUpdates(w http.ResponseWriter, r *http.Request, fetch catalogFetch) {
 		b.WriteString(`</section>`)
 	}
 	b.WriteString(`</div></details>`)
-	app.Respond(w, r, app.Response{Title: "App updates", HTML: b.String()})
+	app.Respond(w, r, app.Response{Title: "Apps", HTML: b.String()})
 }
 
 var automaticUpdatesOnce sync.Once
