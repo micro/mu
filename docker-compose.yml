@@ -11,16 +11,22 @@ services:
       # Make yourself admin so /admin/env is reachable. Unset = the first
       # account created on a fresh instance becomes admin automatically.
       # - ADMIN=you@example.com
-      # Choose one AI provider:
-      # Claude (cloud)
+      # AI is optional. Configure it in the web setup or uncomment one pair:
+      # - AI_PROVIDER=anthropic
       # - ANTHROPIC_API_KEY=your-key
-      # Atlas Cloud / any OpenAI-compatible endpoint
-      # - ATLAS_API_KEY=your-key
-      # AI/ML API (one key, many models; keys at https://aimlapi.com/app/keys)
+      # - AI_PROVIDER=atlascloud
+      # - ATLASCLOUD_API_KEY=your-key
+      # - AI_PROVIDER=gemini
+      # - GEMINI_API_KEY=your-key
+      # - AI_PROVIDER=openrouter
+      # - OPENROUTER_API_KEY=your-key
+      # - AI_PROVIDER=aimlapi
       # - AIMLAPI_API_KEY=your-key
-      # Ollama (local)
-      # - OPENAI_BASE_URL=http://host.docker.internal:11434/v1
-      # - OPENAI_API_KEY=ollama
+      # Ollama (local): uncomment the Ollama service and volume below,
+      # then pull a model with: docker compose exec ollama ollama pull qwen3:8b
+      # - AI_PROVIDER=local
+      # - OPENAI_BASE_URL=http://ollama:11434/v1
+      # - OPENAI_MODEL=qwen3:8b
     restart: unless-stopped
 
   # Optional: run Ollama alongside Mu for fully local AI
