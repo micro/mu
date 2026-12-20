@@ -879,6 +879,44 @@
       "type": "string"
     }
   },
+  "blog.PublicEntry": {
+    "author": {
+      "number": 3,
+      "type": "string"
+    },
+    "author_url": {
+      "number": 4,
+      "type": "string"
+    },
+    "excerpt": {
+      "number": 6,
+      "type": "string"
+    },
+    "id": {
+      "number": 1,
+      "type": "string"
+    },
+    "published": {
+      "number": 8,
+      "type": "google.protobuf.Timestamp"
+    },
+    "tags": {
+      "number": 7,
+      "type": "string"
+    },
+    "title": {
+      "number": 2,
+      "type": "string"
+    },
+    "updated": {
+      "number": 9,
+      "type": "google.protobuf.Timestamp"
+    },
+    "url": {
+      "number": 5,
+      "type": "string"
+    }
+  },
   "blog.ReadRequest": {
     "id": {
       "number": 1,
@@ -893,6 +931,22 @@
     "text": {
       "number": 1,
       "type": "string"
+    }
+  },
+  "blog.SearchRequest": {
+    "limit": {
+      "number": 2,
+      "type": "int64"
+    },
+    "query": {
+      "number": 1,
+      "type": "string"
+    }
+  },
+  "blog.SearchResponse": {
+    "posts": {
+      "number": 1,
+      "type": "repeated PublicEntry"
     }
   },
   "blog.UpdateRequest": {

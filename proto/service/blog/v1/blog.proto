@@ -8,6 +8,7 @@ option go_package = "mu/proto/service/blog/v1;blogv1";
 option java_package = "mu.micro.client.proto.service.blog.v1";
 option java_multiple_files = true;
 
+import "google/protobuf/timestamp.proto";
 
 service Blog {
   // Publish a post to the caller's blog. For anything meant to be read later by other people — notes, write-ups, announcements. For a private note to yourself, prefer files or memory
@@ -18,6 +19,8 @@ service Blog {
   rpc List(ListRequest) returns (ListResponse);
   // Read one blog post in full, by id or by title. Use after blog_list has found a candidate and the summary is not enough
   rpc Read(ReadRequest) returns (ReadResponse);
+  // Find relevant public blog articles by topic, author or keywords. Returns excerpts, publication dates and canonical citation URLs. Free discovery; never searches private drafts or readings.
+  rpc Search(SearchRequest) returns (SearchResponse);
   // Edit one of the caller's own posts. Fields left out keep their current value
   rpc Update(UpdateRequest) returns (UpdateResponse);
 }
@@ -60,6 +63,18 @@ message ListResponse {
   string text = 1 [json_name = "text"];
 }
 
+message PublicEntry {
+  string id = 1 [json_name = "id"];
+  string title = 2 [json_name = "title"];
+  string author = 3 [json_name = "author"];
+  string author_url = 4 [json_name = "author_url"];
+  string url = 5 [json_name = "url"];
+  string excerpt = 6 [json_name = "excerpt"];
+  string tags = 7 [json_name = "tags"];
+  google.protobuf.Timestamp published = 8 [json_name = "published"];
+  google.protobuf.Timestamp updated = 9 [json_name = "updated"];
+}
+
 message ReadRequest {
   // The post's id, as given by blog_list
   string id = 1 [json_name = "id"];
@@ -70,6 +85,17 @@ message ReadRequest {
 message ReadResponse {
   // The post in full: title, author, when it was published, and the body
   string text = 1 [json_name = "text"];
+}
+
+message SearchRequest {
+  // Search public posts by words in their title, author, tags or content
+  string query = 1 [json_name = "query"];
+  // Maximum results (default 10, max 50)
+  int64 limit = 2 [json_name = "limit"];
+}
+
+message SearchResponse {
+  repeated PublicEntry posts = 1 [json_name = "posts"];
 }
 
 message UpdateRequest {
