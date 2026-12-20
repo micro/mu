@@ -43,7 +43,22 @@ an AI model.
 See [installation](docs/INSTALL.md) for setup,
 [hosting and maintenance](docs/HOSTING.md) for an internet-facing server,
 and [clients and protocols](docs/CHANNELS.md) for connecting mail, chat, file and terminal clients.
-Account → Clients shows connection details for your own instance. Use the web workspace, the [native downloads](https://micro.mu/download), or compatible external clients without creating a second copy of your data. Calendar and contacts are native services; direct CalDAV and CardDAV sync is planned, not yet available.
+Account → Clients shows connection details for your own instance. Use the web workspace, the [native downloads](https://micro.mu/download), or compatible external clients without creating a second copy of your data. With the SSH listener enabled, for example, `ssh -p 2222 you@your-domain` opens a shell in your account's container. Calendar and contacts are native services; direct CalDAV and CardDAV sync is planned, not yet available.
+
+## Account, usage and credits
+
+Sign in and open **Account**. **Balance** shows your prepaid credits, with links to
+**Top up**, **Transfer** and **Usage**. **Usage** (`/account/usage`) shows your own
+calls over the last hour, 24 hours, 7 days and 90 days, the operations you spent
+credits on, your current balance and transaction history.
+
+A credit is charged when an operation costs the server something to run: a model
+call or a paid third-party tool. Reading and listing your own records, storing
+files and browsing public content are free. Prices are listed at
+[Pricing](https://micro.mu/pricing) and in `quota.json`; on a self-hosted instance
+with no payments configured, no usage charges apply. On a metered instance, usage
+draws on the daily quota, monthly plan allowance, signup credit and prepaid
+balance in that order.
 
 ## How it fits together
 

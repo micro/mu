@@ -31,6 +31,18 @@ A hosted provider needs an API key; a local provider needs a running model.
 Keep the terminal open while using Micro. Press **Ctrl+C** to stop; run the same
 start command next time. Your data stays in `~/.mu`.
 
+## 4. Usage and credits
+
+Open **Account → Usage** (`/account/usage`) to see your own calls, what you spent
+credits on and your transaction history. **Account → Balance** shows your balance
+and links to top-up and transfers.
+
+A credit is charged when an operation costs the server something to run: a model
+call or a paid third-party tool. Reading, listing and storing your own data are
+free. On a self-hosted instance with no payments configured, there are no usage
+charges. See [Configuration](CONFIGURATION.md) for plans, quotas and credit
+settings.
+
 ## When you need more
 
 - [Hosting](HOSTING.md) — keep Micro running, use your own domain, update and back up.

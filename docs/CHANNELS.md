@@ -23,6 +23,11 @@ enabled service. The following sections cover this optional operator setup.
 The advertised endpoint may differ from the process's bound address. A
 configured listener is not proof that a client can reach it externally.
 
+On the web, open your account menu → **Account** → **Clients**, or visit
+`/account/clients` directly. On a phone, open the account menu and choose
+**Account**, then **Clients**. That page shows the exact connection details for
+the selected server.
+
 ## Operator inbox
 
 `admin` is a permanent built-in system identity. It owns operational mail and
@@ -309,6 +314,17 @@ neither protocol.
 
 Pick a port other than 22. That one is the host's own `sshd`, and taking it by
 accident locks you out of your own machine.
+
+Once the listener is enabled, register a public SSH key under
+**Account → Security** (or `/shell`) and connect with the command shown in
+**Account → Clients**, for example:
+
+```sh
+ssh -p 2222 you@your-domain
+```
+
+The username is ignored; the key identifies the account. A shell also needs a
+working container runtime.
 
 This is 993, implicit TLS — the port every client offers first. There is no
 STARTTLS on 143: the server does not advertise it, so a client asked to use it
