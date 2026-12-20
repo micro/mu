@@ -123,4 +123,7 @@ func classify(c event.PublicationContent) (string, error) {
 }
 
 // Approved remains the strict gate for the optional external story watcher.
-func Approved(title, text string) bool { v, e := classify(event.PublicationContent{Kind: "post", Title: title, Text: text}); return e == nil && v == "OK" }
+func Approved(title, text string) bool {
+	v, e := classify(event.PublicationContent{Kind: "post", Title: title, Text: text})
+	return e == nil && v == "OK"
+}
