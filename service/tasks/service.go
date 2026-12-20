@@ -204,7 +204,7 @@ var Spec = service.Spec{
 	Endpoints: map[string]service.Endpoint{
 		"Read":   {Doc: "Read one task owned by the caller"},
 		"Create": {Writes: true, Doc: "Add a task. Assign it to the agent and it can pick the task up itself"},
-		"List":   {Doc: "List the caller's tasks, open ones first; optionally filtered by state"},
+		"List":   {Doc: "List the caller's tasks, open ones first; optionally filtered by state", AppPermission: "Read your task list while this app is open."},
 		"Next":   {Doc: "The next task assigned to the agent — what to work on now"},
 		"Update": {Writes: true, Doc: "Change a task: its state, or the result of doing it"},
 		"Delete": {Doc: "Remove a task", Destructive: true},
