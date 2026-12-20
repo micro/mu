@@ -28,7 +28,7 @@ func modbotQueueHTML(r *http.Request) string {
 		{Key: "operator", Label: "Needs operator", URL: "/admin/flagged"},
 		{Key: "new", Label: "Awaiting review", URL: "/admin/flagged?review=new"},
 		{Key: "backlog", Label: "Historical backlog", URL: "/admin/flagged?review=backlog"},
-	}))
+	}, false))
 	sort.SliceStable(list, func(i, j int) bool {
 		// Appeals need a human decision before other operator review.
 		if list[i].Appealed != list[j].Appealed {
