@@ -283,6 +283,32 @@ func TestReviewNeverUsesPrivateOrStaleSource(t *testing.T) {
 	if !flag.IsHidden("post", bad.ID) {
 		t.Fatal("current deterministic violation was not hidden")
 	}
+	_, queued, err := Snapshot()
+	if err != nil {
+		t.Fatal(err)
+	}
+	var immediate Review
+	for _, row := range queued {
+		if row.ID == bad.ID {
+			immediate = row
+			break
+		}
+	}
+	if immediate.Status != "notice" || immediate.Notice != noticeHidden || immediate.NoticeStatus != "pending" || immediate.NoticeID == "" {
+		t.Fatalf("immediate hide lacked transition metadata: %+v", immediate)
+	}
+	if err := recordVisibility(event.Record{Type: event.ContentHidden, Service: bc.Kind, Account: "system:modbot:HARMFUL", Resource: bc.ID, Version: bc.Revision}, bc, now.Add(4*time.Hour)); err != nil {
+		t.Fatal(err)
+	}
+	_, queued, err = Snapshot()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, row := range queued {
+		if row.ID == bad.ID && row.NoticeID != immediate.NoticeID {
+			t.Fatalf("visibility event duplicated immediate notice: before=%s after=%s", immediate.NoticeID, row.NoticeID)
+		}
+	}
 	if err := flag.ApproveRevision("post", p.ID, c.Revision); err != nil {
 		t.Fatal(err)
 	}

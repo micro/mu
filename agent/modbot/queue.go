@@ -217,6 +217,10 @@ func ingest(e event.Record) error {
 		}
 		if applied {
 			v.Status = "notice"
+			v.Notice = noticeHidden
+			v.NoticeID = uuid.NewString()
+			v.NoticeStatus = "pending"
+			v.NoticeAttempts = 0
 		} else {
 			v.Status = "superseded"
 		}
