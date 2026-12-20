@@ -123,7 +123,7 @@ func runKey(args []string) int {
 		fmt.Println("identity and never charge for one.")
 		return 0
 	case len(strings.Fields(seed)) >= 12:
-		fmt.Printf("key: looks like a %d-word mnemonic (not Mu's native raw-key format).\n", len(strings.Fields(seed)))
+		fmt.Printf("key: looks like a %d-word mnemonic (not Micro's native raw-key format).\n", len(strings.Fields(seed)))
 		fmt.Println("Verify on a trusted machine: import the mnemonic into a wallet and check")
 		fmt.Println("which address it derives.")
 		return 0

@@ -6,7 +6,7 @@ def branded = configPath != null
 def configFile = branded ? file(configPath) : null
 def brand = branded ? new groovy.json.JsonSlurper().parse(configFile) : [:]
 def packageName = branded ? brand.packageId : 'mu.client.android'
-def appName = branded ? brand.name : 'Mu'
+def appName = branded ? brand.name : 'Micro'
 def server = branded ? brand.server : ''
 def agentName = branded ? brand.agent : ''
 def icon = branded ? new File(brand.icon ?: '') : null

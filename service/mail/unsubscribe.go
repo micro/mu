@@ -140,7 +140,7 @@ func UnsubscribeHandler(w http.ResponseWriter, r *http.Request) {
 		app.Respond(w, r, app.Response{
 			Title: "Unsubscribed",
 			HTML: `<div class="w-760"><h2>Done</h2>` +
-				`<p>Mail sent to your Mu address will stay in your inbox and will not be ` +
+				`<p>Mail sent to your Micro address will stay in your inbox and will not be ` +
 				`copied to you by email.</p>` +
 				`<p class="text-muted">You can turn it back on in your Account.</p>` +
 				`<p><a href="/inbox">Go to your inbox</a></p></div>`,
@@ -155,7 +155,7 @@ func UnsubscribeHandler(w http.ResponseWriter, r *http.Request) {
 	app.Respond(w, r, app.Response{
 		Title: "Stop these emails",
 		HTML: `<div class="w-760"><h2>Stop these emails?</h2>` +
-			`<p>Mail sent to your Mu address is currently copied to ` +
+			`<p>Mail sent to your Micro address is currently copied to ` +
 			html.EscapeString(name) + `. Your inbox on this instance is not affected.</p>` +
 			`<form method="POST" class="form-action" action="/mail/unsubscribe">` +
 			`<input type="hidden" name="t" value="` + html.EscapeString(token) + `">` +

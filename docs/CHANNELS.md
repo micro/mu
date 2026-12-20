@@ -1,6 +1,6 @@
 # Clients and protocols
 
-You can use Mu in a browser with no external client or model configured.
+You can use Micro in a browser with no external client or model configured.
 For an ordinary account, open **Account → Clients** (`/account/clients`) for
 first-party downloads, supported external clients, connection details and the
 appropriate revocable credentials. You do not need to configure a listener,
@@ -68,7 +68,7 @@ domain's reputation.
 
 ### Reading your mail in a mail client
 
-Mu speaks IMAP, so the mail this instance receives can be read in whatever
+Micro speaks IMAP, so the mail this instance receives can be read in whatever
 client is already open — Mail.app, Thunderbird, your phone — and the agent's
 replies appear in the thread there.
 
@@ -77,7 +77,7 @@ replies appear in the thread there.
 | Server | your domain |
 | Incoming (IMAP) | `IMAP_PORT`, `1143` by default; set it to `143` in production |
 | Outgoing (SMTP) | `SUBMISSION_PORT`, `1587` by default; set it to `587` in production |
-| Username | your Mu username, or your full address |
+| Username | your Micro username, or your full address |
 | Password | an app password from `/account/tokens` |
 
 Signed in, `/inbox/imap` says all of this filled in for the account reading it.
@@ -102,7 +102,7 @@ appears in the folder *INBOX/research* — so an agent's mail can be subscribed 
 on its own. *Junk* is what the spam filter caught, where you can see it and
 disagree with it.
 
-**TLS is the proxy's job.** Nothing in Mu terminates TLS; the web server runs
+**TLS is the proxy's job.** Nothing in Micro terminates TLS; the web server runs
 behind something that does, and IMAP is the same. Bind the listener to loopback
 so only the proxy can reach it, and never expose the plaintext port — a token
 would cross it in the clear.
@@ -113,7 +113,7 @@ IMAP_PORT=127.0.0.1:1143
 
 nginx does this with the **stream** module, not the mail one. `ngx_mail` speaks
 IMAP itself and wants an `auth_http` endpoint to tell it which backend to use
-for each user; Mu authenticates its own sessions, so there is nothing for that
+for each user; Micro authenticates its own sessions, so there is nothing for that
 endpoint to decide. `ngx_stream` is a TCP proxy with TLS on the front, which is
 exactly the missing piece.
 
@@ -345,7 +345,7 @@ later.
 
 ### Outbound deliverability
 
-By default Mu delivers its own mail: it looks up the recipient's MX and speaks
+By default Micro delivers its own mail: it looks up the recipient's MX and speaks
 SMTP to it. That is correct and it is not the hard part. The hard part is the
 reputation of the IP the packets came from — a new address with no history, no
 feedback loop and no bounce processing gets filed as spam by the large providers
@@ -365,7 +365,7 @@ a provider. The message is still built here and still signed with your own DKIM
 key; the relay is one hop, not a rewrite. STARTTLS is required, because the
 credential crosses that connection.
 
-Inbound is unchanged either way: Mu runs its own SMTP server and owns the
+Inbound is unchanged either way: Micro runs its own SMTP server and owns the
 mailbox, which is the half that matters.
 
 ### Who is allowed to send you mail

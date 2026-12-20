@@ -761,7 +761,7 @@ public class MainActivity extends Activity {
                 .setNeutralButton("Settings", (d, w) -> advancedConnection()).setNegativeButton("Cancel", null).show();
             return;
         }
-        dialog.setItems(new String[]{"Choose an agent", "Add agent to home screen", "Share agent link", "Open account", "Settings", "Sign out", "Use Mu as phone assistant", "Wake aliases", "Home", "Inbox", "Services"}, (d, index) -> {
+        dialog.setItems(new String[]{"Choose an agent", "Add agent to home screen", "Share agent link", "Open account", "Settings", "Sign out", "Use Micro as phone assistant", "Wake aliases", "Home", "Inbox", "Services"}, (d, index) -> {
             switch (index) {
                 case 8: overview("home", ""); break;
                 case 9: overview("inbox", ""); break;
@@ -776,7 +776,7 @@ public class MainActivity extends Activity {
                     }
                     Intent assistantSettings = new Intent(android.provider.Settings.ACTION_VOICE_INPUT_SETTINGS);
                     if (assistantSettings.resolveActivity(getPackageManager()) != null) startActivity(assistantSettings);
-                    else status.setText("Open Android Settings → Default apps → Digital assistant and select Mu.");
+                    else status.setText("Open Android Settings → Default apps → Digital assistant and select Micro.");
                     break;
                 case 0: loadAgents(true); break;
                 case 1:
@@ -851,7 +851,7 @@ public class MainActivity extends Activity {
             try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(AgentApi.origin(server.getText().toString()) + "/account"))); }
             catch (Exception e) { status.setText("Enter a valid HTTPS server address."); }
         });
-        AlertDialog dialog = new AlertDialog.Builder(this).setTitle("Mu account").setView(form)
+        AlertDialog dialog = new AlertDialog.Builder(this).setTitle("Micro account").setView(form)
                 .setPositiveButton("Sign in", null).setNegativeButton("Cancel", null)
                 .setNeutralButton("Sign out", (d, w) -> signOut()).create();
         dialog.setOnShowListener(d -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {

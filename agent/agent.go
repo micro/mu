@@ -917,7 +917,7 @@ func toolLabel(tool string) string {
 	case "prayer_reflection", "islam_today", "islam":
 		return "📿 Getting today's reflection"
 	case "search":
-		return "Searching Mu"
+		return "Searching Micro"
 	case "blog_list":
 		return "📝 Reading blog posts"
 	case "wallet_balance":

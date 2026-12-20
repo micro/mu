@@ -7,7 +7,7 @@ package app
 type Index struct {
 	Title       string // <title> / meta
 	Description string
-	Brand       string // big wordmark (e.g. "Mu", or a portal's host-derived name)
+	Brand       string // big wordmark (e.g. "Micro", or a portal's host-derived name)
 	Tagline     string
 	Subtag      string
 	TopRight    string // optional top-right HTML (e.g. a Log in link)
@@ -15,7 +15,7 @@ type Index struct {
 	Below       string // optional block under the hero (e.g. "also on Discord")
 	Footer      string // footer links HTML
 	Tail        string // optional scripts appended before </body>
-	Image       string // og:image + favicon URL; empty keeps the Mu defaults
+	Image       string // og:image + favicon URL; empty keeps the Micro defaults
 }
 
 // RenderIndex renders a full, self-contained page outside the app shell.

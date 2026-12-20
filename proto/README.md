@@ -12,7 +12,7 @@ Credentials are binding context, not envelope metadata.
 `service/<name>/v1` defines contracts for all 40 existing services. Chat, Groups, Notes, Tasks, Bookmarks, Alerts and Notify use their generated request/response types in the service
 implementations and are exposed through MUCP alongside Contacts. The other
 contracts are draft schemas derived from existing service RPC types, not a claim
-that those operations are available over MUCP. Mu adapts these to
+that those operations are available over MUCP. Micro adapts these to
 existing packages; there is no second assistant engine or `service/assistant`.
 
 The shared HTTPS/JSON binding lives in `internal/mucp`; `internal/server` composes
@@ -20,7 +20,7 @@ explicit adapters from home, inbox, agent and services. `/` detects MUCP headers
 ordinary browser traffic continues to use the runtime web experience.
 Android generates Java types; web/desktop and the independent Python example use
 readable JSON. See the [HTTPS binding](../docs/MUCP-HTTP.md) for wire semantics and the
-[Mu runtime profile](../docs/MUCP-RUNTIME.md) for authorization and recovery.
+[Micro runtime profile](../docs/MUCP-RUNTIME.md) for authorization and recovery.
 The [conformance guide](../docs/MUCP-CONFORMANCE.md) covers the independent client
 and live agent-to-agent checks.
 
@@ -34,7 +34,7 @@ retain their own licences.
 
 **Exception:** `generate/` remains [AGPL-3.0](generate/LICENSE). Its schema output
 is Apache-2.0; running the generator does not change the output's licence.
-The Mu runtime and existing client implementations retain the repository's AGPL
+The Micro runtime and existing client implementations retain the repository's AGPL
 licence. See the [licensing map](../LICENSING.md) for the full boundary.
 
 ## Contract and wire format
@@ -157,7 +157,7 @@ accessible through their existing REST/MCP interfaces until an adapter ships.
 
 ## Paid agent sessions
 
-`assistant/v1/pay.proto` defines Mu Pay checkout, policy and session types for
+`assistant/v1/pay.proto` defines Micro Pay checkout, policy and session types for
 the [product HTTP binding](../docs/PAY.md). These use snake_case JSON keys and
 numeric Unix timestamps in the existing product endpoints. `PaidSessions` is not
 registered in the MUCP dispatcher or advertised as a MUCP capability.

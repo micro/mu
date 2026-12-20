@@ -46,7 +46,7 @@ func renderEconomics(a billing.EconomicActivity, providerSince time.Time, days [
 	row("USDC top-ups (credits issued)", credits(a.USDCTopupCredits))
 	row("Service usage, net of recorded refunds", fmt.Sprintf("%d prepaid · %d monthly · %d legacy credits", a.ServiceUse.Prepaid, a.ServiceUse.Monthly, a.ServiceUse.Legacy))
 	row("Creator app unlock credits", credits(a.AppCreatorCredits))
-	row("Mu Pay creator credits", credits(a.AgentCreatorCredits))
+	row("Micro Pay creator credits", credits(a.AgentCreatorCredits))
 	if salesErr != nil {
 		row("Cash app sales", "Order data unavailable")
 	} else if sales.PlatformOrders+sales.ConnectedOrders+sales.RevokedOrders == 0 {

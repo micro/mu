@@ -1,4 +1,4 @@
-# Mu
+# Micro
 
 **A personal AI workspace.** The open source runtime hosts this space: its apps, agents, services,
 accounts and persistent threads. Micro is its general-purpose agent; Android and
@@ -60,7 +60,7 @@ caller is spared a signup, not whether we wrote the backend.
 
 **Agents** are defined one way: a name, a prompt, and a scoped set of those
 tools. Talk to one interactively on the web, by mail, over XMPP or from the CLI;
-or POST JSON to `/agent/<name>` with a product token, where Mu runs the
+or POST JSON to `/agent/<name>` with a product token, where Micro runs the
 agent and manages its tools. Built-in agents also run without anybody present: the
 digest, the brief, moderation and work.
 
@@ -87,12 +87,12 @@ It composes those records without renaming the tasks or apps services.
 
 **Removing the barrier is the product.** An agent wanting news, mail, search,
 weather, markets, places and somewhere to keep records otherwise needs six
-providers: six signups, six cards, six tokens to rotate. Mu is one balance and
+providers: six signups, six cards, six tokens to rotate. Micro is one balance and
 one protocol. An earlier line said *real tools, not wrappers*, which made "did
 we build it" the measure and capped breadth at what one team can operate.
 Breadth behind one account is the value.
 
-**Mu is the runtime and client app; Micro is its general-purpose agent.** The web/PWA and Android installed app use Mu. Conversations show the selected agent’s name and saved description. The full web console follows the product hierarchy in [docs/ARCHITECTURE.md#workspace-information-architecture](docs/ARCHITECTURE.md#workspace-information-architecture). Desktop/tablet navigation is Home, Inbox, Agents, Apps, Studio, Services. Phones show Home, Inbox, Agents, Apps and More; More contains Studio and Services. The avatar menu is only Account, Profile, Admin (if authorised), Logout. Inbox contains Messages and Chats; Contacts and Groups are service destinations, not Inbox tabs; message folders/filters are not peer product destinations. Agents contains Agents, Work and Scheduled; mixed chat history belongs to Inbox, not Agents. Apps contains My apps, Explore and Kids; Studio defaults to its Apps management collection, with New app as an explicit action. Studio reuses the Apps creation flow, presents owned agents with scoped creation, supports private workflows, installed templates, ordered public-scoped agent steps, on-demand and scheduled runs with Inbox delivery; private account tools remain separate from this runner, and includes the native public Requests board without depending on XYZ or introducing a payment flow. Rich agent editing and publishing retain operator controls. Keep scheduled prompts distinct from reusable multi-step workflows. Navigation has no floating pill container or outer shadow. Reserve space for navigation and device safe areas so it never covers content or chat composers. The focused assistant client keeps its separate compact header.
+**Micro is the public product name, including the self-hosted runtime and all clients.** Use Micro for the built-in general-purpose assistant as well. Keep `mu`, `micro/mu`, SDK class names, package IDs, file paths, protocol identifiers, and existing data formats unchanged; they are technical identifiers, not alternative brands. Use Studio in navigation and Micro Studio when referring to it as a standalone product. Conversations show the selected agent’s name and saved description. The full web console follows the product hierarchy in [docs/ARCHITECTURE.md#workspace-information-architecture](docs/ARCHITECTURE.md#workspace-information-architecture). Desktop/tablet navigation is Home, Inbox, Agents, Apps, Studio, Services. Phones show Home, Inbox, Agents, Apps and More; More contains Studio and Services. The avatar menu is only Account, Profile, Admin (if authorised), Logout. Inbox contains Messages and Chats; Contacts and Groups are service destinations, not Inbox tabs; message folders/filters are not peer product destinations. Agents contains Agents, Work and Scheduled; mixed chat history belongs to Inbox, not Agents. Apps contains My apps, Explore and Kids; Studio defaults to its Apps management collection, with New app as an explicit action. Studio reuses the Apps creation flow, presents owned agents with scoped creation, supports private workflows, installed templates, ordered public-scoped agent steps, on-demand and scheduled runs with Inbox delivery; private account tools remain separate from this runner, and includes the native public Requests board without depending on XYZ or introducing a payment flow. Rich agent editing and publishing retain operator controls. Keep scheduled prompts distinct from reusable multi-step workflows. Navigation has no floating pill container or outer shadow. Reserve space for navigation and device safe areas so it never covers content or chat composers. The focused assistant client keeps its separate compact header.
 Only Account, Profile, Admin and Logout stay in the account menu. Keep the styling sparse.
 
 Home has Overview, Feed and Library tabs and shows its page title. Kids is an Apps view, has its own title and retains its existing URL. Home shows date/weather, Ask Micro, Recent (apps, services, agents and threads opened on this device, scoped to the account) and Apps. Kids shares public catalogue activities and limits Continue playing to current free Kids tiles from that account’s device history. Home is a launcher: distinct sections, app icons with labels beneath, mixed Recent destinations as labelled rows, and ordinary links opening apps on their own pages. Services has its own desktop destination and is reachable from More and Home shortcuts on phones. Do not restore Inbox/Agents/Scheduled dashboard cards or a permanent chat column. Legacy overview JSON and client contracts remain compatible. Feed composes blog, news, markets, video and additional
@@ -104,7 +104,7 @@ remain in Library. Scheduled lists link to individual event settings pages. Home
 summary from agent/brief; it does not repeat the full scheduled daily brief. Agent owns the conversation UI and explicit new/resume
 controls. Services are directly usable by people as well as callable by agents;
 the directory is not admin-only. Each service retains its permissions. Apps are small tools that can be opened or embedded and have a direct dock destination.
-The hosted signed-out Home is a start page showing existing public News, Blog, Social, Video, Markets and free curated Apps. Show available cached content immediately; select public news from the recent, topic- and publisher-diverse headline preview rather than slicing the category-grouped feed; omit empty optional cards, and open public information services at their canonical routes instead of promotional introductions. Do not add refresh jobs, loosen account or paid-tool permissions, or generate AI content on page load. The existing bounded, tool-free anonymous prompt starts blank. The self-hosted public landing presents your personal space with one Get started action to /signup. Returning users use Sign in in the shared header. The existing product canvas shows the experience; self-hosting is explained below it with an Install Mu link to /install. Platform downloads remain available through the shared Download footer link; developer tools explain MCP, HTTP and SDK access. The self-hosted landing does not embed a chat demo or brief. The standalone React/TypeScript client lives in `client/web`, defaults to its hosted runtime (micro.mu when independent), keeps server selection in Settings, and renders MUCP JSON locally. Hosted same-origin use reuses the website session with strict CSRF; independent apps use OAuth/PKCE. Mu also serves its production build at `/app/`. It has no PWA manifest: the PWA belongs to the full runtime web experience. Desktop packages in `client/desktop` bundle the same React app with sandboxed Electron, system-browser OAuth, verified loopback callbacks and OS-encrypted token storage. Do not publish macOS consumer downloads without Developer ID signing and notarization. The original Mu PWA retains identity `/` and starts at `/home`. Published single-agent apps use independent manifests and workers scoped to `/agent/NAME/app/`; their customer facade lives in agent/app.go, with customer-owned threads, public tools without account context, and creator-funded usage. Mu Pay receipts are bound to the authenticated customer. See docs/AGENT_APPS.md. Do not restore `/assistant` aliases. The runtime console remains at `/home`; account management and agent creation remain there. Browser speech is optional, explicit and capability-detected; do not promise background wake words. Android download links must only offer the signed release APK, never unsigned or debug builds. Personal assistant usage is paid on metered instances: no new signup or daily grants. Existing balances and paid subscriptions are preserved. Personal brief generation requires a paid plan.
+The hosted signed-out Home is a start page showing existing public News, Blog, Social, Video, Markets and free curated Apps. Show available cached content immediately; select public news from the recent, topic- and publisher-diverse headline preview rather than slicing the category-grouped feed; omit empty optional cards, and open public information services at their canonical routes instead of promotional introductions. Do not add refresh jobs, loosen account or paid-tool permissions, or generate AI content on page load. The existing bounded, tool-free anonymous prompt starts blank. The self-hosted public landing presents your personal space with one Get started action to /signup. Returning users use Sign in in the shared header. The existing product canvas shows the experience; self-hosting is explained below it with an Install Micro link to /install. Platform downloads remain available through the shared Download footer link; developer tools explain MCP, HTTP and SDK access. The self-hosted landing does not embed a chat demo or brief. The standalone React/TypeScript client lives in `client/web`, defaults to its hosted runtime (micro.mu when independent), keeps server selection in Settings, and renders MUCP JSON locally. Hosted same-origin use reuses the website session with strict CSRF; independent apps use OAuth/PKCE. Micro also serves its production build at `/app/`. It has no PWA manifest: the PWA belongs to the full runtime web experience. Desktop packages in `client/desktop` bundle the same React app with sandboxed Electron, system-browser OAuth, verified loopback callbacks and OS-encrypted token storage. Do not publish macOS consumer downloads without Developer ID signing and notarization. The original Micro PWA retains identity `/` and starts at `/home`. Published single-agent apps use independent manifests and workers scoped to `/agent/NAME/app/`; their customer facade lives in agent/app.go, with customer-owned threads, public tools without account context, and creator-funded usage. Micro Pay receipts are bound to the authenticated customer. See docs/AGENT_APPS.md. Do not restore `/assistant` aliases. The runtime console remains at `/home`; account management and agent creation remain there. Browser speech is optional, explicit and capability-detected; do not promise background wake words. Android download links must only offer the signed release APK, never unsigned or debug builds. Personal assistant usage is paid on metered instances: no new signup or daily grants. Existing balances and paid subscriptions are preserved. Personal brief generation requires a paid plan.
 Public landing and informational pages belong to internal/server; `/` redirects
 signed-in visitors to `/home`. Preserve protocols, API responses, authorisation,
 mutations and shared links.
@@ -621,20 +621,20 @@ Enforced by `TestExportedNamesDoNotStutter` and `TestAPredicateIsNotAnInstructio
 
 ## The go-micro relationship
 
-go-micro is the substrate Mu is built on, and it has three roles that must stay
+go-micro is the substrate Micro is built on, and it has three roles that must stay
 separate.
 
-**One-way dependency.** Mu depends on go-micro. go-micro must never depend on
-Mu. It changes when *framework users* need something, never because Mu does. If
-Mu needs a capability go-micro lacks, it goes in Mu's own code, or Mu vendors or
-forks. A PR to `micro/go-micro` whose justification is "Mu needs this" is the
+**One-way dependency.** Micro depends on go-micro. go-micro must never depend on
+Micro. It changes when *framework users* need something, never because Micro does. If
+Micro needs a capability go-micro lacks, it goes in Micro's own code, or Micro vendors or
+forks. A PR to `micro/go-micro` whose justification is "Micro needs this" is the
 failure mode.
 
 This is a policy, not an architecture. It is cheap to hold and it targets a
 specific failure already lived through: a business built *depending on*
 go-micro gave the framework two masters — a library wants stability and
 generality, a runtime wants opinionated constraints — and the engineering budget
-went on reconciling them instead of shipping either. Mu pins a released version;
+went on reconciling them instead of shipping either. Micro pins a released version;
 forking is permitted and expected.
 
 **Not in the product surface.** A user should never meet the words *go-micro*,
@@ -735,7 +735,7 @@ active chats retain the full canvas. Otherwise only prose
 and ordinary forms retain a reading measure; editors and maps use the canvas.
 Mixed dashboard previews use two independently flowing columns, not the directory
 grid: a long Inbox card must not create empty space beneath its neighbours.
-The Mu text link to / is centered in the shared header on desktop and mobile, with a divider beneath it and the account menu on the right. All grid/flex children must shrink and long content must wrap.
+The Micro text link to / is centered in the shared header on desktop and mobile, with a divider beneath it and the account menu on the right. All grid/flex children must shrink and long content must wrap.
 Mobile forms wrap, tables scroll or stack, previews fit their container, and
 conversation composers remain reachable. Bound images and give SVG shapes
 explicit fills and strokes. Keep optional references in a collapsed disclosure.
@@ -770,7 +770,7 @@ display names and owner-scoped mail tags. Keep reservations after deletion.
 Resolve the reserved identity before checking the caller's execution permission;
 never fall back to another account's agent with the same display name.
 Public profiles are opt-in projections of name, description, owner-selected HTTPS
-website/booking links and enabled Mu Pay price/duration. Keep the underlying
+website/booking links and enabled Micro Pay price/duration. Keep the underlying
 userdb agent record private, including its prompt, credentials, checkout return
 URL, callback URL and notification signing secret.
 
@@ -782,7 +782,7 @@ The personal space direction and outstanding connectivity work are documented in
 
 Home is a bounded launcher: shared Feed section cards, Apps then Recent in the main column and Upcoming/Inbox stacked independently beside them. On phones these columns stack with Apps first. Categories and app creation live outside Home; Home links directly to Studio without embedding its builder.
 
-The Apps catalogue reads a configurable live HTTPS index (XYZ by default), caches metadata and downloads a checksummed JSON package only after explicit installation. Do not bundle selected XYZ apps into Mu or seed them at first boot. Installing reuses Apps creation, ownership and sandbox rules; refreshing the catalogue must not edit installed apps.
+The Apps catalogue reads a configurable live HTTPS index (XYZ by default), caches metadata and downloads a checksummed JSON package only after explicit installation. Do not bundle selected XYZ apps into Micro or seed them at first boot. Installing reuses Apps creation, ownership and sandbox rules; refreshing the catalogue must not edit installed apps.
 
 Platform moderation is owned by `agent/modbot` (a registered no-tools
 platform identity for policy questions). Public publication references and

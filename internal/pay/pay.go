@@ -61,13 +61,13 @@ func Validate(p *Policy) error {
 		return nil
 	}
 	if p.Price < 50 || p.Price > 100000 || p.Minutes < 1 || p.Minutes > 1440 {
-		return errors.New("Mu Pay requires a price of 50–100000 minor units and duration of 1–1440 minutes")
+		return errors.New("Micro Pay requires a price of 50–100000 minor units and duration of 1–1440 minutes")
 	}
 	if p.Currency != "gbp" && p.Currency != "usd" {
-		return errors.New("Mu Pay supports GBP and USD")
+		return errors.New("Micro Pay supports GBP and USD")
 	}
 	if p.ReturnUrl == "" {
-		return errors.New("Mu Pay requires an app return URL")
+		return errors.New("Micro Pay requires an app return URL")
 	}
 	for _, raw := range []string{p.ReturnUrl, p.NotifyUrl} {
 		if raw == "" && raw == p.NotifyUrl {
@@ -75,7 +75,7 @@ func Validate(p *Policy) error {
 		}
 		u, err := url.Parse(raw)
 		if err != nil || u.Scheme != "https" || u.Host == "" || u.User != nil || u.Fragment != "" || len(raw) > 2048 {
-			return errors.New("Mu Pay URLs must be HTTPS URLs without credentials or fragments")
+			return errors.New("Micro Pay URLs must be HTTPS URLs without credentials or fragments")
 		}
 	}
 	return nil
@@ -109,11 +109,11 @@ func load() (map[string]Record, error) {
 		return nil, err
 	}
 	if err = json.Unmarshal(raw, &records); err != nil || records == nil {
-		return nil, errors.New("could not read Mu Pay sessions")
+		return nil, errors.New("could not read Micro Pay sessions")
 	}
 	for id, r := range records {
 		if r.Session == nil || r.Session.Id != id || r.Owner == "" {
-			return nil, errors.New("invalid Mu Pay session record")
+			return nil, errors.New("invalid Micro Pay session record")
 		}
 	}
 	return records, nil
@@ -157,7 +157,7 @@ func CheckoutForCustomer(ctx context.Context, owner, agent, base string, p *Poli
 
 func createCheckout(ctx context.Context, owner, agent, base string, p *Policy, secret string, q *pb.CheckoutRequest, customer string) (*Session, error) {
 	if Backend == nil {
-		return nil, errors.New("Mu Pay is not configured")
+		return nil, errors.New("Micro Pay is not configured")
 	}
 	if owner == "" || agent == "" || q == nil || !referencePattern.MatchString(q.Reference) || q.Participants < 1 || q.Participants > 100 {
 		return nil, errors.New("provide an opaque reference and 1–100 participants")
@@ -332,7 +332,7 @@ func Settle(ctx context.Context, p Settlement) error {
 		return nil
 	}
 	if Backend == nil {
-		return errors.New("Mu Pay unavailable")
+		return errors.New("Micro Pay unavailable")
 	}
 	r.StripeID = p.StripeID
 	// CreditOnce is durable. If saving the receipt fails, webhook replay repeats

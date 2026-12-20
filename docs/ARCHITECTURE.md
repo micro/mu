@@ -1,6 +1,6 @@
 # Architecture and development
 
-Mu provides a personal space on a server you control. Home, Inbox, Agents, Apps, Studio and Services are
+Micro provides a personal space on a server you control. Home, Inbox, Agents, Apps, Studio and Services are
 the workspace destinations people use; services hold capabilities and data; agents help with
 requests using permitted tools. Micro is the built-in general-purpose assistant,
 one part of that space.
@@ -30,7 +30,7 @@ flowchart TD
 
 Android and the focused client in `client/web` use the MUCP HTTPS/JSON
 binding for Home, Inbox, agents, service discovery and durable replies. The React/TypeScript web client runs independently and connects to a selected
-runtime using OAuth/PKCE and explicit tokens. Mu also serves the build at `/app/`,
+runtime using OAuth/PKCE and explicit tokens. Micro also serves the build at `/app/`,
 where it reuses same-origin session cookies with CSRF protection. Desktop installers
 bundle the React app with Electron and use system-browser OAuth.
 The PWA belongs to the full runtime web experience, not the standalone client.
@@ -270,7 +270,7 @@ Open <http://localhost:8080> to complete setup.
 You can add interfaces, configure assistants or connect other software to your
 space. These paths have different deployment and permission requirements.
 
-### Apps hosted by Mu
+### Apps hosted by Micro
 
 Apps provide focused interfaces for activities such as learning, shopping lists
 or video playlists. Create or generate one through Apps, or import a reviewed
@@ -279,11 +279,11 @@ access to supported services. Publishing an app shares its interface, not the
 owner's account data or credentials. Service calls retain the visitor's access
 requirements. See [App UI](APPS_UI.md) and [family sharing](FAMILY_APPS.md).
 
-### Agents hosted by Mu
+### Agents hosted by Micro
 
 Open `/agents` while signed in and create an agent with a name, instructions,
 and the services it may use. This is stored configuration: you do not fork,
-recompile or restart Mu to create an agent. Mu runs its loop using the instance's
+recompile or restart Micro to create an agent. Micro runs its loop using the instance's
 configured model providers. Talk to it from its agent page or use:
 
 ```sh
@@ -293,7 +293,7 @@ mu ask --agent research "Summarise the latest news"
 The CLI must be logged into the intended instance. Creating an agent does not
 install arbitrary executable code or start a separate operating-system process.
 
-### Programs using Mu
+### Programs using Micro
 
 Programs reach the assistant through the MUCP contracts at `/`, or use the
 product JSON interfaces at `/agent`, `/inbox` and `/work` documented in
@@ -312,9 +312,9 @@ tools, not the assistant composition. Direct MUCP service bindings use the same
 service permission boundary. A separately configured x402 host retains its
 existing payment contract.
 
-### Services running outside Mu
+### Services running outside Micro
 
-External mDNS discovery is disabled. Mu uses in-process service transport even
+External mDNS discovery is disabled. Micro uses in-process service transport even
 when `MU_REGISTRY=mdns` is set, and logs that the setting was refused. The old
 network RPC mode accepted unauthenticated account metadata. External services
 need authenticated, account-scoped transport before discovery can be restored.

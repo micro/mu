@@ -73,6 +73,6 @@ func TestDisconnectScopeSurvivesIncrementalConsent(t *testing.T) {
 	mu.Unlock()
 	StoreGrant(owner, "owner@example.test", "new-token", scopes, GmailScope)
 	if !HasScope(owner, GmailScope) || HasScope(owner, ContactsScope) || HasScope(owner, CalendarScope) {
-		t.Fatal("fresh consent activated services not requested in Mu")
+		t.Fatal("fresh consent activated services not requested in Micro")
 	}
 }

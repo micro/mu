@@ -491,7 +491,7 @@ func aiDiagnose(checks []healthCheck) string {
 	}
 
 	result, err := model.Ask(&model.Prompt{
-		System: `You are a system administrator for Mu, a personal AI platform written in Go.
+		System: `You are a system administrator for Micro, a personal AI platform written in Go.
 Analyse the health check results and provide a brief diagnosis:
 1. What's likely causing any failures
 2. The most important thing to fix first

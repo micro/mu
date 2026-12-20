@@ -131,7 +131,7 @@ export async function signIn(value: string) {
   const registered = await request(
     server + "/oauth/register",
     JSON.stringify({
-      client_name: window.muDesktop ? "Mu Desktop" : "Mu Web",
+      client_name: window.muDesktop ? "Micro Desktop" : "Micro Web",
       redirect_uris: [redirect],
     }),
     "application/json",

@@ -1,4 +1,4 @@
-# Mu TypeScript SDK
+# Micro TypeScript SDK
 
 Async client for browsers and Node 22+. No runtime dependencies. Apache-2.0.
 Package name `@micro/mu` is proposed; this source has not been published to npm.
@@ -12,7 +12,7 @@ const answer = await mu.ask('What is on my calendar?', {agentId: 'micro'});
 console.log(answer.text);
 ```
 
-Install the SDK in your application and point it at any Mu runtime you have access to,
+Install the SDK in your application and point it at any Micro runtime you have access to,
 including a self-hosted server. Use a separate client and credential for each server;
 server selection does not imply federated identity or cross-server permissions.
 
@@ -22,7 +22,7 @@ Use `agents()`, `threads()`, `read(thread)`, `home()`, `inbox()` and `services()
 for the corresponding composition interfaces. Page tokens remain explicit.
 Home, Inbox and Services require their separate `api:` capabilities.
 
-`Client` is the generic MUCP transport; `Mu` adds Mu's contracts. For a direct
+`Client` is the generic MUCP transport; `Mu` adds Micro's contracts. For a direct
 service use `mu.call('contacts', 'Contacts.List', {})` with the appropriate
 service-scoped token. Assistant scopes do not grant service access. Only services
 actually bound by the server are callable. No assistant execution lives in this SDK.

@@ -7,7 +7,7 @@ installation or end-to-end provider test.
 
 ## Outcome
 
-A person can keep their existing mailbox, use Mu to read it and ask for help,
+A person can keep their existing mailbox, use Micro to read it and ask for help,
 add useful apps, and maintain their installation without becoming a mail-server
 operator. Moving the mailbox or changing providers is optional and later.
 Personal space is the product; services own data and capabilities, apps provide
@@ -22,13 +22,13 @@ Current implementation:
   external mailbox or provide per-account sender routing.
 - service/mail/google.go and internal/google/content.go provide read-only Gmail
   search and reading, limited to seven days. They do not import, mark read or send.
-- inbox/imapbridge.go exposes Mu correspondence to mail clients; it does not
+- inbox/imapbridge.go exposes Micro correspondence to mail clients; it does not
   fetch another provider's IMAP mailbox.
 
 First build: a connected-mail account with an owner, provider, remote account
 identity, credential reference, allowed capabilities, sync state and health.
 Keep credentials in a protected server-side store, outside agent prompts.
-Keep local Mu addresses and external sending identities distinct.
+Keep local Micro addresses and external sending identities distinct.
 
 Start with Gmail read-only Inbox integration using the existing connection.
 Preserve the current seven-day boundary unless the user explicitly grants a
@@ -62,7 +62,7 @@ explicitly authorized test mailboxes on two providers.
 
 Current CLI setup selects a model provider. Web setup creates the first admin and
 allows the model to be configured later. The optional scripts/maintenance helper
-has fixed host actions; it is not automatically installed or called by Mu.
+has fixed host actions; it is not automatically installed or called by Micro.
 
 Build a deterministic setup flow shared by CLI and web:
 1. Inspect OS support, existing installation, data path, proxy, ports and services.
@@ -73,7 +73,7 @@ Build a deterministic setup flow shared by CLI and web:
 
 Start with diagnostics and plans. Add one explicitly supported Linux distribution
 before general host automation. Preserve existing proxy configuration and other
-sites. Nginx is an adapter, not a requirement of Mu. Never overwrite arbitrary
+sites. Nginx is an adapter, not a requirement of Micro. Never overwrite arbitrary
 configuration or expose an unclaimed first-admin setup page publicly.
 
 Host mutations go through a separately installed, root-owned helper exposing
@@ -84,7 +84,7 @@ privileged OS identity defeats this boundary and must be reported honestly.
 Extend the existing helper rather than adding a second privileged runner. Add
 configuration validation, staged writes, previous-version retention and health
 checks for supported managed resources. App-data backup/restore is separate from
-the helper's current /etc archive. Recovery must remain usable when Mu or the
+the helper's current /etc archive. Recovery must remain usable when Micro or the
 model provider is down. Package upgrades are not always safely reversible;
 require a tested snapshot/restore path instead of promising automatic rollback.
 
@@ -106,7 +106,7 @@ invoke administrative mutations.
 The maintained XYZ catalogue is weighted toward learning and exploration:
 Arabic, phonics, patterns, science, space, facts, stories, world exploration,
 weather and quiet activities. Shopping List provides a practical personal list.
-Mu also includes Notes and Video Playlists examples. This inventory is source
+Micro also includes Notes and Video Playlists examples. This inventory is source
 availability, not a claim that every installation has these apps.
 
 | Need | Existing foundation | Gap and next decision |

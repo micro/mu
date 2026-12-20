@@ -386,7 +386,7 @@ func HandleStripeWebhook(w http.ResponseWriter, r *http.Request) {
 	if handled, err := payEvent(r.Context(), event.Type, event.Account, event.Data.Object); handled || err != nil {
 		if err != nil {
 			app.Log("pay", "settlement failed: %v", err)
-			http.Error(w, "Mu Pay settlement failed", http.StatusInternalServerError)
+			http.Error(w, "Micro Pay settlement failed", http.StatusInternalServerError)
 			return
 		}
 		w.WriteHeader(http.StatusOK)

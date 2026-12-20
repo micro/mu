@@ -1,6 +1,6 @@
-# Contributing to Mu
+# Contributing to Micro
 
-Read [Mu CLA v1.0](CLA.md) before submitting contributions. Each human contributor
+Read [Micro CLA v1.0](CLA.md) before submitting contributions. Each human contributor
 must explicitly accept it for the PR head being reviewed except for the narrow
 owner-only policy below. Contributions still use the applicable licences in [LICENSING.md](LICENSING.md); accepting the CLA
 does not activate the proposed runtime licence or change earlier releases.

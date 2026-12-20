@@ -119,7 +119,7 @@ func handleEmbed(w http.ResponseWriter, r *http.Request, slug string) {
 		b.WriteString(`<p class="embed-warn">This one calls <code>mu.</code> — the store, ` +
 			`a service, the agent. Those work on this site, where the page around the frame ` +
 			`answers them, and nowhere else: elsewhere they wait and then fail. Everything ` +
-			`that does not need Mu still works.</p>`)
+			`that does not need Micro still works.</p>`)
 	}
 	b.WriteString(`</div>`)
 

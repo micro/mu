@@ -6,7 +6,7 @@ sudo access to a script writable by the runtime account.
 
 Actions:
 
-- `status`: OS, kernel, root-disk usage, failed units, Mu/Nginx activity and reboot flag.
+- `status`: OS, kernel, root-disk usage, failed units, Micro/Nginx activity and reboot flag.
 - `nginx-check`: validate the existing Nginx configuration.
 - `nginx-reload`: validate then reload it.
 - `nginx-restart`: validate then restart Nginx (may interrupt connections).

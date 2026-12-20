@@ -78,7 +78,7 @@ func createBackup(path string) int {
 		return 1
 	}
 	if pathWithin(live, abs) {
-		fmt.Fprintln(os.Stderr, "create backup: archive must be outside the live Mu directory")
+		fmt.Fprintln(os.Stderr, "create backup: archive must be outside the live Micro directory")
 		return 1
 	}
 	f, err := os.OpenFile(abs, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0600)

@@ -49,7 +49,7 @@ func X402Handler(w http.ResponseWriter, r *http.Request) {
 		events := usage.PaymentActivities()
 		b.WriteString(x402Summary(events, summary, time.Now()))
 	}
-	b.WriteString(`<section class="section-stack"><h2>Settled payments</h2><p class="text-muted">Incoming settlements recorded by Mu (UTC). Direct wallet transfers and payments before receipt recording are not included.</p><div class="table-scroll" tabindex="0" role="region" aria-label="Settled x402 payments"><table class="data-table table-wide"><thead><tr><th>Time (UTC)</th><th>Request / kind</th><th>Received</th><th>Payer</th><th>Details</th></tr></thead><tbody>`)
+	b.WriteString(`<section class="section-stack"><h2>Settled payments</h2><p class="text-muted">Incoming settlements recorded by Micro (UTC). Direct wallet transfers and payments before receipt recording are not included.</p><div class="table-scroll" tabindex="0" role="region" aria-label="Settled x402 payments"><table class="data-table table-wide"><thead><tr><th>Time (UTC)</th><th>Request / kind</th><th>Received</th><th>Payer</th><th>Details</th></tr></thead><tbody>`)
 	count := 0
 	var last int64
 	err := payment.WalkReceipts(before, 51, func(id int64, r payment.Receipt) error {

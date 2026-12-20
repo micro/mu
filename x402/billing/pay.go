@@ -17,7 +17,7 @@ type Pay struct{}
 
 func (Pay) Checkout(ctx context.Context, r pay.Record) (string, string, int64, error) {
 	if !StripeEnabled() || stripeWebhook() == "" {
-		return "", "", 0, errors.New("Mu Pay requires Stripe and a configured webhook")
+		return "", "", 0, errors.New("Micro Pay requires Stripe and a configured webhook")
 	}
 	s := r.Session
 	// Leave expires_at unset: Stripe supplies a fresh 24-hour deadline on creation.
@@ -68,13 +68,13 @@ func payEvent(ctx context.Context, kind, account string, raw json.RawMessage) (b
 		return false, nil
 	}
 	if account != "" {
-		return true, errors.New("Mu Pay does not accept connected-account events")
+		return true, errors.New("Micro Pay does not accept connected-account events")
 	}
 	if kind != "checkout.session.completed" && kind != "checkout.session.async_payment_succeeded" {
 		return true, nil
 	}
 	if event.Mode != "payment" {
-		return true, errors.New("unexpected Mu Pay checkout mode")
+		return true, errors.New("unexpected Micro Pay checkout mode")
 	}
 	return true, pay.Settle(ctx, pay.Settlement{ID: id, StripeID: event.ID, Owner: event.Metadata["owner"], Agent: event.Metadata["agent"], Amount: event.AmountTotal, Currency: event.Currency, Status: event.PaymentStatus})
 }

@@ -325,7 +325,7 @@ func RestoreArchive(r io.Reader, destination string) (Manifest, error) {
 		return Manifest{}, err
 	}
 	if within(live, canonicalDestination) {
-		return Manifest{}, fmt.Errorf("restore destination must be outside the live Mu directory: %s", abs)
+		return Manifest{}, fmt.Errorf("restore destination must be outside the live Micro directory: %s", abs)
 	}
 	if _, err := os.Lstat(canonicalDestination); err == nil {
 		return Manifest{}, fmt.Errorf("restore destination already exists: %s", abs)
@@ -342,7 +342,7 @@ func RestoreArchive(r io.Reader, destination string) (Manifest, error) {
 	}
 	canonicalDestination = filepath.Join(canonicalParent, filepath.Base(canonicalDestination))
 	if within(live, canonicalDestination) {
-		return Manifest{}, fmt.Errorf("restore destination must be outside the live Mu directory: %s", abs)
+		return Manifest{}, fmt.Errorf("restore destination must be outside the live Micro directory: %s", abs)
 	}
 	if _, err := os.Lstat(canonicalDestination); err == nil {
 		return Manifest{}, fmt.Errorf("restore destination already exists: %s", abs)

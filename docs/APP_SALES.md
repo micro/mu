@@ -84,7 +84,7 @@ Original apps owned by the instance operator or an administrator use STRIPE_SECR
 
 1. Use a staging instance with a public HTTPS origin. Enable Stripe Connect for Standard accounts and direct charges. Start with Stripe test keys. Keep test and production databases separate.
 2. Set STRIPE_SECRET_KEY. Register a **connected accounts** webhook at /stripe/connect/webhook for checkout.session.completed, checkout.session.async_payment_succeeded, charge.refunded and charge.dispute.created. Store its signing secret as STRIPE_CONNECT_WEBHOOK_SECRET. Keep the existing platform billing webhook separate.
-3. Back up market.db in the Mu data directory using SQLite's backup mechanism. It stores connected account IDs, purchases and original HTML. Preserve it alongside the app store and credit ledger. Run a single instance with persistent storage for this pilot.
+3. Back up market.db in the Micro data directory using SQLite's backup mechanism. It stores connected account IDs, purchases and original HTML. Preserve it alongside the app store and credit ledger. Run a single instance with persistent storage for this pilot.
 4. In Studio → Sales, finish seller onboarding. Confirm both charges and payouts are enabled. Create a $4.99 listing. From another account, cancel a checkout, retry, pay with a Stripe test card, then refresh and reopen. Confirm one sale and a $0.50 application fee. Check an unrelated account cannot open the original. Test a full refund and confirm access is revoked.
 5. Verify payout eligibility, refund handling, platform fee refunds, taxes and seller terms for the pilot before enabling live keys. In Stripe, explicitly handle the application fee when refunding a direct charge. A dispute suspends access. Resolve won disputes manually during this pilot. Partial refunds retain access. Sales figures exclude revoked purchases and are not a bank reconciliation.
 6. Switch to live credentials and the live connected webhook only after testing. Without Connect configuration, third-party cash checkout stays disabled. Existing purchases remain readable.
@@ -107,7 +107,7 @@ For a wallet without an account, call apps_publish on the configured x402 host v
 
 In [Agentic Market’s validator](https://agentic.market/validate?url=https%3A%2F%2Fm3o.com%2Fapi%2Fv1%2Fapps%2Fpublish&method=POST), select **POST** for `https://m3o.com/api/v1/apps/publish`. GET returns 405 because publishing creates an app. An unpaid POST returns 402 with a base64-encoded `PAYMENT-REQUIRED` header. Its Bazaar declaration includes the JSON request and response examples. After payment, read the unlisted share link from `data.url`.
 
-Validation does not pay or publish. For indexing, the CDP facilitator must verify and settle a real publication. Mu defaults to `https://api.cdp.coinbase.com/platform/v2/x402` and appends `/verify` and `/settle`. Check any `X402_FACILITATOR_URL` override and configure CDP credentials and `X402_PAY_TO` on the server.
+Validation does not pay or publish. For indexing, the CDP facilitator must verify and settle a real publication. Micro defaults to `https://api.cdp.coinbase.com/platform/v2/x402` and appends `/verify` and `/settle`. Check any `X402_FACILITATOR_URL` override and configure CDP credentials and `X402_PAY_TO` on the server.
 
 ```json
 {"name":"Hello","description":"A greeting","html":"<!doctype html><html><body><h1>Hello</h1></body></html>"}

@@ -90,7 +90,7 @@ func AgentsHandler(w http.ResponseWriter, r *http.Request) {
 				// The integration's agent token cannot modify billing policy.
 				if auth.TokenFromRequest(r) != nil || !auth.StrictCSRF(r) {
 					w.WriteHeader(403)
-					_ = json.NewEncoder(w).Encode(map[string]string{"error": "Configure Mu Pay in agent settings"})
+					_ = json.NewEncoder(w).Encode(map[string]string{"error": "Configure Micro Pay in agent settings"})
 					return
 				}
 				var err error
@@ -172,7 +172,7 @@ func AgentsHandler(w http.ResponseWriter, r *http.Request) {
 			if policy != nil {
 				if err := SetPay(acc.ID, saved.ID, policy); err != nil {
 					w.WriteHeader(400)
-					_ = json.NewEncoder(w).Encode(map[string]string{"error": "Saved, but Mu Pay settings were not: " + err.Error(), "id": saved.ID})
+					_ = json.NewEncoder(w).Encode(map[string]string{"error": "Saved, but Micro Pay settings were not: " + err.Error(), "id": saved.ID})
 					return
 				}
 			}

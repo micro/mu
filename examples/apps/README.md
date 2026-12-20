@@ -8,7 +8,7 @@
 
 The parent frame asks for confirmation on each question. The server requires a session, CSRF and account credits. Each request makes a fresh model call with a fixed learning policy and no account history, retrieval or tools, followed by a separate review call. A failed review never releases the draft. This uses the agent-operation credit charge; both model calls are inside that operation. Provider processing still applies to questions, so the UI asks users not to enter personal information.
 
-This is supervised learning, not a child profile or an account lock. The confirmation is not verified parental consent. An age selector is not an identity boundary. A child using an adult's signed-in browser can still navigate elsewhere on Mu. For independent built-in activities, share the public app in a signed-out browser.
+This is supervised learning, not a child profile or an account lock. The confirmation is not verified parental consent. An age selector is not an identity boundary. A child using an adult's signed-in browser can still navigate elsewhere on Micro. For independent built-in activities, share the public app in a signed-out browser.
 
 ## Validation and remaining work
 

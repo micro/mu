@@ -1,7 +1,7 @@
 # Configuration
 
 Optional providers, service keys and runtime settings. Start with the
-[installation guide](INSTALL.md) if you have not installed Mu yet.
+[installation guide](INSTALL.md) if you have not installed Micro yet.
 
 ## Configuration
 
@@ -33,7 +33,7 @@ export BRAVE_API_KEY="your-key"
 # export STRIPE_WEBHOOK_SECRET="whsec_..."
 ```
 
-Mu also reads a dotenv file at startup: `$MU_ENV_FILE`, then `~/.env`, then
+Micro also reads a dotenv file at startup: `$MU_ENV_FILE`, then `~/.env`, then
 `~/.mu/.env` — the first that exists wins.
 
 Every setting the code reads is listed under Configuration reference below.
@@ -57,9 +57,9 @@ grant anonymous access to the full assistant.
 Operation prices are in `quota.json`. Provider estimates are under Admin →
 Traffic → Spend; product credits are not a provider spending limit.
 
-### Mu Pay
+### Micro Pay
 
-[Mu Pay](PAY.md) uses the existing Stripe account to sell timed agent sessions.
+[Micro Pay](PAY.md) uses the existing Stripe account to sell timed agent sessions.
 Configure price and duration in Edit agent. GBP defaults to 100 credits per pound
 (£3 grants 300 credits); `MU_PAY_GBP_CREDITS_PER_POUND` optionally overrides this
 fixed product rate. Payment webhooks are required for settlement.
@@ -263,7 +263,7 @@ bucket, and a read that misses there falls back to the disk, so files stored
 before the change keep working with no migration. Copy them across at your
 leisure; the fallback stops mattering once you have.
 
-Keep the bucket **private**. Files are served through Mu, which checks who is
+Keep the bucket **private**. Files are served through Micro, which checks who is
 asking — a public bucket would let anyone holding an object URL route around
 that. The bucket is shared by durable services with fixed namespaces: Files
 uses `files/` and off-box backups use `backups/`.
@@ -324,7 +324,7 @@ DNS records are in the [mail guide](CHANNELS.md#mail), and [Who is allowed to se
 | `SOCIAL_UPDATES` | hosted Micro on, otherwise off | Enable a bounded hourly agent that reads recent public cached material (one-hour overlap, bounded six-hour initial/catch-up window) and may publish one reviewed native status of up to 500 characters. Set `off` to disable independently of blog generation. The Events schedule and a brief-style recovery check share the same durable hourly claim across restarts. No inference on unchanged content except one bounded retry of a definite model failure. |
 | `SOCIAL_ATPROTO` | off | `true` to watch the open social network — Bluesky's public firehose — for posts worth surfacing on `/social` |
 
-Off unless you turn it on. Everything else in Mu works with no configuration;
+Off unless you turn it on. Everything else in Micro works with no configuration;
 this one does not, because pulling strangers' posts into your instance is a
 decision about what you are willing to publish, and it is yours to make.
 
@@ -379,7 +379,7 @@ token.
 | `ASLAM_API_KEY` | Optional. Server-side Aslam.org account API key for `islam_read` full published references. Create it under Aslam Profile → Developers → API keys. `islam_search` remains public without it. |
 | `LDBWS_TOKEN` | Optional. National Rail Live Departure Boards legacy SOAP token or [Rail Data Marketplace](https://raildata.org.uk/) Live Departure Board subscription **consumer key** (not its consumer secret). Powers `transit_trains`. The JSON departure endpoint uses the `x-apikey` header. |
 | `LDBWS_PROVIDER` | Optional. `auto` (default) tries legacy SOAP, then the official Rail Data Marketplace JSON departure API only on an explicit authentication rejection. `soap` restricts requests to legacy SOAP; `rdm` uses the JSON departure API directly. Marketplace arrivals require a separate product and are not supported by this provider yet; legacy arrivals work as before. Both providers are fixed HTTPS destinations and redirects are not followed. |
-| `BROWSER_URL` | Remote browsers are disabled because Mu cannot enforce their network isolation. Unset this and use local Chromium. |
+| `BROWSER_URL` | Remote browsers are disabled because Micro cannot enforce their network isolation. Unset this and use local Chromium. |
 | `CHROME_PATH` | Optional path to local Chromium. Each request uses a fresh browser and a destination-checking proxy. Otherwise Chromium is discovered on PATH. |
 | `ALERTS` | Optional, default on. `off` stops this instance telling you anything. What it watches and what it would say is at `/admin/alerts`, including a button that sends one so you can check delivery works |
 | `ALERT_CALLS_PER_HOUR` | Optional, default 5000. Tool calls an hour across the whole instance before you are told. `0` stops watching it |
@@ -387,14 +387,14 @@ token.
 | `ALERT_DISK_PERCENT` | Optional, default 85. How full the disk holding the data directory may get. This is the one that is an outage rather than information: mail stops being accepted and the record stops being written. `0` stops watching it |
 | `ALERT_COOLDOWN_MINUTES` | Optional, default 360. How long after an alert fires before the same one may fire again. This is what makes a threshold safe to set low — crossing one costs a message, not a message every five minutes until it is fixed |
 | `SHELL_IMAGE` | Optional, default `alpine:3.20`. The image `/shell` gives each account a machine of. Small on purpose — an operator who has not thought about it does not silently get a gigabyte pulled the first time an agent tries something. Set it to what the work needs: `golang:1.26` for a Go checkout, `python:3.13-slim`, or an image of your own |
-| `SHELL_MEMORY` · `SHELL_CPUS` · `SHELL_PIDS` | Optional. What one machine may have. Memory defaults to a **quarter of what the host has**, floored at `256m` and capped at `2g` — not a flat number, because a flat `2g` on a 2GB VM is the whole box: the container stays inside its own cgroup while taking every free page, and the host's OOM killer then picks the largest process, which is the Mu server. CPU defaults to `1`, or `0.5` on a single-core box, for the same reason. Processes default to `512`, against a fork bomb. Docker's own syntax, so `512m` and `0.5` are fine, and setting any of them wins over the derived value. Swap is disabled — without that a container gets swap equal to its memory for free, and the symptom is the box thrashing while the container stays inside its limit |
+| `SHELL_MEMORY` · `SHELL_CPUS` · `SHELL_PIDS` | Optional. What one machine may have. Memory defaults to a **quarter of what the host has**, floored at `256m` and capped at `2g` — not a flat number, because a flat `2g` on a 2GB VM is the whole box: the container stays inside its own cgroup while taking every free page, and the host's OOM killer then picks the largest process, which is the Micro server. CPU defaults to `1`, or `0.5` on a single-core box, for the same reason. Processes default to `512`, against a fork bomb. Docker's own syntax, so `512m` and `0.5` are fine, and setting any of them wins over the derived value. Swap is disabled — without that a container gets swap equal to its memory for free, and the symptom is the box thrashing while the container stays inside its limit |
 | `SHELL_SHARED` | Disabled for account isolation. If previously enabled, new shell/SSH execution is refused. Migrate existing shared workspaces to per-account containers before unsetting this option. Shared volumes are not deleted or moved automatically. |
 | `SHELL_MAX_MACHINES` | Optional, default half the host's memory divided by what one machine takes, minimum 1. How many machines may run at once. Each holds its memory cap whether or not anybody is using it, so a box that fits two cannot host five however cheap a command is. Starting one past the cap stops the idlest machine rather than refusing the caller — the volume is untouched and their next command starts it again |
 | `SHELL_NETWORK` | Optional, default `bridge`. `none` gives machines no network at all. The default is on because a machine that cannot fetch a dependency or push a branch cannot do the thing this is for — what the container bounds is the host, not the internet |
 | `SHELL_MAX_SECONDS` | Optional, default 600. The longest one command may run, whatever it asked for. A command with no timeout of its own gets 120 |
-| `XMPP_PORT` | **On by default at `:5222`**; set it to `off` to close the door. A port to answer XMPP on, so `asim@your.domain` is a chat address as well as a mailbox — one account, one local part, reachable two ways. Conversations, Dino, Gajim and Monal are clients for it. Sign in with your username and an access token as the password, the same credential IMAP and submission take. XMPP supports agent JIDs such as `agent@your.domain` and `you+research@your.domain`. Email has a separate policy: only `agent@your.domain` invokes the assistant; personal plus-addresses are mail filters. Nothing in Mu terminates TLS, so bind it to loopback and put the proxy on 5223 — see the nginx `stream {}` section above, which is the same arrangement IMAP and submission use, plus the `_xmpps-client._tcp` SRV record a client needs to find it. Federation is on the separate `XMPP_S2S_PORT` below |
+| `XMPP_PORT` | **On by default at `:5222`**; set it to `off` to close the door. A port to answer XMPP on, so `asim@your.domain` is a chat address as well as a mailbox — one account, one local part, reachable two ways. Conversations, Dino, Gajim and Monal are clients for it. Sign in with your username and an access token as the password, the same credential IMAP and submission take. XMPP supports agent JIDs such as `agent@your.domain` and `you+research@your.domain`. Email has a separate policy: only `agent@your.domain` invokes the assistant; personal plus-addresses are mail filters. Nothing in Micro terminates TLS, so bind it to loopback and put the proxy on 5223 — see the nginx `stream {}` section above, which is the same arrangement IMAP and submission use, plus the `_xmpps-client._tcp` SRV record a client needs to find it. Federation is on the separate `XMPP_S2S_PORT` below |
 | `XMPP_S2S_PORT` | **On by default at `:5269`**; set it to `off` to keep this instance to itself. The federated port, where other XMPP servers connect so that `asim@your.domain` can message somebody on any Prosody, ejabberd or Openfire deployment, and they can message back. Servers prove which domain they are by dialback (XEP-0220): they hand over a key and this instance opens its own connection to the domain they claim and asks whether the key is theirs, so a server that cannot receive mail at the domain it claims cannot pass. That means two things for DNS. Publish `_xmpp-server._tcp.your.domain` pointing at this host on 5269, or make sure `your.domain` itself resolves to it, because that is where other servers look and where the verification call comes back to. And unlike `XMPP_PORT` this one faces the internet directly rather than through the proxy: STARTTLS is offered with a self-signed certificate generated on first use, which is correct here because dialback and not the certificate is what proves the domain — every federated server skips certificate verification on this port for that reason. Turn it off if you want your own people on XMPP without accepting connections from every other server on the internet |
-| `SHELL_SSH_PORT` | Optional, **off by default**. A shared SSH port for Shell (`ssh -p 2222 you@host`) and Files (`sftp -P 2222 you@host`). Mu is the SSH server; no `sshd` runs inside a container and SFTP never exposes the container or host filesystem. Keys are account credentials shared by both doors, with no passwords, and the username is ignored: which key signed the handshake says who you are. There is no default because `22` on the host is the host's own `sshd` and taking it by accident locks you out. Register the same key at `/files` or `/shell` |
+| `SHELL_SSH_PORT` | Optional, **off by default**. A shared SSH port for Shell (`ssh -p 2222 you@host`) and Files (`sftp -P 2222 you@host`). Micro is the SSH server; no `sshd` runs inside a container and SFTP never exposes the container or host filesystem. Keys are account credentials shared by both doors, with no passwords, and the username is ignored: which key signed the handshake says who you are. There is no default because `22` on the host is the host's own `sshd` and taking it by accident locks you out. Register the same key at `/files` or `/shell` |
 | `SHELL_IDLE_MINUTES` | Optional, default 30. How long a machine may sit doing nothing before it is stopped. Stopping is not deleting: the `/work` volume is untouched and the next command starts it again in about a second. This is what bounds the memory of machines nobody is using, which a price on commands would not have — the cost is the idle container rather than the calls |
 | `OS_MAPS_KEY` | Optional. Ordnance Survey Data Hub key, for `/maps` — the basemap under anything spatial. Free tier at osdatahub.os.uk. Britain only. Without it the service still serves every tile this instance has already fetched, so a lapsed key degrades to the region you have already used rather than to nothing. Tiles are free to callers; what bounds them is `TILE_FETCH_PER_HOUR` |
 | `TILE_FETCH_PER_HOUR` | Optional, default 2000. How many tiles one account may make this instance fetch from Ordnance Survey in an hour. Tiles already held are served without limit and without a session, because serving one again costs nothing — this bounds only what is spent upstream. Raise it to seed a region on purpose |
@@ -520,9 +520,9 @@ without changing the token gets you a 401 — `mu login <url>` does both.
 It defaults to disabled. Access also requires an authenticated human account with
 `Admin` set and `Agent` unset. Personal access tokens must carry an explicit
 `operator` permission as well as any required service scope; existing unscoped
-tokens do not inherit it. Calls within Mu agent runs and x402 identities are
+tokens do not inherit it. Calls within Micro agent runs and x402 identities are
 refused. This policy does not install host-management capabilities or grant OS
-privileges. Mu's existing service user and sandbox permissions are unchanged.
+privileges. Micro's existing service user and sandbox permissions are unchanged.
 
 The separately configured tools host includes `X-Mu-Catalogue-Version` and
 `X-Mu-Tool-Count` headers. Reconnect MCP clients to refresh discovery after a
@@ -563,7 +563,7 @@ agent. The Account page has a **Codex preview** section for admins only.
 The preview currently requires Linux, Bubblewrap (`apt install bubblewrap` on
 Debian/Ubuntu), permitted unprivileged user namespaces, and the native
 Codex **0.156.1** executable (standalone or installed through npm). `CODEX_BINARY` can specify its absolute path; the
-default is `codex` on PATH. For an npm installation, Mu resolves the launcher to its bundled Linux binary
+default is `codex` on PATH. For an npm installation, Micro resolves the launcher to its bundled Linux binary
 without running JavaScript or exposing the npm package tree to the sandbox.
 Install optional dependencies when using npm (`npm install -g @openai/codex@0.156.1`).
 Set the same executable path in the server environment and the setup shell.

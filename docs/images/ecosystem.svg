@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="720" height="922" viewBox="0 0 760 974" role="img" aria-labelledby="title description">
-  <title id="title">Mu product architecture</title>
-  <desc id="description">Home is for using and discovering, with Feed, Inbox and Calendar. Studio is for creating and publishing: build, test and iterate. Both use apps, agents and workflows, which share services (Mail, Events, News, Search, Weather and Video) and platform controls (Account, Admin, Backups, Config, Activity, Logs, Usage and Status) in Mu.</desc>
+  <title id="title">Micro product architecture</title>
+  <desc id="description">Home is for using and discovering, with Feed, Inbox and Calendar. Studio is for creating and publishing: build, test and iterate. Both use apps, agents and workflows, which share services (Mail, Events, News, Search, Weather and Video) and platform controls (Account, Admin, Backups, Config, Activity, Logs, Usage and Status) in Micro.</desc>
   <style>
     .frame { fill: #fff; stroke: #e1e1e1; }
     .card { fill: #f8f8f8; stroke: #e1e1e1; }
@@ -70,5 +70,5 @@
   <text class="detail" x="380" y="760" text-anchor="middle">Account · Admin · Backups · Config</text>
   <text class="detail" x="380" y="801" text-anchor="middle">Activity · Logs · Usage · Status</text>
   <rect class="base" x="33" y="853" width="694" height="86" rx="17"/>
-  <text class="label" x="380" y="909" text-anchor="middle">Mu</text>
+  <text class="label" x="380" y="909" text-anchor="middle">Micro</text>
 </svg>

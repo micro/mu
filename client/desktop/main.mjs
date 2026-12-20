@@ -9,7 +9,7 @@ import {
   screen,
 } from "electron";
 import { readFile, writeFile, rm, mkdir } from "node:fs/promises";
-import { writeFileSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { serve, secureOrigin, validSession } from "./server.mjs";
@@ -17,6 +17,10 @@ import { restoreWindow, menuTemplate } from "./window.mjs";
 const directory = dirname(fileURLToPath(import.meta.url));
 let window, server;
 let showWindow = () => {};
+// Keep the original encrypted session, preferences and window geometry after the display-name change.
+const legacyUserData = join(app.getPath("appData"), "Mu");
+mkdirSync(legacyUserData, { recursive: true, mode: 0o700 });
+app.setPath("userData", legacyUserData);
 app.enableSandbox();
 if (!app.requestSingleInstanceLock()) app.quit();
 else {
@@ -132,7 +136,7 @@ else {
           ...bounds,
           minWidth: 360,
           minHeight: 480,
-          title: "Mu",
+          title: "Micro",
           autoHideMenuBar: false,
           webPreferences: {
             preload: join(directory, "preload.cjs"),
@@ -178,7 +182,7 @@ else {
             }
             const answer = await dialog.showMessageBox(window, {
               type: "question",
-              message: "Allow Mu to use your microphone?",
+              message: "Allow Micro to use your microphone?",
               buttons: ["Cancel", "Allow"],
               defaultId: 0,
               cancelId: 0,
@@ -234,7 +238,7 @@ else {
       });
     })
     .catch((error) => {
-      dialog.showErrorBox("Mu could not start", error.message);
+      dialog.showErrorBox("Micro could not start", error.message);
       app.quit();
     });
   app.on("window-all-closed", () => {

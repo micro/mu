@@ -10,7 +10,7 @@
       var queue=Array.isArray(args.queue)?args.queue.map(item).filter(Boolean).slice(0,200):[];var index=queue.findIndex(function(v){return v.id===args.id});if(index<0){queue=[{id:args.id,title:''}];index=0}if(!queue[index].title&&typeof args.title==='string')queue[index].title=args.title.slice(0,240);
       var heading=document.createElement('h2');heading.className='app-media-title';heading.id='app-media-title';heading.setAttribute('aria-live','polite');dialog.setAttribute('aria-labelledby',heading.id);
       var bar=document.createElement('div');bar.className='form-actions';var previous=document.createElement('button');previous.type='button';previous.textContent='Previous';var next=document.createElement('button');next.type='button';next.textContent='Next';bar.append(previous,next);var close=document.createElement('button');close.textContent='Back to app';close.type='button';bar.append(close);
-      var player=document.createElement('iframe');player.title='Mu video player';player.allow='autoplay; fullscreen';player.allowFullscreen=true;
+      var player=document.createElement('iframe');player.title='Micro video player';player.allow='autoplay; fullscreen';player.allowFullscreen=true;
       var sequence=0;
       previous.hidden=next.hidden=!!args.audio;
       function navigate(){

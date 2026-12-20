@@ -29,9 +29,9 @@ func ready(addr string, activated bool) {
 	}
 	app.Announce("")
 	if activated {
-		app.Announce("  Mu is running on a systemd socket — restarts queue rather than refusing")
+		app.Announce("  Micro is running on a systemd socket — restarts queue rather than refusing")
 	} else {
-		app.Announce("  Mu is running at http://%s", where)
+		app.Announce("  Micro is running at http://%s", where)
 	}
 
 	if missing := missingPieces(); len(missing) > 0 {

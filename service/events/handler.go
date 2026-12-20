@@ -110,7 +110,7 @@ func handler(w http.ResponseWriter, r *http.Request, draft *Draft) {
 			status = r.URL.Query().Get("connection")
 		}
 		body := `<div class="page-col page-stack"><div class="form-actions"><a href="/events">All events</a></div>` +
-			calendarCard(owner, status, csrf) + `<p>Reminders you schedule in Mu appear in Inbox and on subscribed devices.</p></div>`
+			calendarCard(owner, status, csrf) + `<p>Reminders you schedule in Micro appear in Inbox and on subscribed devices.</p></div>`
 		app.Respond(w, r, app.Response{Title: "Calendar settings", HTML: body})
 		return
 	}
@@ -256,7 +256,7 @@ func calendarCard(owner, status, csrf string) string {
 			}
 		}
 		b.WriteString(`<h4 class="m-0 mb-2 text-base">` + html.EscapeString(ExternalName) + who + `</h4>`)
-		b.WriteString(`<p class="text-sm text-secondary m-0 mb-3">Read-only. Mu can see what's on it, and cannot change it.</p>`)
+		b.WriteString(`<p class="text-sm text-secondary m-0 mb-3">Read-only. Micro can see what's on it, and cannot change it.</p>`)
 		b.WriteString(calendarsHTML(owner, csrf))
 		checked := ""
 		if google.CalendarReminders(owner) {
@@ -264,10 +264,10 @@ func calendarCard(owner, status, csrf string) string {
 		}
 		b.WriteString(`<form method="POST" action="/events" class="form page-section"><input type="hidden" name="_csrf" value="` + html.EscapeString(csrf) +
 			`"><input type="hidden" name="action" value="calendar-reminders"><label class="check-label"><input type="checkbox" name="enabled" value="yes"` + checked +
-			`><span>Send upcoming Google Calendar events to Inbox</span></label><p class="text-sm text-muted">Mu checks the selected calendars and sends a reminder shortly before timed events.</p><div class="form-actions"><button type="submit">Save reminders</button><a href="/account?view=google-access#google-access">Manage Google access</a></div></form>`)
+			`><span>Send upcoming Google Calendar events to Inbox</span></label><p class="text-sm text-muted">Micro checks the selected calendars and sends a reminder shortly before timed events.</p><div class="form-actions"><button type="submit">Save reminders</button><a href="/account?view=google-access#google-access">Manage Google access</a></div></form>`)
 	} else {
 		b.WriteString(`<h4 class="m-0 mb-2 text-base">Connect your ` + html.EscapeString(ExternalName) + `</h4>`)
-		b.WriteString(`<p class="text-sm text-secondary m-0 mb-3">Right now "when am I free" only counts what you scheduled here. Connect Google Calendar and choose which calendars to include. Read-only — Mu can see what's on it, and cannot change it.</p>`)
+		b.WriteString(`<p class="text-sm text-secondary m-0 mb-3">Right now "when am I free" only counts what you scheduled here. Connect Google Calendar and choose which calendars to include. Read-only — Micro can see what's on it, and cannot change it.</p>`)
 		b.WriteString(`<a href="/oauth2/google/calendar" class="btn">Connect ` + html.EscapeString(ExternalName) + `</a>`)
 	}
 	b.WriteString(`</div>`)

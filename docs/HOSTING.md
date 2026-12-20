@@ -11,7 +11,7 @@ Create `/etc/systemd/system/mu.service`:
 
 ```ini
 [Unit]
-Description=Mu personal space
+Description=Micro personal space
 After=network.target
 # Docker, if this instance offers a shell or lets apps run commands. Wants
 # rather than Requires: a machine with no Docker should still serve everything
@@ -85,12 +85,12 @@ deploy is a few seconds of refused connections — nginx turns those into 502s,
 and it looks like "the server takes ages to come back" even when the process
 itself starts in well under a second.
 
-Mu already knows how to adopt a socket systemd is holding for it. Give it one:
+Micro already knows how to adopt a socket systemd is holding for it. Give it one:
 
 ```ini
 # /etc/systemd/system/mu.socket
 [Unit]
-Description=Mu web socket
+Description=Micro web socket
 
 [Socket]
 ListenStream=8080
@@ -216,13 +216,13 @@ server {
 a connection the browser thinks is insecure, and it is that header the server
 reads to know it is behind TLS.
 
-Mu terminates no TLS itself. Everything else that needs it — IMAP, submission,
+Micro terminates no TLS itself. Everything else that needs it — IMAP, submission,
 XMPP for clients — goes in the `stream {}` block below, and the two federated
 ports are the exceptions that want nothing in front of them at all.
 
 ## Tor Hidden Service (Optional)
 
-Mu can be accessed as a Tor hidden service (.onion) for anonymous access.
+Micro can be accessed as a Tor hidden service (.onion) for anonymous access.
 
 ### 1. Install Tor
 
@@ -283,7 +283,7 @@ No TLS needed — Tor provides end-to-end encryption for .onion addresses.
 **Export your workspace:** sign in, open [Account → Your data](/account#data),
 and select **Download export**. The ZIP contains your account-owned workspace
 content and a manifest of inclusions and exclusions, not provider credentials,
-payment credentials or wallet keys. The same section accepts a Mu export ZIP
+payment credentials or wallet keys. The same section accepts a Micro export ZIP
 and can safely import its private notes, files, generated images, app data,
 contacts and conversation history into another account. Generated images are
 restored only when the export holds
@@ -316,7 +316,7 @@ disk, so it is greppable and diffable, with two exceptions: the search index is
 SQLite in `~/.mu/data/index.db` (`MU_USE_SQLITE=0` puts it back in JSON), and
 setting `S3_*` moves stored file bytes to an object store (see the [configuration reference](CONFIGURATION.md#object-storage-and-generation-policy)).
 
-Create a portable archive while Mu is stopped, verify it independently, and
+Create a portable archive while Micro is stopped, verify it independently, and
 restore it into a new directory before relying on it:
 
 ```bash
@@ -350,7 +350,7 @@ that sets `HOME` itself still gets exactly what it asked for. See
 
 There are two independent update paths:
 
-- **Mu runtime:** micro.mu already deploys successful main-branch builds through
+- **Micro runtime:** micro.mu already deploys successful main-branch builds through
   GitHub Actions. Self-hosted operators can use the source update below; binary
   installs use published GitHub releases. A source merge does not publish a
   new binary release.

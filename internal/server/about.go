@@ -21,15 +21,15 @@ func AboutHandler(w http.ResponseWriter, r *http.Request) {
 			Description: "A personal workspace for apps, AI assistants, email and calendars.",
 			HTML: `<div class="public-app-hub"><article class="record-card">
 <h2>A personal workspace for everyday life</h2>
-<p>Mu brings your apps, email and calendar together. Micro is the AI assistant built into your workspace.</p>
+<p>Micro brings your apps, email and calendar together. Micro is the AI assistant built into your workspace.</p>
 <h3>Start your day</h3>
 <p>Open <a href="/">Home</a> to see what’s coming up, check your inbox and pick up where you left off in your favourite apps. Your Feed brings together updates like the weather, headlines and videos.</p>
 <h3>Ask Micro for help</h3>
 <p>Ask “What’s on my calendar tomorrow?” or “Remind me to put the bins out on Wednesday.” You can also create an agent with its own instructions and tools for a particular job.</p>
 <h3>Use an app or make your own</h3>
 <p>Explore <a href="/apps">Apps</a> for tools, games and learning activities. In <a href="/studio">Studio</a>, describe what you need, like a maths game to practise number bonds. Try it, refine it and keep it private or share it with others.</p>
-<h3>Choose where to run Mu</h3>
-<p>Micro XYZ Ltd runs micro.mu. You can use this hosted service or <a href="/install">run Mu on your own server</a>. The <a href="https://github.com/micro/mu">source code is on GitHub</a>.</p>
+<h3>Choose where to run Micro</h3>
+<p>Micro XYZ Ltd runs micro.mu. You can use this hosted service or <a href="/install">run Micro on your own server</a>. The <a href="https://github.com/micro/mu">source code is on GitHub</a>.</p>
 <p><a href="/pricing">View pricing</a> · <a href="/">Back to Home</a></p>
 </article></div>`,
 		})
@@ -38,19 +38,19 @@ func AboutHandler(w http.ResponseWriter, r *http.Request) {
 	var b strings.Builder
 	b.WriteString(app.Column())
 	b.WriteString(`<section class="record-card"><h2>Your personal space</h2>
-<p>Mu is a self-hosted personal space for mail, apps and assistants. Open a learning game, keep a shopping list, return to a conversation or ask Micro for help.</p>
-<p>Mu is the software that runs this space. Micro is its general-purpose assistant. You can use the hosted service here or run Mu on your own server and access it from your phone, tablet or computer.</p></section>
+<p>Micro is a self-hosted personal space for mail, apps and assistants. Open a learning game, keep a shopping list, return to a conversation or ask Micro for help.</p>
+<p>Micro includes a built-in general-purpose assistant of the same name. You can use the hosted service here or run Micro on your own server and access it from your phone, tablet or computer.</p></section>
 <section class="record-card"><h2>Your domain. Your space.</h2>
 <p>A custom email domain is personal, but the account behind it often depends on a single provider. Losing that account can disrupt your mail, files and access to other services.</p>
-<p>Mu is an attempt to bring that personal space onto a server you control. Keep your domain, choose your tools and connect the assistants you want to use. Personal computing’s sense of ownership, with access from your phone, tablet or computer.</p>
-<p>The direction is an alternative for people using a business workspace for personal or family needs. Mu is still developing: it is not yet a complete replacement for Gmail, Google Drive or collaborative office tools.</p></section>
+<p>Micro is an attempt to bring that personal space onto a server you control. Keep your domain, choose your tools and connect the assistants you want to use. Personal computing’s sense of ownership, with access from your phone, tablet or computer.</p>
+<p>The direction is an alternative for people using a business workspace for personal or family needs. Micro is still developing: it is not yet a complete replacement for Gmail, Google Drive or collaborative office tools.</p></section>
 <section class="record-card"><h2>Use it yourself. Share what you choose.</h2>
 <p>Apps give everyday tasks their own interface: a maths game for your child, a video playlist or a notebook. Share a public app by link so someone else can open it without signing up. Your private conversations and account stay separate.</p>
 <p>Generate an app from a description, bring one you made with another assistant, or adapt an app from the <a href="https://github.com/micro/xyz">open apps repository</a>. Try generated apps before sharing them. Apps can use the server’s services, subject to the visitor’s permissions.</p></section>
 <section class="record-card"><h2>Own the installation, keep it recoverable</h2>
-<p>Mu runs the accounts, data and tools that make up your personal space. Apps provide interfaces, services provide capabilities such as search, files and video, and agents use permitted services to help with requests. Home and Inbox bring your activity together.</p>
+<p>Micro runs the accounts, data and tools that make up your personal space. Apps provide interfaces, services provide capabilities such as search, files and video, and agents use permitted services to help with requests. Home and Inbox bring your activity together.</p>
 <p>Self-hosting lets you choose where the runtime and its stored data live. External model providers and connected services still receive the information needed for requests you make through them.</p>
-<p>Running your own mail domain requires DNS, TLS and delivery configuration. Backups, exports and tested recovery matter as much as where the server runs; a guided migration and recovery experience is still work to do.</p><p><a href="/install">Install Mu</a> · <a href="/developers">Build apps and connect assistants</a></p></section>`)
+<p>Running your own mail domain requires DNS, TLS and delivery configuration. Backups, exports and tested recovery matter as much as where the server runs; a guided migration and recovery experience is still work to do.</p><p><a href="/install">Install Micro</a> · <a href="/developers">Build apps and connect assistants</a></p></section>`)
 
 	action := `<a class="btn" href="/signup">Get started</a>`
 	if _, account := auth.TrySession(r); account != nil {

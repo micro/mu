@@ -1,8 +1,8 @@
 # The personal space
 
-Mu is the self-hostable runtime for your own place on the internet: a personal workspace with the tools you need and an assistant that works for you. The target is personal and family use, including people using a business workspace mainly for custom-domain email. This is a direction, not a claim of Google Workspace feature parity.
+Micro is the self-hostable runtime for your own place on the internet: a personal workspace with the tools you need and an assistant that works for you. The target is personal and family use, including people using a business workspace mainly for custom-domain email. This is a direction, not a claim of Google Workspace feature parity.
 
-Mu hosts the apps, agents, services and conversations. The interface connects them into one personal space. Home is the launcher; Micro is an action and creation interface within it.
+Micro hosts the apps, agents, services and conversations. The interface connects them into one personal space. Home is the launcher; Micro is an action and creation interface within it.
 
 See [Mail, administration and app delivery](PERSONAL_SPACE_DELIVERY.md) for the
 source audit, proposed boundaries, delivery order and acceptance tests. Connecting
@@ -14,7 +14,7 @@ an existing mailbox comes before migration or changing domain mail routing.
 2. **Make open clients work.** Keep operator configuration separate from the ordinary user's Account → Clients setup. Prove IMAP/SMTP, XMPP, SSH/SFTP and first-party clients against a real release; show the actual public address, protocol security, scoped credential and disabled state. Add CalDAV and CardDAV over the existing Events and Contacts stores, not new calendars and address books. Evaluate WebDAV over Files after the existing SFTP experience is reliable. Installation must work without AI, with optional guided provider setup.
 3. **Keep the personal space recoverable.** Inventory data and external stores, provide consistent backups and usable exports, test restoration on another server, and document upgrades and rollback. The optional maintenance helper is not a full backup or self-management system.
 4. **Find, add and create apps.** Build on the current JSON importer and generation flow with a browsable catalogue, dependency information, preview/testing and deliberate sharing. Preserve maintained sources and service permissions.
-5. **Bring your assistant.** Make MCP setup, token scopes and common app/mail/file tasks easy to discover. Keep HTTP/SDK parity and distinguish tool access from asking Mu's agent. Verify model selection, private context, action approvals and scheduled work across restarts. Never put an admin credential into a normal app or agent flow.
+5. **Bring your assistant.** Make MCP setup, token scopes and common app/mail/file tasks easy to discover. Keep HTTP/SDK parity and distinguish tool access from asking Micro's agent. Verify model selection, private context, action approvals and scheduled work across restarts. Never put an admin credential into a normal app or agent flow.
 6. **Share with people.** Build on accounts, invitations and groups; define shared data ownership and child restrictions before presenting a household profile switcher as a security boundary.
 
 Each milestone needs an end-to-end test from a fresh installation, plus failure

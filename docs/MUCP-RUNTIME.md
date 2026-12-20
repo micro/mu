@@ -1,22 +1,22 @@
 <!-- SPDX-License-Identifier: Apache-2.0 -->
 
-# Mu runtime contracts over MUCP
+# Micro runtime contracts over MUCP
 
-Status: implementation profile for Mu's current `mu.assistant.v1` and direct
+Status: implementation profile for Micro's current `mu.assistant.v1` and direct
 service contracts. This is separate from the [MUCP core](MUCP.md) and
 [HTTPS binding](MUCP-HTTP.md). Implementing MUCP does not require implementing
-Mu, an assistant, a model provider, billing, Home or Inbox.
+Micro, an assistant, a model provider, billing, Home or Inbox.
 
 The schemas in [proto](https://github.com/micro/mu/tree/main/proto) are normative
 for field names, types, defaults and enum values at the same repository revision
 as this document. Use a pinned revision of the specification and schemas together.
 Generated types do not define authorization or operation semantics by themselves.
-The sections below define those semantics and identify Mu-specific integration.
+The sections below define those semantics and identify Micro-specific integration.
 
 ## Layers
 
 MUCP carries requests and responses without prescribing a runtime's architecture.
-Mu's service contracts describe domain capabilities, including Chat, Groups and
+Micro's service contracts describe domain capabilities, including Chat, Groups and
 Contacts. Home, Inbox, Agent and Services compose those capabilities into the
 personal space. The Assistant contract covers its agent interactions; it does not
 make all activity depend on an assistant. Inbox provides the local view of messages and notifications;
@@ -42,7 +42,7 @@ permission to forward the caller's credentials. Those need separate contracts.
 
 ## Discovery profile
 
-Mu advertises service `assistant`, contract `mu.assistant.v1` and its registered
+Micro advertises service `assistant`, contract `mu.assistant.v1` and its registered
 assistant/composition operations in the public discovery document. Its features
 are `threadRecovery`, `durableSubmission`, `streaming`, `cancellation` and
 `automaticRetry`; only the first two are currently true. Its limits are
@@ -234,14 +234,14 @@ not prove that external effects were rolled back. Do not automatically resubmit.
 The current profile does not specify a portable scheduler or exactly-once tool
 execution. Stronger terminal immutability, ordering between simultaneous requests
 on one thread, and the precise race between deletion and receipt recovery need
-further specification and implementation tests before being promised. Mu currently
+further specification and implementation tests before being promised. Micro currently
 serializes submission acceptance in one process. That lock is not a protocol
 requirement for other implementations.
 
-Mu's OAuth URLs, token lifetimes, local credential stores and signed pagination
+Micro's OAuth URLs, token lifetimes, local credential stores and signed pagination
 implementation above describe its deployment. Independently implemented servers
 need compatible externally observable authorization and pagination behaviour,
-not Mu's storage layout or platform-specific credential code. A general OAuth
+not Micro's storage layout or platform-specific credential code. A general OAuth
 bootstrap/discovery profile remains work ahead; the core does not pretend that
 knowing a runtime origin is sufficient to acquire credentials automatically.
 

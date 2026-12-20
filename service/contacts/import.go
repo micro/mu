@@ -99,14 +99,14 @@ func googleCard(r *http.Request, owner, query string) string {
 	case "connected":
 		b += `<p role="status">Connected.</p>`
 	case "service-disconnected":
-		b += `<p role="status">Disconnected in Mu. Other Google services are unchanged.</p>`
+		b += `<p role="status">Disconnected in Micro. Other Google services are unchanged.</p>`
 	case "declined", "failed":
 		b += `<p role="status">Google Contacts was not connected. Please try again.</p>`
 	}
 	if !HasExternal(owner) {
-		return b + `<p>Look up contacts from Google without copying them into Mu. Read-only.</p><a class="btn" href="/oauth2/google/contacts">Connect Google Contacts</a></section>`
+		return b + `<p>Look up contacts from Google without copying them into Micro. Read-only.</p><a class="btn" href="/oauth2/google/contacts">Connect Google Contacts</a></section>`
 	}
-	b += `<p>Connected · Read-only. Disconnecting here stops Mu from accessing Contacts without changing your other Google services.</p><div class="form-actions">` +
+	b += `<p>Connected · Read-only. Disconnecting here stops Micro from accessing Contacts without changing your other Google services.</p><div class="form-actions">` +
 		app.GoogleDisconnectForm("contacts", "Google Contacts", "/contacts", auth.CSRFToken(r)) +
 		`<a href="/account?view=google-access#google-access">Manage Google access</a></div>`
 	var people []google.Person

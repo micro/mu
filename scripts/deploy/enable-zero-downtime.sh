@@ -42,7 +42,7 @@ echo "zero-downtime: $SVC binds $ADDR -> socket ListenStream=$LISTEN (port $PORT
 echo "zero-downtime: writing $SOCK + drop-in..."
 run tee "$UNIT_DIR/$SOCK" >/dev/null <<EOF
 [Unit]
-Description=Mu web socket
+Description=Micro web socket
 [Socket]
 ListenStream=$LISTEN
 Service=$SVC

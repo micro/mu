@@ -3,7 +3,7 @@
 A model composes an LLM with a foundation, instructions, knowledge and services.
 An agent uses that composition for a purpose and owns its execution.
 
-This package owns Mu's model composition, shared foundation, system-prompt
+This package owns Micro's model composition, shared foundation, system-prompt
 building, provider selection, inference, metering and health. Both the
 agent and background writing paths use it. `Default()` returns a fresh definition
 with Reminder and Aslam identified as reference sources through the existing

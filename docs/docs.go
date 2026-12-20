@@ -29,7 +29,7 @@ var pages = []page{
 	{Path: "/help/app-ui", Filename: "APPS_UI.md", Title: "App UI kit"},
 	{Path: "/help/app-installation", Filename: "APP_INSTALLATION.md", Title: "Install app packages"},
 	{Path: "/help/agent-apps", Filename: "AGENT_APPS.md", Title: "Agent apps"},
-	{Path: "/help/pay", Filename: "PAY.md", Title: "Mu Pay"},
+	{Path: "/help/pay", Filename: "PAY.md", Title: "Micro Pay"},
 	{Path: "/help/public-content", Filename: "PUBLIC_CONTENT.md", Title: "Publishing for people and agents"},
 	{Path: "/help/app-sales", Filename: "APP_SALES.md", Title: "App sales"},
 	{Path: "/help/agent-api", Filename: "AGENT-API.md", Title: "Agent integration"},
@@ -43,7 +43,7 @@ var pages = []page{
 	{Path: "/help/personal-space-delivery", Filename: "PERSONAL_SPACE_DELIVERY.md", Title: "Mail, administration and app delivery"},
 	{Path: "/help/mucp", Filename: "MUCP.md", Title: "Micro Communication Protocol"},
 	{Path: "/help/mucp-http", Filename: "MUCP-HTTP.md", Title: "MUCP HTTPS binding"},
-	{Path: "/help/mucp-runtime", Filename: "MUCP-RUNTIME.md", Title: "Mu runtime contracts"},
+	{Path: "/help/mucp-runtime", Filename: "MUCP-RUNTIME.md", Title: "Micro runtime contracts"},
 	{Path: "/help/mucp-conformance", Filename: "MUCP-CONFORMANCE.md", Title: "Testing MUCP implementations"},
 }
 

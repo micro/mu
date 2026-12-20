@@ -1,8 +1,8 @@
 {
   "name": "mu-desktop",
-  "productName": "Mu",
+  "productName": "Micro",
   "version": "2.17.6",
-  "description": "Mu personal assistant",
+  "description": "Micro personal assistant",
   "author": {
     "name": "Micro XYZ Ltd",
     "email": "admin@micro.mu"
@@ -24,7 +24,7 @@
   },
   "build": {
     "appId": "mu.micro.desktop",
-    "productName": "Mu",
+    "productName": "Micro",
     "asar": true,
     "files": [
       "main.mjs",
@@ -51,7 +51,7 @@
       "category": "public.app-category.productivity",
       "hardenedRuntime": true,
       "extendInfo": {
-        "NSMicrophoneUsageDescription": "Mu uses your microphone when you ask it to listen."
+        "NSMicrophoneUsageDescription": "Micro uses your microphone when you ask it to listen."
       },
       "artifactName": "mu-macos-${arch}.${ext}"
     },

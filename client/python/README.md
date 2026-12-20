@@ -1,4 +1,4 @@
-# Mu Python SDK
+# Micro Python SDK
 
 Async standard-library client for Python 3.11+. Apache-2.0.
 The proposed distribution is `micro-mu`, importing as `mu`; it is not yet published
@@ -17,7 +17,7 @@ async def main():
 asyncio.run(main())
 ```
 
-Install the SDK in your application and point it at any Mu runtime you have access to,
+Install the SDK in your application and point it at any Micro runtime you have access to,
 including a self-hosted server. Use a separate client and credential for each server;
 server selection does not imply federated identity or cross-server permissions.
 

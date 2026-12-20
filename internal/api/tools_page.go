@@ -365,7 +365,7 @@ func connectSection(r *http.Request) string {
 	b.WriteString(`<h4>Claude Desktop</h4>`)
 	b.WriteString(`<p class="card-desc">Settings &rarr; Connectors &rarr; Add custom connector, ` +
 		`and paste <code>` + html.EscapeString(base) + `/mcp</code>. It opens a browser and asks you ` +
-		`to sign in to Mu — no token needed. Pasting the URL into ` +
+		`to sign in to Micro — no token needed. Pasting the URL into ` +
 		`<code>claude_desktop_config.json</code> will not work: that file only takes local ` +
 		`command-line servers.</p>`)
 	b.WriteString(`</div>`)

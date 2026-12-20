@@ -53,7 +53,7 @@ func greet(accountID, name string) {
 		Display:   "Micro",
 		From:      mail.SharedAgentAddress(),
 		To:        accountID,
-		Subject:   "Welcome to Mu",
+		Subject:   "Welcome to Micro",
 		Body:      welcomeBody(accountID, name),
 		MessageID: id,
 	}); err != nil {
@@ -83,7 +83,7 @@ func welcomeBodyWithModel(accountID, name string, configured bool) string {
 	}
 
 	var b strings.Builder
-	fmt.Fprintf(&b, "<p>Hello%s — welcome to Mu.</p>", html.EscapeString(who))
+	fmt.Fprintf(&b, "<p>Hello%s — welcome to Micro.</p>", html.EscapeString(who))
 	b.WriteString("<p>Open your apps from " + link("/home") + ", read conversations in " + link("/inbox") + ", or use calendar, docs and files from " + link("/services") + ". Find more apps in " + link("/apps/-/catalog") + ".</p>")
 	if configured {
 		b.WriteString("<p>Reply here or open " + link("/agent/micro") + " to ask Micro for help. It can use the tools enabled on this server. Model calls and paid services may use credits.</p>")

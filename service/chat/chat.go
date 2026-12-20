@@ -70,7 +70,7 @@ type SummaryMetadata struct {
 
 func currentSummaryMeta() SummaryMetadata {
 	if summaryMeta.Status == "" {
-		return SummaryMetadata{Source: "Mu indexed public content", Status: "unavailable"}
+		return SummaryMetadata{Source: "Micro indexed public content", Status: "unavailable"}
 	}
 	return summaryMeta
 }
@@ -1120,7 +1120,7 @@ func Load() {
 		} else {
 			app.Log("chat", "Loaded %d summaries from disk", len(summaries))
 			if len(summaries) > 0 {
-				summaryMeta = SummaryMetadata{Source: "Mu indexed public content", Status: "cached"}
+				summaryMeta = SummaryMetadata{Source: "Micro indexed public content", Status: "cached"}
 			}
 		}
 	}

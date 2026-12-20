@@ -2,7 +2,7 @@
 
 An agent defines a purpose, instructions and a set of permitted services. A workflow defines a reusable process executed by agents. The current catalogue format runs an ordered sequence of agent instructions against supplied input; Studio supports authoring and scheduling these bounded sequences.
 
-Mu works with no catalogue. To install one, set MU_CATALOGUE_DIR to an absolute path containing agents/ and workflows/ and restart the process. This may be a local directory or a reviewed Git checkout. Configure a model that supports public requests (including a local OpenAI-compatible server). The catalogue never supplies credentials or a model. Only install definitions you intend to make discoverable on this server.
+Micro works with no catalogue. To install one, set MU_CATALOGUE_DIR to an absolute path containing agents/ and workflows/ and restart the process. This may be a local directory or a reviewed Git checkout. Configure a model that supports public requests (including a local OpenAI-compatible server). The catalogue never supplies credentials or a model. Only install definitions you intend to make discoverable on this server.
 
 For Git sources, clone the chosen repository, check out a reviewed commit with git checkout --detach, and mount it read-only. No background fetch, installer script, repository account or hosted Micro subscription is needed. To update, stage a new reviewed checkout, validate it and switch the configured directory. To remove, unset the variable. Files are read at request time. Invalid files reject the snapshot. Each file is limited to 16 KiB and each folder to 1,000 entries.
 
@@ -37,7 +37,7 @@ supplied input and public tools only; they do not inherit private mail, calendar
 
 Save one to five ordered instructions. Run now or schedule once, daily, weekdays or
 weekly in your account timezone. Recurrence reuses the supplied input. Studio shows the
-standard credit quote; public tool calls may add charges. Runs are queued using Mu's
+standard credit quote; public tool calls may add charges. Runs are queued using Micro's
 existing durable scheduler, with results delivered to Inbox. If the definition, agent
 scope, selected agent model or standard price changes, an outdated run stops and a
 recurring schedule is paused. Cancel future occurrences or dismiss completed runs from

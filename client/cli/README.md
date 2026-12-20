@@ -1,6 +1,6 @@
-# Mu CLI
+# Micro CLI
 
-`mu-cli` is a standalone terminal client for a Mu runtime. It uses MUCP over
+`mu-cli` is a standalone terminal client for a Micro runtime. It uses MUCP over
 HTTPS and has no server, model-provider or protobuf dependencies. Agents, tools,
 history, permissions and billing remain on the chosen server.
 

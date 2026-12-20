@@ -24,8 +24,8 @@ python3 scripts/publish.py shopping-list --server https://your-mu.example \
 ```
 
 This preparation command runs from the XYZ repository. Upload the resulting file
-on your Mu server. Review and trust its source before installing executable app
-code. Apps still run in Mu's existing sandbox.
+on your Micro server. Review and trust its source before installing executable app
+code. Apps still run in Micro's existing sandbox.
 
 Use the app's sharing page to publish its interface separately. Public and
 unlisted sharing do not make its saved data collaborative. Shopping List remains
@@ -48,7 +48,7 @@ This explicitly replaces local code and retains saved data; unrelated apps are
 not silently matched or overwritten.
 
 Automatic updates are off by default. Enable them per app to trust its catalogue
-source to deliver code updates. Mu checks hourly while running, verifies package
+source to deliver code updates. Micro checks hourly while running, verifies package
 checksums, and skips locally edited apps. Restoring an old version disables
 automatic updates. Network/checksum failures leave the existing app working.
 Changing the configured catalogue does not transfer existing update consent.
@@ -62,5 +62,5 @@ other account-scoped services.
 For publishers, commit the generator/source, rebuilt HTML, catalogue index and
 new hashed package together in XYZ. Keep old packages for cached catalogues.
 Opted-in installations then receive changes without a manual Apps.Edit call.
-Changing Mu's runtime source is separate: it still needs a server deployment or
+Changing Micro's runtime source is separate: it still needs a server deployment or
 a released binary.

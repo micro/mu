@@ -1,4 +1,4 @@
-# Install Mu
+# Install Micro
 
 Run your personal space on Linux or macOS. On Windows, use WSL2.
 
@@ -28,12 +28,12 @@ Choose an AI provider when you want to use the assistant.
 You can skip the provider for now; the assistant needs one to answer questions.
 A hosted provider needs an API key; a local provider needs a running model.
 
-Keep the terminal open while using Mu. Press **Ctrl+C** to stop; run the same
+Keep the terminal open while using Micro. Press **Ctrl+C** to stop; run the same
 start command next time. Your data stays in `~/.mu`.
 
 ## When you need more
 
-- [Hosting](HOSTING.md) — keep Mu running, use your own domain, update and back up.
+- [Hosting](HOSTING.md) — keep Micro running, use your own domain, update and back up.
 - [Configuration](CONFIGURATION.md) — models, service keys and optional features.
 - [Clients and protocols](CHANNELS.md) — optional server setup for external clients. Once running, Account → Clients gives people their connection details and credentials.
 - [Architecture and development](ARCHITECTURE.md) — how it works and how to extend it.
