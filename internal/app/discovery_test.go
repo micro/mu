@@ -18,13 +18,13 @@ func TestDiscoveryMetadataEscapesAuthorInput(t *testing.T) {
 
 func TestPublicDiscoverySharingImage(t *testing.T) {
 	page := PublicConsoleHTML("Home", "<p>Public content</p>", &DiscoveryMetadata{
-		Title: "Micro",
+		Title:       "Micro",
 		Description: "A personal AI workspace",
-		Canonical: "https://example.test/",
-		Image: "https://example.test/workspace-preview.png",
-		ImageAlt: `Workspace "overview"`,
-		SiteName: "Micro",
-		Type: "website",
+		Canonical:   "https://example.test/",
+		Image:       "https://example.test/workspace-preview.png",
+		ImageAlt:    `Workspace "overview"`,
+		SiteName:    "Micro",
+		Type:        "website",
 	})
 	head, _, _ := strings.Cut(page, "</head>")
 	for _, want := range []string{
