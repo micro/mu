@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"mu/internal/app"
+	"mu/internal/market"
 	"mu/x402/billing"
 	"mu/x402/payment"
 )
@@ -31,10 +32,10 @@ func TestEconomicsRenderDistinguishesCashAndCredits(t *testing.T) {
 			{name: "Credit top-up", count: 1, amounts: []string{"5 USDC · eip155:8453"}},
 		},
 	}
-	body := renderEconomics(a, now.AddDate(0, 0, -29), days, r, nil)
+	body := renderEconomics(a, now.AddDate(0, 0, -29), days, r, nil, market.SalesActivity{ConnectedOrders: 2, PlatformOrders: 1, ConnectedGrossCents: 604, PlatformGrossCents: 1000, ApplicationFeeCents: 61}, nil)
 	for _, want := range []string{"1 Starter · 0 Pro", "1000 credits issued · $9.00 recorded gross", "500 credits", "25 credits",
 		"40 credits", "-1 prepaid · 40 monthly · 2 legacy credits", "$0.2000 · 5 records across 2 days",
-		"Service", "Credit top-up", "0.01 USDC", "5 USDC", "Do not add these measures", "Not measured here", "&lt;script&gt;"} {
+		"Service", "Credit top-up", "0.01 USDC", "5 USDC", "$6.04 · 2 orders", "$10.00 · 1 orders", "$0.61", "Do not add these measures", "Not measured here", "&lt;script&gt;"} {
 		if !strings.Contains(body, want) {
 			t.Errorf("missing %q", want)
 		}
@@ -43,9 +44,9 @@ func TestEconomicsRenderDistinguishesCashAndCredits(t *testing.T) {
 		t.Fatal("unexpected unescaped input or out-of-window estimate")
 	}
 	a.StripeTopupCents = 0
-	body = renderEconomics(a, time.Time{}, nil, receiptTotals{}, errors.New("private db path"))
+	body = renderEconomics(a, time.Time{}, nil, receiptTotals{}, errors.New("private db path"), market.SalesActivity{}, errors.New("private sales path"))
 	if !strings.Contains(body, "gross amount unavailable") || !strings.Contains(body, "Receipt data unavailable.") ||
-		!strings.Contains(body, "No estimates recorded for this window") || strings.Contains(body, "private db path") {
+		!strings.Contains(body, "No estimates recorded for this window") || strings.Contains(body, "private db path") || strings.Contains(body, "private sales path") || !strings.Contains(body, "Order data unavailable") {
 		t.Fatal("missing data must be distinguished from zero or leaked errors")
 	}
 }
@@ -66,7 +67,7 @@ func TestEconomicsReceiptKindsSeparateTopups(t *testing.T) {
 		t.Fatalf("receipt kinds mixed: %+v", got.kinds)
 	}
 	now := time.Now().UTC()
-	body := renderEconomics(billing.EconomicActivity{Since: now.AddDate(0, 0, -29), AsOf: now}, time.Time{}, nil, got, nil)
+	body := renderEconomics(billing.EconomicActivity{Since: now.AddDate(0, 0, -29), AsOf: now}, time.Time{}, nil, got, nil, market.SalesActivity{}, nil)
 	for _, forbidden := range []string{"private-recipient", "private-payer", "fixture-1", "fixture-2"} {
 		if strings.Contains(body, forbidden) {
 			t.Fatalf("unexpected private detail: %s", forbidden)

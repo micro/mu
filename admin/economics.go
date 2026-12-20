@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"mu/internal/app"
+	"mu/internal/market"
 	"mu/x402/billing"
 )
 
@@ -16,10 +17,11 @@ import (
 func economicsCard(now time.Time, providerSince time.Time, days []app.DailyCost) string {
 	activity := billing.Economics(now)
 	receipts, err := receiptSummary()
-	return renderEconomics(activity, providerSince, days, receipts, err)
+	sales, salesErr := market.EconomicSales(activity.Since, activity.AsOf)
+	return renderEconomics(activity, providerSince, days, receipts, err, sales, salesErr)
 }
 
-func renderEconomics(a billing.EconomicActivity, providerSince time.Time, days []app.DailyCost, receipts receiptTotals, receiptErr error) string {
+func renderEconomics(a billing.EconomicActivity, providerSince time.Time, days []app.DailyCost, receipts receiptTotals, receiptErr error, sales market.SalesActivity, salesErr error) string {
 	var b strings.Builder
 	esc := html.EscapeString
 	fmt.Fprintf(&b, `<section id="economics" class="section-stack"><h2>Economics</h2><p class="text-muted">Retained ledger records from %s through %s UTC (30 calendar days including today). Paid periods and prepaid balances are current. Credits are not cash revenue.</p>`, a.Since.Format("2 Jan 2006"), a.AsOf.Format("2 Jan 2006"))
@@ -45,6 +47,19 @@ func renderEconomics(a billing.EconomicActivity, providerSince time.Time, days [
 	row("Service usage, net of recorded refunds", fmt.Sprintf("%d prepaid · %d monthly · %d legacy credits", a.ServiceUse.Prepaid, a.ServiceUse.Monthly, a.ServiceUse.Legacy))
 	row("Creator app unlock credits", credits(a.AppCreatorCredits))
 	row("Mu Pay creator credits", credits(a.AgentCreatorCredits))
+	if salesErr != nil {
+		row("Cash app sales", "Order data unavailable")
+	} else if sales.PlatformOrders+sales.ConnectedOrders+sales.RevokedOrders == 0 {
+		row("Cash app sales", "No recorded paid or revoked orders")
+	} else {
+		money := func(cents int64) string { return fmt.Sprintf("$%d.%02d", cents/100, cents%100) }
+		row("Platform app sales (gross)", fmt.Sprintf("%s · %d orders", money(sales.PlatformGrossCents), sales.PlatformOrders))
+		row("Connected creator app sales (gross)", fmt.Sprintf("%s · %d orders", money(sales.ConnectedGrossCents), sales.ConnectedOrders))
+		row("Computed app commissions (not fee settlements)", money(sales.ApplicationFeeCents))
+		if sales.RevokedOrders > 0 {
+			row("Revoked orders (excluded from amounts)", fmt.Sprint(sales.RevokedOrders))
+		}
+	}
 	row("Operator and welcome grants", credits(a.GrantCredits))
 	row("Unclassified credit additions", credits(a.OtherTopupCredits))
 	row("Other net ledger debits (not classified as service usage)", credits(a.OtherUse.Total()))
@@ -66,7 +81,7 @@ func renderEconomics(a billing.EconomicActivity, providerSince time.Time, days [
 	} else {
 		row("Estimated provider cost", fmt.Sprintf("$%.4f · %d records across %d days", cost/100, calls, recordedDays))
 	}
-	b.WriteString(`</tbody></table></div><p class="text-sm text-muted">Paid periods reflect recorded allowances, even if exhausted or set to cancel. Deleted owners and older unrecorded activity are absent from the ledger. Net usage uses the date of each debit or refund; a refund may relate to an earlier window.</p>`)
+	b.WriteString(`</tbody></table></div><p class="text-sm text-muted">Paid periods reflect recorded allowances, even if exhausted or set to cancel. Cash app sales use currently paid orders recorded during the window; computed commissions are not reconciled Stripe fees. Deleted owners and older unrecorded activity are absent from the ledger. Net usage uses the date of each debit or refund; a refund may relate to an earlier window.</p>`)
 	if !providerSince.IsZero() {
 		fmt.Fprintf(&b, `<p class="text-sm text-muted">Provider estimates collected since %s UTC. Missing records are not zero cost. <a href="#spend">Provider breakdown</a></p>`, providerSince.UTC().Format("2 Jan 2006 15:04"))
 	}

@@ -101,7 +101,7 @@ periods include personal and group allowances, including exhausted or
 cancel-at-end periods; they are not a current Stripe subscriber count or MRR.
 The report distinguishes recorded Stripe gross top-up amounts, USDC credit
 issuance, grants, creator credits and net service usage by funding source.
-Pending reservations are excluded; refunds are attributed to their recorded
+The existing app-order ledger contributes platform gross sales, connected creator gross sales and computed application fees, excluding revoked orders. These are not reconciled cash or fee settlements. Pending reservations are excluded; refunds are attributed to their recorded
 date and may make a window's net amount negative. Unknown historical additions
 and debits remain unclassified. Account deletion can remove ledger history.
 
