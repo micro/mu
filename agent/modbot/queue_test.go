@@ -111,7 +111,7 @@ func exercisePublicFixtureLifecycle(t *testing.T) {
 	var notices []Review
 	r := runner{
 		canAsk: func() bool { return false },
-		classify: func(string, string) (string, error) {
+		classify: func(event.PublicationContent) (string, error) {
 			t.Fatal("fixture lifecycle attempted model review")
 			return "", nil
 		},
@@ -203,7 +203,7 @@ func TestDurableQueueBudgetAndUnchangedInputs(t *testing.T) {
 		t.Fatal(err)
 	}
 	calls := 0
-	r := runner{canAsk: func() bool { return true }, classify: func(_, _ string) (string, error) { calls++; return "OK", nil }, current: func(v Review) (event.PublicationContent, bool) { c, ok := inputs[v.ID]; return c, ok }, hide: func(event.PublicationContent, string) (bool, string, error) {
+	r := runner{canAsk: func() bool { return true }, classify: func(event.PublicationContent) (string, error) { calls++; return "OK", nil }, current: func(v Review) (event.PublicationContent, bool) { c, ok := inputs[v.ID]; return c, ok }, hide: func(event.PublicationContent, string) (bool, string, error) {
 		t.Fatal("cleared content hidden")
 		return false, "", nil
 	}, notify: func(Review) error { t.Fatal("unexpected notice"); return nil }}
@@ -268,7 +268,7 @@ func TestUnavailableInferenceDoesNotStarveLocalTransitions(t *testing.T) {
 	inspections := 0
 	r := runner{
 		canAsk: func() bool { return false },
-		classify: func(_, _ string) (string, error) {
+		classify: func(event.PublicationContent) (string, error) {
 			t.Fatal("model called without a provider")
 			return "", nil
 		},
@@ -439,46 +439,42 @@ func TestReviewNeverUsesPrivateOrStaleSource(t *testing.T) {
 	if hidden, _, err := hide(stale, "HARMFUL"); hidden || err != nil {
 		t.Fatal("stale moderation action")
 	}
-	bad, err := blog.CreatePostRecord("Safety test", "This deliberately contains fuck for the deterministic moderation boundary.", "Owner", "ref-owner", "", false)
+	quoted, err := blog.CreatePostRecord("Court report", "The witness quoted the defendant saying fuck in testimony. This is factual reporting, not abuse.", "Owner", "ref-owner", "", false)
 	if err != nil {
 		t.Fatal(err)
 	}
-	bc, _ := blog.ModerationPublication("post", bad.ID)
-	_ = ingest(event.Record{Type: event.ContentPublished, Service: "post", Account: bc.Owner, Resource: bc.ID, Version: "stale"})
-	if flag.IsHidden("post", bad.ID) {
-		t.Fatal("stale hide")
-	}
-	if err := ingest(event.Record{Type: event.ContentPublished, Service: "post", Account: bc.Owner, Resource: bc.ID, Version: bc.Revision}); err != nil {
+	qc, _ := blog.ModerationPublication("post", quoted.ID)
+	if err := ingest(event.Record{Type: event.ContentPublished, Service: "post", Account: qc.Owner, Resource: qc.ID, Version: "stale"}); err != nil {
 		t.Fatal(err)
 	}
-	if !flag.IsHidden("post", bad.ID) {
-		t.Fatal("current deterministic violation was not hidden")
+	if err := ingest(event.Record{Type: event.ContentPublished, Service: "post", Account: qc.Owner, Resource: qc.ID, Version: qc.Revision}); err != nil {
+		t.Fatal(err)
+	}
+	if flag.IsHidden(qc.Kind, qc.ID) {
+		t.Fatal("a quoted word hid factual reporting before contextual review")
+	}
+	r.canAsk = func() bool { return true }
+	r.current = current
+	r.classify = func(got event.PublicationContent) (string, error) {
+		if got.ID != qc.ID || got.Kind != qc.Kind {
+			t.Fatalf("classified the wrong publication: %+v", got)
+		}
+		return "OK", nil
+	}
+	if err := drain(now.Add(4*time.Hour), r); err != nil {
+		t.Fatal(err)
 	}
 	_, queued, err := Snapshot()
 	if err != nil {
 		t.Fatal(err)
 	}
-	var immediate Review
 	for _, row := range queued {
-		if row.ID == bad.ID {
-			immediate = row
-			break
+		if row.ID == quoted.ID && row.Status != "cleared" {
+			t.Fatalf("contextually cleared report remained pending: %+v", row)
 		}
 	}
-	if immediate.Status != "notice" || immediate.Notice != noticeHidden || immediate.NoticeStatus != "pending" || immediate.NoticeID == "" {
-		t.Fatalf("immediate hide lacked transition metadata: %+v", immediate)
-	}
-	if err := recordVisibility(event.Record{Type: event.ContentHidden, Service: bc.Kind, Account: "system:modbot:HARMFUL", Resource: bc.ID, Version: bc.Revision, Correlation: immediate.Transition}, bc, now.Add(4*time.Hour)); err != nil {
-		t.Fatal(err)
-	}
-	_, queued, err = Snapshot()
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, row := range queued {
-		if row.ID == bad.ID && row.NoticeID != immediate.NoticeID {
-			t.Fatalf("visibility event duplicated immediate notice: before=%s after=%s", immediate.NoticeID, row.NoticeID)
-		}
+	if flag.IsHidden(qc.Kind, qc.ID) {
+		t.Fatal("contextually cleared factual reporting was hidden")
 	}
 	if err := flag.ApproveRevision("post", p.ID, c.Revision); err != nil {
 		t.Fatal(err)
@@ -548,7 +544,7 @@ func TestAppClearancePersistsWithoutReclassifying(t *testing.T) {
 		t.Fatal(err)
 	}
 	calls, approvals := 0, 0
-	r := runner{canAsk: func() bool { return true }, classify: func(string, string) (string, error) { calls++; return "OK", nil },
+	r := runner{canAsk: func() bool { return true }, classify: func(event.PublicationContent) (string, error) { calls++; return "OK", nil },
 		current: func(Review) (event.PublicationContent, bool) { return c, true },
 		approve: func(event.PublicationContent) (bool, error) {
 			approvals++
@@ -676,5 +672,100 @@ func TestThresholdReportWaitsForCorrelatedHideFact(t *testing.T) {
 	_, rows, err = Snapshot()
 	if err != nil || len(rows) != 1 || rows[0].Notice != noticeHidden || rows[0].Transition != "1" || rows[0].NoticeID == "" || rows[0].Verdict != "COMMUNITY_REPORTS" {
 		t.Fatalf("correlated hide did not own the notice: %v %+v", err, rows)
+	}
+}
+
+
+func TestNewAndReportedContentBeforeHistoricalBacklog(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	now := time.Now().UTC().Truncate(time.Hour)
+	inputs := map[string]event.PublicationContent{}
+	seed := func(s *store, id, kind, origin string, report bool) {
+		c := event.PublicationContent{Kind: kind, ID: id, Owner: "priority-owner", Revision: "r1", Text: "Public content"}
+		inputs[id] = c
+		if origin == originBackfill {
+			addWithOrigin(s, c, report, now.Add(-24*time.Hour), origin)
+		} else {
+			add(s, c, report, now)
+		}
+	}
+	if err := edit(func(s *store) bool {
+		for i := 0; i < maxBatch+1; i++ {
+			seed(s, fmt.Sprintf("old-%02d", i), "post", originBackfill, false)
+		}
+		seed(s, "report", "post", originBackfill, true)
+		seed(s, "new-app", "app", originPublication, false)
+		seed(s, "new-post", "post", originPublication, false)
+		seed(s, "old-app", "app", originBackfill, false)
+		// An existing legacy queue row has no stored source provenance.
+		legacy := event.PublicationContent{Kind: "post", ID: "legacy", Owner: "priority-owner", Revision: "r1", Text: "Archived"}
+		inputs[legacy.ID] = legacy
+		s.Reviews[key(legacy)] = Review{Key: key(legacy), ID: legacy.ID, Kind: legacy.Kind, Owner: legacy.Owner, Revision: legacy.Revision, Status: "pending", Created: now.Add(-48*time.Hour)}
+		return true
+	}); err != nil {
+		t.Fatal(err)
+	}
+	var calls []string
+	r := runner{
+		canAsk: func() bool { return true },
+		current: func(v Review) (event.PublicationContent, bool) { c, ok := inputs[v.ID]; return c, ok },
+		classify: func(c event.PublicationContent) (string, error) {
+			calls = append(calls, c.ID)
+			return "OK", nil
+		},
+		approve: func(event.PublicationContent) (bool, error) { return true, nil },
+	}
+	if err := drain(now, r); err != nil {
+		t.Fatal(err)
+	}
+	if len(calls) != maxCalls || strings.Join(calls[:4], ",") != "report,new-app,new-post,old-app" {
+		t.Fatalf("live/reported content did not precede backlog or budget changed: %v", calls)
+	}
+	_, rows, err := Snapshot()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, v := range rows {
+		if v.ID == "old-32" && !v.Historical() {
+			t.Fatal("backfill lost its provenance")
+		}
+	}
+}
+
+func TestRecentPublicationPromotesBackfillWithoutReopeningResolved(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	now := time.Now().UTC()
+	c := event.PublicationContent{Kind: "post", ID: "recovered", Owner: "priority-owner", Revision: "r1"}
+	if err := edit(func(s *store) bool { return addWithOrigin(s, c, false, now, originBackfill) }); err != nil {
+		t.Fatal(err)
+	}
+	if err := ingestPublication(event.Record{Type: event.ContentPublished, Service: c.Kind, Account: c.Owner, Resource: c.ID, Version: c.Revision, At: now.Add(-48*time.Hour)}, c); err != nil {
+		t.Fatal(err)
+	}
+	_, rows, err := Snapshot()
+	if err != nil || len(rows) != 1 || !rows[0].Historical() {
+		t.Fatalf("historical replay promoted backlog: %+v %v", rows, err)
+	}
+	if err := ingestPublication(event.Record{Type: event.ContentPublished, Service: c.Kind, Account: c.Owner, Resource: c.ID, Version: c.Revision, At: now}, c); err != nil {
+		t.Fatal(err)
+	}
+	_, rows, err = Snapshot()
+	if err != nil || len(rows) != 1 || rows[0].Historical() || rows[0].Origin != originPublication {
+		t.Fatalf("recent event did not promote the recovered item: %+v %v", rows, err)
+	}
+	if err := edit(func(s *store) bool {
+		v := s.Reviews[key(c)]
+		v.Status = "cleared"
+		s.Reviews[v.Key] = v
+		return true
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if err := ingestPublication(event.Record{Type: event.ContentPublished, Service: c.Kind, Account: c.Owner, Resource: c.ID, Version: c.Revision, At: now}, c); err != nil {
+		t.Fatal(err)
+	}
+	_, rows, err = Snapshot()
+	if err != nil || len(rows) != 1 || rows[0].Status != "cleared" {
+		t.Fatalf("unchanged cleared publication was reopened: %+v %v", rows, err)
 	}
 }
