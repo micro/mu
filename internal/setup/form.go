@@ -13,9 +13,9 @@ import (
 func FormConnection(r *http.Request) Connection {
 	return Connection{
 		Provider: r.PostFormValue("provider"),
-		Key: r.PostFormValue("key"),
-		BaseURL: r.PostFormValue("base_url"),
-		Model: r.PostFormValue("model"),
+		Key:      r.PostFormValue("key"),
+		BaseURL:  r.PostFormValue("base_url"),
+		Model:    r.PostFormValue("model"),
 	}
 }
 
@@ -29,6 +29,13 @@ func ConnectionFields(c Connection, firstRun bool) string {
 	}
 	if c.BaseURL == "" {
 		c.BaseURL = settings.Get("OPENAI_BASE_URL")
+	}
+	if c.BaseURL != "" {
+		if base, err := localBase(c.BaseURL); err == nil {
+			c.BaseURL = base
+		} else {
+			c.BaseURL = ""
+		}
 	}
 	if c.Model == "" && ok {
 		c.Model = settings.Get(selected.ModelSetting)
@@ -67,7 +74,13 @@ func AdminForm(c Connection, errMsg string) string {
 	var b strings.Builder
 	b.WriteString(`<section class="card" id="ai"><h3>AI provider</h3>`)
 	if p, ok := providerByID(settings.Get("AI_PROVIDER")); ok {
-		b.WriteString(`<p class="text-sm">Selected: <strong>`+html.EscapeString(p.Name)+`</strong>. Configuration is not a verified inference request.</p>`)
+		_, _, id, _, err := model.ResolveLLM(model.LLM{Provider: p.ID}, false)
+		b.WriteString(`<p class="text-sm">Selected: <strong>` + html.EscapeString(p.Name) + `</strong>`)
+		if err != nil {
+			b.WriteString(` — configuration incomplete.</p>`)
+		} else {
+			b.WriteString(` · ` + html.EscapeString(id) + `. Configured, not yet tested here.</p>`)
+		}
 	} else if model.Configured() {
 		b.WriteString(`<p class="text-sm">Automatic provider selection is configured. Choose a provider to make it explicit.</p>`)
 	} else {
