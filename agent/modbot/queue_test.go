@@ -675,7 +675,6 @@ func TestThresholdReportWaitsForCorrelatedHideFact(t *testing.T) {
 	}
 }
 
-
 func TestNewAndReportedContentBeforeHistoricalBacklog(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
 	now := time.Now().UTC().Truncate(time.Hour)
@@ -700,14 +699,14 @@ func TestNewAndReportedContentBeforeHistoricalBacklog(t *testing.T) {
 		// An existing legacy queue row has no stored source provenance.
 		legacy := event.PublicationContent{Kind: "post", ID: "legacy", Owner: "priority-owner", Revision: "r1", Text: "Archived"}
 		inputs[legacy.ID] = legacy
-		s.Reviews[key(legacy)] = Review{Key: key(legacy), ID: legacy.ID, Kind: legacy.Kind, Owner: legacy.Owner, Revision: legacy.Revision, Status: "pending", Created: now.Add(-48*time.Hour)}
+		s.Reviews[key(legacy)] = Review{Key: key(legacy), ID: legacy.ID, Kind: legacy.Kind, Owner: legacy.Owner, Revision: legacy.Revision, Status: "pending", Created: now.Add(-48 * time.Hour)}
 		return true
 	}); err != nil {
 		t.Fatal(err)
 	}
 	var calls []string
 	r := runner{
-		canAsk: func() bool { return true },
+		canAsk:  func() bool { return true },
 		current: func(v Review) (event.PublicationContent, bool) { c, ok := inputs[v.ID]; return c, ok },
 		classify: func(c event.PublicationContent) (string, error) {
 			calls = append(calls, c.ID)
@@ -739,7 +738,7 @@ func TestRecentPublicationPromotesBackfillWithoutReopeningResolved(t *testing.T)
 	if err := edit(func(s *store) bool { return addWithOrigin(s, c, false, now, originBackfill) }); err != nil {
 		t.Fatal(err)
 	}
-	if err := ingestPublication(event.Record{Type: event.ContentPublished, Service: c.Kind, Account: c.Owner, Resource: c.ID, Version: c.Revision, At: now.Add(-48*time.Hour)}, c); err != nil {
+	if err := ingestPublication(event.Record{Type: event.ContentPublished, Service: c.Kind, Account: c.Owner, Resource: c.ID, Version: c.Revision, At: now.Add(-48 * time.Hour)}, c); err != nil {
 		t.Fatal(err)
 	}
 	_, rows, err := Snapshot()
