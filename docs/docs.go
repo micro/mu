@@ -30,6 +30,8 @@ var pages = []page{
 	{Path: "/help/app-installation", Filename: "APP_INSTALLATION.md", Title: "Install app packages"},
 	{Path: "/help/agent-apps", Filename: "AGENT_APPS.md", Title: "Agent apps"},
 	{Path: "/help/pay", Filename: "PAY.md", Title: "Mu Pay"},
+	{Path: "/help/public-content", Filename: "PUBLIC_CONTENT.md", Title: "Publishing for people and agents"},
+	{Path: "/help/app-sales", Filename: "APP_SALES.md", Title: "App sales"},
 	{Path: "/help/agent-api", Filename: "AGENT-API.md", Title: "Agent integration"},
 	{Path: "/install", Filename: "INSTALL.md", Title: "Install",
 		Description: "Run your own instance"},

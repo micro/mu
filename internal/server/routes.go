@@ -253,6 +253,8 @@ func registerRoutes() {
 	http.HandleFunc("/download", DownloadHandler)
 	http.HandleFunc("/download/", DownloadHandler)
 	http.HandleFunc("/robots.txt", robotsHandler)
+	http.HandleFunc("/sitemap.xml", sitemapHandler)
+	http.HandleFunc("/blog/rss.xml", blogRSSHandler)
 	// Older open pages ask this endpoint whether to use the assistant.
 	// Keep that handshake without restoring keyword execution.
 	http.HandleFunc("/command", func(w http.ResponseWriter, r *http.Request) {

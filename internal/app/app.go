@@ -70,6 +70,7 @@ type Response struct {
 	Title       string      // Page title for HTML response
 	Description string      // Meta description for HTML response
 	BodyClass   string
+	Discovery   *DiscoveryMetadata // Explicitly public, canonical discovery metadata
 }
 
 func WantsJSON(r *http.Request) bool {
@@ -179,7 +180,7 @@ func Respond(w http.ResponseWriter, r *http.Request, resp Response) {
 		return
 	}
 
-	w.Write([]byte(renderForRequest(resp.Title, resp.Description, resp.HTML, resp.BodyClass, r))) //nolint:errcheck
+	w.Write([]byte(discoveryHead(renderForRequest(resp.Title, resp.Description, resp.HTML, resp.BodyClass, r), resp.Discovery))) //nolint:errcheck
 }
 
 //go:embed html/*

@@ -2,7 +2,7 @@ package blog
 
 import (
 	"fmt"
-	"mu/internal/flag"
+	"mu/internal/origin"
 	"strings"
 )
 
@@ -19,14 +19,14 @@ func RecentText(limit int) string {
 	sb.WriteString("Recent blog posts:\n")
 	n := 0
 	for _, p := range posts {
-		if p == nil || p.Private || flag.IsHidden("post", p.ID) {
+		if !discoverable(p) {
 			continue
 		}
 		title := strings.TrimSpace(p.Title)
 		if title == "" {
 			continue
 		}
-		fmt.Fprintf(&sb, "%s — %s (id: %s)\n", title, blogSnippet(p.Content, 160), p.ID)
+		fmt.Fprintf(&sb, "%s — %s (id: %s; %s)\n", title, blogSnippet(p.Content, 160), p.ID, postURL(origin.Self(), p.ID))
 		n++
 		if n >= limit {
 			break

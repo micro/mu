@@ -14,6 +14,7 @@ package blogv1
 import (
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
+	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
 	reflect "reflect"
 	sync "sync"
 	unsafe "unsafe"
@@ -332,6 +333,114 @@ func (x *ListResponse) GetText() string {
 	return ""
 }
 
+type PublicEntry struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	Title         string                 `protobuf:"bytes,2,opt,name=title,proto3" json:"title,omitempty"`
+	Author        string                 `protobuf:"bytes,3,opt,name=author,proto3" json:"author,omitempty"`
+	AuthorUrl     string                 `protobuf:"bytes,4,opt,name=author_url,proto3" json:"author_url,omitempty"`
+	Url           string                 `protobuf:"bytes,5,opt,name=url,proto3" json:"url,omitempty"`
+	Excerpt       string                 `protobuf:"bytes,6,opt,name=excerpt,proto3" json:"excerpt,omitempty"`
+	Tags          string                 `protobuf:"bytes,7,opt,name=tags,proto3" json:"tags,omitempty"`
+	Published     *timestamppb.Timestamp `protobuf:"bytes,8,opt,name=published,proto3" json:"published,omitempty"`
+	Updated       *timestamppb.Timestamp `protobuf:"bytes,9,opt,name=updated,proto3" json:"updated,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PublicEntry) Reset() {
+	*x = PublicEntry{}
+	mi := &file_service_blog_v1_blog_proto_msgTypes[6]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PublicEntry) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PublicEntry) ProtoMessage() {}
+
+func (x *PublicEntry) ProtoReflect() protoreflect.Message {
+	mi := &file_service_blog_v1_blog_proto_msgTypes[6]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PublicEntry.ProtoReflect.Descriptor instead.
+func (*PublicEntry) Descriptor() ([]byte, []int) {
+	return file_service_blog_v1_blog_proto_rawDescGZIP(), []int{6}
+}
+
+func (x *PublicEntry) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *PublicEntry) GetTitle() string {
+	if x != nil {
+		return x.Title
+	}
+	return ""
+}
+
+func (x *PublicEntry) GetAuthor() string {
+	if x != nil {
+		return x.Author
+	}
+	return ""
+}
+
+func (x *PublicEntry) GetAuthorUrl() string {
+	if x != nil {
+		return x.AuthorUrl
+	}
+	return ""
+}
+
+func (x *PublicEntry) GetUrl() string {
+	if x != nil {
+		return x.Url
+	}
+	return ""
+}
+
+func (x *PublicEntry) GetExcerpt() string {
+	if x != nil {
+		return x.Excerpt
+	}
+	return ""
+}
+
+func (x *PublicEntry) GetTags() string {
+	if x != nil {
+		return x.Tags
+	}
+	return ""
+}
+
+func (x *PublicEntry) GetPublished() *timestamppb.Timestamp {
+	if x != nil {
+		return x.Published
+	}
+	return nil
+}
+
+func (x *PublicEntry) GetUpdated() *timestamppb.Timestamp {
+	if x != nil {
+		return x.Updated
+	}
+	return nil
+}
+
 type ReadRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The post's id, as given by blog_list
@@ -344,7 +453,7 @@ type ReadRequest struct {
 
 func (x *ReadRequest) Reset() {
 	*x = ReadRequest{}
-	mi := &file_service_blog_v1_blog_proto_msgTypes[6]
+	mi := &file_service_blog_v1_blog_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -356,7 +465,7 @@ func (x *ReadRequest) String() string {
 func (*ReadRequest) ProtoMessage() {}
 
 func (x *ReadRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_service_blog_v1_blog_proto_msgTypes[6]
+	mi := &file_service_blog_v1_blog_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -369,7 +478,7 @@ func (x *ReadRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReadRequest.ProtoReflect.Descriptor instead.
 func (*ReadRequest) Descriptor() ([]byte, []int) {
-	return file_service_blog_v1_blog_proto_rawDescGZIP(), []int{6}
+	return file_service_blog_v1_blog_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *ReadRequest) GetId() string {
@@ -396,7 +505,7 @@ type ReadResponse struct {
 
 func (x *ReadResponse) Reset() {
 	*x = ReadResponse{}
-	mi := &file_service_blog_v1_blog_proto_msgTypes[7]
+	mi := &file_service_blog_v1_blog_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -408,7 +517,7 @@ func (x *ReadResponse) String() string {
 func (*ReadResponse) ProtoMessage() {}
 
 func (x *ReadResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_service_blog_v1_blog_proto_msgTypes[7]
+	mi := &file_service_blog_v1_blog_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -421,7 +530,7 @@ func (x *ReadResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReadResponse.ProtoReflect.Descriptor instead.
 func (*ReadResponse) Descriptor() ([]byte, []int) {
-	return file_service_blog_v1_blog_proto_rawDescGZIP(), []int{7}
+	return file_service_blog_v1_blog_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *ReadResponse) GetText() string {
@@ -429,6 +538,104 @@ func (x *ReadResponse) GetText() string {
 		return x.Text
 	}
 	return ""
+}
+
+type SearchRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Search public posts by words in their title, author, tags or content
+	Query string `protobuf:"bytes,1,opt,name=query,proto3" json:"query,omitempty"`
+	// Maximum results (default 10, max 50)
+	Limit         int64 `protobuf:"varint,2,opt,name=limit,proto3" json:"limit,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SearchRequest) Reset() {
+	*x = SearchRequest{}
+	mi := &file_service_blog_v1_blog_proto_msgTypes[9]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SearchRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SearchRequest) ProtoMessage() {}
+
+func (x *SearchRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_service_blog_v1_blog_proto_msgTypes[9]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SearchRequest.ProtoReflect.Descriptor instead.
+func (*SearchRequest) Descriptor() ([]byte, []int) {
+	return file_service_blog_v1_blog_proto_rawDescGZIP(), []int{9}
+}
+
+func (x *SearchRequest) GetQuery() string {
+	if x != nil {
+		return x.Query
+	}
+	return ""
+}
+
+func (x *SearchRequest) GetLimit() int64 {
+	if x != nil {
+		return x.Limit
+	}
+	return 0
+}
+
+type SearchResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Posts         []*PublicEntry         `protobuf:"bytes,1,rep,name=posts,proto3" json:"posts,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SearchResponse) Reset() {
+	*x = SearchResponse{}
+	mi := &file_service_blog_v1_blog_proto_msgTypes[10]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SearchResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SearchResponse) ProtoMessage() {}
+
+func (x *SearchResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_service_blog_v1_blog_proto_msgTypes[10]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SearchResponse.ProtoReflect.Descriptor instead.
+func (*SearchResponse) Descriptor() ([]byte, []int) {
+	return file_service_blog_v1_blog_proto_rawDescGZIP(), []int{10}
+}
+
+func (x *SearchResponse) GetPosts() []*PublicEntry {
+	if x != nil {
+		return x.Posts
+	}
+	return nil
 }
 
 type UpdateRequest struct {
@@ -447,7 +654,7 @@ type UpdateRequest struct {
 
 func (x *UpdateRequest) Reset() {
 	*x = UpdateRequest{}
-	mi := &file_service_blog_v1_blog_proto_msgTypes[8]
+	mi := &file_service_blog_v1_blog_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -459,7 +666,7 @@ func (x *UpdateRequest) String() string {
 func (*UpdateRequest) ProtoMessage() {}
 
 func (x *UpdateRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_service_blog_v1_blog_proto_msgTypes[8]
+	mi := &file_service_blog_v1_blog_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -472,7 +679,7 @@ func (x *UpdateRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateRequest.ProtoReflect.Descriptor instead.
 func (*UpdateRequest) Descriptor() ([]byte, []int) {
-	return file_service_blog_v1_blog_proto_rawDescGZIP(), []int{8}
+	return file_service_blog_v1_blog_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *UpdateRequest) GetId() string {
@@ -513,7 +720,7 @@ type UpdateResponse struct {
 
 func (x *UpdateResponse) Reset() {
 	*x = UpdateResponse{}
-	mi := &file_service_blog_v1_blog_proto_msgTypes[9]
+	mi := &file_service_blog_v1_blog_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -525,7 +732,7 @@ func (x *UpdateResponse) String() string {
 func (*UpdateResponse) ProtoMessage() {}
 
 func (x *UpdateResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_service_blog_v1_blog_proto_msgTypes[9]
+	mi := &file_service_blog_v1_blog_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -538,7 +745,7 @@ func (x *UpdateResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateResponse.ProtoReflect.Descriptor instead.
 func (*UpdateResponse) Descriptor() ([]byte, []int) {
-	return file_service_blog_v1_blog_proto_rawDescGZIP(), []int{9}
+	return file_service_blog_v1_blog_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *UpdateResponse) GetResult() string {
@@ -552,7 +759,7 @@ var File_service_blog_v1_blog_proto protoreflect.FileDescriptor
 
 const file_service_blog_v1_blog_proto_rawDesc = "" +
 	"\n" +
-	"\x1aservice/blog/v1/blog.proto\x12\x12mu.service.blog.v1\"m\n" +
+	"\x1aservice/blog/v1/blog.proto\x12\x12mu.service.blog.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"m\n" +
 	"\rCreateRequest\x12\x18\n" +
 	"\acontent\x18\x01 \x01(\tR\acontent\x12\x14\n" +
 	"\x05title\x18\x02 \x01(\tR\x05title\x12\x12\n" +
@@ -568,24 +775,42 @@ const file_service_blog_v1_blog_proto_rawDesc = "" +
 	"\vListRequest\x12\x14\n" +
 	"\x05limit\x18\x01 \x01(\x03R\x05limit\"\"\n" +
 	"\fListResponse\x12\x12\n" +
-	"\x04text\x18\x01 \x01(\tR\x04text\"3\n" +
+	"\x04text\x18\x01 \x01(\tR\x04text\"\x9b\x02\n" +
+	"\vPublicEntry\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12\x14\n" +
+	"\x05title\x18\x02 \x01(\tR\x05title\x12\x16\n" +
+	"\x06author\x18\x03 \x01(\tR\x06author\x12\x1e\n" +
+	"\n" +
+	"author_url\x18\x04 \x01(\tR\n" +
+	"author_url\x12\x10\n" +
+	"\x03url\x18\x05 \x01(\tR\x03url\x12\x18\n" +
+	"\aexcerpt\x18\x06 \x01(\tR\aexcerpt\x12\x12\n" +
+	"\x04tags\x18\a \x01(\tR\x04tags\x128\n" +
+	"\tpublished\x18\b \x01(\v2\x1a.google.protobuf.TimestampR\tpublished\x124\n" +
+	"\aupdated\x18\t \x01(\v2\x1a.google.protobuf.TimestampR\aupdated\"3\n" +
 	"\vReadRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x14\n" +
 	"\x05title\x18\x02 \x01(\tR\x05title\"\"\n" +
 	"\fReadResponse\x12\x12\n" +
-	"\x04text\x18\x01 \x01(\tR\x04text\"c\n" +
+	"\x04text\x18\x01 \x01(\tR\x04text\";\n" +
+	"\rSearchRequest\x12\x14\n" +
+	"\x05query\x18\x01 \x01(\tR\x05query\x12\x14\n" +
+	"\x05limit\x18\x02 \x01(\x03R\x05limit\"G\n" +
+	"\x0eSearchResponse\x125\n" +
+	"\x05posts\x18\x01 \x03(\v2\x1f.mu.service.blog.v1.PublicEntryR\x05posts\"c\n" +
 	"\rUpdateRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x14\n" +
 	"\x05title\x18\x02 \x01(\tR\x05title\x12\x18\n" +
 	"\acontent\x18\x03 \x01(\tR\acontent\x12\x12\n" +
 	"\x04tags\x18\x04 \x01(\tR\x04tags\"(\n" +
 	"\x0eUpdateResponse\x12\x16\n" +
-	"\x06result\x18\x01 \x01(\tR\x06result2\x8f\x03\n" +
+	"\x06result\x18\x01 \x01(\tR\x06result2\xe0\x03\n" +
 	"\x04Blog\x12O\n" +
 	"\x06Create\x12!.mu.service.blog.v1.CreateRequest\x1a\".mu.service.blog.v1.CreateResponse\x12O\n" +
 	"\x06Delete\x12!.mu.service.blog.v1.DeleteRequest\x1a\".mu.service.blog.v1.DeleteResponse\x12I\n" +
 	"\x04List\x12\x1f.mu.service.blog.v1.ListRequest\x1a .mu.service.blog.v1.ListResponse\x12I\n" +
 	"\x04Read\x12\x1f.mu.service.blog.v1.ReadRequest\x1a .mu.service.blog.v1.ReadResponse\x12O\n" +
+	"\x06Search\x12!.mu.service.blog.v1.SearchRequest\x1a\".mu.service.blog.v1.SearchResponse\x12O\n" +
 	"\x06Update\x12!.mu.service.blog.v1.UpdateRequest\x1a\".mu.service.blog.v1.UpdateResponseBJ\n" +
 	"%mu.micro.client.proto.service.blog.v1P\x01Z\x1fmu/proto/service/blog/v1;blogv1b\x06proto3"
 
@@ -601,35 +826,44 @@ func file_service_blog_v1_blog_proto_rawDescGZIP() []byte {
 	return file_service_blog_v1_blog_proto_rawDescData
 }
 
-var file_service_blog_v1_blog_proto_msgTypes = make([]protoimpl.MessageInfo, 10)
+var file_service_blog_v1_blog_proto_msgTypes = make([]protoimpl.MessageInfo, 13)
 var file_service_blog_v1_blog_proto_goTypes = []any{
-	(*CreateRequest)(nil),  // 0: mu.service.blog.v1.CreateRequest
-	(*CreateResponse)(nil), // 1: mu.service.blog.v1.CreateResponse
-	(*DeleteRequest)(nil),  // 2: mu.service.blog.v1.DeleteRequest
-	(*DeleteResponse)(nil), // 3: mu.service.blog.v1.DeleteResponse
-	(*ListRequest)(nil),    // 4: mu.service.blog.v1.ListRequest
-	(*ListResponse)(nil),   // 5: mu.service.blog.v1.ListResponse
-	(*ReadRequest)(nil),    // 6: mu.service.blog.v1.ReadRequest
-	(*ReadResponse)(nil),   // 7: mu.service.blog.v1.ReadResponse
-	(*UpdateRequest)(nil),  // 8: mu.service.blog.v1.UpdateRequest
-	(*UpdateResponse)(nil), // 9: mu.service.blog.v1.UpdateResponse
+	(*CreateRequest)(nil),         // 0: mu.service.blog.v1.CreateRequest
+	(*CreateResponse)(nil),        // 1: mu.service.blog.v1.CreateResponse
+	(*DeleteRequest)(nil),         // 2: mu.service.blog.v1.DeleteRequest
+	(*DeleteResponse)(nil),        // 3: mu.service.blog.v1.DeleteResponse
+	(*ListRequest)(nil),           // 4: mu.service.blog.v1.ListRequest
+	(*ListResponse)(nil),          // 5: mu.service.blog.v1.ListResponse
+	(*PublicEntry)(nil),           // 6: mu.service.blog.v1.PublicEntry
+	(*ReadRequest)(nil),           // 7: mu.service.blog.v1.ReadRequest
+	(*ReadResponse)(nil),          // 8: mu.service.blog.v1.ReadResponse
+	(*SearchRequest)(nil),         // 9: mu.service.blog.v1.SearchRequest
+	(*SearchResponse)(nil),        // 10: mu.service.blog.v1.SearchResponse
+	(*UpdateRequest)(nil),         // 11: mu.service.blog.v1.UpdateRequest
+	(*UpdateResponse)(nil),        // 12: mu.service.blog.v1.UpdateResponse
+	(*timestamppb.Timestamp)(nil), // 13: google.protobuf.Timestamp
 }
 var file_service_blog_v1_blog_proto_depIdxs = []int32{
-	0, // 0: mu.service.blog.v1.Blog.Create:input_type -> mu.service.blog.v1.CreateRequest
-	2, // 1: mu.service.blog.v1.Blog.Delete:input_type -> mu.service.blog.v1.DeleteRequest
-	4, // 2: mu.service.blog.v1.Blog.List:input_type -> mu.service.blog.v1.ListRequest
-	6, // 3: mu.service.blog.v1.Blog.Read:input_type -> mu.service.blog.v1.ReadRequest
-	8, // 4: mu.service.blog.v1.Blog.Update:input_type -> mu.service.blog.v1.UpdateRequest
-	1, // 5: mu.service.blog.v1.Blog.Create:output_type -> mu.service.blog.v1.CreateResponse
-	3, // 6: mu.service.blog.v1.Blog.Delete:output_type -> mu.service.blog.v1.DeleteResponse
-	5, // 7: mu.service.blog.v1.Blog.List:output_type -> mu.service.blog.v1.ListResponse
-	7, // 8: mu.service.blog.v1.Blog.Read:output_type -> mu.service.blog.v1.ReadResponse
-	9, // 9: mu.service.blog.v1.Blog.Update:output_type -> mu.service.blog.v1.UpdateResponse
-	5, // [5:10] is the sub-list for method output_type
-	0, // [0:5] is the sub-list for method input_type
-	0, // [0:0] is the sub-list for extension type_name
-	0, // [0:0] is the sub-list for extension extendee
-	0, // [0:0] is the sub-list for field type_name
+	13, // 0: mu.service.blog.v1.PublicEntry.published:type_name -> google.protobuf.Timestamp
+	13, // 1: mu.service.blog.v1.PublicEntry.updated:type_name -> google.protobuf.Timestamp
+	6,  // 2: mu.service.blog.v1.SearchResponse.posts:type_name -> mu.service.blog.v1.PublicEntry
+	0,  // 3: mu.service.blog.v1.Blog.Create:input_type -> mu.service.blog.v1.CreateRequest
+	2,  // 4: mu.service.blog.v1.Blog.Delete:input_type -> mu.service.blog.v1.DeleteRequest
+	4,  // 5: mu.service.blog.v1.Blog.List:input_type -> mu.service.blog.v1.ListRequest
+	7,  // 6: mu.service.blog.v1.Blog.Read:input_type -> mu.service.blog.v1.ReadRequest
+	9,  // 7: mu.service.blog.v1.Blog.Search:input_type -> mu.service.blog.v1.SearchRequest
+	11, // 8: mu.service.blog.v1.Blog.Update:input_type -> mu.service.blog.v1.UpdateRequest
+	1,  // 9: mu.service.blog.v1.Blog.Create:output_type -> mu.service.blog.v1.CreateResponse
+	3,  // 10: mu.service.blog.v1.Blog.Delete:output_type -> mu.service.blog.v1.DeleteResponse
+	5,  // 11: mu.service.blog.v1.Blog.List:output_type -> mu.service.blog.v1.ListResponse
+	8,  // 12: mu.service.blog.v1.Blog.Read:output_type -> mu.service.blog.v1.ReadResponse
+	10, // 13: mu.service.blog.v1.Blog.Search:output_type -> mu.service.blog.v1.SearchResponse
+	12, // 14: mu.service.blog.v1.Blog.Update:output_type -> mu.service.blog.v1.UpdateResponse
+	9,  // [9:15] is the sub-list for method output_type
+	3,  // [3:9] is the sub-list for method input_type
+	3,  // [3:3] is the sub-list for extension type_name
+	3,  // [3:3] is the sub-list for extension extendee
+	0,  // [0:3] is the sub-list for field type_name
 }
 
 func init() { file_service_blog_v1_blog_proto_init() }
@@ -643,7 +877,7 @@ func file_service_blog_v1_blog_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_service_blog_v1_blog_proto_rawDesc), len(file_service_blog_v1_blog_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   10,
+			NumMessages:   13,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

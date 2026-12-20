@@ -24,7 +24,7 @@ import (
 	"strings"
 
 	"mu/internal/auth"
-	"mu/internal/flag"
+	"mu/internal/origin"
 	"mu/internal/service"
 )
 
@@ -38,9 +38,9 @@ func caller(ctx context.Context) (string, error) {
 
 // find resolves a post from an id or a title. It is deliberately strict about
 // titles: one match or none.
-func find(id, title string) (*Post, error) {
+func find(id, title string, allowed func(*Post) bool) (*Post, error) {
 	if id != "" {
-		if p := GetPost(id); p != nil {
+		if p := GetPost(id); p != nil && allowed(p) {
 			return p, nil
 		}
 		return nil, fmt.Errorf("no post with id %q", id)
@@ -53,7 +53,7 @@ func find(id, title string) (*Post, error) {
 	mutex.RLock()
 	var hits []*Post
 	for _, p := range posts {
-		if p != nil && strings.Contains(strings.ToLower(p.Title), want) {
+		if p != nil && allowed(p) && strings.Contains(strings.ToLower(p.Title), want) {
 			hits = append(hits, p)
 		}
 	}
@@ -96,22 +96,19 @@ type ReadResponse struct {
 // blog_list has found a candidate and the summary is not enough.
 // @example {"title": "on writing"}
 func (Server) Read(ctx context.Context, req *ReadRequest, rsp *ReadResponse) error {
-	p, err := find(req.ID, req.Title)
+	owner := service.AccountFrom(ctx)
+	acc, e := auth.GetAccount(owner)
+	p, err := find(req.ID, req.Title, func(p *Post) bool {
+		return discoverable(p) || (owner != "" && (owner == p.AuthorID || (e == nil && acc != nil && acc.Admin)))
+	})
 	if err != nil {
 		return err
-	}
-	if p.Private || flag.IsHidden("post", p.ID) {
-		owner := service.AccountFrom(ctx)
-		acc, e := auth.GetAccount(owner)
-		if owner == "" || (owner != p.AuthorID && (e != nil || acc == nil || !acc.Admin)) {
-			return fmt.Errorf("post not found")
-		}
 	}
 	var b strings.Builder
 	b.WriteString(p.Title + "\n")
 	b.WriteString("by " + p.Author + ", " + p.CreatedAt.Format("2 January 2006") + "\n\n")
 	b.WriteString(p.Content)
-	fmt.Fprintf(&b, "\n\nOpen: /blog/post?id=%s\n", p.ID)
+	fmt.Fprintf(&b, "\n\nOpen: %s\n", postURL(origin.Self(), p.ID))
 	rsp.Text = b.String()
 	return nil
 }
@@ -173,7 +170,7 @@ func (Server) Update(ctx context.Context, req *UpdateRequest, rsp *UpdateRespons
 	if err != nil {
 		return err
 	}
-	p, err := find(req.ID, "")
+	p, err := find(req.ID, "", func(p *Post) bool { return p.AuthorID == who })
 	if err != nil {
 		return err
 	}
@@ -220,7 +217,7 @@ func (Server) Delete(ctx context.Context, req *DeleteRequest, rsp *DeleteRespons
 	if err != nil {
 		return err
 	}
-	p, err := find(req.ID, req.Title)
+	p, err := find(req.ID, req.Title, func(p *Post) bool { return p.AuthorID == who })
 	if err != nil {
 		return err
 	}

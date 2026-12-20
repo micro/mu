@@ -1,6 +1,9 @@
 package server
 
-import "net/http"
+import (
+	"mu/internal/origin"
+	"net/http"
+)
 
 // Crawl guidance only; authentication still protects private resources.
 func robotsHandler(w http.ResponseWriter, r *http.Request) {
@@ -42,5 +45,5 @@ Disallow: /billing
 Disallow: /.well-known/jmap
 Disallow: /*?session=
 Disallow: /*?continue=
-`))
+` + "Sitemap: " + origin.URL(r) + "/sitemap.xml\n"))
 }
