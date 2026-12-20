@@ -130,20 +130,19 @@ func TestWorkspaceOnboardingBrowser(t *testing.T) {
 	nav := func(path string) string { return ".runtime-navigation a[href=\"" + path + "\"]" }
 	run("fresh first-run setup", emulation.SetDeviceMetricsOverride(390, 844, 1, true), chromedp.Navigate(origin+"/"),
 		chromedp.WaitVisible("input[name=username]", chromedp.ByQuery),
-		chromedp.Poll(`location.pathname === '/setup' && document.querySelector('input[name=provider]:checked').value === 'later' && !document.querySelector('form[action="/setup"] details').open`, nil, chromedp.WithPollingTimeout(5*time.Second)))
+		chromedp.Poll(`location.pathname === '/setup' && document.querySelector('select[name=provider]')?.value === 'later' && document.querySelector('[data-ai-connection-fields]')?.hidden`, nil, chromedp.WithPollingTimeout(5*time.Second)))
 	screenshot("setup-mobile")
 	// The optional provider controls stay reachable and their labels remain visible.
 	// A missing key is a local validation error, not a call to a paid provider.
-	run("inspect optional model setup", chromedp.Click("form[action='/setup'] details summary", chromedp.ByQuery),
+	run("inspect optional model setup", chromedp.Evaluate(`(() => { const select = document.querySelector('select[name=provider]'); select.value = 'aimlapi'; select.dispatchEvent(new Event('change', {bubbles:true})); })()`, nil),
 		chromedp.WaitVisible("input[name=key]", chromedp.ByQuery),
-		chromedp.Click("input[value=aimlapi]", chromedp.ByQuery),
 		chromedp.SendKeys("input[name=username]", username, chromedp.ByQuery),
 		chromedp.SendKeys("input[name=password]", password, chromedp.ByQuery),
 		chromedp.Click("form[action='/setup'] button[type=submit]", chromedp.ByQuery),
 		chromedp.WaitVisible("[role=alert]", chromedp.ByQuery),
-		chromedp.Poll(`document.querySelector('input[name=provider]:checked').value === 'aimlapi' && document.querySelector('input[name=username]').value === 'workspace_admin' && document.querySelector('input[name=password]').value === ''`, nil, chromedp.WithPollingTimeout(5*time.Second)))
-	run("choose to configure model later", chromedp.Click("input[value=later]", chromedp.ByQuery),
-		chromedp.Click("form[action='/setup'] details summary", chromedp.ByQuery))
+		chromedp.Poll(`document.querySelector('select[name=provider]')?.value === 'aimlapi' && document.querySelector('input[name=username]').value === 'workspace_admin' && document.querySelector('input[name=password]').value === ''`, nil, chromedp.WithPollingTimeout(5*time.Second)))
+	run("choose to configure model later", chromedp.Evaluate(`(() => { const select = document.querySelector('select[name=provider]'); select.value = 'later'; select.dispatchEvent(new Event('change', {bubbles:true})); })()`, nil),
+		chromedp.Poll(`document.querySelector('[data-ai-connection-fields]')?.hidden`, nil, chromedp.WithPollingTimeout(5*time.Second)))
 	run("create administrator without a model",
 		chromedp.SendKeys("input[name=password]", password, chromedp.ByQuery),
 		chromedp.Click("form[action='/setup'] button[type=submit]", chromedp.ByQuery),
@@ -178,8 +177,16 @@ func TestWorkspaceOnboardingBrowser(t *testing.T) {
 		run("follow Library creation link", chromedp.Click(`main a[href="/notes?new=1"]`, chromedp.ByQuery), chromedp.WaitVisible(`main input[name="title"]`, chromedp.ByQuery), chromedp.Poll(`location.pathname==='/notes' && new URLSearchParams(location.search).get('new')==='1'`, nil, chromedp.WithPollingTimeout(5*time.Second)))
 
 	}
-	run("open native Social composer from Feed", chromedp.Navigate(origin+"/home?view=feed"), chromedp.WaitVisible("#home-social a[href='/social#social-form']", chromedp.ByQuery), chromedp.Click("#home-social a[href='/social#social-form']", chromedp.ByQuery), chromedp.WaitVisible("#social-content", chromedp.ByQuery))
-	run("publish a native update", chromedp.SendKeys("#social-content", "A useful update from this local workspace.", chromedp.ByQuery), chromedp.Click("#social-form button[type=submit]", chromedp.ByQuery), chromedp.WaitVisible(".social-post", chromedp.ByQuery), chromedp.Poll(`document.querySelector('.social-post')?.textContent.includes('A useful update from this local workspace.')`, nil, chromedp.WithPollingTimeout(5*time.Second)))
+	run("open native Social composer from Feed", chromedp.Navigate(origin+"/home?view=feed"), chromedp.WaitVisible("#home-social a[href='/social#social-form']", chromedp.ByQuery), chromedp.Click("#home-social a[href='/social#social-form']", chromedp.ByQuery), chromedp.Poll(`location.pathname === '/social' && document.readyState === 'complete' && !!document.querySelector('#social-content')`, nil, chromedp.WithPollingTimeout(5*time.Second)))
+	// Wait for the destination document before submitting; a node from the
+	// previous navigation can otherwise become stale between CDP actions.
+	run("publish a native update", chromedp.Evaluate(`(() => {
+		const field = document.querySelector('#social-content');
+		field.value = 'A useful update from this local workspace.';
+		field.dispatchEvent(new Event('input', {bubbles:true}));
+		field.form.requestSubmit(field.form.querySelector('button[type=submit]'));
+		return true;
+	})()`, nil), chromedp.WaitVisible(".social-post", chromedp.ByQuery), chromedp.Poll(`document.querySelector('.social-post')?.textContent.includes('A useful update from this local workspace.')`, nil, chromedp.WithPollingTimeout(5*time.Second)))
 	run("view published update in Feed", chromedp.Navigate(origin+"/home?view=feed"), chromedp.Poll(`document.querySelector('#home-social')?.textContent.includes('A useful update from this local workspace.')`, nil, chromedp.WithPollingTimeout(5*time.Second)))
 	screenshot("social-feed")
 	run("open author from Feed", chromedp.Click("#home-social a[href='/@"+username+"']", chromedp.ByQuery), chromedp.WaitVisible(".ib-person", chromedp.ByQuery), chromedp.Poll(`location.pathname === '/@workspace_admin' && document.querySelector('.ib-person').textContent.includes('A useful update from this local workspace.')`, nil, chromedp.WithPollingTimeout(5*time.Second)))
