@@ -294,7 +294,7 @@ var Spec = service.Spec{
 		"Update": {Writes: true, Doc: "Update one of your scheduled events without changing its id. Omitted fields stay unchanged; empty notes, prompts or recurrence clear them"},
 		"Create": {Writes: true, Doc: "Schedule a reminder or event at a given time; optionally repeating, and optionally running a prompt through the agent when it fires"},
 		"Free":   {Doc: "Find when the caller has nothing booked — open slots of a given length, within working hours"},
-		"List":   {Doc: "List the caller's upcoming events and reminders, each with its id"},
+		"List":   {Doc: "List the caller's upcoming events and reminders, each with its id", AppPermission: "Read your upcoming Mu events and connected calendar entries while this app is open."},
 		"Delete": {Doc: "Cancel an event by id", Destructive: true},
 	},
 }
