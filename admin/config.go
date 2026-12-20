@@ -411,6 +411,9 @@ func ConfigHandler(w http.ResponseWriter, r *http.Request) {
 			} else if err := setup.SaveConnection(r.Context(), aiConnection); err != nil {
 				aiError = err.Error()
 			} else {
+				if err := agentsocial.EnsureSchedule(time.Now()); err != nil {
+					app.Log("social", "could not ensure editorial schedule: %v", err)
+				}
 				http.Redirect(w, r, "/admin/config?saved=1#ai", http.StatusSeeOther)
 				return
 			}
