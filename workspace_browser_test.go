@@ -178,8 +178,16 @@ func TestWorkspaceOnboardingBrowser(t *testing.T) {
 		run("follow Library creation link", chromedp.Click(`main a[href="/notes?new=1"]`, chromedp.ByQuery), chromedp.WaitVisible(`main input[name="title"]`, chromedp.ByQuery), chromedp.Poll(`location.pathname==='/notes' && new URLSearchParams(location.search).get('new')==='1'`, nil, chromedp.WithPollingTimeout(5*time.Second)))
 
 	}
-	run("open native Social composer from Feed", chromedp.Navigate(origin+"/home?view=feed"), chromedp.WaitVisible("#home-social a[href='/social#social-form']", chromedp.ByQuery), chromedp.Click("#home-social a[href='/social#social-form']", chromedp.ByQuery), chromedp.WaitVisible("#social-content", chromedp.ByQuery))
-	run("publish a native update", chromedp.SendKeys("#social-content", "A useful update from this local workspace.", chromedp.ByQuery), chromedp.Click("#social-form button[type=submit]", chromedp.ByQuery), chromedp.WaitVisible(".social-post", chromedp.ByQuery), chromedp.Poll(`document.querySelector('.social-post')?.textContent.includes('A useful update from this local workspace.')`, nil, chromedp.WithPollingTimeout(5*time.Second)))
+	run("open native Social composer from Feed", chromedp.Navigate(origin+"/home?view=feed"), chromedp.WaitVisible("#home-social a[href='/social#social-form']", chromedp.ByQuery), chromedp.Click("#home-social a[href='/social#social-form']", chromedp.ByQuery), chromedp.Poll(`location.pathname === '/social' && document.readyState === 'complete' && !!document.querySelector('#social-content')`, nil, chromedp.WithPollingTimeout(5*time.Second)))
+	// Wait for the destination document before submitting; a node from the
+	// previous navigation can otherwise become stale between CDP actions.
+	run("publish a native update", chromedp.Evaluate(`(() => {
+		const field = document.querySelector('#social-content');
+		field.value = 'A useful update from this local workspace.';
+		field.dispatchEvent(new Event('input', {bubbles:true}));
+		field.form.requestSubmit(field.form.querySelector('button[type=submit]'));
+		return true;
+	})()`, nil), chromedp.WaitVisible(".social-post", chromedp.ByQuery), chromedp.Poll(`document.querySelector('.social-post')?.textContent.includes('A useful update from this local workspace.')`, nil, chromedp.WithPollingTimeout(5*time.Second)))
 	run("view published update in Feed", chromedp.Navigate(origin+"/home?view=feed"), chromedp.Poll(`document.querySelector('#home-social')?.textContent.includes('A useful update from this local workspace.')`, nil, chromedp.WithPollingTimeout(5*time.Second)))
 	screenshot("social-feed")
 	run("open author from Feed", chromedp.Click("#home-social a[href='/@"+username+"']", chromedp.ByQuery), chromedp.WaitVisible(".ib-person", chromedp.ByQuery), chromedp.Poll(`location.pathname === '/@workspace_admin' && document.querySelector('.ib-person').textContent.includes('A useful update from this local workspace.')`, nil, chromedp.WithPollingTimeout(5*time.Second)))
