@@ -43,15 +43,22 @@ func Status() (bool, string) {
 	if err != nil {
 		return false, "Review queue unavailable"
 	}
-	pending, manual, hidden, resolvedDay := 0, 0, 0, 0
-	var oldestPending time.Time
+	pending, backlog, manual, hidden, resolvedDay := 0, 0, 0, 0, 0
+	var oldestPending, oldestBacklog time.Time
 	now := time.Now()
 	for _, v := range list {
 		switch v.Status {
 		case "pending", "reviewing", "decision", "notice":
-			pending++
-			if oldestPending.IsZero() || v.Created.Before(oldestPending) {
-				oldestPending = v.Created
+			if v.Historical() {
+				backlog++
+				if oldestBacklog.IsZero() || v.Created.Before(oldestBacklog) {
+					oldestBacklog = v.Created
+				}
+			} else {
+				pending++
+				if oldestPending.IsZero() || v.Created.Before(oldestPending) {
+					oldestPending = v.Created
+				}
 			}
 		case "manual", "notice_failed":
 			manual++
@@ -62,9 +69,12 @@ func Status() (bool, string) {
 			resolvedDay++
 		}
 	}
-	status := fmt.Sprintf("%d pending · %d need operator · %d hidden", pending, manual, hidden)
+	status := fmt.Sprintf("%d awaiting review · %d historical backlog · %d need operator · %d hidden", pending, backlog, manual, hidden)
 	if !oldestPending.IsZero() {
-		status += " · Oldest pending: " + app.TimeAgo(oldestPending)
+		status += " · Oldest awaiting review: " + app.TimeAgo(oldestPending)
+	}
+	if !oldestBacklog.IsZero() {
+		status += " · Oldest backlog: " + app.TimeAgo(oldestBacklog)
 	}
 	status += fmt.Sprintf(" · %d resolved in 24h", resolvedDay)
 	if next.IsZero() {
@@ -75,10 +85,10 @@ func Status() (bool, string) {
 		status += " · Last check: " + last.UTC().Format("2 Jan 15:04 UTC")
 	}
 	if !model.ModerationEnabled() {
-		return pending == 0, "AI review disabled (MODBOT_ENABLED) · " + status
+		return pending == 0 && backlog == 0 && manual == 0, "AI review disabled (MODBOT_ENABLED) · " + status
 	}
 	if !model.Configured() {
 		return false, "No model configured · " + status
 	}
-	return manual == 0 && time.Since(next) < 2*time.Minute, status
+	return manual == 0 && (oldestPending.IsZero() || now.Sub(oldestPending) < 2*time.Hour) && time.Since(next) < 2*time.Minute, status
 }
