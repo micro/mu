@@ -83,6 +83,9 @@ func TestCatalogueRequiresCurrentReview(t *testing.T) {
 	if a.visibilityLabel() != "Pending review" || catalogueVisible(private) || catalogueVisible(unlisted) || !catalogueVisible(curated) {
 		t.Fatal("incorrect initial visibility")
 	}
+	if _, _, err := (appModeration{}).ReportPublic(a.Slug, "pending-reporter"); err == nil {
+		t.Fatal("pending app revision accepted a community report")
+	}
 	if got, err := ModerationApprove(c); !got || err != nil {
 		t.Fatalf("review %t %v", got, err)
 	}
@@ -91,10 +94,16 @@ func TestCatalogueRequiresCurrentReview(t *testing.T) {
 	}
 	flag.Load() // persisted proof
 	check(true)
+	if count, already, err := (appModeration{}).ReportPublic(a.Slug, "visible-reporter"); err != nil || already || count != 1 {
+		t.Fatalf("visible app report count=%d already=%t err=%v", count, already, err)
+	}
 	mutex.Lock()
 	a.HTML = "<p>Revised app</p>"
 	mutex.Unlock()
 	check(false)
+	if _, _, err := (appModeration{}).ReportPublic(a.Slug, "edited-reporter"); err == nil {
+		t.Fatal("edited pending revision accepted a community report")
+	}
 	if got, err := ModerationApprove(c); got || err != nil {
 		t.Fatalf("stale decision accepted %t %v", got, err)
 	}
