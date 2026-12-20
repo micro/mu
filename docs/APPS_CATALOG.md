@@ -13,7 +13,7 @@ Managed entries can supply a `placements` array. The supported values are
 Missing placements fall back to local content. Public free apps with their own
 stable local slug can offer device installation. No particular app is required.
 
-The server operator can pause automatic XYZ updates in **Admin → App updates**
+The server operator can pause automatic XYZ updates in **Admin → Apps**
 or set `XYZ_AUTO_UPDATES=off` in the server environment. Pausing leaves the
 currently available versions in place and also pauses adding new XYZ apps.
 
