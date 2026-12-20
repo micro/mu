@@ -50,7 +50,7 @@ func TestX402AdminOverviewAndSourceFilter(t *testing.T) {
 		{"/admin/x402?format=csv", X402Handler, []string{"reported_referrer", "weather_forecast", "test-tx", "discovery_source,discovery_via,discovery_method", "router.example, client.example"}},
 		{"/admin/log?tab=x402", LogHandler, []string{"Payment stages", "Technical messages", "weather_forecast"}},
 		{"/admin/activity?surface=x402", ErrorsHandler, []string{"weather_forecast", "agentic.market", "selected>x402", "router.example, client.example"}},
-		{"/admin/traffic", TrafficHandler, []string{"x402 requests and receipts", "Provider spend", "Last 24 hours", "Agent run health"}},
+		{"/admin/traffic", TrafficHandler, []string{"x402 requests and receipts", "Provider spend", "Last 24 hours", "Agent run health", "Economics", "Credit top-up receipts may also appear as credit issuance"}},
 	} {
 		for _, token := range []string{as.Token, us.Token} {
 			r := httptest.NewRequest("GET", fixture.path, nil)
@@ -65,6 +65,9 @@ func TestX402AdminOverviewAndSourceFilter(t *testing.T) {
 			}
 			if w.Code != 200 {
 				t.Fatal(fixture.path, w.Code)
+			}
+			if fixture.path == "/admin/traffic" && w.Header().Get("Cache-Control") != "private, no-store" {
+				t.Fatal("economic report must not be cached")
 			}
 			for _, want := range fixture.want {
 				if !strings.Contains(w.Body.String(), want) {

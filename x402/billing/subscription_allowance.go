@@ -41,10 +41,14 @@ func Monthly(id string) MonthlyAllowance {
 }
 
 func monthly(_ *ledger, id string, now time.Time) MonthlyAllowance {
+	return monthlyForTransactions(transactions[id], now)
+}
+
+func monthlyForTransactions(list []*Transaction, now time.Time) MonthlyAllowance {
 	var out MonthlyAllowance
 	var start int
 	// One paid period at a time. An older webhook cannot replace a newer grant.
-	for _, tx := range transactions[id] {
+	for _, tx := range list {
 		if tx == nil || tx.Type != txAllowance {
 			continue
 		}
@@ -63,7 +67,7 @@ func monthly(_ *ledger, id string, now time.Time) MonthlyAllowance {
 		return out
 	}
 	used := 0
-	for _, tx := range transactions[id] {
+	for _, tx := range list {
 		if tx == nil || tx.Metadata["allowance_invoice"] != out.Invoice {
 			continue
 		}

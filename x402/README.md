@@ -92,3 +92,24 @@ zero-cost. These estimates exclude infrastructure, failed/unsettled calls
 and provider-specific billing adjustments, and are not an invoice or a
 profit statement. Provider terms, quotas and actual billed rates should be
 reviewed independently before scaling the public endpoints.
+
+## Operator economics
+
+Admin → Usage → Economics combines the retained credit ledger and provider
+estimates for the current and preceding 29 UTC calendar days. Current paid
+periods include personal and group allowances, including exhausted or
+cancel-at-end periods; they are not a current Stripe subscriber count or MRR.
+The report distinguishes recorded Stripe gross top-up amounts, USDC credit
+issuance, grants, creator credits and net service usage by funding source.
+The existing app-order ledger contributes platform gross sales, connected creator gross sales and computed application fees, excluding revoked orders. These are not reconciled cash or fee settlements. Pending reservations are excluded; refunds are attributed to their recorded
+date and may make a window's net amount negative. Unknown historical additions
+and debits remain unclassified. Account deletion can remove ledger history.
+
+The x402 breakdown covers the latest 1,000 retained receipts by kind and asset
+(network), independent of the ledger window. Credit top-up settlements may also
+be represented by credit issuance: never sum those figures. Provider cost
+estimates are coverage-limited, not invoices. The report does not reconcile
+subscription cash, external refunds, sponsorship, creator payouts, hosting,
+taxes or payment fees. Use those separate records for financial reporting and
+pricing decisions. The panel is admin-only, read-only and does not run a new
+collector or change prices, allowances, settlement or service eligibility.

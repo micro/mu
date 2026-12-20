@@ -45,6 +45,7 @@ func TrafficHandler(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, "/admin/traffic#spend", http.StatusSeeOther)
 		return
 	}
+	w.Header().Set("Cache-Control", "private, no-store")
 	var sb strings.Builder
 	sb.WriteString(`<div class="page-stack">`)
 	window := r.URL.Query().Get("window")
@@ -63,7 +64,7 @@ func TrafficHandler(w http.ResponseWriter, r *http.Request) {
 	sb.WriteString(`<div class="traffic-stats">`)
 	usage.Stat(&sb, "Calls ("+strings.ToLower(win.Label)+")", usage.TotalOver(win.Res, win.Points))
 	usage.Stat(&sb, "Model calls", usage.ModelsOver(win.Res, win.Points))
-	_, days := app.DailyCosts()
+	providerSince, days := app.DailyCosts()
 	today := time.Now().UTC().Format("2006-01-02")
 	var cost float64
 	recorded := false
@@ -78,7 +79,7 @@ func TrafficHandler(w http.ResponseWriter, r *http.Request) {
 		label = fmt.Sprintf("$%.4f", cost/100)
 	}
 	fmt.Fprintf(&sb, `<div class="traffic-stat"><span class="traffic-stat-n">%s</span><span class="traffic-stat-l">Estimated provider cost today (UTC)</span></div>`, label)
-	sb.WriteString(`</div><p><a href="/admin/x402">x402 requests and receipts</a></p>`)
+	sb.WriteString(`</div><p><a href="#economics">Economics</a> · <a href="/admin/x402">x402 requests and receipts</a></p>`)
 	sb.WriteString(usage.ChartSVG(usage.Series(win.Res, win.Points), win))
 	sb.WriteString(`<p class="text-muted text-sm">Calls and HTTP responses are separate counters; 2xx does not establish application success. Cost is a provider estimate, not an invoice.</p></section>`)
 
@@ -124,6 +125,7 @@ func TrafficHandler(w http.ResponseWriter, r *http.Request) {
 	sb.WriteString(`<details class="disclosure"><summary>Host breakdown (recent records)</summary>`)
 	sb.WriteString(hostUsageCard(usage.Activities(false), time.Now().Add(-duration), who))
 	sb.WriteString(`</details><p class="text-sm text-muted">Minutes are kept for 2 hours, hours for 7 days, days for 90. Request activity retains metadata only.</p>`)
+	sb.WriteString(economicsCard(time.Now(), providerSince, days))
 	sb.WriteString(`<section id="spend" class="section-stack"><h2>Provider spend</h2><p class="text-muted">Daily estimates and attributed model usage, independent of the request window above.</p><div class="table-scroll" tabindex="0" role="region" aria-label="Daily provider estimates"><table class="data-table"><thead><tr><th>UTC day</th><th>Calls</th><th>Estimated cost</th></tr></thead><tbody>`)
 	for i, d := range days {
 		if i == 7 {

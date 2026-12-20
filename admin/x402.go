@@ -132,10 +132,12 @@ func receiptRequest(r payment.Receipt) string {
 }
 
 type receiptTotals struct {
-	count    int
-	amounts  []string
-	services []serviceTotal
-	sources  []serviceTotal
+	count          int
+	amounts        []string
+	services       []serviceTotal
+	sources        []serviceTotal
+	kinds          []serviceTotal
+	oldest, newest time.Time
 }
 type serviceTotal struct {
 	name                 string
@@ -166,9 +168,19 @@ func receiptSummary() (receiptTotals, error) {
 	counts := map[string]int{}
 	bySource := map[serviceKey]*big.Int{}
 	sourceCounts := map[string]int{}
+	byKind := map[serviceKey]*big.Int{}
+	kindCounts := map[string]int{}
 	metrics := map[string]serviceTotal{}
 	err := payment.WalkReceipts(0, 1000, func(_ int64, r payment.Receipt) error {
 		result.count++
+		if result.oldest.IsZero() || r.Recorded.Before(result.oldest) {
+			result.oldest = r.Recorded
+		}
+		if r.Recorded.After(result.newest) {
+			result.newest = r.Recorded
+		}
+		kind := orUnknown(r.Kind)
+		kindCounts[kind]++
 		name := receiptRequest(r)
 		if r.Host != "" {
 			name = r.Host + " · " + name
@@ -213,6 +225,11 @@ func receiptSummary() (receiptTotals, error) {
 			bySource[sk] = new(big.Int)
 		}
 		bySource[sk].Add(bySource[sk], n)
+		sk = serviceKey{kind, key}
+		if byKind[sk] == nil {
+			byKind[sk] = new(big.Int)
+		}
+		byKind[sk].Add(byKind[sk], n)
 		return nil
 	})
 	format := func(key assetKey, n *big.Int) string {
@@ -259,6 +276,7 @@ func receiptSummary() (receiptTotals, error) {
 		line.measuredRevenueCents = m.measuredRevenueCents
 	}
 	result.sources = aggregate(sourceCounts, bySource)
+	result.kinds = aggregate(kindCounts, byKind)
 	return result, err
 }
 
