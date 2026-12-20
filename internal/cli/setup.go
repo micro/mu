@@ -27,15 +27,20 @@ func runSetup(_ []string) int {
 	for i, p := range providers {
 		fmt.Printf("  %d) %s\n", i+1, p.Name)
 	}
-	label := fmt.Sprintf("Provider [1-%d, Enter to skip]: ", len(providers))
-	if model.Configured() {
+	fmt.Println("  0) Set up later")
+	configured := model.Configured()
+	label := fmt.Sprintf("Provider [0-%d, Enter for 5]: ", len(providers))
+	if configured {
 		fmt.Println("A provider is already configured.")
-		label = fmt.Sprintf("Provider [1-%d, Enter to keep it]: ", len(providers))
+		label = fmt.Sprintf("Provider [0-%d, Enter to keep it]: ", len(providers))
 	}
 	choice := prompt(in, label)
-	if choice == "" {
+	if choice == "0" || (choice == "" && configured) {
 		fmt.Println("No change. You can configure AI in Admin → Config later.")
 		return 0
+	}
+	if choice == "" {
+		choice = "5" // preserve the existing AI/ML API default for explicit CLI setup
 	}
 	n, err := strconv.Atoi(choice)
 	if err != nil || n < 1 || n > len(providers) {
@@ -50,7 +55,7 @@ func runSetup(_ []string) int {
 		fmt.Println("Get an API key at " + p.KeyURL)
 		connection.Key = prompt(in, "API key (Enter to keep an existing key): ")
 	}
-	if strings.ToLower(prompt(in, "Test connection and list models? [Y/n]: ")) != "n" {
+	if strings.ToLower(prompt(in, "Test connection and list models? [y/N]: ")) == "y" {
 		models, err := setup.CheckConnection(context.Background(), connection)
 		if err != nil {
 			return setupErr(err.Error() + " You can retry or skip the test if configuring an offline server.")
