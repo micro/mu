@@ -7,6 +7,7 @@ import (
 	"net/url"
 	"os"
 	"sort"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -45,6 +46,7 @@ type Review struct {
 	Notice         string    `json:"notice,omitempty"`
 	NoticeID       string    `json:"notice_id,omitempty"`
 	NoticeStatus   string    `json:"notice_status,omitempty"`
+	Transition     string    `json:"visibility_transition,omitempty"`
 	Appealed       bool      `json:"appealed,omitempty"`
 	Created        time.Time `json:"created"`
 	Updated        time.Time `json:"updated"`
@@ -138,12 +140,23 @@ func recordVisibility(e event.Record, c event.PublicationContent, now time.Time)
 		if e.Type == event.ContentRestored {
 			notice = noticeRestored
 		}
-		if v.Notice == notice && v.NoticeStatus != "" {
+		if e.Correlation != "" && v.Transition != "" {
+			if e.Correlation == v.Transition {
+				return changed
+			}
+			incoming, incomingErr := strconv.ParseUint(e.Correlation, 10, 64)
+			current, currentErr := strconv.ParseUint(v.Transition, 10, 64)
+			if incomingErr == nil && currentErr == nil && incoming <= current {
+				return changed
+			}
+		}
+		if e.Correlation == "" && v.Notice == notice && v.NoticeStatus != "" {
 			return changed
 		}
 		v.Status = "notice"
 		v.Notice = notice
-		v.NoticeID = uuid.NewString()
+		v.Transition = e.Correlation
+		v.NoticeID = noticeIdentity(v.Key, v.Transition)
 		v.NoticeStatus = "pending"
 		v.NoticeAttempts = 0
 		v.Next = time.Time{}
@@ -157,6 +170,13 @@ func recordVisibility(e event.Record, c event.PublicationContent, now time.Time)
 		s.Reviews[v.Key] = v
 		return true
 	})
+}
+
+func noticeIdentity(k, transition string) string {
+	if transition == "" {
+		return uuid.NewString()
+	}
+	return event.PublicationRevision(k, transition)
 }
 
 func currentVisibilityRevision(e event.Record, c event.PublicationContent) bool {
@@ -229,7 +249,8 @@ func ingest(e event.Record) error {
 		if applied {
 			v.Status = "notice"
 			v.Notice = noticeHidden
-			v.NoticeID = uuid.NewString()
+			v.Transition = flag.VisibilityTransition(c.Kind, c.ID)
+			v.NoticeID = noticeIdentity(v.Key, v.Transition)
 			v.NoticeStatus = "pending"
 			v.NoticeAttempts = 0
 		} else {
@@ -530,7 +551,8 @@ func drain(now time.Time, r runner) error {
 			if hidden {
 				v.Status = "notice"
 				v.Notice = noticeHidden
-				v.NoticeID = uuid.NewString()
+				v.Transition = flag.VisibilityTransition(c.Kind, c.ID)
+				v.NoticeID = noticeIdentity(v.Key, v.Transition)
 				v.NoticeStatus = "pending"
 				v.NoticeAttempts = 0
 			} else {
@@ -611,7 +633,8 @@ func Resolve(k string, hidden bool) error {
 				v.Status = "notice"
 				v.Verdict = "OPERATOR_REVIEW"
 				v.Notice = noticeHidden
-				v.NoticeID = uuid.NewString()
+				v.Transition = flag.VisibilityTransition(c.Kind, c.ID)
+				v.NoticeID = noticeIdentity(v.Key, v.Transition)
 				v.NoticeStatus = "pending"
 				v.NoticeAttempts = 0
 			}
@@ -623,7 +646,8 @@ func Resolve(k string, hidden bool) error {
 			if wasHidden {
 				v.Status = "notice"
 				v.Notice = noticeRestored
-				v.NoticeID = uuid.NewString()
+				v.Transition = flag.VisibilityTransition(c.Kind, c.ID)
+				v.NoticeID = noticeIdentity(v.Key, v.Transition)
 				v.NoticeStatus = "pending"
 				v.NoticeAttempts = 0
 				v.Verdict = "Operator restored"

@@ -162,7 +162,7 @@ func TestReviewNeverUsesPrivateOrStaleSource(t *testing.T) {
 	if err := flag.AdminFlag(c.Kind, c.ID, "operator"); err != nil {
 		t.Fatal(err)
 	}
-	if err := recordVisibility(event.Record{Type: event.ContentHidden, Service: c.Kind, Account: "operator", Resource: c.ID, Version: c.Revision}, c, now); err != nil {
+	if err := recordVisibility(event.Record{Type: event.ContentHidden, Service: c.Kind, Account: "operator", Resource: c.ID, Version: c.Revision, Correlation: flag.VisibilityTransition(c.Kind, c.ID)}, c, now); err != nil {
 		t.Fatal(err)
 	}
 	var notices []Review
@@ -432,5 +432,38 @@ func TestVisibilityEventCannotChangeNewerRevision(t *testing.T) {
 	}
 	if !currentVisibilityRevision(event.Record{Type: event.ContentHidden, Service: "app", Resource: current.ID}, current) {
 		t.Fatal("legacy unversioned visibility event was rejected")
+	}
+}
+
+func TestVisibilityEventsCannotRewindRestoration(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	now := time.Date(2026, 12, 20, 11, 0, 0, 0, time.UTC)
+	c := event.PublicationContent{Kind: "app", ID: "ordered-app", Owner: "owner", Revision: "r1"}
+	hidden := event.Record{Type: event.ContentHidden, Service: c.Kind, Account: "operator", Resource: c.ID, Version: c.Revision, Correlation: "1"}
+	restored := event.Record{Type: event.ContentRestored, Service: c.Kind, Account: "operator", Resource: c.ID, Version: c.Revision, Correlation: "2"}
+	if err := recordVisibility(hidden, c, now); err != nil {
+		t.Fatal(err)
+	}
+	if err := recordVisibility(restored, c, now.Add(time.Minute)); err != nil {
+		t.Fatal(err)
+	}
+	_, rows, err := Snapshot()
+	if err != nil || len(rows) != 1 {
+		t.Fatalf("restoration state: %v %+v", err, rows)
+	}
+	restoredID := rows[0].NoticeID
+	if rows[0].Notice != noticeRestored || rows[0].Transition != "2" || restoredID == "" {
+		t.Fatalf("newest transition not recorded: %+v", rows[0])
+	}
+	// A delayed older hide and a replay of the current restore are both no-ops.
+	if err := recordVisibility(hidden, c, now.Add(2*time.Minute)); err != nil {
+		t.Fatal(err)
+	}
+	if err := recordVisibility(restored, c, now.Add(3*time.Minute)); err != nil {
+		t.Fatal(err)
+	}
+	_, rows, err = Snapshot()
+	if err != nil || len(rows) != 1 || rows[0].Notice != noticeRestored || rows[0].Transition != "2" || rows[0].NoticeID != restoredID {
+		t.Fatalf("delayed event rewound or duplicated restoration: %v %+v", err, rows)
 	}
 }

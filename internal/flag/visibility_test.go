@@ -26,18 +26,18 @@ func TestVisibilityEventsShareTheDurableFlagBoundary(t *testing.T) {
 		{Type: event.ContentReported, Service: "comment", Resource: "reported-comment"},
 		{Type: event.ContentReported, Service: "comment", Resource: "reported-comment"},
 		{Type: event.ContentReported, Service: "comment", Resource: "reported-comment"},
-		{Type: event.ContentHidden, Service: "comment", Resource: "reported-comment"},
+		{Type: event.ContentHidden, Service: "comment", Resource: "reported-comment", Correlation: "1"},
 	}
 	for _, kind := range []string{"post", "comment", "social", "app"} {
 		id := "operator-" + kind
 		if err := AdminFlag(kind, id, "operator"); err != nil {
 			t.Fatal(err)
 		}
-		want = append(want, event.Record{Type: event.ContentHidden, Service: kind, Resource: id})
+		want = append(want, event.Record{Type: event.ContentHidden, Service: kind, Resource: id, Correlation: "1"})
 		if err := ApproveRevision(kind, id, "r1"); err != nil {
 			t.Fatal(err)
 		}
-		want = append(want, event.Record{Type: event.ContentRestored, Service: kind, Resource: id, Version: "r1"})
+		want = append(want, event.Record{Type: event.ContentRestored, Service: kind, Resource: id, Version: "r1", Correlation: "2"})
 	}
 
 	var head int
@@ -54,7 +54,7 @@ func TestVisibilityEventsShareTheDurableFlagBoundary(t *testing.T) {
 		if err := json.Unmarshal(b, &got); err != nil {
 			t.Fatal(err)
 		}
-		if got.Type != expected.Type || got.Service != expected.Service || got.Resource != expected.Resource || got.Version != expected.Version {
+		if got.Type != expected.Type || got.Service != expected.Service || got.Resource != expected.Resource || got.Version != expected.Version || got.Correlation != expected.Correlation {
 			t.Fatalf("event %d: got %+v want %+v", i+1, got, expected)
 		}
 	}
