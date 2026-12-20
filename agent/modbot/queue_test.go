@@ -34,9 +34,9 @@ func TestDurableQueueBudgetAndUnchangedInputs(t *testing.T) {
 		t.Fatal(err)
 	}
 	calls := 0
-	r := runner{canAsk: func() bool { return true }, classify: func(_, _ string) (string, error) { calls++; return "OK", nil }, current: func(v Review) (event.PublicationContent, bool) { c, ok := inputs[v.ID]; return c, ok }, hide: func(event.PublicationContent, string) (bool, error) {
+	r := runner{canAsk: func() bool { return true }, classify: func(_, _ string) (string, error) { calls++; return "OK", nil }, current: func(v Review) (event.PublicationContent, bool) { c, ok := inputs[v.ID]; return c, ok }, hide: func(event.PublicationContent, string) (bool, string, error) {
 		t.Fatal("cleared content hidden")
-		return false, nil
+		return false, "", nil
 	}, notify: func(Review) error { t.Fatal("unexpected notice"); return nil }}
 	for _, at := range []time.Time{now, now.Add(time.Minute)} {
 		if err := drain(at, r); err != nil {
@@ -109,9 +109,10 @@ func TestUnavailableInferenceDoesNotStarveLocalTransitions(t *testing.T) {
 			c, ok := inputs[v.ID]
 			return c, ok
 		},
-		hide: func(c event.PublicationContent, _ string) (bool, error) {
+		hide: func(c event.PublicationContent, _ string) (bool, string, error) {
 			hidden[c.ID] = true
-			return true, flag.AdminFlag(c.Kind, c.ID, "modbot-test")
+			transition, err := flag.ModbotFlagTransition(c.Kind, c.ID, c.Revision, "test")
+			return err == nil, transition, err
 		},
 		notify: func(v Review) error {
 			noticed[v.ID] = true
@@ -162,7 +163,7 @@ func TestReviewNeverUsesPrivateOrStaleSource(t *testing.T) {
 	if err := flag.AdminFlag(c.Kind, c.ID, "operator"); err != nil {
 		t.Fatal(err)
 	}
-	if err := recordVisibility(event.Record{Type: event.ContentHidden, Service: c.Kind, Account: "operator", Resource: c.ID, Version: c.Revision, Correlation: flag.VisibilityTransition(c.Kind, c.ID)}, c, now); err != nil {
+	if err := recordVisibility(event.Record{Type: event.ContentHidden, Service: c.Kind, Account: "operator", Resource: c.ID, Version: c.Revision}, c, now); err != nil {
 		t.Fatal(err)
 	}
 	var notices []Review
@@ -265,7 +266,7 @@ func TestReviewNeverUsesPrivateOrStaleSource(t *testing.T) {
 	}
 	stale := c
 	stale.Revision = "stale"
-	if hidden, err := hide(stale, "HARMFUL"); hidden || err != nil {
+	if hidden, _, err := hide(stale, "HARMFUL"); hidden || err != nil {
 		t.Fatal("stale moderation action")
 	}
 	bad, err := blog.CreatePostRecord("Safety test", "This deliberately contains fuck for the deterministic moderation boundary.", "Owner", "ref-owner", "", false)
@@ -297,7 +298,7 @@ func TestReviewNeverUsesPrivateOrStaleSource(t *testing.T) {
 	if immediate.Status != "notice" || immediate.Notice != noticeHidden || immediate.NoticeStatus != "pending" || immediate.NoticeID == "" {
 		t.Fatalf("immediate hide lacked transition metadata: %+v", immediate)
 	}
-	if err := recordVisibility(event.Record{Type: event.ContentHidden, Service: bc.Kind, Account: "system:modbot:HARMFUL", Resource: bc.ID, Version: bc.Revision}, bc, now.Add(4*time.Hour)); err != nil {
+	if err := recordVisibility(event.Record{Type: event.ContentHidden, Service: bc.Kind, Account: "system:modbot:HARMFUL", Resource: bc.ID, Version: bc.Revision, Correlation: immediate.Transition}, bc, now.Add(4*time.Hour)); err != nil {
 		t.Fatal(err)
 	}
 	_, queued, err = Snapshot()
@@ -312,7 +313,7 @@ func TestReviewNeverUsesPrivateOrStaleSource(t *testing.T) {
 	if err := flag.ApproveRevision("post", p.ID, c.Revision); err != nil {
 		t.Fatal(err)
 	}
-	if hidden, err := hide(c, "HARMFUL"); hidden || err != nil {
+	if hidden, _, err := hide(c, "HARMFUL"); hidden || err != nil {
 		t.Fatal("operator approval overwritten")
 	}
 	if flag.IsApprovedRevision("post", p.ID, "new-revision") {
@@ -386,9 +387,9 @@ func TestAppClearancePersistsWithoutReclassifying(t *testing.T) {
 			}
 			return true, nil
 		},
-		hide: func(event.PublicationContent, string) (bool, error) {
+		hide: func(event.PublicationContent, string) (bool, string, error) {
 			t.Fatal("positive decision hid content")
-			return false, nil
+			return false, "", nil
 		}}
 	if err := drain(now, r); err == nil {
 		t.Fatal("expected durable approval failure")
@@ -465,5 +466,29 @@ func TestVisibilityEventsCannotRewindRestoration(t *testing.T) {
 	_, rows, err = Snapshot()
 	if err != nil || len(rows) != 1 || rows[0].Notice != noticeRestored || rows[0].Transition != "2" || rows[0].NoticeID != restoredID {
 		t.Fatalf("delayed event rewound or duplicated restoration: %v %+v", err, rows)
+	}
+}
+
+func TestThresholdReportWaitsForCorrelatedHideFact(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	c := event.PublicationContent{Kind: "post", ID: "threshold-post", Owner: "threshold-owner", Revision: "r1", Text: "A public post reported by three distinct accounts."}
+	if err := flag.AdminFlag(c.Kind, c.ID, "threshold-reporter-3"); err != nil {
+		t.Fatal(err)
+	}
+	report := event.Record{Type: event.ContentReported, Service: c.Kind, Account: "threshold-reporter-3", Resource: c.ID}
+	if err := ingestPublication(report, c); err != nil {
+		t.Fatal(err)
+	}
+	_, rows, err := Snapshot()
+	if err != nil || len(rows) != 1 || rows[0].NoticeID != "" {
+		t.Fatalf("report allocated a competing notice identity: %v %+v", err, rows)
+	}
+	hidden := event.Record{Type: event.ContentHidden, Service: c.Kind, Account: "threshold-reporter-3", Resource: c.ID, Correlation: "1"}
+	if err := ingestPublication(hidden, c); err != nil {
+		t.Fatal(err)
+	}
+	_, rows, err = Snapshot()
+	if err != nil || len(rows) != 1 || rows[0].Notice != noticeHidden || rows[0].Transition != "1" || rows[0].NoticeID == "" {
+		t.Fatalf("correlated hide did not own the notice: %v %+v", err, rows)
 	}
 }

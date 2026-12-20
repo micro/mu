@@ -1166,15 +1166,15 @@ func ModerationReferences() []event.Record {
 	}
 	return refs
 }
-func ModerationHide(c event.PublicationContent, reason string) (bool, error) {
+func ModerationHide(c event.PublicationContent, reason string) (bool, string, error) {
 	mutex.RLock()
 	defer mutex.RUnlock()
 	current, ok := moderationPublicationLocked(c.Kind, c.ID)
 	if !ok || current.Owner != c.Owner || current.Revision != c.Revision || flag.IsApprovedRevision(c.Kind, c.ID, c.Revision) {
-		return false, nil
+		return false, "", nil
 	}
-	err := flag.ModbotFlag(c.Kind, c.ID, c.Revision, reason)
-	return err == nil && flag.IsHidden(c.Kind, c.ID), err
+	transition, err := flag.ModbotFlagTransition(c.Kind, c.ID, c.Revision, reason)
+	return err == nil && flag.IsHidden(c.Kind, c.ID), transition, err
 }
 
 // GetComments retrieves all comments for a post

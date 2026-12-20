@@ -217,6 +217,13 @@ func All() []*FlaggedItem {
 func Approve(contentType, contentID string) error { return ApproveRevision(contentType, contentID, "") }
 
 func ApproveRevision(contentType, contentID, revision string) error {
+	_, err := ApproveRevisionTransition(contentType, contentID, revision)
+	return err
+}
+
+// ApproveRevisionTransition returns the exact visibility transition committed
+// with the restore event. Callers must not reread mutable flag state to infer it.
+func ApproveRevisionTransition(contentType, contentID, revision string) (string, error) {
 	key := contentType + ":" + contentID
 
 	mutex.Lock()
@@ -247,14 +254,17 @@ func ApproveRevision(contentType, contentID, revision string) error {
 	mutex.Unlock()
 
 	if err != nil {
-		return err
+		return "", err
 	}
 
 	if deleter, ok := deleters[contentType]; ok {
 		deleter.RefreshCache()
 	}
 
-	return nil
+	if old != nil && old.Flagged && moderatedType(contentType) {
+		return strconv.FormatUint(nextVisibility, 10), nil
+	}
+	return "", nil
 }
 
 // IsHidden checks if content is flagged/hidden.
@@ -265,15 +275,24 @@ func IsHidden(contentType, contentID string) bool {
 
 // AdminFlag immediately hides content (for admin use).
 func AdminFlag(contentType, contentID, username string) error {
-	return adminFlag(contentType, contentID, username, "")
+	_, err := adminFlag(contentType, contentID, username, "")
+	return err
 }
 
 // ModbotFlag checks operator approval for the exact revision while holding the
 // same lock as ApproveRevision. An approval of an old edit is not a bypass.
 func ModbotFlag(contentType, contentID, revision, reason string) error {
+	_, err := ModbotFlagTransition(contentType, contentID, revision, reason)
+	return err
+}
+
+// ModbotFlagTransition returns the exact transition committed with the hide
+// event while the flag mutation is still serialized.
+func ModbotFlagTransition(contentType, contentID, revision, reason string) (string, error) {
 	return adminFlag(contentType, contentID, "system:modbot:"+reason, revision)
 }
-func adminFlag(contentType, contentID, username, revision string) error {
+
+func adminFlag(contentType, contentID, username, revision string) (string, error) {
 	key := contentType + ":" + contentID
 
 	mutex.Lock()
@@ -281,7 +300,7 @@ func adminFlag(contentType, contentID, username, revision string) error {
 	// against a classifier that was already in flight when Approve ran.
 	if item := flags[key]; strings.HasPrefix(username, "system:") && item != nil && item.Approved && !item.Flagged && (contentType == "social" || (revision != "" && item.ApprovedRevision == revision)) {
 		mutex.Unlock()
-		return nil
+		return "", nil
 	}
 	old := flags[key]
 	wasHidden := old != nil && old.Flagged
@@ -310,10 +329,14 @@ func adminFlag(contentType, contentID, username, revision string) error {
 	if !wasHidden {
 		flags[key].VisibilityVersion++
 	}
+	transition := ""
+	if !wasHidden && moderatedType(contentType) {
+		transition = strconv.FormatUint(flags[key].VisibilityVersion, 10)
+	}
 	b, err := json.Marshal(flags)
 	if err == nil {
 		if !wasHidden && moderatedType(contentType) {
-			err = event.Commit(map[string][]byte{"flags.json": b}, event.Record{Type: event.ContentHidden, Service: contentType, Account: username, Resource: contentID, Version: revision, Correlation: strconv.FormatUint(flags[key].VisibilityVersion, 10)})
+			err = event.Commit(map[string][]byte{"flags.json": b}, event.Record{Type: event.ContentHidden, Service: contentType, Account: username, Resource: contentID, Version: revision, Correlation: transition})
 		} else {
 			err = saveUnlocked()
 		}
@@ -328,27 +351,14 @@ func adminFlag(contentType, contentID, username, revision string) error {
 	mutex.Unlock()
 
 	if err != nil {
-		return err
+		return "", err
 	}
 
 	if deleter, ok := deleters[contentType]; ok {
 		go deleter.RefreshCache()
 	}
 
-	return nil
-}
-
-// VisibilityTransition identifies the current ordered visibility transition
-// for one resource. It lets a synchronous moderation action and its durable
-// outbox fact share the same delivery identity.
-func VisibilityTransition(contentType, contentID string) string {
-	mutex.RLock()
-	defer mutex.RUnlock()
-	item := flags[contentType+":"+contentID]
-	if item == nil || item.VisibilityVersion == 0 {
-		return ""
-	}
-	return strconv.FormatUint(item.VisibilityVersion, 10)
+	return transition, nil
 }
 
 // Delete removes both the flag and the content.

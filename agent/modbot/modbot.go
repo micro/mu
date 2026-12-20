@@ -37,7 +37,7 @@ func Publication(kind, id string) (event.PublicationContent, bool) {
 func supported(kind string) bool {
 	return kind == "post" || kind == "comment" || kind == "social" || kind == "app"
 }
-func hide(c event.PublicationContent, reason string) (bool, error) {
+func hide(c event.PublicationContent, reason string) (bool, string, error) {
 	switch c.Kind {
 	case "post", "comment":
 		return blog.ModerationHide(c, reason)
@@ -46,7 +46,7 @@ func hide(c event.PublicationContent, reason string) (bool, error) {
 	case "app":
 		return apps.ModerationHide(c, reason)
 	}
-	return false, nil
+	return false, "", nil
 }
 
 // Register a real platform identity for policy questions. Chat cannot read the

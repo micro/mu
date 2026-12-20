@@ -195,8 +195,12 @@ func ingest(e event.Record) error {
 	if !ok || c.Owner == "" {
 		return nil
 	}
+	return ingestPublication(e, c)
+}
+
+func ingestPublication(e event.Record, c event.PublicationContent) error {
 	report := e.Type == event.ContentReported
-	visibility := e.Type == event.ContentHidden || e.Type == event.ContentRestored || report && flag.IsHidden(c.Kind, c.ID)
+	visibility := e.Type == event.ContentHidden || e.Type == event.ContentRestored
 	if visibility && !currentVisibilityRevision(e, c) {
 		return nil
 	}
@@ -206,6 +210,12 @@ func ingest(e event.Record) error {
 	now := time.Now().UTC()
 	if visibility {
 		return recordVisibility(e, c, now)
+	}
+	// The correlated ContentHidden fact immediately following a threshold
+	// report owns the notice identity. Record the report, but do not create a
+	// competing takedown transition while that durable fact is in flight.
+	if report && flag.IsHidden(c.Kind, c.ID) {
+		return edit(func(s *store) bool { return add(s, c, true, now) })
 	}
 	needsAction := false
 	if err := edit(func(s *store) bool {
@@ -242,14 +252,14 @@ func ingest(e event.Record) error {
 		}
 		v := old
 		v.Updated = now
-		applied, e := hide(c, v.Verdict)
+		applied, transition, e := hide(c, v.Verdict)
 		if e != nil {
 			return e
 		}
 		if applied {
 			v.Status = "notice"
 			v.Notice = noticeHidden
-			v.Transition = flag.VisibilityTransition(c.Kind, c.ID)
+			v.Transition = transition
 			v.NoticeID = noticeIdentity(v.Key, v.Transition)
 			v.NoticeStatus = "pending"
 			v.NoticeAttempts = 0
@@ -387,7 +397,7 @@ type runner struct {
 	classify func(string, string) (string, error)
 	canAsk   func() bool
 	current  func(Review) (event.PublicationContent, bool)
-	hide     func(event.PublicationContent, string) (bool, error)
+	hide     func(event.PublicationContent, string) (bool, string, error)
 	approve  func(event.PublicationContent) (bool, error)
 	notify   func(Review) error
 }
@@ -544,14 +554,14 @@ func drain(now time.Time, r runner) error {
 			continue
 		}
 		if v.Status == "decision" {
-			hidden, e := r.hide(c, v.Verdict)
+			hidden, transition, e := r.hide(c, v.Verdict)
 			if e != nil {
 				return e
 			} // Persisted decision can resume without another model call.
 			if hidden {
 				v.Status = "notice"
 				v.Notice = noticeHidden
-				v.Transition = flag.VisibilityTransition(c.Kind, c.ID)
+				v.Transition = transition
 				v.NoticeID = noticeIdentity(v.Key, v.Transition)
 				v.NoticeStatus = "pending"
 				v.NoticeAttempts = 0
@@ -623,7 +633,7 @@ func Resolve(k string, hidden bool) error {
 				v.NoticeAttempts = 0
 				v.NoticeStatus = "pending"
 			} else {
-				applied, e := hide(c, "OPERATOR_REVIEW")
+				applied, transition, e := hide(c, "OPERATOR_REVIEW")
 				if e != nil {
 					return e
 				}
@@ -633,20 +643,21 @@ func Resolve(k string, hidden bool) error {
 				v.Status = "notice"
 				v.Verdict = "OPERATOR_REVIEW"
 				v.Notice = noticeHidden
-				v.Transition = flag.VisibilityTransition(c.Kind, c.ID)
+				v.Transition = transition
 				v.NoticeID = noticeIdentity(v.Key, v.Transition)
 				v.NoticeStatus = "pending"
 				v.NoticeAttempts = 0
 			}
 		} else {
 			wasHidden := flag.IsHidden(c.Kind, c.ID)
-			if err := flag.ApproveRevision(c.Kind, c.ID, c.Revision); err != nil {
+			transition, err := flag.ApproveRevisionTransition(c.Kind, c.ID, c.Revision)
+			if err != nil {
 				return err
 			}
 			if wasHidden {
 				v.Status = "notice"
 				v.Notice = noticeRestored
-				v.Transition = flag.VisibilityTransition(c.Kind, c.ID)
+				v.Transition = transition
 				v.NoticeID = noticeIdentity(v.Key, v.Transition)
 				v.NoticeStatus = "pending"
 				v.NoticeAttempts = 0
