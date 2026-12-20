@@ -29,6 +29,8 @@ const stateFile = "modbot.json"
 const maxCalls = 8
 const maxBatch = 32
 const maxAttempts = 3
+const originPublication = "publication"
+const originBackfill = "backfill"
 const noticeHidden = "hidden"
 const noticeRestored = "restored"
 
@@ -41,6 +43,7 @@ type Review struct {
 	Status         string    `json:"status"`
 	Verdict        string    `json:"verdict,omitempty"`
 	Reported       bool      `json:"reported,omitempty"`
+	Origin         string    `json:"origin,omitempty"`
 	Attempts       int       `json:"attempts,omitempty"`
 	NoticeAttempts int       `json:"notice_attempts,omitempty"`
 	Notice         string    `json:"notice,omitempty"`
@@ -52,6 +55,38 @@ type Review struct {
 	Updated        time.Time `json:"updated"`
 	Next           time.Time `json:"next,omitempty"`
 }
+// Historical distinguishes recovered/legacy pending content from live work.
+// Older persisted rows lack provenance; conservatively classify them as
+// historical unless a report or a publication gate needs attention.
+func (r Review) Historical() bool {
+	return r.Status == "pending" && !r.Reported && r.Kind != "app" && r.Origin != originPublication
+}
+
+// Priority is shared by the hourly worker and the operator queue. Appeals are
+// operator-only; they are never sent back to a model.
+func (r Review) Priority() int {
+	switch r.Status {
+	case "decision", "notice":
+		return 0
+	case "pending":
+		if r.Reported {
+			return 1
+		}
+		if r.Origin == originPublication {
+			if r.Kind == "app" {
+				return 2
+			}
+			return 3
+		}
+		if r.Kind == "app" {
+			return 4
+		}
+		return 5
+	default:
+		return 6
+	}
+}
+
 type store struct {
 	LastHour time.Time         `json:"last_hour"`
 	Reviews  map[string]Review `json:"reviews"`
@@ -85,10 +120,16 @@ func key(c event.PublicationContent) string {
 	return event.PublicationRevision(c.Kind, c.ID, c.Owner, c.Revision)
 }
 func add(s *store, c event.PublicationContent, report bool, now time.Time) bool {
+	return addWithOrigin(s, c, report, now, originPublication)
+}
+
+func addWithOrigin(s *store, c event.PublicationContent, report bool, now time.Time, origin string) bool {
 	k := key(c)
 	if old, ok := s.Reviews[k]; ok {
 		if old.Status == "superseded" && !flag.IsApprovedRevision(c.Kind, c.ID, c.Revision) {
 			old.Status = "pending"
+			old.Origin = origin
+			old.Reported = old.Reported || report
 			old.Verdict = ""
 			old.Attempts = 0
 			old.Next = time.Time{}
@@ -96,8 +137,15 @@ func add(s *store, c event.PublicationContent, report bool, now time.Time) bool 
 			s.Reviews[k] = old
 			return true
 		}
+		// A recent durable publication event may arrive after boot reconciliation.
+		// Promote that exact pending revision; never reopen a resolved review.
+		promoted := old.Status == "pending" && old.Origin != originPublication && origin == originPublication && !report
+		if promoted {
+			old.Origin = originPublication
+			s.Reviews[k] = old
+		}
 		if !report || old.Reported {
-			return false
+			return promoted
 		}
 		old.Reported = true
 		// One new report-driven reconsideration of previously approved content,
@@ -112,7 +160,7 @@ func add(s *store, c event.PublicationContent, report bool, now time.Time) bool 
 		s.Reviews[k] = old
 		return true
 	}
-	s.Reviews[k] = Review{Key: k, Kind: c.Kind, ID: c.ID, Owner: c.Owner, Revision: c.Revision, Status: "pending", Reported: report, Created: now, Updated: now}
+	s.Reviews[k] = Review{Key: k, Kind: c.Kind, ID: c.ID, Owner: c.Owner, Revision: c.Revision, Status: "pending", Reported: report, Origin: origin, Created: now, Updated: now}
 	return true
 }
 func current(r Review) (event.PublicationContent, bool) {
@@ -220,58 +268,14 @@ func ingestPublication(e event.Record, c event.PublicationContent) error {
 	if report && flag.IsHidden(c.Kind, c.ID) {
 		return edit(func(s *store) bool { return add(s, c, true, now) })
 	}
-	needsAction := false
-	if err := edit(func(s *store) bool {
-		changed := add(s, c, report, now)
-		v := s.Reviews[key(c)]
-		if v.Status == "pending" && !flag.IsApprovedRevision(c.Kind, c.ID, c.Revision) && flag.Profane(c.Title+"\n"+c.Text) {
-			v.Status = "decision"
-			v.Verdict = "HARMFUL"
-			v.Updated = now
-			s.Reviews[v.Key] = v
-			changed = true
-		}
-		needsAction = v.Status == "decision" && v.Verdict != "OK"
-		return changed
-	}); err != nil {
-		return err
+	// A word match cannot distinguish an abusive publication from a quotation,
+	// reporting on wrongdoing, or an app's source. Contextual review owns
+	// takedown decisions; the report threshold and operator actions are unchanged.
+	origin := originPublication
+	if !e.At.IsZero() && e.At.Before(now.Add(-24*time.Hour)) {
+		origin = originBackfill
 	}
-	if !needsAction {
-		return nil
-	}
-	// Cheap deterministic actions happen on arrival if the scheduled worker is
-	// idle. The recorded decision is recoverable by the hourly worker otherwise.
-	if !runMu.TryLock() {
-		return nil
-	}
-	defer runMu.Unlock()
-	_, rows, err := Snapshot()
-	if err != nil {
-		return err
-	}
-	for _, old := range rows {
-		if old.Key != key(c) || old.Status != "decision" || old.Verdict == "OK" {
-			continue
-		}
-		v := old
-		v.Updated = now
-		applied, transition, e := hide(c, v.Verdict)
-		if e != nil {
-			return e
-		}
-		if applied {
-			v.Status = "notice"
-			v.Notice = noticeHidden
-			v.Transition = transition
-			v.NoticeID = noticeIdentity(v.Key, v.Transition)
-			v.NoticeStatus = "pending"
-			v.NoticeAttempts = 0
-		} else {
-			v.Status = "superseded"
-		}
-		return replace(old, v)
-	}
-	return nil
+	return edit(func(s *store) bool { return addWithOrigin(s, c, report, now, origin) })
 }
 
 // Reconcile on boot only, including older public content and the exceptional
@@ -285,7 +289,7 @@ func reconcile() error {
 		changed := false
 		for _, r := range refs {
 			c := event.PublicationContent{Kind: r.Service, ID: r.Resource, Owner: r.Account, Revision: r.Version}
-			if add(s, c, false, now) {
+			if addWithOrigin(s, c, false, now, originBackfill) {
 				changed = true
 			}
 		}
@@ -361,6 +365,9 @@ func replace(old, r Review) error {
 			return false
 		}
 		r.Reported = r.Reported || v.Reported
+		if v.Origin == originPublication {
+			r.Origin = v.Origin
+		}
 		s.Reviews[r.Key] = r
 		return true
 	})
@@ -402,7 +409,7 @@ func appealLink(key string) string {
 }
 
 type runner struct {
-	classify func(string, string) (string, error)
+	classify func(event.PublicationContent) (string, error)
 	canAsk   func() bool
 	current  func(Review) (event.PublicationContent, bool)
 	hide     func(event.PublicationContent, string) (bool, string, error)
@@ -439,24 +446,11 @@ func drain(now time.Time, r runner) error {
 		return err
 	}
 	calls, processed := 0, 0
-	// Persisted decisions and notices never wait behind unavailable inference.
-	// Within each pending class, least-recently inspected records come first so
-	// the bounded source budget advances across the durable backlog each hour.
-	priority := func(v Review) int {
-		switch v.Status {
-		case "decision", "notice":
-			return 0
-		case "pending":
-			if v.Reported {
-				return 1
-			}
-			return 2
-		default:
-			return 3
-		}
-	}
+	// Decisions and notices are recoverable without inference. Reports and new
+	// submissions have priority over legacy reconciliation rows, and the
+	// oldest inspection within each class comes first.
 	sort.SliceStable(list, func(i, j int) bool {
-		pi, pj := priority(list[i]), priority(list[j])
+		pi, pj := list[i].Priority(), list[j].Priority()
 		if pi != pj {
 			return pi < pj
 		}
@@ -489,11 +483,15 @@ func drain(now time.Time, r runner) error {
 			continue
 		}
 		if v.Status == "pending" {
-			// No provider call for deterministic violations or oversized source.
-			if flag.Profane(c.Title + "\n" + c.Text) {
-				v.Verdict = "HARMFUL"
-			} else if len(c.Title)+len(c.Text) > maxContentBytes {
-				v.Verdict = "REVIEW"
+			// Never authorise incomplete app source or an oversized submission.
+			// A contextual review, not a profanity regex, decides visibility.
+			if len(c.Title)+len(c.Text) > maxContentBytes {
+				v.Status = "manual"
+				v.Verdict = "Source exceeds review limit"
+				if err = replace(old, v); err != nil {
+					return err
+				}
+				continue
 			} else {
 				if !r.canAsk() || calls >= maxCalls {
 					// Record bounded inspection progress without changing the
@@ -510,7 +508,7 @@ func drain(now time.Time, r runner) error {
 				}
 				old = v
 				calls++
-				v.Verdict, err = r.classify(c.Title, c.Text)
+				v.Verdict, err = r.classify(c)
 				if err != nil {
 					v.Status = "pending"
 					v.Next = now.Add(time.Hour)
