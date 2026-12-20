@@ -95,6 +95,9 @@ func prepare(c Connection) (Provider, Connection, map[string]string, error) {
 	c.Provider = p.ID
 	c.Key = strings.TrimSpace(c.Key)
 	c.Model = strings.TrimSpace(c.Model)
+	if len(c.Model) > 256 || strings.ContainsAny(c.Model, "\r\n\x00") {
+		return p, c, nil, errors.New("Enter a valid model ID.")
+	}
 	values := map[string]string{"AI_PROVIDER": p.ID}
 	if p.ID == "local" {
 		old := settings.Get("OPENAI_BASE_URL")
@@ -142,6 +145,10 @@ func prepare(c Connection) (Provider, Connection, map[string]string, error) {
 		if k == "AI_PROVIDER" {
 			existing, ok := providerByID(effective)
 			matches = ok && existing.ID == v
+		}
+		if k == "OPENAI_BASE_URL" {
+			existing, err := localBase(effective)
+			matches = err == nil && existing == v
 		}
 		if !matches {
 			return p, c, nil, fmt.Errorf("%s is managed by the environment; change it there first.", k)
@@ -194,7 +201,7 @@ func catalogModels(ctx context.Context, p Provider, c Connection) ([]string, err
 			ID string `json:"id"`
 		} `json:"data"`
 		Models []struct {
-			Name string   `json:"name"`
+			Name    string   `json:"name"`
 			Methods []string `json:"supportedGenerationMethods"`
 		} `json:"models"`
 	}
@@ -263,7 +270,13 @@ func SaveConnection(ctx context.Context, c Connection) error {
 			}
 			return fmt.Errorf("Choose a local chat model (for example: %s).", strings.Join(models, ", "))
 		}
-		values[p.ModelSetting] = models[0]
+		if settings.Source(p.ModelSetting) == "env" {
+			if settings.Get(p.ModelSetting) != models[0] {
+				return fmt.Errorf("%s is managed by the environment; choose the model there first.", p.ModelSetting)
+			}
+		} else {
+			values[p.ModelSetting] = models[0]
+		}
 	}
 	return settings.StoreMany(values)
 }
