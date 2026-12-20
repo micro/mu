@@ -71,16 +71,27 @@ func Set(key, value string) {
 
 // Store changes a setting only if it can also be persisted.
 func Store(key, value string) error {
+	return StoreMany(map[string]string{key: value})
+}
+
+// StoreMany saves related settings atomically, so a failed write cannot leave
+// the selected provider, endpoint and model from different configurations.
+func StoreMany(changes map[string]string) error {
+	if len(changes) == 0 {
+		return nil
+	}
 	mu.Lock()
 	defer mu.Unlock()
-	updated := make(map[string]string, len(values)+1)
+	updated := make(map[string]string, len(values)+len(changes))
 	for k, v := range values {
 		updated[k] = v
 	}
-	if value == "" {
-		delete(updated, key)
-	} else {
-		updated[key] = value
+	for key, value := range changes {
+		if value == "" {
+			delete(updated, key)
+		} else {
+			updated[key] = value
+		}
 	}
 	if err := data.SaveJSON("settings.json", updated); err != nil {
 		return err
