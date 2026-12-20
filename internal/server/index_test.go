@@ -266,7 +266,7 @@ func TestPublicHomeSharingMetadata(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
 	t.Setenv("MU_DOMAIN", "example.test")
 	for _, tc := range []struct {
-		host string
+		host   string
 		origin string
 	}{
 		{"https://micro.mu/", "https://micro.mu"},
