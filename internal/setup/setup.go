@@ -23,7 +23,6 @@
 package setup
 
 import (
-	"errors"
 	"html"
 	"net/http"
 	"strings"
@@ -31,8 +30,6 @@ import (
 
 	"mu/internal/app"
 	"mu/internal/auth"
-	"mu/internal/model"
-	"mu/internal/settings"
 )
 
 // Needed reports whether the instance still needs first-run setup — i.e. no
@@ -56,7 +53,7 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	w.Write([]byte(render("", "", "later", "")))
+	w.Write([]byte(render("", "", Connection{Provider: "later"})))
 }
 
 func applySetup(w http.ResponseWriter, r *http.Request) {
@@ -65,23 +62,21 @@ func applySetup(w http.ResponseWriter, r *http.Request) {
 	// The body only. FormValue would also accept ?password=… and write the
 	// first admin's password into the access log of whatever is in front.
 	secret := r.PostFormValue("password")
-	provider := r.FormValue("provider")
-	key := strings.TrimSpace(r.FormValue("key"))
-	baseURL := strings.TrimSpace(r.FormValue("base_url"))
+	connection := FormConnection(r)
 
 	if id == "" {
-		w.Write([]byte(render("Choose a username for your admin account.", id, provider, baseURL)))
+		w.Write([]byte(render("Choose a username for your admin account.", id, connection)))
 		return
 	}
 	if len(secret) < 6 {
-		w.Write([]byte(render("Password must be at least 6 characters.", id, provider, baseURL)))
+		w.Write([]byte(render("Password must be at least 6 characters.", id, connection)))
 		return
 	}
 
 	// Only when one was chosen. "later" is a real answer and the default.
-	if provider != "" && provider != "later" {
-		if err := ApplyProvider(provider, key, baseURL); err != nil {
-			w.Write([]byte(render(err.Error(), id, provider, baseURL)))
+	if connection.Provider != "" && connection.Provider != "later" {
+		if err := SaveConnection(r.Context(), connection); err != nil {
+			w.Write([]byte(render(err.Error(), id, connection)))
 			return
 		}
 	}
@@ -96,7 +91,7 @@ func applySetup(w http.ResponseWriter, r *http.Request) {
 	if err := auth.Create(&auth.Account{
 		ID: id, Name: id, Secret: secret, SecretSet: true, Created: time.Now(),
 	}); err != nil {
-		w.Write([]byte(render(err.Error(), id, provider, baseURL)))
+		w.Write([]byte(render(err.Error(), id, connection)))
 		return
 	}
 	if acc, err := auth.GetAccount(id); err == nil && !acc.Admin {
@@ -117,81 +112,10 @@ func applySetup(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, "/", http.StatusSeeOther)
 }
 
-// ApplyProvider writes the chosen AI provider into the settings keys the
-// runtime reads. Shared by the web wizard and `mu setup`.
-func ApplyProvider(provider, key, baseURL string) error {
-	switch provider {
-	case "claude":
-		if key == "" {
-			return errors.New("Enter your Anthropic API key, or pick another provider.")
-		}
-		settings.Set("ANTHROPIC_API_KEY", key)
-	case "atlas":
-		if key == "" {
-			return errors.New("Enter your Atlas Cloud API key, or pick another provider.")
-		}
-		settings.Set("ATLAS_API_KEY", key)
-	case "openrouter":
-		if key == "" {
-			return errors.New("Enter your OpenRouter API key, or pick another provider.")
-		}
-		settings.Set("OPENROUTER_API_KEY", key)
-	case "aimlapi":
-		if key == "" {
-			return errors.New("Enter your AI/ML API key (https://aimlapi.com/app/keys), or pick another provider.")
-		}
-		settings.Set("AIMLAPI_API_KEY", key)
-	case "ollama":
-		if baseURL == "" {
-			baseURL = "http://localhost:11434/v1"
-		}
-		settings.Set("OPENAI_BASE_URL", baseURL)
-		settings.Set("OPENAI_API_KEY", "ollama")
-		// And which model, asked of the server rather than guessed.
-		//
-		// This wrote an endpoint and a key and no model, which was survivable
-		// while the model defaulted to gpt-4o-mini — and that default was a
-		// model no Ollama has, so the reward for finishing setup was a 404
-		// naming something the operator never typed. The default is gone, so
-		// without this the reward is an instance that says it is not
-		// configured, which is truthful and just as useless.
-		//
-		// The server knows. Somebody who has just said "use Ollama" should not
-		// then be asked to type an id that /models would have answered.
-		// Nothing stored when it cannot be reached: an instance that says it
-		// needs a model beats one that names a model that is not there.
-		if m := model.DetectLocalModel(baseURL, "ollama"); m != "" {
-			settings.Set("OPENAI_MODEL", m)
-		}
-	case "", "later", "none":
-		// Nothing to write. Everything that does not need a model still works,
-		// and /admin/config is where one is added when there is one.
-		return nil
-	default:
-		return errors.New("Pick an AI provider, or leave it for later.")
-	}
-	return nil
-}
-
-func render(errMsg, username, provider, baseURL string) string {
+func render(errMsg, username string, connection Connection) string {
 	errHTML := ""
 	if errMsg != "" {
 		errHTML = `<p role="alert" class="text-error m-0 mb-3">` + html.EscapeString(errMsg) + `</p>`
-	}
-	switch provider {
-	case "aimlapi", "claude", "atlas", "openrouter", "ollama":
-	default:
-		provider = "later"
-	}
-	checked := func(value string) string {
-		if value == provider {
-			return " checked"
-		}
-		return ""
-	}
-	open := ""
-	if provider != "later" {
-		open = " open"
 	}
 	body := `<div class="card form-col">
   <h1 class="m-0 mb-2">Welcome to Micro</h1>
@@ -203,20 +127,10 @@ func render(errMsg, username, provider, baseURL string) string {
     <label class="field-label">Password<input name="password" type="password" autocomplete="new-password" minlength="6" aria-describedby="setup-password-help" required class="form-input w-full"></label>
     <small id="setup-password-help" class="text-muted">At least 6 characters.</small>
 
-    <details class="my-3"` + open + `>
-      <summary>Connect an AI model (optional)</summary>
-      <div class="form-group">
-        <p class="text-muted text-sm m-0">Mail, chat, apps and your inbox work without a model. You can connect one now or in Admin settings later.</p>
-        <label class="d-block"><input type="radio" name="provider" value="later"` + checked("later") + `> Set up later</label>
-        <label class="d-block"><input type="radio" name="provider" value="aimlapi"` + checked("aimlapi") + `> AI/ML API <a href="https://aimlapi.com/app/keys" target="_blank" rel="noopener">Get a key</a></label>
-        <label class="d-block"><input type="radio" name="provider" value="claude"` + checked("claude") + `> Anthropic Claude</label>
-        <label class="d-block"><input type="radio" name="provider" value="atlas"` + checked("atlas") + `> Atlas Cloud / DeepSeek</label>
-        <label class="d-block"><input type="radio" name="provider" value="openrouter"` + checked("openrouter") + `> OpenRouter</label>
-        <label class="d-block"><input type="radio" name="provider" value="ollama"` + checked("ollama") + `> Ollama / OpenAI-compatible (local)</label>
-        <label class="field-label">API key (hosted providers)<input name="key" type="password" autocomplete="off" class="form-input w-full"></label>
-        <label class="field-label">Ollama base URL (optional)<input name="base_url" value="` + html.EscapeString(baseURL) + `" placeholder="http://localhost:11434/v1" class="form-input w-full"></label>
-      </div>
-    </details>
+    <div data-ai-provider-form>
+      <p class="text-muted text-sm">Mail, chat, apps and your inbox work without a model. Connect one here or later in Admin → Config.</p>
+      ` + ConnectionFields(connection, true) + `
+    </div>
 
     <button type="submit" class="btn w-full lead-15">Start Micro</button>
   </form>
