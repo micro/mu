@@ -111,6 +111,19 @@ func TestGuestServiceShortcuts(t *testing.T) {
 					t.Errorf("missing public shortcut %s", path)
 				}
 			}
+			paths := []string{"/islam", "/markets", "/news", "/social", "/video"}
+			if tc.weather {
+				paths = append(paths, "/weather")
+			}
+			paths = append(paths, "/web")
+			last := -1
+			for _, path := range paths {
+				pos := strings.Index(body, `href="`+path+`"`)
+				if pos <= last {
+					t.Errorf("service shortcut %s missing or out of alphabetical order", path)
+				}
+				last = pos
+			}
 			if strings.Contains(body, `href="/weather"`) != tc.weather {
 				t.Fatalf("wrong guest Weather shortcut for %s", tc.name)
 			}

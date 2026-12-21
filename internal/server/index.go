@@ -21,6 +21,7 @@ import (
 	"mu/service/web"
 	"net/http"
 	"net/url"
+	"sort"
 	"strings"
 	"time"
 )
@@ -161,6 +162,9 @@ func guestServicesHTML() string {
 	if weather.GuestForecastAllowed() {
 		specs = append(specs, weather.Spec)
 	}
+	sort.SliceStable(specs, func(i, j int) bool {
+		return strings.ToLower(specs[i].NavLabel()) < strings.ToLower(specs[j].NavLabel())
+	})
 	var b strings.Builder
 	b.WriteString(`<nav class="service-shortcuts" aria-label="Public services">`)
 	for _, spec := range specs {
