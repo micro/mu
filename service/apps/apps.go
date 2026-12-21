@@ -411,7 +411,7 @@ func Preview() string {
 		sb.WriteString(fmt.Sprintf(` · %d paid`, paidCount))
 	}
 	sb.WriteString(`</p>`)
-	sb.WriteString(`<p class="text-xs text-muted">Create and publish an app in Studio.</p>`)
+	sb.WriteString(`<p class="text-xs text-muted">Browse apps or open your own collection.</p>`)
 	return sb.String()
 }
 
@@ -461,6 +461,10 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 
 	switch {
 	case path == "" || path == "/":
+		if r.URL.Query().Get("view") == "mine" {
+			MyAppsHandler(w, r)
+			return
+		}
 		handleList(w, r)
 	case path == "/"+slug+"/manifest.webmanifest", path == "/"+slug+"/icon-192.png", path == "/"+slug+"/icon-512.png":
 		deviceAsset(w, r, slug, strings.TrimPrefix(path, "/"+slug+"/"))
@@ -688,7 +692,8 @@ func handleNew(w http.ResponseWriter, r *http.Request) {
 	}
 	var sb strings.Builder
 
-	sb.WriteString(`<div class="collection-head"><a href="/studio?view=apps">Studio apps</a></div><form method="POST" action="/apps/new" class="form record-editor document-editor">`)
+	auth.SetCSRFCookie(w, r)
+	sb.WriteString(`<form method="POST" action="/apps/new" class="form record-editor document-editor">` + app.CSRFField(auth.CSRFToken(r)))
 	sb.WriteString(`<label class="field-label">Name`)
 	sb.WriteString(`<input type="text" name="name" required maxlength="60" class="form-input w-full" placeholder="Pomodoro Timer"></label>`)
 	sb.WriteString(`<label class="field-label">Description`)
@@ -705,9 +710,9 @@ func handleNew(w http.ResponseWriter, r *http.Request) {
 	sb.WriteString(`</form>`)
 
 	app.Respond(w, r, app.Response{
-		Title:       "Create App",
-		Description: "Create a new app",
-		HTML:        sb.String(),
+		Title:       "New app",
+		Description: "Create an app from your own HTML.",
+		HTML:        app.EditorPage("/apps?view=mine", "My apps", sb.String()),
 	})
 }
 

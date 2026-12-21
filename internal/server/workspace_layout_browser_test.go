@@ -82,6 +82,18 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer auth.EndSession(session.Token)
+	// The compact launcher contains deliberate pins, not ownership-based filler.
+	for i := 0; i < 10; i++ {
+		r := httptest.NewRequest(http.MethodPost, fmt.Sprintf("/apps/layout-app-%d/home", i), strings.NewReader("shortcut=add"))
+		r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		r.AddCookie(&http.Cookie{Name: "session", Value: session.Token})
+		r.Header.Set("X-CSRF-Token", auth.CSRFToken(r))
+		w := httptest.NewRecorder()
+		apps.Handler(w, r)
+		if w.Code != http.StatusSeeOther {
+			t.Fatalf("could not pin fixture app: %d", w.Code)
+		}
+	}
 	var eventSourceThread string
 	for i, subject := range []string{"Your morning brief", "Train tickets for Saturday", "School trip confirmation"} {
 		th := thread.OpenAt(owner, "mail", fmt.Sprintf("ui-mail-%d", i), time.Now().Add(-time.Duration(i+1)*time.Hour))
@@ -204,7 +216,7 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 		}
 	}
 	for _, width := range []int64{320, 390, 768, 1440} {
-		for _, route := range []string{"/@" + owner, "/apps", "/home", "/home?ask=" + chat.ID, "/home?view=kids", "/studio", "/studio?view=new-app", "/studio?view=builds", "/studio?view=sales", "/studio?view=agents", "/studio?view=workflows", "/studio?view=workflows&mode=new", workflowRoute, workflowRoute + "&mode=edit", "/studio?view=requests", "/studio?view=requests&request=" + request.ID, build.URL, "/home?view=feed&edit=1", "/account", "/services", "/agents", "/inbox", "/inbox?view=chats", "/chats", "/chats/new", "/inbox?view=junk", "/inbox?id=" + eventSourceThread, "/mail", "/mail?view=settings", "/events?view=settings", "/docs", "/files", "/agent/micro?new=1", "/admin/x402", "/admin/config#x402", "/admin/log?tab=x402", "/admin/activity?surface=x402", "/admin/traffic"} {
+		for _, route := range []string{"/@" + owner, "/apps", "/apps?view=mine", "/apps/new", "/home", "/home?ask=" + chat.ID, "/home?view=kids", "/studio", "/studio?view=new-app", "/studio?view=builds", "/studio?view=sales", "/studio?view=agents", "/studio?view=workflows", "/studio?view=workflows&mode=new", workflowRoute, workflowRoute + "&mode=edit", "/studio?view=requests", "/studio?view=requests&request=" + request.ID, build.URL, "/home?view=feed&edit=1", "/account", "/services", "/agents", "/inbox", "/inbox?view=chats", "/chats", "/chats/new", "/inbox?view=junk", "/inbox?id=" + eventSourceThread, "/mail", "/mail?view=settings", "/events?view=settings", "/docs", "/files", "/agent/micro?new=1", "/admin/x402", "/admin/config#x402", "/admin/log?tab=x402", "/admin/activity?surface=x402", "/admin/traffic"} {
 			if err := chromedp.Run(ctx, emulation.SetDeviceMetricsOverride(width, 900, 1, width < 600), chromedp.Navigate(srv.URL+route), chromedp.WaitVisible("main", chromedp.ByQuery)); err != nil {
 				t.Fatal(err)
 			}
@@ -381,11 +393,10 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 					if (apps) {
 						const upcoming = document.querySelector('#home-events-card');
 						const visibleApps = [...apps.querySelectorAll('.launcher-tile')].filter(tile => tile.getClientRects().length);
-						const expected = innerWidth >= 1100 ? 10 : innerWidth > 760 ? 8 : 6;
-						return visibleApps.length === expected && !!apps.querySelector('h4 a[href="/apps"]') &&
+						return visibleApps.length === 10 && visibleApps.every(tile=>tile.hasAttribute('data-home-saved-app')) && !apps.querySelector('.launcher-grid [data-home-app="layout-app-10"]') && apps.querySelector('h4 a[href="/apps"]').textContent==='Pinned apps' &&
 							!!upcoming?.querySelector('h4 a[href="/events"]') &&
 							!upcoming.querySelector('a[href="/events?view=settings"]') &&
-							!!apps.querySelector('.section-more[href="/studio?view=new-app"]') && !apps.querySelector('.section-link');
+							!apps.querySelector('.section-more') && !apps.querySelector('.section-link');
 					}
 					const directory = [...document.querySelectorAll('.directory-card .service-icon')];
 					return directory.length >= 5 &&
@@ -393,6 +404,16 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 				})()`
 				if err := chromedp.Run(ctx, chromedp.Evaluate(expression, &verified)); err != nil || !verified {
 					t.Fatalf("%s at %dpx: icon colors or card links differ from expected (%v)", route, width, err)
+				}
+			}
+			if route == "/apps?view=mine" || route == "/apps/new" {
+				var consistent bool
+				expr := `!!document.querySelector('main nav[aria-label="App views"] a[href="/apps?view=mine"][aria-current="page"]') && !!document.querySelector('main a[href="/apps/new"]') && document.querySelectorAll('main .app-directory-card img.directory-icon').length===11 && !document.querySelector('main a[href="/apps/layout-kids-drawing"]') && !document.querySelector('main a[href="/apps/-/catalog"]')`
+				if route == "/apps/new" {
+					expr = `!!document.querySelector('main a[href="/apps?view=mine"]') && !!document.querySelector('main #new-app-code') && !document.querySelector('main a[href^="/studio"]')`
+				}
+				if err := chromedp.Run(ctx, chromedp.Evaluate(expr, &consistent)); err != nil || !consistent {
+					t.Fatalf("Apps ownership on %s at %dpx: %v", route, width, err)
 				}
 			}
 			if route == "/apps" {
@@ -416,7 +437,7 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 				}
 				check()
 				var utilityShown bool
-				if err := chromedp.Run(ctx, chromedp.Evaluate(`!!document.querySelector('.app-directory-card a[href="/apps/layout-utility"]')`, &utilityShown)); err != nil || utilityShown {
+				if err := chromedp.Run(ctx, chromedp.Evaluate(`!!document.querySelector('.app-directory-card a[href="/apps/layout-utility"], .app-directory-card a[href="/apps/layout-app-0"]')`, &utilityShown)); err != nil || utilityShown {
 					t.Fatalf("Utility leaked into the default catalogue at %dpx: %v", width, err)
 				}
 				if err := chromedp.Run(ctx, chromedp.Click(`button[name="category"][value="utilities"]`, chromedp.ByQuery), chromedp.WaitVisible(`button[aria-pressed="true"][value="utilities"]`, chromedp.ByQuery), chromedp.WaitVisible(`.app-directory-card a[href="/apps/layout-utility"]`, chromedp.ByQuery)); err != nil {

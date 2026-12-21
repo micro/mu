@@ -166,7 +166,7 @@ func appActions(active string) string {
 	if active == "create" {
 		return views
 	}
-	return views + `<div class="form-actions">` + app.ActionLink("/studio?view=new-app", "New app") + `</div>`
+	return views + `<div class="form-actions">` + app.ActionLink("/studio?view=new-app", "Generate app") + `</div>`
 }
 
 func buildHistory(items []apps.BuildStatusResponse) string {

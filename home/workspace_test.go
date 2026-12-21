@@ -11,7 +11,7 @@ import (
 	"mu/service/apps"
 )
 
-func TestWorkspaceOnlyOffersOwnedFreeApps(t *testing.T) {
+func TestWorkspaceKeepsOwnedAppsInRecentTemplate(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
 	const owner = "home-workspace-owner"
 	for _, id := range []string{owner, "someone-else"} {
@@ -31,7 +31,7 @@ func TestWorkspaceOnlyOffersOwnedFreeApps(t *testing.T) {
 		}
 	}
 	body := workspace(owner, "<form>Assistant</form>")
-	for _, want := range []string{"workspace-free", "&lt;Maths&gt;", "<form>Assistant</form>", `<a href="/apps/workspace-free"`, `class="section-more" href="/studio?view=new-app">Create</a>`} {
+	for _, want := range []string{"workspace-free", "&lt;Maths&gt;", "<form>Assistant</form>", `<a href="/apps/workspace-free"`, `>Pinned apps</a>`, `data-home-empty`} {
 		if !strings.Contains(body, want) {
 			t.Fatalf("missing %q", want)
 		}
@@ -41,13 +41,17 @@ func TestWorkspaceOnlyOffersOwnedFreeApps(t *testing.T) {
 			t.Fatalf("unexpected %q", secret)
 		}
 	}
+	grid, _, _ := strings.Cut(body, "<template")
+	if strings.Contains(grid, "workspace-free") {
+		t.Fatal("an owned but unpinned app appeared on Home")
+	}
 	empty := workspace("workspace-empty-owner", "Assistant")
-	if strings.Contains(empty, "workspace-free") || !strings.Contains(empty, ">Browse apps</a>") {
+	if strings.Contains(empty, "workspace-free") || !strings.Contains(empty, "Pin to Home") {
 		t.Fatal("empty collection is not isolated")
 	}
 }
 
-func TestWorkspaceSortsSavedShortcutsByDisplayedNameBeforeOwnedApps(t *testing.T) {
+func TestWorkspaceSortsOnlyExplicitPinsByDisplayedName(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
 	const owner, author = "workspace-sort-owner", "workspace-sort-author"
 	for _, id := range []string{owner, author} {
@@ -85,12 +89,15 @@ func TestWorkspaceSortsSavedShortcutsByDisplayedNameBeforeOwnedApps(t *testing.T
 	// Check the visible grid, not the separate template used for recent apps.
 	grid, _, _ := strings.Cut(workspace(owner, ""), "<template")
 	last := -1
-	for _, slug := range []string{"workspace-z-slug", "workspace-a-slug", "workspace-owned"} {
+	for _, slug := range []string{"workspace-z-slug", "workspace-a-slug"} {
 		index := strings.Index(grid, `data-home-app="`+slug+`"`)
 		if index <= last {
 			t.Fatalf("app %s should appear after the previous app: index %d, previous %d", slug, index, last)
 		}
 		last = index
+	}
+	if strings.Contains(grid, "workspace-owned") {
+		t.Fatal("unpinning and ownership are independent")
 	}
 }
 
@@ -132,7 +139,7 @@ func TestHomeDisplaysEveryExplicitPin(t *testing.T) {
 	}
 }
 
-func TestEmptyHomeOffersFreePublicFamilyApps(t *testing.T) {
+func TestEmptyHomeDoesNotSuggestUnpinnedPublicApps(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
 	const owner, author = "home-family-viewer", "home-family-author"
 	auth.SetAccountForTest(&auth.Account{ID: author, Approved: true})
@@ -151,9 +158,10 @@ func TestEmptyHomeOffersFreePublicFamilyApps(t *testing.T) {
 		}
 	}
 	body := workspace(owner, "Ask Micro")
-	if !strings.Contains(body, `href="/apps/shopping-list"`) ||
+	if strings.Contains(body, `href="/apps/shopping-list"`) ||
 		strings.Contains(body, `href="/apps/meal-planner"`) ||
-		strings.Contains(body, `href="/apps/learning-companion"`) {
-		t.Fatal("starter suggestions must be free public apps")
+		strings.Contains(body, `href="/apps/learning-companion"`) ||
+		!strings.Contains(body, "Pin to Home") {
+		t.Fatal("Home should offer a pinning hint, not unpinned apps")
 	}
 }

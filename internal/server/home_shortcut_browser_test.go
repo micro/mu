@@ -170,12 +170,11 @@ if (window === top) {
 		_ = chromedp.Run(phone, chromedp.Evaluate(`location.pathname + " " + document.body.innerText`, &state))
 		t.Fatalf("adding to Home: %v; %s", err, state)
 	}
-	// A public app can appear as a starter suggestion on any empty Home.
-	// Only the explicit pin marker belongs to the member who saved it.
+	// Public apps never appear on another user's Home unless explicitly pinned.
 	tile := fmt.Sprintf(`#home-apps a[data-home-saved-app][href=%q]`, path)
 	visitor := browser(other, 1440, "/home")
 	var exists bool
-	if err := chromedp.Run(visitor, chromedp.Evaluate(fmt.Sprintf(`!!document.querySelector(%q)`, tile), &exists)); err != nil || exists {
+	if err := chromedp.Run(visitor, chromedp.Evaluate(fmt.Sprintf(`!!document.querySelector('#home-apps .launcher-grid a[href=%q]')`, path), &exists)); err != nil || exists {
 		t.Fatalf("another account received the shortcut: %v (%v)", exists, err)
 	}
 	if err := chromedp.Run(visitor, chromedp.Navigate(srv.URL+path)); err != nil {

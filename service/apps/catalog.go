@@ -279,7 +279,7 @@ func serveCatalog(w http.ResponseWriter, r *http.Request, fetch catalogFetch) {
 		return
 	}
 	var b strings.Builder
-	b.WriteString(`<p>Browse apps to install on your server. Installed apps start private and appear on Home; you can share them when you choose.</p>`)
+	b.WriteString(`<p>Browse ready-made packages from the configured catalogue. Installing copies an app to your server as a private app in My apps. Open it and pin it to Home if you want a shortcut.</p>`)
 	actions := app.ActionLink("/apps", "Apps")
 	if admin {
 		actions += app.ActionLink("/apps/-/updates", "App updates") + `<form method="POST" action="/apps/-/catalog">` + app.CSRFField(auth.CSRFToken(r)) + `<button type="submit" name="action" value="refresh">Refresh</button></form>`
