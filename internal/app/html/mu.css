@@ -815,6 +815,7 @@ body.signed-in:has(.room-layout,.conversation-layout)>footer{display:none}
 
 
 #profile-status{margin:0;gap:4px;max-width:var(--reading-width)}
+.profile-status-text{margin:0;overflow-wrap:anywhere}
 #profile-status .form-actions{align-items:center}
 #profile-status input[name="status"]{flex:1 1 180px;min-width:0;max-width:100%}
 
@@ -1852,8 +1853,7 @@ a.traffic-row:focus-visible{outline:2px solid var(--text-primary);outline-offset
 .home-launcher [data-home-prompt] .request{margin-bottom:0}
 .home-launcher [data-home-prompt] .turn .ib-from{margin-bottom:6px}
 .home-launcher [data-home-prompt] .assistant-thread-title{display:none}
-.home-ask-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-block-end:8px}
-.home-launcher .home-ask-heading h2{font-size:1.05rem;margin:0}
+.home-ask-heading{display:flex;align-items:center;justify-content:flex-end;gap:12px;margin-block-end:8px}
 .home-ask-heading a,.home-continue-chat{font-size:.875rem;color:#262626;text-decoration:underline;text-underline-offset:3px}
 .home-continue-chat{display:block;width:fit-content;margin-inline:auto var(--space-4);margin-block:0 var(--space-3)}
 /* Home is already identified by the selected navigation. Preserve its semantic
@@ -2039,6 +2039,7 @@ details:not(.account-menu):not(.runtime-more):not(.action-menu):not(.collection-
 .record-actions-menu>.action-menu-items{inset-inline-start:auto;inset-inline-end:0}
 .app-directory-card:has(.action-menu[open]){position:relative;z-index:31}
 .app-directory-card>.form-actions{justify-content:space-between}
+.app-directory-card>.form-actions>.record-actions-menu{margin-inline-start:auto;margin-inline-end:0;flex:none}
 .account-group>.card{background:transparent;box-shadow:none;border-radius:0;margin:0;padding:20px 0}
 .account-group>.card+.card{border-top:1px solid var(--border)}
 .account-group>.card:last-child{padding-bottom:0}
