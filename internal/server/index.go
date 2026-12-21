@@ -107,8 +107,8 @@ func publicHubHTML(kids bool) string {
 
 func guestStartHTML(tiles, headlines, reading, videos, quotes, updates string) string {
 	return app.PublicHub("Home", `<div class="page-stack guest-start">
-<div class="guest-apps-heading"><h1 id="guest-home-title">Home</h1><a class="btn" href="/signup">Get started</a></div>
-<section class="guest-assistant" aria-label="Ask Micro">
+<section class="guest-assistant page-stack" aria-labelledby="guest-home-title">
+<h1 id="guest-home-title" class="text-center">Hey Micro</h1>
 <div class="public-demo">
 <form action="/" method="post" data-demo-form>
 <textarea name="prompt" rows="1" maxlength="1000" aria-label="Ask Micro" aria-describedby="guest-demo-caption" placeholder="Ask Micro a question" required></textarea>
@@ -128,7 +128,6 @@ func guestStartHTML(tiles, headlines, reading, videos, quotes, updates string) s
 </section>`+guestFeedCard("video", "Video", "/video", videos)+
 		guestFeedCard("markets", "Markets", "/markets", quotes)+`</div>
 </div>
-<div class="form-actions"><a href="https://github.com/micro/mu">Open source</a><a href="/install">Install Micro</a><a href="/pricing">Pricing</a><a href="/services">Services</a></div>
 </div>`)
 }
 
@@ -201,7 +200,7 @@ func landingHTML() string {
 	return `<section class="landing-introduction">
 <h1 class="landing-headline">Your personal AI workspace.</h1>
 <p class="landing-description">Use apps, ask Micro for help and keep up with your inbox and calendar. Create and share your own apps and agents in Studio. Run Micro on your own server.</p>
-<div class="form-actions"><a class="btn" href="/signup">Get started</a><a href="/studio">Explore Studio</a></div>
+
 </section>` + landingCanvas() + `
 <section class="landing-section" aria-labelledby="landing-preview-title"><h2 id="landing-preview-title">Home in Micro</h2>
 <figure class="landing-preview"><img src="/workspace-preview.png" width="1200" height="800" loading="lazy" alt="Micro’s Home Overview showing Ask Micro, apps, recently opened apps, upcoming events and Inbox messages."><figcaption>Home Overview with sample apps, events and messages.</figcaption></figure></section>
@@ -209,5 +208,5 @@ func landingHTML() string {
 <figure class="landing-preview"><img src="/feed-preview.png" width="1440" height="1300" loading="lazy" alt="Micro’s Home Feed with Blog, News, Prayer, Markets, Images and Video cards."><figcaption>Home Feed with sample content. Image credits: NASA and the Library of Congress.</figcaption></figure></section>
 <section class="landing-section landing-hosting"><h2>Run it yourself</h2>
 <p>Micro is open source. Host your workspace on your own server, with your own domain and data.</p>
-<div class="form-actions"><a href="/install">Install Micro</a><a href="/pricing">Pricing</a></div></section>`
+<div class="form-actions"><a href="/install">Install Micro</a></div></section>`
 }

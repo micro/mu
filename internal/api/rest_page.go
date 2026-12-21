@@ -49,7 +49,7 @@ func RESTReference(w http.ResponseWriter, r *http.Request, example string) {
 	var b strings.Builder
 
 	if example != "" {
-		b.WriteString(`<section class="api-intro"><div><h1>HTTP API</h1><p>Send JSON to a service method. The first unpaid POST to a <a href="/endpoints">public x402 endpoint</a> returns its price.</p><p>Switch examples to see the same tool through MCP or follow the payment steps.</p><a href="/api/v1/">Machine-readable catalogue</a></div>` + example + `</section>`)
+		b.WriteString(`<section class="record-card api-intro"><div><h2>HTTP API</h2><p>Send JSON to a service method. The first unpaid POST to a <a href="/endpoints">public x402 endpoint</a> returns its price.</p><p>Switch examples to see the same tool through MCP or follow the payment steps.</p><a href="/api/v1/">Machine-readable catalogue</a></div>` + example + `</section>`)
 	} else {
 		b.WriteString(`<p class="text-muted">Call Micro’s services over HTTP with JSON requests and responses.</p><div class="card">`)
 		b.WriteString(`<h2>HTTP API</h2>`)
@@ -80,7 +80,7 @@ func RESTReference(w http.ResponseWriter, r *http.Request, example string) {
 	app.Respond(w, r, app.Response{
 		Title:       "API",
 		Description: "HTTP API — every service method as a plain HTTP call",
-		HTML:        b.String(),
+		HTML:        `<div class="page-stack">` + b.String() + `</div>`,
 	})
 }
 

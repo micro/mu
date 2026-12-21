@@ -45,7 +45,7 @@ func TestLandingHomeAndLegacyConversationRoutes(t *testing.T) {
 		if w.Code != tc.code || w.Header().Get("Location") != tc.location {
 			t.Fatalf("%s: %d %q", tc.path, w.Code, w.Header().Get("Location"))
 		}
-		if !tc.signed && (!strings.Contains(w.Body.String(), `href="/signup">Get started</a>`) || !strings.Contains(w.Body.String(), `href="/pricing"`)) {
+		if !tc.signed && (!strings.Contains(w.Body.String(), `href="/signup">Signup</a>`) || !strings.Contains(w.Body.String(), `href="/pricing"`)) {
 			t.Fatal("landing lacks public app entry or pricing navigation")
 		}
 	}
@@ -58,12 +58,12 @@ func TestLandingHasOnePrimaryAction(t *testing.T) {
 			t.Fatalf("landing still contains %q", removed)
 		}
 	}
-	for _, link := range []string{`class="landing-areas"`, `>Your personal AI workspace.</h1>`, `id="landing-includes"`, `<dt>Home</dt>`, `<dt>Inbox</dt>`, `<dt>Agents</dt>`, `<dt>Apps</dt>`, `<dt>Studio</dt>`, `<dt>Services</dt>`, `src="/workspace-preview.png"`, `href="/signup">Get started</a>`, `href="/install">Install Micro</a>`} {
+	for _, link := range []string{`class="landing-areas"`, `>Your personal AI workspace.</h1>`, `id="landing-includes"`, `<dt>Home</dt>`, `<dt>Inbox</dt>`, `<dt>Agents</dt>`, `<dt>Apps</dt>`, `<dt>Studio</dt>`, `<dt>Services</dt>`, `src="/workspace-preview.png"`, `href="/install">Install Micro</a>`} {
 		if !strings.Contains(body, link) {
 			t.Fatalf("missing entry %s", link)
 		}
 	}
-	if strings.Count(body, `class="btn"`) != 1 || strings.Contains(body, "Open my space") {
+	if strings.Contains(body, `href="/signup"`) || strings.Contains(body, "Open my space") {
 		t.Fatal("landing has competing primary actions")
 	}
 	if strings.Contains(body, "data-demo-form") {
@@ -179,11 +179,11 @@ func TestHostedWorkspaceEntryPoints(t *testing.T) {
 		}
 		if tc.path == "/" {
 			body := w.Body.String()
-			if !strings.Contains(body, `href="/login"`) || !strings.Contains(body, `href="/apps?pricing=free"`) || strings.Contains(body, "heymicro.org") ||
+			if !strings.Contains(body, `href="/login"`) || !strings.Contains(body, `href="/apps?pricing=free"`) || !strings.Contains(body, "https://heymicro.org/about/") ||
 				!strings.Contains(body, `href="/studio"`) || !strings.Contains(body, `href="/pricing"`) || strings.Contains(body, `landing-introduction`) {
 				t.Fatal("public app hub is missing app or sign-in navigation")
 			}
-			for _, control := range []string{`data-demo-form`, `id="guest-home-title">Home`, `href="https://github.com/micro/mu"`, `id="guest-apps-title">Apps`, `href="/news">All headlines`, `href="/install">Install Micro</a>`, `href="/signup"`} {
+			for _, control := range []string{`data-demo-form`, `id="guest-home-title" class="text-center">Hey Micro`, `id="guest-apps-title">Apps`, `href="/news">All headlines`, `href="/install">Install Micro</a>`, `href="/signup">Signup</a>`} {
 				if !strings.Contains(body, control) {
 					t.Errorf("guest Home is missing %s", control)
 				}

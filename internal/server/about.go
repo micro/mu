@@ -19,7 +19,7 @@ func AboutHandler(w http.ResponseWriter, r *http.Request) {
 		app.Respond(w, r, app.Response{
 			Title:       "About",
 			Description: "A personal workspace for apps, AI assistants, email and calendars.",
-			HTML: `<div class="public-app-hub"><article class="record-card">
+			HTML: `<div class="page-stack"><article class="record-card section-stack">
 <h2>A personal workspace for everyday life</h2>
 <p>Micro brings your apps, email and calendar together. Micro is the AI assistant built into your workspace.</p>
 <h3>Start your day</h3>
@@ -36,7 +36,7 @@ func AboutHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var b strings.Builder
-	b.WriteString(app.Column())
+	b.WriteString(`<div class="page-stack">`)
 	b.WriteString(`<section class="record-card"><h2>Your personal space</h2>
 <p>Micro is a self-hosted personal space for mail, apps and assistants. Open a learning game, keep a shopping list, return to a conversation or ask Micro for help.</p>
 <p>Micro includes a built-in general-purpose assistant of the same name. You can use the hosted service here or run Micro on your own server and access it from your phone, tablet or computer.</p></section>

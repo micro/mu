@@ -36,7 +36,7 @@ func shellHTML(title, body string, acc *auth.Account, returnTo ...string) string
 	if len(returnTo) > 0 {
 		here = returnTo[0]
 	}
-	links := `<a href="` + html.EscapeString(login) + `">Sign in</a>`
+	links := `<a href="/signup">Signup</a><a href="` + html.EscapeString(login) + `">Login</a>`
 	if acc != nil {
 		links = `<details class="account-menu"><summary aria-label="Account menu" title="` + html.EscapeString(acc.ID) + `">` + Avatar(acc) + `</summary><div class="account-menu-links">` +
 			menuLink("/account", "Account", "M4 6h16M4 12h16M4 18h16M8 4v4M16 10v4M10 16v4") +
@@ -74,17 +74,16 @@ func shellHTML(title, body string, acc *auth.Account, returnTo ...string) string
 	publicPage := false
 	if len(returnTo) > 0 {
 		switch strings.SplitN(returnTo[0], "?", 2)[0] {
-		case "/", "/download", "/download/android", "/about", "/contact", "/pricing", "/privacy", "/status", "/blog", "/blog/post", "/connect", "/api", "/tools", "/developers", "/x402":
+		case "/", "/download", "/download/android", "/about", "/contact", "/pricing", "/privacy", "/status", "/blog", "/blog/post", "/connect", "/api", "/tools", "/developers", "/x402", "/account/clients", "/account/tokens", "/mcp":
 			publicPage = true
 		}
 	}
 	if (publicPage && !publicAppHub) || strings.Contains(body, `class="landing-introduction"`) {
 		pageClass += " public-page"
 	}
-	if publicAppHub && acc == nil {
-		links = `<a href="/pricing">Pricing</a>` + links
-		footer = `<footer aria-label="Site information"><a href="/about">About</a><a href="/privacy">Privacy</a><a href="/status">Status</a></footer>`
-	} else if acc == nil || publicPage {
+	// Public discovery and instance reference pages share the same footer.
+	// Workspace screens remain uncluttered.
+	if acc == nil || publicPage {
 		footer = `<footer aria-label="Site information">` + strings.ReplaceAll(FooterLinks(), " · ", "") + `</footer>`
 	}
 	brandPath := "/"
@@ -139,7 +138,7 @@ func activeDestination(here string) string {
 		active = "Agents"
 	case path == "/work" || strings.HasPrefix(path, "/work/"):
 		active = "Agents"
-	case path == "/studio" || strings.HasPrefix(path, "/apps/builds/") || path == "/apps/generate" || path == "/apps/new" || (strings.HasPrefix(path, "/apps/") && (strings.HasSuffix(path, "/edit") || strings.HasSuffix(path, "/versions") || strings.HasSuffix(path, "/share"))):
+	case path == "/studio" || strings.HasPrefix(path, "/apps/builds/") || path == "/apps/generate":
 		active = "Studio"
 	case path == "/apps" || strings.HasPrefix(path, "/apps/"):
 		active = "Apps"

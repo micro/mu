@@ -171,12 +171,14 @@ func TestLandingCanvasBrowser(t *testing.T) {
 					return appIcon?.naturalWidth > 0 &&
 						!!document.querySelector('.public-app-hub a[href="/apps?pricing=free"]') &&
 						!!document.querySelector('header a[href="/login"]') &&
-      document.querySelectorAll('.guest-start a.btn').length===1 &&
-      !!document.querySelector('.guest-start a[href="https://github.com/micro/mu"]') &&
-      !!document.querySelector('.guest-start a.btn[href="/signup"]') &&
+      !document.querySelector('.guest-start a[href="/signup"]') &&
+      document.querySelector('header a[href="/signup"]').textContent==='Signup' &&
+      document.querySelector('header a[href="/login"]').textContent==='Login' &&
+      document.querySelector('footer a[href="https://heymicro.org/about/"]') &&
+      document.querySelector('#guest-home-title').textContent==='Hey Micro' &&
       [...document.querySelectorAll('.public-app-hub>.page-menu a')].map(a=>a.textContent).join(' ')==='Home Kids Apps Agents Studio x402' &&
 						document.documentElement.scrollWidth <= innerWidth &&
-						!!document.querySelector('header a[href="/pricing"]') &&
+						!document.querySelector('header a[href="/pricing"]') && !!document.querySelector('footer a[href="/pricing"]') &&
 						!!document.querySelector('.page-menu a[href="/studio"]') &&
 						!!document.querySelector('a[href="/install"]') &&
 						!document.querySelector('.home-story');
@@ -274,7 +276,7 @@ func TestLandingCanvasBrowser(t *testing.T) {
                 })()`, nil),
 				chromedp.WaitVisible(`.page-menu a[href="/studio"][aria-current="page"]`, chromedp.ByQuery),
 				chromedp.Poll(`getComputedStyle(document.body).backgroundColor === 'rgb(250, 248, 243)' && getComputedStyle(document.querySelector('.record-card')).backgroundColor === 'rgb(255, 255, 255)' && document.documentElement.scrollWidth <= innerWidth`, nil),
-				chromedp.Click(`header a[href="/pricing"]`, chromedp.ByQuery),
+				chromedp.Click(`footer a[href="/pricing"]`, chromedp.ByQuery),
 				chromedp.WaitVisible(`.plan-section a[href="/studio"]`, chromedp.ByQuery),
 				chromedp.Poll(`(() => {
                     const grid = document.querySelector('.comparison-grid');

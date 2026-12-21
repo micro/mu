@@ -173,6 +173,23 @@ primary actions, warm-neutral borders and flat controls. Reserve saturated colou
 status, data visualisations and app content; no decorative page tint or
 elevated navigation. Maintain keyboard focus and touch targets.
 
+### Website and runtime boundary
+
+`heymicro.org` is the public product website; `micro.mu` is a working
+runtime. The hosted guest Home starts with the assistant and its public
+content cards, not a second product landing page. Signup and Login belong
+in the shared header. The shared information footer links to the canonical
+website About page and the instance's reference, pricing and installation
+resources. Keep local pricing, installation, API and client setup information
+available on self-hosted instances; do not replace machine-readable interfaces
+or account-specific actions with marketing pages.
+
+Account client/token setup and informational/reference pages use the shared
+reading-width shell, page stack, and content cards. Page titles and cards
+share the same content edge. Do not place a separate public hub shell inside
+an informational page, or invent a different footer for a particular public
+route.
+
 ### Navigation change gate
 
 `internal/app/console.go` owns the shared signed-in shell and active destination
@@ -337,3 +354,4 @@ and Inbox are projections; they never implement an agent loop. Account identity,
 permissions, provider keys and spending policy remain runtime concerns. Clients
 render typed results and recover operations; bridges translate their channels into
 the same agent layer without making internal HTTP calls.
+

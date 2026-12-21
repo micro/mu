@@ -186,7 +186,7 @@ func serviceGrid(r *http.Request) string {
 				break
 			}
 		}
-		b.WriteString(`<section class="section-stack" data-service-group` + groupHidden + `><h2>` + section + `</h2>`)
+		b.WriteString(`<section class="record-card section-stack" data-service-group` + groupHidden + `><h2>` + section + `</h2>`)
 		for _, s := range specs {
 			if serviceSection(s.Name) != section {
 				continue
@@ -564,5 +564,5 @@ func ToolsHTML(r *http.Request, price func(Tool) string) string {
 	} else {
 		body += grid
 	}
-	return body
+	return `<div class="page-stack">` + body + `</div>`
 }
