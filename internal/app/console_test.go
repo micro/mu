@@ -99,7 +99,12 @@ func TestPrimaryWorkspaceDestinations(t *testing.T) {
 // Instance reference pages share the reading-width shell and exactly the
 // same footer as the guest start page, without exposing it in workspace views.
 func TestReferenceShellAndGuestNavigation(t *testing.T) {
-	landing := ConsoleHTML("Home", PublicHub("Home", "<h1>Hey Micro</h1>"), nil)
+	landing := ConsoleHTML("Home", PublicHub("Home", "<p>Start</p>"), nil)
+	title := strings.Index(landing, `id="guest-home-title">Micro</h1>`)
+	tabs := strings.Index(landing, `<nav class="view-tabs" aria-label="Public Home">`)
+	if title < 0 || tabs <= title || !strings.Contains(landing, `href="/" aria-current="page">Home</a><a href="/apps">Apps</a><a href="/?view=kids">Kids</a></nav>`) {
+		t.Fatal("public Home heading or shared view navigation is missing")
+	}
 	_, footer, ok := strings.Cut(landing, "<footer")
 	if !ok {
 		t.Fatal("guest footer missing")

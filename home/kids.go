@@ -12,37 +12,42 @@ import (
 	"mu/service/apps"
 )
 
-// PublicTiles leads with specific activities from the free catalogue.
+// PublicTiles is a compact launcher for a small set of free, curated apps.
+// Match known useful activities rather than filling the grid with arbitrary
+// community uploads or suggesting account-only services to a guest.
 func PublicTiles(public []*apps.App) string {
 	var tiles strings.Builder
-	for _, example := range []struct{ name, task string }{
-		{"Shopping List", "Make a shopping list"},
-		{"Reading Practice", "Read a story together"},
-		{"Meal Planner", "Plan this week’s meals"},
-	} {
+	seen := map[string]bool{}
+	for _, name := range []string{"Shopping List", "Meal Planner", "Calculator", "Unit Converter", "Reading Practice", "Story Time", "Number Bonds", "Arabic Basics"} {
 		for _, record := range public {
-			if !catalogueApp(record) || record.Name != example.name {
+			if !catalogueApp(record) || !strings.EqualFold(record.Name, name) || seen[record.Slug] {
 				continue
 			}
-			slug := html.EscapeString(url.PathEscape(record.Slug))
-			fmt.Fprintf(&tiles, `<a href="/apps/%s" class="launcher-tile"><img src="/apps/%s/icon.svg" width="40" height="40" alt=""><span>%s</span></a>`, slug, slug, example.task)
+			writeTile(&tiles, record)
+			seen[record.Slug] = true
 			break
 		}
 	}
 	if tiles.Len() == 0 {
-		return `<a href="/?view=kids">Try a learning activity with your child</a>`
+		return `<p class="text-muted">Explore available public apps.</p>`
 	}
-	return `<div class="home-activities">` + tiles.String() + `</div>`
+	return `<div class="launcher-grid">` + tiles.String() + `</div>`
 }
 
 func catalogueApp(record *apps.App) bool {
-	return record.Public && record.Price == 0 && record.Cents == 0 && (record.AuthorID == auth.OperatorID || record.AuthorID == "asim")
+	return record != nil && record.Public && record.Price == 0 && record.Cents == 0 && (record.AuthorID == auth.OperatorID || record.AuthorID == "asim")
 }
 
 func writeTile(tiles *strings.Builder, record *apps.App) {
+	tiles.WriteString(launcherTile(record, ""))
+}
+
+// launcherTile keeps public, Kids and personal launcher icons and labels
+// identical. attrs contains only trusted, escaped account-scoped markers.
+func launcherTile(record *apps.App, attrs string) string {
 	slug := html.EscapeString(url.PathEscape(record.Slug))
-	fmt.Fprintf(tiles, `<a href="/apps/%s" class="launcher-tile"><img src="/apps/%s/icon.svg?v=%s" alt="" width="44" height="44" loading="lazy"><span>%s</span></a>`,
-		slug, slug, strconv.FormatInt(record.UpdatedAt.Unix(), 10), html.EscapeString(record.Name))
+	return fmt.Sprintf(`<a href="/apps/%s" class="launcher-tile"%s><img src="/apps/%s/icon.svg?v=%s" alt="" width="44" height="44" loading="lazy"><span>%s</span></a>`,
+		slug, attrs, slug, strconv.FormatInt(record.UpdatedAt.Unix(), 10), html.EscapeString(record.Name))
 }
 
 // Older installs and XYZ copies can have the same display name under

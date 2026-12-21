@@ -8,6 +8,7 @@ import (
 	"mu/internal/app"
 	"mu/internal/auth"
 	"mu/internal/origin"
+	"mu/internal/settings"
 	"mu/service/apps"
 	"mu/service/blog"
 	"mu/service/markets"
@@ -31,8 +32,22 @@ func hostedWorkspace(r *http.Request) bool {
 	return err == nil && strings.EqualFold(public.Hostname(), "micro.mu") && !origin.IsX402Host(r)
 }
 
-// IndexHandler opens the workspace or its public app hub on the hosted service.
-// Self-hosted instances retain their landing page and legacy conversation URLs.
+// publicDemoEnabled protects a self-hosted operator's model budget. Only the
+// configured canonical origin (not an incoming Host header) enables the hosted
+// default. An explicit setting overrides either default.
+func publicDemoEnabled() bool {
+	switch strings.ToLower(strings.TrimSpace(settings.Get("MU_PUBLIC_DEMO"))) {
+	case "true", "1", "yes":
+		return true
+	case "":
+		public, err := url.Parse(origin.Self())
+		return err == nil && strings.EqualFold(public.Hostname(), "micro.mu")
+	default:
+		return false
+	}
+}
+
+// IndexHandler opens a public start page or redirects to the personal workspace.
 func IndexHandler(w http.ResponseWriter, r *http.Request) {
 	if mucpRootRequest(r) {
 		MUCPHandler(w, r)
@@ -41,6 +56,10 @@ func IndexHandler(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "private, no-store")
 	if r.Method == http.MethodPost {
 		if _, acc := auth.TrySession(r); acc == nil {
+			if !publicDemoEnabled() || origin.IsX402Host(r) {
+				app.RespondError(w, http.StatusForbidden, "Sign in to ask Micro on this instance.")
+				return
+			}
 			agent.DemoHandler(w, r)
 			return
 		}
@@ -65,11 +84,7 @@ func IndexHandler(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	hosted := hostedWorkspace(r)
 	metadata := publicHomeMetadata(hosted)
-	if hosted {
-		fmt.Fprint(w, app.PublicConsoleHTML("Micro · Home", publicHubHTML(r.URL.Query().Get("view") == "kids"), metadata))
-		return
-	}
-	fmt.Fprint(w, app.PublicConsoleHTML("Micro", landingHTML(), metadata))
+	fmt.Fprint(w, app.PublicConsoleHTML("Micro · Home", publicHubHTML(r.URL.Query().Get("view") == "kids", publicDemoEnabled() && !origin.IsX402Host(r)), metadata))
 }
 
 // publicHomeMetadata describes only the public entry point, never a session
@@ -97,38 +112,37 @@ func publicHomeMetadata(hosted bool) *app.DiscoveryMetadata {
 	return m
 }
 
-func publicHubHTML(kids bool) string {
+func publicHubHTML(kids, demo bool) string {
 	public := apps.Public()
 	if kids {
 		return app.PublicHub("Kids", home.KidsHTML(public, false))
 	}
-	return guestStartHTML(home.PublicTiles(public), guestNewsHTML(news.GetFeed()), blog.LatestPreview(""), guestVideoHTML(video.LatestVideos(2)), markets.PublicPreview(), social.UpdatesPreview())
+	return guestStartHTML(home.PublicTiles(public), guestNewsHTML(news.GetFeed()), blog.LatestPreview(""), guestVideoHTML(video.LatestVideos(2)), markets.PublicPreview(), social.UpdatesPreview(), demo)
 }
 
-func guestStartHTML(tiles, headlines, reading, videos, quotes, updates string) string {
-	return app.PublicHub("Home", `<div class="page-stack guest-start">
-<section class="guest-assistant page-stack" aria-labelledby="guest-home-title">
-<h1 id="guest-home-title" class="text-center">Hey Micro</h1>
+func guestStartHTML(tiles, headlines, reading, videos, quotes, updates string, demo bool) string {
+	assistant := `<section class="guest-assistant" aria-label="Ask Micro"><div class="form-actions"><a class="btn" href="/login">Login to ask Micro</a></div></section>`
+	if demo {
+		assistant = `<section class="guest-assistant" aria-label="Ask Micro">
 <div class="public-demo">
 <form action="/" method="post" data-demo-form>
-<textarea name="prompt" rows="1" maxlength="1000" aria-label="Ask Micro" aria-describedby="guest-demo-caption" placeholder="Ask Micro a question" required></textarea>
+<textarea name="prompt" rows="1" maxlength="1000" aria-label="Ask Micro" aria-describedby="guest-demo-caption" placeholder="What can I help you with?" required></textarea>
 <button type="submit">Ask</button>
 </form>
-<p class="demo-caption" id="guest-demo-caption">Try Micro without an account.</p>
+<p class="demo-caption" id="guest-demo-caption">Public assistant · limited replies without an account.</p>
 <p data-demo-status role="status"></p>
 <div data-demo-responses aria-live="polite"></div>
 </div>
-</section>
-<div class="guest-home-grid">
-<div class="page-stack">`+headlines+guestFeedCard("social", "Social", "/social", updates)+guestFeedCard("blog", "Blog", "/blog", reading)+`</div>
-<div class="page-stack">
-<section class="launcher-section guest-apps section-stack" aria-labelledby="guest-apps-title">
-<div class="guest-apps-heading"><h2 id="guest-apps-title">Apps</h2><a href="/apps?pricing=free">See all free apps</a></div>
-`+tiles+`
-</section>`+guestFeedCard("video", "Video", "/video", videos)+
-		guestFeedCard("markets", "Markets", "/markets", quotes)+`</div>
-</div>
-</div>`)
+</section>`
+	}
+	return app.PublicHub("Home", `<div class="page-stack guest-start">`+assistant+
+		app.PreviewCard("guest-apps", "Apps", "/apps?pricing=free", tiles)+
+		`<div class="dashboard-columns"><div class="page-stack">`+
+		headlines+guestFeedCard("social", "Social", "/social", updates)+guestFeedCard("blog", "Blog", "/blog", reading)+
+		`</div><div class="page-stack">`+
+		app.SectionCard("guest-weather", "Weather", "", `<a href="/weather">Choose a location</a>`)+
+		guestFeedCard("markets", "Markets", "/markets", quotes)+guestFeedCard("video", "Video", "/video", videos)+
+		`</div></div></div>`)
 }
 
 // Public Home is a start page over the existing public data. Omit cards whose
@@ -171,10 +185,7 @@ func guestNewsHTML(posts []*news.Post) string {
 	} else {
 		items = `<div class="collection-list">` + items + `</div>`
 	}
-	return `<section class="launcher-section guest-news section-stack" aria-labelledby="guest-news-title">
-<div class="guest-apps-heading"><h2 id="guest-news-title">News</h2><a href="/news">All headlines</a></div>
-` + items + `
-</section>`
+	return app.PreviewCard("guest-news", "News", "/news", items)
 }
 
 func guestVideoHTML(videos []*video.Result) string {
@@ -193,20 +204,4 @@ func guestVideoHTML(videos []*video.Result) string {
 		fmt.Fprintf(&b, `<article class="thumbnail"><a href="%s"><img src="%s" loading="lazy" alt=""><h3>%s</h3></a><div class="metadata-row">%s</div></article>`, html.EscapeString(href), html.EscapeString(thumb), html.EscapeString(v.Title), html.EscapeString(v.Channel))
 	}
 	return b.String()
-}
-
-// landingHTML introduces the workspace before its implementation details.
-func landingHTML() string {
-	return `<section class="landing-introduction">
-<h1 class="landing-headline">Your personal AI workspace.</h1>
-<p class="landing-description">Use apps, ask Micro for help and keep up with your inbox and calendar. Create and share your own apps and agents in Studio. Run Micro on your own server.</p>
-
-</section>` + landingCanvas() + `
-<section class="landing-section" aria-labelledby="landing-preview-title"><h2 id="landing-preview-title">Home in Micro</h2>
-<figure class="landing-preview"><img src="/workspace-preview.png" width="1200" height="800" loading="lazy" alt="Micro’s Home Overview showing Ask Micro, apps, recently opened apps, upcoming events and Inbox messages."><figcaption>Home Overview with sample apps, events and messages.</figcaption></figure></section>
-<section class="landing-section" aria-labelledby="landing-feed-title"><h2 id="landing-feed-title">Catch up on the news</h2>
-<figure class="landing-preview"><img src="/feed-preview.png" width="1440" height="1300" loading="lazy" alt="Micro’s Home Feed with Blog, News, Prayer, Markets, Images and Video cards."><figcaption>Home Feed with sample content. Image credits: NASA and the Library of Congress.</figcaption></figure></section>
-<section class="landing-section landing-hosting"><h2>Run it yourself</h2>
-<p>Micro is open source. Host your workspace on your own server, with your own domain and data.</p>
-<div class="form-actions"><a href="/install">Install Micro</a></div></section>`
 }

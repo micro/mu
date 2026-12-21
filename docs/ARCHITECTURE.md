@@ -143,12 +143,15 @@ navigation. They do not define the hierarchy of the full runtime.
   Library composes owned notes, documents, apps and files, not build jobs; All
   avoids duplicate actions and each filter links directly to its owning service.
   Listing records does not start an inactive workspace.
-- Hosted signed-out Home is a useful start page over existing public cached
-  content and free curated apps. Public informational services open directly;
-  private resources and paid calls retain their existing permission gates.
-  The self-hosted landing explains the runtime and installation. Social
-  previews at most two native updates; publishing goes through the Social
-  service, and the hourly editorial agent reads only public cached content.
+- Signed-out Home uses the same start page on hosted and self-hosted instances:
+  Micro and its tagline above Home, Apps and Kids tabs, an optional bounded
+  assistant, curated free apps and public cached content. Public information
+  services open directly; private resources and paid calls retain their gates.
+  The demo is enabled by default on the configured micro.mu origin only.
+  `MU_PUBLIC_DEMO=true` explicitly enables it elsewhere; false disables it.
+  Weather requires an explicit location choice. Social previews at most two
+  native updates; publishing goes through Social, and the editorial agent
+  reads only public cached content.
 - Use a view tab for a sibling view within a product area, a filter for a
   subset of its records, and an action for creation or mutation. Detail pages
   must link back to their parent. No new top-level item without a demonstrated
@@ -181,8 +184,9 @@ elevated navigation. Maintain keyboard focus and touch targets.
 ### Website and runtime boundary
 
 `heymicro.org` is the public product website; `micro.mu` is a working
-runtime. The hosted guest Home starts with the assistant and its public
-content cards, not a second product landing page. Signup and Login belong
+runtime. The guest Home on every runtime is a useful start page, not a second
+product landing page. Home and the public launcher reuse view navigation,
+launcher tiles, and the same section-card and preview components. Signup and Login belong
 in the shared header. The shared information footer links to the canonical
 website About page and the instance's reference, pricing and installation
 resources. Keep local pricing, installation, API and client setup information

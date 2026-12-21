@@ -8,18 +8,18 @@ import (
 	"strings"
 )
 
-// PublicHub keeps landing tabs in the same position across public pages.
+// PublicHub uses the same tabs as the authenticated workspace. Discovery
+// destinations remain accessible by their URLs; Home only promotes daily use.
 func PublicHub(active, content string) string {
-	var b strings.Builder
-	b.WriteString(`<div class="public-app-hub"><nav class="page-menu" aria-label="Public Home">`)
-	for _, tab := range []struct{ label, path string }{{"Home", "/"}, {"Kids", "/?view=kids"}, {"Apps", "/apps"}, {"Agents", "/agents"}, {"Studio", "/studio"}, {"x402", "/x402"}} {
-		current := ""
-		if tab.label == active {
-			current = ` aria-current="page"`
-		}
-		b.WriteString(`<a href="` + tab.path + `"` + current + `>` + tab.label + `</a>`)
+	heading := ""
+	if active == "Home" {
+		heading = `<div class="text-center"><h1 id="guest-home-title">Micro</h1><p class="text-muted">Your personal AI workspace.</p></div>`
 	}
-	return b.String() + "</nav>" + content + "</div>"
+	return `<div class="public-app-hub">` + heading + ViewNavigation("Public Home", active, []ViewLink{
+		{Key: "Home", Label: "Home", URL: "/"},
+		{Key: "Apps", Label: "Apps", URL: "/apps"},
+		{Key: "Kids", Label: "Kids", URL: "/?view=kids"},
+	}, false) + content + `</div>`
 }
 
 // ConsoleHTML is the single sparse shell, also used by authentication and legal pages.
