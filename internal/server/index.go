@@ -13,6 +13,7 @@ import (
 	"mu/service/apps"
 	"mu/service/blog"
 	"mu/service/islam"
+	"mu/service/maps"
 	"mu/service/markets"
 	"mu/service/news"
 	"mu/service/social"
@@ -155,12 +156,14 @@ func guestStartHTML(tiles, headlines, reading, videos, quotes, updates string, d
 // specs and the existing shortcut styling. Paid actions on those pages keep
 // their own gates; we do not preview account-only services on guest Home.
 func guestServicesHTML() string {
-	specs := []service.Spec{news.Spec, video.Spec, web.Spec, markets.Spec, social.Spec, islam.Spec}
+	specs := []service.Spec{news.Spec, video.Spec, web.Spec, markets.Spec, social.Spec, islam.Spec, maps.Spec}
 	// There is no guest forecast to show on arrival and a metered forecast
 	// requires an account. Only offer Weather as a shortcut when the existing
 	// location picker can actually return a forecast for a signed-out visitor.
 	if weather.GuestForecastAllowed() {
 		specs = append(specs, weather.Spec)
+	} else {
+		specs = append(specs, blog.Spec)
 	}
 	sort.SliceStable(specs, func(i, j int) bool {
 		return strings.ToLower(specs[i].NavLabel()) < strings.ToLower(specs[j].NavLabel())

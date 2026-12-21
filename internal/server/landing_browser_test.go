@@ -187,6 +187,8 @@ func TestLandingCanvasBrowser(t *testing.T) {
                 const apps = document.querySelector('#guest-apps');
                 const blog = document.querySelector('#guest-blog');
                 const services = document.querySelector('#guest-services');
+                const tiles = [...services.querySelectorAll('.service-shortcuts > a')];
+                const rows = tiles.map(tile => tile.getBoundingClientRect().top);
                 const first = news.getBoundingClientRect();
                 const second = apps.getBoundingClientRect();
                 const appTiles = [...apps.querySelectorAll('.launcher-tile')].filter(tile => tile.offsetHeight > 0);
@@ -195,7 +197,8 @@ func TestLandingCanvasBrowser(t *testing.T) {
                     !!news.querySelector('a[href="/news"]') && !!blog?.querySelector('a[href="/blog"]') &&
                     blog.innerText.includes('A story worth reading') && blog.getBoundingClientRect().top >= first.bottom &&
                     services && services.getBoundingClientRect().top >= blog.getBoundingClientRect().bottom &&
-                    ['/news','/video','/web','/markets','/social','/islam'].every(path => services.querySelector('a[href="'+path+'"] .service-icon img')) &&
+                    tiles.length === 8 && (innerWidth > 760 || (rows[0] === rows[3] && rows[3] < rows[4] && rows[4] === rows[7])) &&
+                    ['/news','/video','/web','/markets','/social','/islam','/maps'].every(path => services.querySelector('a[href="'+path+'"] .service-icon img')) &&
                     appTiles.length >= 1 && appTiles.length <= 8 && appTiles.some(a=>a.textContent.includes('Shopping List')) &&
                     document.documentElement.scrollWidth <= innerWidth &&
                     assistant.getBoundingClientRect().bottom <= second.top && second.bottom <= first.top;
