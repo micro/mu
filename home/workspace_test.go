@@ -49,6 +49,9 @@ func TestWorkspaceKeepsOwnedAppsInRecentTemplate(t *testing.T) {
 	if strings.Contains(empty, "workspace-free") || !strings.Contains(empty, "Pin apps from Explore") {
 		t.Fatal("empty collection is not isolated")
 	}
+	if !strings.Contains(empty, `id="home-recent"`) || strings.Contains(empty, `id="home-recent" hidden`) || !strings.Contains(empty, `data-home-no-recent`) {
+		t.Fatal("empty Home must display its Recent card and empty-state message")
+	}
 }
 
 func TestWorkspaceSortsOnlyExplicitPinsByDisplayedName(t *testing.T) {

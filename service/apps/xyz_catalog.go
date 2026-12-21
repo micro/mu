@@ -70,7 +70,7 @@ func duplicateXYZLocked(a *App) bool {
 	if !isManagedXYZ(a) || a.paid() || !a.Public {
 		return false
 	}
-	if supersededXYZLocked(a) {
+	if (a.Installation.Retired && !a.Unlisted && !a.Official && !a.offersItems() && a.Installation.Fingerprint != "" && appFingerprint(a) == a.Installation.Fingerprint) || supersededXYZLocked(a) {
 		return true
 	}
 	if a.Slug == a.Installation.Slug {
@@ -85,7 +85,7 @@ func duplicateXYZLocked(a *App) bool {
 		appFingerprint(a) == a.Installation.Fingerprint
 }
 
-// Retired catalogue apps are omitted from discovery only when a verified,
+// Superseded catalogue apps are omitted from discovery only when a verified,
 // unmodified public replacement is installed. Direct links and storage survive.
 func supersededXYZLocked(a *App) bool {
 	return supersededXYZReplacementLocked(a) != nil
@@ -101,7 +101,7 @@ func supersededXYZReplacementLocked(a *App) *App {
 	var best *App
 	for _, target := range apps {
 		if target == a || !isManagedXYZ(target) || target.Installation.Slug != i.SupersededBy ||
-			target.Installation.SHA256 != i.ReplacementSHA || target.Installation.SupersededBy != "" ||
+			target.Installation.SHA256 != i.ReplacementSHA || target.Installation.SupersededBy != "" || target.Installation.Retired ||
 			!target.Public || target.Unlisted || target.Official || target.paid() || target.offersItems() ||
 			auth.IsBanned(target.AuthorID) || flag.IsHidden("app", target.Slug) {
 			continue
@@ -124,7 +124,7 @@ func IsDirectoryDuplicate(slug string) bool {
 }
 
 // Only the trusted built-in catalogue can retire managed public installations.
-// Save the reviewed replacement checksum, not merely a matching app name.
+// Save retirement metadata and reviewed replacement checksums, not app names.
 func markXYZSupersessions(snapshot catalogSnapshot) error {
 	if snapshot.URL != defaultCatalogURL {
 		return nil
@@ -142,13 +142,14 @@ func markXYZSupersessions(snapshot catalogSnapshot) error {
 		e := entries[a.Installation.Slug]
 		target := entries[e.SupersededBy]
 		replacement, sha := "", ""
-		if e.SupersededBy != "" && target.Slug == e.SupersededBy && target.SupersededBy == "" && xyzPackage(target.Package) {
+		if e.SupersededBy != "" && target.Slug == e.SupersededBy && target.discoverable() && xyzPackage(target.Package) {
 			replacement, sha = target.Slug, target.SHA256
 		}
-		if a.Installation.SupersededBy != replacement || a.Installation.ReplacementSHA != sha {
+		retired := e.Retired && xyzPackage(e.Package)
+		if a.Installation.SupersededBy != replacement || a.Installation.ReplacementSHA != sha || a.Installation.Retired != retired {
 			changed[a] = a.Installation
 			next := *a.Installation
-			next.SupersededBy, next.ReplacementSHA = replacement, sha
+			next.SupersededBy, next.ReplacementSHA, next.Retired = replacement, sha, retired
 			a.Installation = &next
 		}
 	}
@@ -225,7 +226,7 @@ func syncXYZApps(ctx context.Context, snapshot catalogSnapshot, fetch catalogFet
 		if !xyzPackage(entry.Package) {
 			continue
 		}
-		if entry.SupersededBy != "" && !existing[entry.Slug] {
+		if (entry.SupersededBy != "" || entry.Retired) && !existing[entry.Slug] {
 			mutex.RLock()
 			local := apps[entry.Slug]
 			legacy := legacyXYZCandidate(local)
@@ -284,7 +285,7 @@ func addXYZApp(entry catalogEntry, spec CreateRequest) error {
 			snapshotVersion(a, "XYZ "+entry.Version)
 		}
 		a.Installation = &Installation{Placements: entry.Placements, Catalog: defaultCatalogURL, Slug: entry.Slug, Version: entry.Version,
-			SHA256: entry.SHA256, Fingerprint: appFingerprint(a), Auto: true, Managed: true}
+			SHA256: entry.SHA256, Fingerprint: appFingerprint(a), Auto: true, Managed: true, Retired: entry.Retired}
 		if err := saveLocked(); err != nil {
 			*a = old
 			mutex.Unlock()
@@ -292,6 +293,12 @@ func addXYZApp(entry catalogEntry, spec CreateRequest) error {
 		}
 		mutex.Unlock()
 		event.Publish(event.Event{Type: "apps_updated"})
+		return nil
+	}
+	// An archived package may reconcile an exact existing legacy copy above,
+	// but must never create a new public installation.
+	if entry.Retired {
+		mutex.Unlock()
 		return nil
 	}
 	for _, a := range apps {

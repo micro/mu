@@ -31,6 +31,7 @@ type Installation struct {
 	Managed        bool     `json:"managed,omitempty"`
 	SupersededBy   string   `json:"superseded_by,omitempty"`
 	ReplacementSHA string   `json:"replacement_sha,omitempty"`
+	Retired        bool     `json:"retired,omitempty"`
 }
 
 func appFingerprint(a *App) string {
@@ -106,7 +107,7 @@ func applyCatalogUpdate(slug, owner, expected, source string, entry catalogEntry
 	a.Blocks = nil
 	a.Spec = nil
 	a.UpdatedAt = time.Now()
-	a.Installation = &Installation{Placements: entry.Placements, Catalog: source, Slug: entry.Slug, Version: entry.Version, SHA256: entry.SHA256, Auto: auto, Managed: old != nil && old.Managed, Fingerprint: appFingerprint(a)}
+	a.Installation = &Installation{Placements: entry.Placements, Catalog: source, Slug: entry.Slug, Version: entry.Version, SHA256: entry.SHA256, Auto: auto, Managed: old != nil && old.Managed, Fingerprint: appFingerprint(a), Retired: old != nil && old.Managed && source == defaultCatalogURL && entry.Retired}
 	snapshotVersion(a, "Catalogue "+entry.Version)
 	moderation := *a
 	mutex.Unlock()
@@ -377,7 +378,7 @@ func syncUpdates(fetch catalogFetch) {
 	if xyzSyncEnabled() && snapshot.URL == defaultCatalogURL {
 		if err := markXYZSupersessions(snapshot); err != nil {
 			failures++
-			app.Log("apps", "Could not save catalogue replacements: %v", err)
+			app.Log("apps", "Could not save catalogue retirement and replacements: %v", err)
 		}
 	}
 	switch {
