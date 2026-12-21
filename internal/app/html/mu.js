@@ -567,7 +567,7 @@ document.querySelector('.assistant-workspace').addEventListener('click',event=>{
 });
 window.addEventListener('popstate',()=>{if(!home&&location.pathname===(form.dataset.path||'/'))navigateThread(new URL(location.href),false);});
 form.addEventListener('submit',e=>{e.preventDefault();run(input.value.trim());});
-input.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();form.requestSubmit();}});
+input.addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)&&!e.shiftKey&&!e.altKey&&!e.isComposing&&e.keyCode!==229){e.preventDefault();form.requestSubmit();}});
 try{if(location.hash){input.value=decodeURIComponent(location.hash.slice(1));history.replaceState(null,'',location.pathname+location.search);}}catch{}
 })();
 
@@ -2143,7 +2143,7 @@ if (typeof document !== "undefined") {
  const resize=()=>{input.style.height='auto';input.style.height=Math.min(input.scrollHeight,160)+'px';};input.addEventListener('input',resize);resize();
  const history=[];let busy=false;
  input.addEventListener('keydown',event=>{
-  if(event.key==='Enter'&&!event.shiftKey&&!event.isComposing&&event.keyCode!==229){event.preventDefault();if(!busy)form.requestSubmit();}
+  if(event.key==='Enter'&&(event.ctrlKey||event.metaKey)&&!event.shiftKey&&!event.altKey&&!event.isComposing&&event.keyCode!==229){event.preventDefault();if(!busy)form.requestSubmit();}
  });
  form.addEventListener('submit',async event=>{
   event.preventDefault();const prompt=input.value.trim();if(busy||!prompt)return;busy=true;button.disabled=true;status.textContent='';document.body.classList.add('demo-active');log.setAttribute('aria-busy','true');
@@ -2473,7 +2473,7 @@ function initRoomChat() {
 
       const input = chatForm.querySelector('[name="prompt"]');
       if (input) {
-        input.onkeydown = function(e) { if(e.key==='Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); chatForm.requestSubmit(); } };
+        input.onkeydown = function(e) { if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)&&!e.shiftKey&&!e.altKey&&!e.isComposing&&e.keyCode!==229) { e.preventDefault(); chatForm.requestSubmit(); } };
         input.placeholder = 'Type your message...';
       }
     }

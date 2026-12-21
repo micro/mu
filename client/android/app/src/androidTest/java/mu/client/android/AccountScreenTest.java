@@ -66,6 +66,24 @@ public class AccountScreenTest {
         }
     }
 
+    @Test public void enterInComposerInsertsNewline() {
+        try (ActivityScenario<MainActivity> scenario = ActivityScenario.launch(MainActivity.class)) {
+            scenario.onActivity(activity -> {
+                EditText input = activity.findViewById(R.id.prompt);
+                assertTrue((input.getInputType() & android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE) != 0);
+                assertEquals(android.view.inputmethod.EditorInfo.IME_ACTION_NONE,
+                    input.getImeOptions() & android.view.inputmethod.EditorInfo.IME_MASK_ACTION);
+                input.requestFocus();
+                input.setText("First line");
+                input.setSelection(input.length());
+                input.dispatchKeyEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_DOWN, android.view.KeyEvent.KEYCODE_ENTER));
+                input.dispatchKeyEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_UP, android.view.KeyEvent.KEYCODE_ENTER));
+                input.append("Second line");
+                assertEquals("First line\nSecond line", input.getText().toString());
+            });
+        }
+    }
+
     @Test public void tappingOutsideComposerClearsFocusWithoutLosingDraft() {
         try (ActivityScenario<MainActivity> scenario = ActivityScenario.launch(MainActivity.class)) {
             scenario.onActivity(activity -> {
