@@ -284,12 +284,24 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 					t.Fatalf("shared neutral tabs on %s at %dpx: %v", route, width, err)
 				}
 			}
+			if route == "/home" {
+				var compact bool
+				if err := chromedp.Run(ctx, chromedp.Evaluate(`(() => {
+					const search=document.querySelector('.home-links a[href="/search"]').getBoundingClientRect();
+					const chats=document.querySelector('.home-links a[href="/inbox?view=chats"]').getBoundingClientRect();
+					const input=document.querySelector('[data-home-prompt] .composer').getBoundingClientRect();
+					const gap=input.top-search.bottom;
+					return Math.abs(chats.top-search.top)<2 && gap>=0 && gap<=24 && input.left>=0 && input.right<=innerWidth;
+				})()`, &compact)); err != nil || !compact {
+					t.Fatalf("Home links and composer must stay together at %dpx: %v", width, err)
+				}
+			}
 			if route == "/home?ask="+chat.ID {
 				var ok bool
 				if err := chromedp.Run(ctx, chromedp.Evaluate(`(() => {
 					const log=document.querySelector('#responses'), c=document.querySelector('.composer');
 					return log.textContent.includes('Help me plan') && c.getBoundingClientRect().top-log.getBoundingClientRect().bottom>=12 &&
-						!!document.querySelector('.home-ask-heading a[href="/inbox?view=chats"]') &&
+						!!document.querySelector('.home-links a[href="/inbox?view=chats"]') &&
 						!document.querySelector('[data-home-open-chat]').hidden && !!document.querySelector('#home-apps');
 				})()`, &ok)); err != nil || !ok {
 					t.Fatalf("Home quick ask layout at %dpx: %t (%v)", width, ok, err)
