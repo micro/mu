@@ -51,7 +51,7 @@ func RESTReference(w http.ResponseWriter, r *http.Request, example string) {
 	if example != "" {
 		b.WriteString(`<section class="record-card api-intro"><div><h2>HTTP API</h2><p>Send JSON to a service method. The first unpaid POST to a <a href="/endpoints">public x402 endpoint</a> returns its price.</p><p>Switch examples to see the same tool through MCP or follow the payment steps.</p><a href="/api/v1/">Machine-readable catalogue</a></div>` + example + `</section>`)
 	} else {
-		b.WriteString(`<p class="text-muted">Call Micro’s services over HTTP with JSON requests and responses.</p><div class="card">`)
+		b.WriteString(`<p class="text-muted">Call Micro’s services over HTTP with JSON requests and responses.</p><div class="record-card">`)
 		b.WriteString(`<h2>HTTP API</h2>`)
 		b.WriteString(`<p class="card-desc">Every service method as a plain HTTP call. ` +
 			`JSON in, JSON out, one URL per method.</p>`)
@@ -70,7 +70,7 @@ func RESTReference(w http.ResponseWriter, r *http.Request, example string) {
 
 	}
 	if example != "" {
-		b.WriteString(`<div class="card"><h2>Access and payment</h2><p>For an eligible public call, check the PAYMENT-REQUIRED header. Use an x402 client to sign the offer and repeat the request with PAYMENT-SIGNATURE. Read PAYMENT-RESPONSE for the settlement receipt.</p><p>For account access, send <code>Authorization: Bearer YOUR_TOKEN</code> with a <a href="/account/tokens">service token</a>. Account permissions still apply. See <a href="/pricing">pricing</a>.</p></div>`)
+		b.WriteString(`<div class="record-card"><h2>Access and payment</h2><p>For an eligible public call, check the PAYMENT-REQUIRED header. Use an x402 client to sign the offer and repeat the request with PAYMENT-SIGNATURE. Read PAYMENT-RESPONSE for the settlement receipt.</p><p>For account access, send <code>Authorization: Bearer YOUR_TOKEN</code> with a <a href="/account/tokens">service token</a>. Account permissions still apply. See <a href="/pricing">pricing</a>.</p></div>`)
 	} else {
 		b.WriteString(restAuthCard(base))
 	}
@@ -86,8 +86,8 @@ func RESTReference(w http.ResponseWriter, r *http.Request, example string) {
 
 func restAuthCard(base string) string {
 	var b strings.Builder
-	b.WriteString(`<div class="card">`)
-	b.WriteString(`<h3>Authentication</h3>`)
+	b.WriteString(`<div class="record-card">`)
+	b.WriteString(`<h2>Authentication</h2>`)
 	b.WriteString(`<p class="card-desc">Public methods need nothing. Anything holding ` +
 		`your own data needs to know who you are.</p>`)
 
@@ -122,8 +122,8 @@ func restErrorsCard() string {
 		{"405", "Changes and private searches require a POST body."},
 	}
 	var b strings.Builder
-	b.WriteString(`<div class="card">`)
-	b.WriteString(`<h3>Responses</h3>`)
+	b.WriteString(`<div class="record-card">`)
+	b.WriteString(`<h2>Responses</h2>`)
 	b.WriteString(`<p class="card-desc">A refusal says which kind it is, so a client knows ` +
 		`whether to retry, re-authenticate or give up.</p>`)
 	b.WriteString(`<table class="rule-table">`)
@@ -232,7 +232,7 @@ func restReference(base string) string {
 
 func restMethodCard(m restMethod, base string) string {
 	var b strings.Builder
-	b.WriteString(`<div class="card" id="api-` + html.EscapeString(m.Tool) + `">`)
+	b.WriteString(`<div class="record-card" id="api-` + html.EscapeString(m.Tool) + `">`)
 
 	if m.Cost > 0 {
 		b.WriteString(`<span class="tool-price"><b>` + strconv.Itoa(m.Cost) + `</b> <span>` +
