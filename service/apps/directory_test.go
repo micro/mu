@@ -12,7 +12,8 @@ import (
 func TestDirectoryFiltersAndOrdering(t *testing.T) {
 	now := time.Now()
 	list := []*App{
-		{Slug: "z", Name: "Zebra", AuthorID: "me", Tags: "maths,year-1", UpdatedAt: now, CreatedAt: now, Price: 0},
+		{Slug: "z", Name: "Zebra", AuthorID: "me", Public: true, Tags: "maths,year-1", UpdatedAt: now, CreatedAt: now, Price: 0},
+		{Slug: "personal", Name: "Personal List", AuthorID: "me"},
 		{Slug: "a", Name: "Alpha", AuthorID: "other", Public: true, Tags: "maths", Installs: 10, UpdatedAt: now.Add(-time.Hour), CreatedAt: now.Add(time.Hour), Price: 5},
 		{Slug: "secret", Name: "Secret Maths", AuthorID: "other", Tags: "private-tag"},
 	}
@@ -24,9 +25,12 @@ func TestDirectoryFiltersAndOrdering(t *testing.T) {
 		{directoryView{order: "name"}, "a,z"},
 		{directoryView{order: "popular"}, "a,z"},
 		{directoryView{order: "newest"}, "a,z"},
+		{directoryView{query: "personal"}, ""},
+		{directoryView{query: "personal", scope: "mine"}, "personal"},
 		{directoryView{query: "ZEBRA", tag: "maths", scope: "mine", pricing: "free"}, "z"},
 		{directoryView{scope: "community", pricing: "paid"}, "a"},
 		{directoryView{tag: "year-1"}, "z"},
+		{directoryView{tag: "year-1", scope: "mine"}, "z"},
 		{directoryView{query: "secret"}, ""},
 	} {
 		var got []string
@@ -37,7 +41,7 @@ func TestDirectoryFiltersAndOrdering(t *testing.T) {
 			t.Fatalf("%+v: %v want %s", tc.v, got, tc.want)
 		}
 	}
-	if got := directoryApps(list, "", directoryView{}); len(got) != 1 || got[0].Slug != "a" {
+	if got := directoryApps(list, "", directoryView{}); len(got) != 2 || got[0].Slug != "z" || got[1].Slug != "a" {
 		t.Fatal("private apps leaked")
 	}
 }
@@ -150,8 +154,9 @@ func TestUtilitiesCategoryKeepsSearchAndOwnedAppsDiscoverable(t *testing.T) {
 	}{
 		{directoryView{}, "kids,brief"},
 		{directoryView{category: "kids"}, "kids"},
-		{directoryView{category: "utilities"}, "mine,unix"},
-		{directoryView{category: "utilities", query: "converter"}, "mine"},
+		{directoryView{category: "utilities"}, "unix"},
+		{directoryView{category: "utilities", query: "converter"}, ""},
+		{directoryView{category: "utilities", query: "converter", scope: "mine"}, "mine"},
 		{directoryView{query: "unix"}, "unix"},
 		{directoryView{scope: "mine"}, "mine"},
 		{directoryView{tag: "utilities"}, "kids,unix"},

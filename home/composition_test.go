@@ -79,7 +79,7 @@ func TestHomeShowsPinsAndConversationsAndFeedIncludesPrayer(t *testing.T) {
 func TestLibraryRequiresAccountAndKeepsNotesPrivate(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
 	owner := "library-owner"
-	auth.SetAccountForTest(&auth.Account{ID: owner, Approved: true})
+	auth.SetAccountForTest(&auth.Account{ID: owner, Approved: true, Admin: true})
 	defer auth.RemoveAccountForTest(owner)
 	notes.Add(owner, "My library note", "A useful reminder")
 	notes.Add("library-other", "Foreign secret", "Private to someone else")
@@ -95,11 +95,11 @@ func TestLibraryRequiresAccountAndKeepsNotesPrivate(t *testing.T) {
 		filter string
 		links  []string
 	}{
-		{"", []string{"/notes", "/docs", "/files", "/studio"}},
+		{"", nil},
 		{"note", []string{"/notes", "/notes?new=1"}},
 		{"document", []string{"/docs", "/docs?new=1"}},
 		{"file", []string{"/files", "/files?import=1"}},
-		{"app", []string{"/studio", "/studio?view=new-app", "/home/apps"}},
+		{"app", []string{"/apps/new", "/apps?view=mine"}},
 	} {
 		r := httptest.NewRequest("GET", "/home/library?type="+tc.filter, nil)
 		r.AddCookie(&http.Cookie{Name: "session", Value: sess.Token})
@@ -110,7 +110,12 @@ func TestLibraryRequiresAccountAndKeepsNotesPrivate(t *testing.T) {
 				t.Errorf("%s: missing %s", tc.filter, link)
 			}
 		}
-		if strings.Contains(w.Body.String(), "Your workspace is asleep") || strings.Contains(w.Body.String(), "Foreign secret") {
+		for _, unexpected := range []string{"Open Notes", "Open Docs", "Open Files", "Manage apps", "Open Apps", "New app", "New note", "New doc", "Upload file"} {
+			if tc.filter == "" && strings.Contains(w.Body.String(), ">"+unexpected+"</a>") {
+				t.Fatalf("All duplicates a filtered action: %s", unexpected)
+			}
+		}
+		if strings.Contains(w.Body.String(), "Your workspace is asleep") || strings.Contains(w.Body.String(), "Foreign secret") || strings.Contains(w.Body.String(), "Manage apps") {
 			t.Fatal("unexpected Library content")
 		}
 	}

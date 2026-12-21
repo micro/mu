@@ -1,0 +1,53 @@
+package apps
+
+import (
+	"html"
+	"net/http"
+	"net/url"
+	"strconv"
+	"strings"
+
+	"mu/internal/app"
+	"mu/internal/auth"
+	"mu/internal/service"
+)
+
+// MyAppsHandler reads the existing account-owned collection. External packages
+// installed on this account and apps created by Micro are the same app records.
+// Pinning a public app is a shortcut, not ownership.
+func MyAppsHandler(w http.ResponseWriter, r *http.Request) {
+	_, acc, err := auth.RequireSession(r)
+	if err != nil {
+		app.RedirectToLogin(w, r)
+		return
+	}
+	if r.Method != http.MethodGet {
+		app.MethodNotAllowed(w, r)
+		return
+	}
+	w.Header().Set("Cache-Control", "private, no-store")
+	auth.SetCSRFCookie(w, r)
+	var collection CollectionResponse
+	if err := (Server{}).Collection(service.WithAccount(r.Context(), acc.ID), &CollectionRequest{}, &collection); err != nil {
+		app.Error(w, r, http.StatusServiceUnavailable, "Your apps could not be loaded. Please try again.")
+		return
+	}
+	actions := ""
+	if acc.Admin {
+		actions = `<div class="form-actions">` + app.ActionLink("/apps/new", "New app") + app.TextLink("Import app", "/apps/-/install") + `</div>`
+	}
+	var b strings.Builder
+	b.WriteString(app.PageControls("Apps you own, including imported and generated apps.", app.AppViews("mine"), actions))
+	if len(collection.Items) == 0 {
+		b.WriteString(`<p class="text-muted">No apps yet. Ask Micro to build an app you need.</p>`)
+	}
+	pager := app.Paginate(r, len(collection.Items), 25)
+	b.WriteString(`<div class="card-grid app-directory-grid">`)
+	for _, a := range collection.Items[pager.From:pager.To] {
+		slug := html.EscapeString(url.PathEscape(a.Slug))
+		href := "/apps/" + slug
+		b.WriteString(`<article class="record-card app-directory-card"><div class="directory-heading app-listing-head"><img src="` + href + `/icon.svg?v=` + strconv.FormatInt(a.Updated.Unix(), 10) + `" width="32" height="32" class="directory-icon" alt="">` + ListingLabels(a.Visibility, a.Pricing) + `</div><h2 class="m-0"><a href="` + href + `">` + html.EscapeString(a.Name) + `</a></h2>` + appDescription(a.Description) + `<p class="text-muted">Updated ` + html.EscapeString(app.TimeAgo(a.Updated)) + `</p><div class="form-actions"><a class="btn" href="` + href + `">Open</a><form method="POST" action="/home/apps">` + app.CSRFField(auth.CSRFToken(r)) + `<input type="hidden" name="slug" value="` + html.EscapeString(a.Slug) + `"><button>Continue with Micro</button></form></div></article>`)
+	}
+	b.WriteString(`</div>` + pager.Nav("/apps?view=mine"))
+	app.Respond(w, r, app.Response{Title: "My apps", HTML: b.String(), Data: collection})
+}

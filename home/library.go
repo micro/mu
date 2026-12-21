@@ -89,9 +89,6 @@ func libraryView(w http.ResponseWriter, r *http.Request, acc *auth.Account) {
 		for _, a := range apps.OwnedBy(acc.ID) {
 			items = append(items, libraryItem{a.Name, "app", "/apps/" + url.PathEscape(a.Slug), "Saved", "", a.UpdatedAt})
 		}
-		for _, j := range apps.BuildsFor(acc.ID) {
-			items = append(items, libraryItem{j.Title, "app", "/apps/builds/" + url.PathEscape(j.ID), j.State, "", j.Updated})
-		}
 	}
 	if filter == "" || filter == "file" {
 		for _, f := range files.List(acc.ID) {
@@ -105,7 +102,7 @@ func libraryView(w http.ResponseWriter, r *http.Request, acc *auth.Account) {
 		{Key: "app", Label: "Apps", URL: "/home/library?type=app"},
 		{Key: "file", Label: "Files", URL: "/home/library?type=file"},
 	}, true)
-	b.WriteString(app.PageControls(libraryDescription, tabs("library"), controls+libraryActions(filter)))
+	b.WriteString(app.PageControls(libraryDescription, tabs("library"), controls+libraryActions(filter, acc.Admin)))
 	sort.SliceStable(items, func(i, j int) bool {
 		if items[i].updated.Equal(items[j].updated) {
 			return items[i].href < items[j].href
@@ -142,7 +139,7 @@ func libraryView(w http.ResponseWriter, r *http.Request, acc *auth.Account) {
 
 // Library projects records rather than owning their editors. The links here
 // enter the canonical management and creation pages without adding new views.
-func libraryActions(filter string) string {
+func libraryActions(filter string, canAuthor bool) string {
 	var actions string
 	switch filter {
 	case "note":
@@ -150,11 +147,14 @@ func libraryActions(filter string) string {
 	case "document":
 		actions = app.ActionLink("/docs?new=1", "New doc") + app.TextLink("Open Docs", "/docs")
 	case "app":
-		actions = app.ActionLink("/studio?view=new-app", "New app") + app.TextLink("Manage apps", "/studio") + app.TextLink("My apps", "/home/apps")
+		if canAuthor {
+			actions = app.ActionLink("/apps/new", "New app")
+		}
+		actions += app.TextLink("Open Apps", "/apps?view=mine")
 	case "file":
 		actions = app.ActionLink("/files?import=1", "Upload file") + app.TextLink("Open Files", "/files")
 	default:
-		actions = app.TextLink("Open Notes", "/notes") + app.TextLink("Open Docs", "/docs") + app.TextLink("Open Files", "/files") + app.TextLink("Manage apps", "/studio")
+		return ""
 	}
 	return `<div class="form-actions">` + actions + `</div>`
 }

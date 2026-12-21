@@ -47,7 +47,7 @@ func PageControls(description, tabs, controls string) string {
 // AppViews separates personal use, discovery and the curated Kids experience.
 func AppViews(active string) string {
 	return ViewNavigation("App views", active, []ViewLink{
-		{Key: "mine", Label: "My apps", URL: "/home/apps"},
+		{Key: "mine", Label: "My apps", URL: "/apps?view=mine"},
 		{Key: "explore", Label: "Explore", URL: "/apps"},
 		{Key: "kids", Label: "Kids", URL: "/home?view=kids"},
 	}, false)
