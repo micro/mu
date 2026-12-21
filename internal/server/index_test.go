@@ -46,8 +46,8 @@ func TestLandingHomeAndLegacyConversationRoutes(t *testing.T) {
 		if w.Code != tc.code || w.Header().Get("Location") != tc.location {
 			t.Fatalf("%s: %d %q", tc.path, w.Code, w.Header().Get("Location"))
 		}
-		if !tc.signed && (!strings.Contains(w.Body.String(), `href="/signup">Signup</a>`) || !strings.Contains(w.Body.String(), `href="/pricing"`)) {
-			t.Fatal("landing lacks public app entry or pricing navigation")
+		if !tc.signed && (!strings.Contains(w.Body.String(), `href="/signup">Signup</a>`) || !strings.Contains(w.Body.String(), `href="/about"`)) {
+			t.Fatal("landing lacks signup or About navigation")
 		}
 	}
 }
@@ -247,10 +247,10 @@ func TestHostedWorkspaceEntryPoints(t *testing.T) {
 		if tc.path == "/" {
 			body := w.Body.String()
 			if !strings.Contains(body, `href="/login"`) || !strings.Contains(body, `href="/apps?pricing=free"`) || !strings.Contains(body, `href="/about"`) || strings.Contains(body, "heymicro.org") ||
-				!strings.Contains(body, `href="/pricing"`) || strings.Contains(body, `landing-introduction`) {
+				!strings.Contains(body, `href="/privacy"`) || !strings.Contains(body, `href="/status"`) || strings.Contains(body, `landing-introduction`) {
 				t.Fatal("public app hub is missing app or sign-in navigation")
 			}
-			for _, control := range []string{`data-demo-form`, `id="guest-home-title">Micro`, `id="guest-apps"`, `href="/news">News`, `href="/install">Install Micro</a>`, `href="/signup">Signup</a>`} {
+			for _, control := range []string{`data-demo-form`, `id="guest-home-title">Micro`, `id="guest-apps"`, `href="/news">News`, `href="/about">About</a>`, `href="/privacy">Privacy</a>`, `href="/status">Status</a>`, `href="/signup">Signup</a>`} {
 				if !strings.Contains(body, control) {
 					t.Errorf("guest Home is missing %s", control)
 				}

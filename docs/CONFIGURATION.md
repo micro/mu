@@ -497,7 +497,7 @@ The full operation price list is in `quota.json`; account billing shows usage.
 | `MU_USE_SQLITE` | `1` | SQLite with FTS5 for the search index. On by default — set it to `0` for the older file store, a map read end to end on every query. Switching decides where the *index* lives and nothing else; the first boot after turning it on migrates `index.json` into it once, so an instance that has been running keeps everything it had indexed |
 | `MCP_GATEWAY_ADDR` | — | Run go-micro's MCP gateway on its own port |
 | `PUBLIC_URL` · `APP_URL` | — | Public origin, when it can't be derived |
-| `TOR_ONION` | — | Onion address, shown in the footer |
+| `TOR_ONION` | — | Onion address, shown on About |
 | `OPINIONS` | on | The blog writes topic pieces throughout the day, and the daily briefing is written from them. Each piece is a research pass and a generation billed to the instance's own account, so `off` disables them — the briefing then falls back to summarising the raw feeds |
 | `CREDIT_COST_AGENT_RUN` | 3 | What one answered question costs the caller, in credits. Set to 0 to make the agent free, which is what a self-hosted instance paying its own model bill usually wants — an instance with no payments configured charges nothing regardless |
 | `OPINIONS_PER_DAY` | 8 | How many pieces a day. Defaults to one per configured topic, capped at 8. Lower values rotate through the topics, selecting the one that has gone longest without a piece |
