@@ -249,10 +249,17 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 				}
 				if err := chromedp.Run(ctx, chromedp.Evaluate(`(() => {
 					const main = document.querySelector('main'), title=main.querySelector('h1'), footer=document.querySelector('footer');
+					// A tools directory intentionally uses the shared directory-row card instead
+					// of nesting collection links inside informational record cards.
+					const content = location.pathname === '/tools'
+						? main.querySelector('.tool-group .directory-list a.directory-row[href^="/tools/"]') &&
+						  main.querySelector('form.search-bar[action="/tools"] input[name="q"]') &&
+						  main.querySelector('form.search-bar[action="/tools"] select[name="service"]')
+						: main.querySelector('.section-card,.record-card');
 					return {Width: main.offsetWidth, Valid: document.body.classList.contains('public-page') &&
 						!!title && main.querySelectorAll('h1').length === 1 &&
 						Math.abs(title.getBoundingClientRect().left-main.getBoundingClientRect().left-parseFloat(getComputedStyle(main).paddingLeft)) < 2 &&
-						!!main.querySelector('.section-card,.record-card') &&
+						!!content &&
 						!!footer?.querySelector('a[href="/install"]') && !!footer?.querySelector('a[href="https://heymicro.org/about/"]')};
 				})()`, &frame)); err != nil || !frame.Valid {
 					t.Fatalf("reference shell on %s at %dpx: %+v (%v)", route, width, frame, err)
