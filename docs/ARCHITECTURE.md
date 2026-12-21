@@ -168,8 +168,8 @@ already present in the local or global navigation unless the link provides a
 contextual return path or a distinct journey. Keep detail actions local to the
 record and use the common editor return and form actions.
 
-The shell uses a light-grey canvas, white content surfaces, black text and
-primary actions, grey borders and flat controls. Reserve colour for meaningful
+The shell uses a warm paper-white canvas, white content surfaces, black text and
+primary actions, warm-neutral borders and flat controls. Reserve saturated colour for meaningful
 status, data visualisations and app content; no decorative page tint or
 elevated navigation. Maintain keyboard focus and touch targets.
 
