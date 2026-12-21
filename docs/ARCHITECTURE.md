@@ -101,8 +101,8 @@ taxonomy of features. The full server-rendered console has these destinations:
 | Home | `/home` | `home/`: Overview, Feed, Library. Compose personal context, recent activity, pinned apps and service shortcuts. |
 | Inbox | `/inbox` | `inbox/`: Messages (All, Unread, Saved, Sent, Junk filters), Chats. Projections over existing correspondence and conversation records. |
 | Agents | `/agents` | `agent/`: Agents, Work (`/work`), Scheduled (`/agents?view=scheduled`). Agent-specific conversations use `/agent/<name>`. |
-| Apps | `/apps` | `service/apps/` and personal projections in `home/`: My apps (`/home/apps`), Explore (`/apps`), Kids (`/home?view=kids`). |
-| Studio | `/studio` | `studio/`: Apps (default collection), Agents, Workflows, Requests. New app, Builds and Publish are actions or subordinate views of Apps. |
+| Apps | `/apps` | `service/apps/`: My apps (`/apps?view=mine`), Explore (`/apps`), manual New app (`/apps/new`), import and catalogue. Kids (`/home?view=kids`) remains a curated projection. |
+| Studio | `/studio` | `studio/`: Apps (default collection), Agents, Workflows, Requests. Generate app, Builds and Publish are actions or subordinate views of Studio's Apps collection. |
 | Services | `/services` | Registry-backed discovery in `internal/api/`, grouped by personal tools, information and integrations. Each service owns its own API and optional page. |
 
 The desktop sidebar displays all six in this order. Mobile displays Home,
@@ -130,14 +130,19 @@ navigation. They do not define the hierarchy of the full runtime.
   an assistant conversation off to the canonical Agent composer.
   Agents own their conversation execution; Work and Scheduled belong to Agents,
   with their outcomes linked to the source conversation and Inbox.
-- Apps are used in Apps, configured and published in Studio. Both use the same
-  app service and canonical app URLs. Kids is a curated Apps experience, not
-  an identity or a separate app store.
+- Apps owns app records, ownership, presentation and the manual HTML editor,
+  using the existing authoring permissions. My apps shows owned records (manual,
+  imported or generated); Explore shows discoverable public apps. The package
+  catalogue imports a private app into My apps, not a Home shortcut. Studio
+  orchestrates AI generation, builds and publishing through the same Apps service.
+  Micro can also build or revise an app through a conversation. Kids is a curated
+  Apps experience, not a separate identity or app store.
 - Home is a launcher and context view, not another Inbox, agent roster,
-  calendar or app catalogue. Library composes personal records; service pins
-  are references, not copies. Library filters link directly to their owning
-  services and Studio for creation and management; listing records does not
-  start an inactive workspace.
+  calendar or app catalogue. Pinned apps and service pins are explicit references,
+  not copies or automatically filled suggestions. Recent is independent of pins.
+  Library composes owned notes, documents, apps and files, not build jobs; All
+  avoids duplicate actions and each filter links directly to its owning service.
+  Listing records does not start an inactive workspace.
 - Hosted signed-out Home is a useful start page over existing public cached
   content and free curated apps. Public informational services open directly;
   private resources and paid calls retain their existing permission gates.

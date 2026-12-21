@@ -39,7 +39,7 @@ func directoryApps(list []*App, owner string, v directoryView) []*App {
 	query := normalizeAppSearch(v.query)
 	out := make([]*App, 0, len(list))
 	for _, a := range list {
-		if a.Official || (!catalogueVisible(a) && (owner == "" || a.AuthorID != owner)) {
+		if a.Official || (!catalogueVisible(a) && (v.scope != "mine" || owner == "" || a.AuthorID != owner)) {
 			continue
 		}
 		switch v.category {
@@ -168,7 +168,7 @@ func appDirectory(w http.ResponseWriter, r *http.Request, list []*App, viewer *a
 	}
 	actions := ""
 	if owner != "" {
-		actions = app.PageControls("", app.AppViews("explore"), "")
+		actions = app.PageControls("", app.AppViews("explore"), `<div class="form-actions">`+app.TextLink("App catalogue", "/apps/-/catalog")+`</div>`)
 	}
 	var search strings.Builder
 	fmt.Fprintf(&search, `<div class="search-bar"><input type="search" name="q" value="%s" placeholder="Search apps" aria-label="Search apps"><button type="submit">Search</button></div>`, html.EscapeString(v.query))

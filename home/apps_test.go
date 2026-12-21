@@ -16,7 +16,7 @@ import (
 func TestSavedAppContinuesOwnedConversation(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
 	const owner = "saved-app-owner"
-	auth.SetAccountForTest(&auth.Account{ID: owner, Name: "App Owner", Approved: true})
+	auth.SetAccountForTest(&auth.Account{ID: owner, Name: "App Owner", Approved: true, Admin: true})
 	defer auth.RemoveAccountForTest(owner)
 	sess, err := auth.CreateSession(owner)
 	if err != nil {
@@ -57,8 +57,15 @@ func TestSavedAppContinuesOwnedConversation(t *testing.T) {
 		t.Fatal("duplicate context")
 	}
 	w := request("GET", "", false)
-	if w.Code != 200 || !strings.Contains(w.Body.String(), "Continue with Micro") {
+	if w.Code != 200 || !strings.Contains(w.Body.String(), "Continue with Micro") || !strings.Contains(w.Body.String(), "/apps/"+a.Slug+"/icon.svg") || !strings.Contains(w.Body.String(), `href="/apps/new"`) || strings.Contains(w.Body.String(), "Install apps") {
 		t.Fatal("collection missing")
+	}
+	canonical := httptest.NewRequest("GET", "/apps?view=mine", nil)
+	canonical.AddCookie(&http.Cookie{Name: "session", Value: sess.Token})
+	canonicalView := httptest.NewRecorder()
+	apps.Handler(canonicalView, canonical)
+	if canonicalView.Code != 200 || !strings.Contains(canonicalView.Body.String(), `href="/apps?view=mine" aria-current="page"`) || !strings.Contains(canonicalView.Body.String(), a.Slug+"/icon.svg") {
+		t.Fatal("Apps does not own its personal collection", canonicalView.Code)
 	}
 	if dir := os.Getenv("MU_UI_FIXTURES"); dir != "" {
 		if err := os.WriteFile(dir+"/apps.html", w.Body.Bytes(), 0600); err != nil {

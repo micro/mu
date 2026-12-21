@@ -171,7 +171,9 @@ func TestWorkspaceOnboardingBrowser(t *testing.T) {
 		}
 		run("Inbox owns only communication views", chromedp.Navigate(origin+"/inbox"),
 			chromedp.Poll(`document.querySelectorAll('nav[aria-label="Inbox sections"] a').length === 2`, nil, chromedp.WithPollingTimeout(5*time.Second)))
-		run("Library links to owning services", chromedp.Navigate(origin+"/home/library"), chromedp.Poll(`['/notes','/docs','/files','/studio'].every(path=>!!document.querySelector('main a[href="'+path+'"]')) && !document.querySelector('main').textContent.includes('Your workspace is asleep') && document.documentElement.scrollWidth <= innerWidth`, nil, chromedp.WithPollingTimeout(5*time.Second)))
+		run("Library All has no duplicated actions", chromedp.Navigate(origin+"/home/library"), chromedp.Poll(`!!document.querySelector('main nav[aria-label="Library type"]') && ![...document.querySelectorAll('main .view-controls a')].some(a=>/^(Open |Manage apps|New app)/.test(a.textContent)) && !document.querySelector('main').textContent.includes('Your workspace is asleep') && document.documentElement.scrollWidth <= innerWidth`, nil, chromedp.WithPollingTimeout(5*time.Second)))
+		run("Library Apps links to its own service", chromedp.Navigate(origin+"/home/library?type=app"), chromedp.WaitVisible(`main a[href="/apps?view=mine"]`, chromedp.ByQuery), chromedp.WaitVisible(`main a[href="/apps/new"]`, chromedp.ByQuery), chromedp.Poll(`!document.querySelector('main a[href^="/studio"]')`, nil, chromedp.WithPollingTimeout(5*time.Second)))
+		run("Return to Library All", chromedp.Navigate(origin+"/home/library"))
 		screenshot(fmt.Sprintf("library-%d", width))
 		run("Library notes links to creation", chromedp.Click(`a[href="/home/library?type=note"]`, chromedp.ByQuery), chromedp.WaitVisible(`main a[href="/notes?new=1"]`, chromedp.ByQuery))
 		run("follow Library creation link", chromedp.Click(`main a[href="/notes?new=1"]`, chromedp.ByQuery), chromedp.WaitVisible(`main input[name="title"]`, chromedp.ByQuery), chromedp.Poll(`location.pathname==='/notes' && new URLSearchParams(location.search).get('new')==='1'`, nil, chromedp.WithPollingTimeout(5*time.Second)))
