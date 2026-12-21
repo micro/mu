@@ -478,7 +478,20 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 					t.Fatal(err)
 				}
 				if !contained {
-					t.Fatal("App action menu escapes screen")
+					t.Fatalf("App action menu escapes screen at %dpx", width)
+				}
+				// On devices that render the install control, the last action can wrap
+				// onto its own row. Keep the right-aligned dropdown on-screen in this case.
+				if width == 320 {
+					var wrapped bool
+					if err := chromedp.Run(ctx, chromedp.Evaluate(`(()=>{
+						const menu=document.querySelector('.app-directory-card .action-menu[open]'), row=menu.parentElement;
+						const wrap=document.createElement('span');wrap.style.flex='0 0 100%';row.insertBefore(wrap,menu);
+						try {const r=menu.querySelector('.action-menu-items').getBoundingClientRect();const trigger=menu.getBoundingClientRect(), first=row.firstElementChild.getBoundingClientRect();return trigger.top>first.top && r.left>=0 && r.right<=innerWidth;}
+						finally {wrap.remove();}
+					})()`, &wrapped)); err != nil || !wrapped {
+						t.Fatalf("Wrapped app action menu escapes screen at %dpx (%v)", width, err)
+					}
 				}
 				if err := chromedp.Run(ctx, chromedp.Click("h1", chromedp.ByQuery), chromedp.WaitVisible("[data-app-sort]", chromedp.ByQuery)); err != nil {
 					t.Fatal(err)
