@@ -21,6 +21,13 @@ func Load() {
 	}
 }
 
+// GuestForecastAllowed reports the existing weather page's access policy,
+// without fetching a location or a forecast. Public Home uses this only to
+// decide whether a weather shortcut will be usable without signing in.
+func GuestForecastAllowed() bool {
+	return googleAPIKey() == "" || !quota.Metered(quota.OpWeatherForecast)
+}
+
 // CardHTML returns the weather card.
 //
 // Two renders, and which one you get depends on whether this instance knows

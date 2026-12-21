@@ -149,7 +149,9 @@ navigation. They do not define the hierarchy of the full runtime.
   services open directly; private resources and paid calls retain their gates.
   The demo is enabled by default on the configured micro.mu origin only.
   `MU_PUBLIC_DEMO=true` explicitly enables it elsewhere; false disables it.
-  Weather requires an explicit location choice. Social previews at most two
+  Service shortcuts below the previews link to existing public pages. Weather
+  has no guest preview; offer its location picker as a shortcut only when a
+  signed-out forecast is allowed. Never guess locations. Social previews at most two
   native updates; publishing goes through Social, and the editorial agent
   reads only public cached content.
 - Use a view tab for a sibling view within a product area, a filter for a

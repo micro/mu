@@ -51,6 +51,10 @@ Use the same Home, Apps and Kids tabs and card components when signed out. The
 Micro heading and personal AI workspace tagline identify the runtime; the
 header offers Signup and Login. The assistant is bounded and tool-free when
 explicitly enabled (hosted micro.mu defaults to enabled). Show a small curated
-free app launcher and existing public cached News, Blog, Social, Video and
-Markets previews. Weather opens the location picker. No private previews or
+free app launcher of useful, substantial apps and existing public cached News,
+Blog, Social, Video and Markets previews. Below the previews, link to public
+service pages using the shared service icons (News, Video, Web, Markets,
+Social and Islam). Include Weather only when guests can request a forecast
+through the existing picker; do not show an empty weather card or infer a
+location. Paid actions retain their existing access gates. No private previews or
 model calls on page load. Keep marketing and installation links in the footer.

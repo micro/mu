@@ -229,3 +229,38 @@ func TestQuickAskRestoresOnlyOwnedMicroConversation(t *testing.T) {
 		}
 	}
 }
+
+func TestPublicTilesFeatureUsefulFreeCatalogueApps(t *testing.T) {
+	makeApp := func(slug, name string) *apps.App {
+		return &apps.App{Slug: slug, Name: name, AuthorID: auth.OperatorID, Public: true}
+	}
+	paid := makeApp("pdf-editor", "PDF Editor")
+	paid.Cents = 10
+	private := makeApp("focus-timer", "Focus Timer")
+	private.Public = false
+	unlisted := makeApp("image-resizer", "Image Resizer")
+	unlisted.Unlisted = true
+	community := makeApp("world-explorer", "World Explorer")
+	community.AuthorID = "other"
+	body := PublicTiles([]*apps.App{
+		makeApp("legacy-whiteboard", "Whiteboard"), makeApp("whiteboard", "Whiteboard"),
+		paid, private, unlisted, community,
+		makeApp("kanban", "Kanban"), makeApp("meal-planner", "Meal Planner"),
+		makeApp("shopping-list", "Shopping List"), makeApp("arabic-basics", "Arabic Basics"),
+		makeApp("calculator", "Calculator"), makeApp("number-bonds", "Number Bonds"),
+		makeApp("reading-practice", "Reading Practice"), makeApp("story-time", "Story Time"),
+	})
+	for _, slug := range []string{"whiteboard", "kanban", "meal-planner", "shopping-list", "arabic-basics"} {
+		if !strings.Contains(body, `href="/apps/`+slug+`"`) {
+			t.Errorf("missing curated app %s", slug)
+		}
+	}
+	for _, slug := range []string{"legacy-whiteboard", "pdf-editor", "focus-timer", "image-resizer", "world-explorer", "calculator"} {
+		if strings.Contains(body, `href="/apps/`+slug+`"`) {
+			t.Errorf("unexpected app %s", slug)
+		}
+	}
+	if strings.Count(body, `class="launcher-tile"`) != 8 {
+		t.Fatal("public app selection must remain compact and fill from eligible fallbacks")
+	}
+}

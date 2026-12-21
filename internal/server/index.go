@@ -8,15 +8,20 @@ import (
 	"mu/internal/app"
 	"mu/internal/auth"
 	"mu/internal/origin"
+	"mu/internal/service"
 	"mu/internal/settings"
 	"mu/service/apps"
 	"mu/service/blog"
+	"mu/service/islam"
 	"mu/service/markets"
 	"mu/service/news"
 	"mu/service/social"
 	"mu/service/video"
+	"mu/service/weather"
+	"mu/service/web"
 	"net/http"
 	"net/url"
+	"sort"
 	"strings"
 	"time"
 )
@@ -135,14 +140,38 @@ func guestStartHTML(tiles, headlines, reading, videos, quotes, updates string, d
 </div>
 </section>`
 	}
+	left := headlines + guestFeedCard("social", "Social", "/social", updates) + guestFeedCard("blog", "Blog", "/blog", reading)
+	right := guestFeedCard("markets", "Markets", "/markets", quotes) + guestFeedCard("video", "Video", "/video", videos)
+	content := `<div class="page-stack">` + left + right + `</div>`
+	if right != "" {
+		content = `<div class="dashboard-columns"><div class="page-stack">` + left +
+			`</div><div class="page-stack">` + right + `</div></div>`
+	}
 	return app.PublicHub("Home", `<div class="page-stack guest-start">`+assistant+
-		app.PreviewCard("guest-apps", "Apps", "/apps?pricing=free", tiles)+
-		`<div class="dashboard-columns"><div class="page-stack">`+
-		headlines+guestFeedCard("social", "Social", "/social", updates)+guestFeedCard("blog", "Blog", "/blog", reading)+
-		`</div><div class="page-stack">`+
-		app.SectionCard("guest-weather", "Weather", "", `<a href="/weather">Choose a location</a>`)+
-		guestFeedCard("markets", "Markets", "/markets", quotes)+guestFeedCard("video", "Video", "/video", videos)+
-		`</div></div></div>`)
+		app.PreviewCard("guest-apps", "Apps", "/apps?pricing=free", tiles)+content+guestServicesHTML()+`</div>`)
+}
+
+// guestServicesHTML links to public information pages using their service
+// specs and the existing shortcut styling. Paid actions on those pages keep
+// their own gates; we do not preview account-only services on guest Home.
+func guestServicesHTML() string {
+	specs := []service.Spec{news.Spec, video.Spec, web.Spec, markets.Spec, social.Spec, islam.Spec}
+	// There is no guest forecast to show on arrival and a metered forecast
+	// requires an account. Only offer Weather as a shortcut when the existing
+	// location picker can actually return a forecast for a signed-out visitor.
+	if weather.GuestForecastAllowed() {
+		specs = append(specs, weather.Spec)
+	}
+	sort.SliceStable(specs, func(i, j int) bool {
+		return strings.ToLower(specs[i].NavLabel()) < strings.ToLower(specs[j].NavLabel())
+	})
+	var b strings.Builder
+	b.WriteString(`<nav class="service-shortcuts" aria-label="Public services">`)
+	for _, spec := range specs {
+		b.WriteString(`<a href="` + html.EscapeString(spec.Page) + `">` + app.ServiceIcon(spec) + `<span>` + html.EscapeString(spec.NavLabel()) + `</span></a>`)
+	}
+	b.WriteString(`</nav>`)
+	return app.PreviewCard("guest-services", "Services", "/services", b.String())
 }
 
 // Public Home is a start page over the existing public data. Omit cards whose

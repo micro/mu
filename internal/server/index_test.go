@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"mu/internal/auth"
+	"mu/internal/quota"
 	"mu/internal/thread"
 	"mu/service/apps"
 	"mu/service/news"
@@ -69,12 +70,12 @@ func TestPublicStartPageMatchesAcrossInstallations(t *testing.T) {
 			w := httptest.NewRecorder()
 			IndexHandler(w, r)
 			body := w.Body.String()
-			for _, want := range []string{`id="guest-home-title">Micro</h1>`, "Your personal AI workspace.", `aria-label="Public Home"`, `id="guest-apps"`, `id="guest-weather"`, `href="/signup">Signup</a>`, `href="/login">Login</a>`} {
+			for _, want := range []string{`id="guest-home-title">Micro</h1>`, "Your personal AI workspace.", `aria-label="Public Home"`, `id="guest-apps"`, `id="guest-services"`, `href="/signup">Signup</a>`, `href="/login">Login</a>`} {
 				if !strings.Contains(body, want) {
 					t.Fatalf("missing %s", want)
 				}
 			}
-			if (strings.Contains(body, "data-demo-form") != tc.demo) || strings.Contains(body, "landing-preview") || strings.Contains(body, "Get started") {
+			if (strings.Contains(body, "data-demo-form") != tc.demo) || strings.Contains(body, "landing-preview") || strings.Contains(body, "Get started") || strings.Contains(body, `id="guest-weather"`) {
 				t.Fatal("wrong assistant availability or promotional content")
 			}
 			if !tc.demo {
@@ -85,6 +86,49 @@ func TestPublicStartPageMatchesAcrossInstallations(t *testing.T) {
 				if out.Code != http.StatusForbidden {
 					t.Fatalf("disabled public demo POST: %d", out.Code)
 				}
+			}
+		})
+	}
+}
+
+func TestGuestServiceShortcuts(t *testing.T) {
+	oldEnabled := quota.Enabled
+	t.Cleanup(func() { quota.Enabled = oldEnabled })
+	for _, tc := range []struct {
+		name, key        string
+		metered, weather bool
+	}{
+		{"free provider", "", true, true},
+		{"unmetered instance", "test-key", false, true},
+		{"metered provider", "test-key", true, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Setenv("GOOGLE_API_KEY", tc.key)
+			quota.Enabled = func() bool { return tc.metered }
+			body := guestServicesHTML()
+			for _, path := range []string{"/news", "/video", "/web", "/markets", "/social", "/islam", "/services"} {
+				if !strings.Contains(body, `href="`+path+`"`) {
+					t.Errorf("missing public shortcut %s", path)
+				}
+			}
+			paths := []string{"/islam", "/markets", "/news", "/social", "/video"}
+			if tc.weather {
+				paths = append(paths, "/weather")
+			}
+			paths = append(paths, "/web")
+			last := -1
+			for _, path := range paths {
+				pos := strings.Index(body, `href="`+path+`"`)
+				if pos <= last {
+					t.Errorf("service shortcut %s missing or out of alphabetical order", path)
+				}
+				last = pos
+			}
+			if strings.Contains(body, `href="/weather"`) != tc.weather {
+				t.Fatalf("wrong guest Weather shortcut for %s", tc.name)
+			}
+			if strings.Contains(body, "Choose a location") {
+				t.Fatal("guest services must not show an empty weather card")
 			}
 		})
 	}
