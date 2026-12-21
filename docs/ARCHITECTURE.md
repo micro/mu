@@ -191,8 +191,8 @@ elevated navigation. Maintain keyboard focus and touch targets.
 runtime. The guest Home on every runtime is a useful start page, not a second
 product landing page. Home and the public launcher reuse view navigation,
 launcher tiles, and the same section-card and preview components. Signup and Login belong
-in the shared header. The shared information footer links to the canonical
-website About page and the instance's reference, pricing and installation
+in the shared header. Runtime navigation must never link to heymicro.org.
+The shared footer uses local /about and the instance's reference, pricing and installation
 resources. Keep local pricing, installation, API and client setup information
 available on self-hosted instances; do not replace machine-readable interfaces
 or account-specific actions with marketing pages.
