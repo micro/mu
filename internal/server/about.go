@@ -7,7 +7,9 @@ package server
 // page a stranger may read before using the product.
 
 import (
+	"html"
 	"net/http"
+	"os"
 	"strings"
 
 	"mu/internal/app"
@@ -15,6 +17,10 @@ import (
 )
 
 func AboutHandler(w http.ResponseWriter, r *http.Request) {
+	tor := ""
+	if onion := os.Getenv("TOR_ONION"); onion != "" {
+		tor = `<a href="http://` + html.EscapeString(onion) + `">Tor</a>`
+	}
 	if hostedWorkspace(r) && (r.Method == http.MethodGet || r.Method == http.MethodHead) {
 		app.Respond(w, r, app.Response{
 			Title:       "About",
@@ -30,7 +36,7 @@ func AboutHandler(w http.ResponseWriter, r *http.Request) {
 <p>Explore <a href="/apps">Apps</a> for tools, games and learning activities. In <a href="/studio">Studio</a>, describe what you need, like a maths game to practise number bonds. Try it, refine it and keep it private or share it with others.</p>
 <h3>Choose where to run Micro</h3>
 <p>Micro XYZ Ltd runs micro.mu. You can use this hosted service or <a href="/install">run Micro on your own server</a>. The <a href="https://github.com/micro/mu">source code is on GitHub</a>.</p>
-<p><a href="/pricing">View pricing</a> · <a href="/">Back to Home</a></p>
+<p><a href="/pricing">View pricing</a> · <a href="/developers">Developers</a> · <a href="/">Back to Home</a></p>` + tor + `
 </article></div>`,
 		})
 		return
@@ -56,7 +62,7 @@ func AboutHandler(w http.ResponseWriter, r *http.Request) {
 	if _, account := auth.TrySession(r); account != nil {
 		action = `<a class="btn" href="/home">Home</a>`
 	}
-	b.WriteString(`<div class="form-actions">` + action + `<a href="/pricing">View pricing</a></div></div>`)
+	b.WriteString(`<div class="form-actions">` + action + `<a href="/pricing">View pricing</a>` + tor + `</div></div>`)
 	app.Respond(w, r, app.Response{
 		Title:       "About",
 		Description: "A self-hosted personal space for mail, apps and assistants. Your domain, your server, your choice of tools.",

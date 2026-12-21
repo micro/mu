@@ -194,14 +194,7 @@ func footerFor(acc *auth.Account) string {
 }
 
 func FooterLinks() string {
-	return `<a href="/about">About</a> · <a href="/blog">Blog</a> · <a href="/pricing">Pricing</a> · <a href="/install">Install Micro</a> · <a href="/developers">Developers</a> · <a href="/x402">x402</a> · <a href="/privacy">Privacy</a> · <a href="/status">Status</a>` + torFooterLink()
-}
-
-func torFooterLink() string {
-	if onion := os.Getenv("TOR_ONION"); onion != "" {
-		return ` · <a href="http://` + onion + `" title="Tor Hidden Service">Tor</a>`
-	}
-	return ""
+	return `<a href="/about">About</a> · <a href="/privacy">Privacy</a> · <a href="/status">Status</a>`
 }
 
 var CardTemplate = `

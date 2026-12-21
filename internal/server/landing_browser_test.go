@@ -88,6 +88,11 @@ func TestLandingCanvasBrowser(t *testing.T) {
 			studio.Handler(w, r)
 		case "/x402":
 			x402.AboutHandler(w, r)
+		case "/developers":
+			DevelopersHandler(w, r)
+		case "/about":
+			r.Host = "micro.mu"
+			AboutHandler(w, r)
 		case "/pricing":
 			r.Host = "micro.mu"
 			PricingHandler(w, r)
@@ -163,9 +168,9 @@ func TestLandingCanvasBrowser(t *testing.T) {
       document.querySelector('#guest-home-title').textContent==='Micro' &&
       [...document.querySelectorAll('.public-app-hub>.view-tabs a')].map(a=>a.textContent).join(' ')==='Home Apps Kids' &&
 						document.documentElement.scrollWidth <= innerWidth &&
-						!document.querySelector('header a[href="/pricing"]') && !!document.querySelector('footer a[href="/pricing"]') &&
+						!document.querySelector('header a[href="/pricing"]') && [...document.querySelectorAll('footer a')].map(a=>a.getAttribute('href')).join(' ')==='/about /privacy /status' &&
 						!document.querySelector('.view-tabs a[href="/studio"]') && !document.querySelector('.view-tabs a[href="/x402"]') &&
-						!!document.querySelector('a[href="/install"]') &&
+						!document.querySelector('footer a[href="/install"]') &&
 						!document.querySelector('.home-story');
 				})()`, nil),
 			); err != nil {
@@ -225,7 +230,11 @@ func TestLandingCanvasBrowser(t *testing.T) {
 			const hubWidth = `document.querySelector('.public-app-hub').offsetWidth`
 			if err := chromedp.Run(ctx,
 				chromedp.Evaluate(hubWidth, &homeWidth),
-				chromedp.Click(`footer a[href="/x402"]`, chromedp.ByQuery),
+				chromedp.Click(`footer a[href="/about"]`, chromedp.ByQuery),
+				chromedp.WaitVisible(`main a[href="/developers"]`, chromedp.ByQuery),
+				chromedp.Click(`main a[href="/developers"]`, chromedp.ByQuery),
+				chromedp.WaitVisible(`main a[href="/x402"]`, chromedp.ByQuery),
+				chromedp.Click(`main a[href="/x402"]`, chromedp.ByQuery),
 				chromedp.WaitVisible(`.wallet-guide h1`, chromedp.ByQuery),
 				chromedp.Poll(publicTabContrast, nil, chromedp.WithPollingTimeout(3*time.Second)),
 				chromedp.Evaluate(hubWidth, &walletWidth),
@@ -263,7 +272,11 @@ func TestLandingCanvasBrowser(t *testing.T) {
                 })()`, nil),
 				chromedp.Poll(`!document.querySelector('.public-app-hub > .view-tabs a[aria-current="page"]')`, nil),
 				chromedp.Poll(`getComputedStyle(document.body).backgroundColor === 'rgb(250, 248, 243)' && getComputedStyle(document.querySelector('.record-card')).backgroundColor === 'rgb(255, 255, 255)' && document.documentElement.scrollWidth <= innerWidth`, nil),
-				chromedp.Click(`footer a[href="/pricing"]`, chromedp.ByQuery),
+				chromedp.Click(`footer a[href="/about"]`, chromedp.ByQuery),
+				chromedp.WaitVisible(`main a[href="/install"]`, chromedp.ByQuery),
+				chromedp.WaitVisible(`main a[href="/developers"]`, chromedp.ByQuery),
+				chromedp.WaitVisible(`main a[href="/pricing"]`, chromedp.ByQuery),
+				chromedp.Click(`main a[href="/pricing"]`, chromedp.ByQuery),
 				chromedp.WaitVisible(`.plan-section a[href="/studio"]`, chromedp.ByQuery),
 				chromedp.Poll(`(() => {
                     const grid = document.querySelector('.comparison-grid');
