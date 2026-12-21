@@ -249,11 +249,6 @@ func HomeConversation(owner, id string) *thread.Thread {
 	return t
 }
 
-// HomeChatActions provides direct history access, whether or not the owner has credit.
-func HomeChatActions() string {
-	return `<div class="home-ask-heading"><a href="/inbox?view=chats">All chats</a></div>`
-}
-
 // HomePrompt embeds the same request-driven composer and saved conversation
 // on Home. Execution remains in Agent; the quick ask is not a separate inbox.
 func HomePrompt(owner string, t *thread.Thread, csrf string) string {
@@ -278,7 +273,7 @@ func HomePrompt(owner string, t *thread.Thread, csrf string) string {
 	// Match the stable class prefix so optional state attributes cannot put the
 	// prompt back inside the empty answer card (which Home deliberately hides).
 	body = strings.Replace(body, `<div class="prompt-panel"`, link+`</div><div class="prompt-panel"`, 1)
-	return HomeChatActions() + body
+	return body
 }
 
 // Prompt is the empty Home composer.

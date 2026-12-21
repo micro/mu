@@ -1853,8 +1853,10 @@ a.traffic-row:focus-visible{outline:2px solid var(--text-primary);outline-offset
 .home-launcher [data-home-prompt] .request{margin-bottom:0}
 .home-launcher [data-home-prompt] .turn .ib-from{margin-bottom:6px}
 .home-launcher [data-home-prompt] .assistant-thread-title{display:none}
-.home-ask-heading{display:flex;align-items:center;justify-content:flex-end;gap:12px;margin-block-end:8px}
-.home-ask-heading a,.home-continue-chat{font-size:.875rem;color:#262626;text-decoration:underline;text-underline-offset:3px}
+.home-links{display:flex;flex-wrap:wrap;gap:4px 16px;max-width:100%}
+.page-controls:has(.home-date)+.home-launcher{margin-top:12px}
+.page-controls .home-date:has(.home-links){margin:0}
+.home-links a,.home-continue-chat{font-size:.875rem;color:#262626;text-decoration:underline;text-underline-offset:3px}
 .home-continue-chat{display:block;width:fit-content;margin-inline:auto var(--space-4);margin-block:0 var(--space-3)}
 /* Home is already identified by the selected navigation. Preserve its semantic
    title without consuming another line above the date and quick question. */
