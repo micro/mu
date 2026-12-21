@@ -61,9 +61,10 @@ var profiles = map[string]*Profile{}
 // a record, and nobody opens a record twice. One line, no history, and nothing
 // reads it but the profile page. See status.go.
 type Profile struct {
-	UserID    string    `json:"user_id"`
-	Status    string    `json:"status,omitempty"`
-	UpdatedAt time.Time `json:"updated_at"` // When the status was last set
+	UserID       string    `json:"user_id"`
+	Status       string    `json:"status,omitempty"`
+	PublicStatus bool      `json:"public_status,omitempty"`
+	UpdatedAt    time.Time `json:"updated_at"` // When the status was last set
 }
 
 // Presence tracking

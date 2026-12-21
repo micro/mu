@@ -10,7 +10,7 @@ import (
 	"mu/internal/event"
 )
 
-// Status is the line somebody chose to display on their profile.
+// Status is the line somebody chose to display to signed-in profile viewers.
 func Status(id string) string {
 	profileMutex.RLock()
 	defer profileMutex.RUnlock()
@@ -20,7 +20,26 @@ func Status(id string) string {
 	return ""
 }
 
+// PublicStatus is an explicitly published status. A legacy status is not public
+// until its owner saves it using the public status editor.
+func PublicStatus(id string) string {
+	profileMutex.RLock()
+	defer profileMutex.RUnlock()
+	if p := profiles[id]; p != nil && p.PublicStatus {
+		return p.Status
+	}
+	return ""
+}
+
 func SetStatus(id, text string) error {
+	return setStatus(id, text, false)
+}
+
+func SetPublicStatus(id, text string) error {
+	return setStatus(id, text, true)
+}
+
+func setStatus(id, text string, public bool) error {
 	text = strings.Join(strings.Fields(text), " ")
 	if id == "" || !utf8.ValidString(text) || utf8.RuneCountInString(text) > 160 {
 		return fmt.Errorf("status must be at most 160 characters")
@@ -30,11 +49,12 @@ func SetStatus(id, text string) error {
 		profiles = map[string]*Profile{}
 	}
 	old := profiles[id]
-	if old != nil && old.Status == text {
+	public = public && text != ""
+	if old != nil && old.Status == text && old.PublicStatus == public {
 		profileMutex.Unlock()
 		return nil
 	}
-	profiles[id] = &Profile{UserID: id, Status: text, UpdatedAt: time.Now()}
+	profiles[id] = &Profile{UserID: id, Status: text, PublicStatus: public, UpdatedAt: time.Now()}
 	err := data.SaveJSON("profiles.json", profiles)
 	if err != nil {
 		if old == nil {

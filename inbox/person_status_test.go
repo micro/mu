@@ -42,8 +42,11 @@ func TestPublicProfileStatusAndInlineOwnerEditor(t *testing.T) {
 		PersonHandler(w, r)
 		return w
 	}
-	post := func(token, status string, csrf bool) *httptest.ResponseRecorder {
+	post := func(token, status string, csrf, publish bool) *httptest.ResponseRecorder {
 		form := url.Values{"action": {"status"}, "status": {status}}
+		if publish {
+			form.Set("public", "1")
+		}
 		r := httptest.NewRequest(http.MethodPost, path, strings.NewReader(form.Encode()))
 		r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 		if token != "" {
@@ -60,8 +63,8 @@ func TestPublicProfileStatusAndInlineOwnerEditor(t *testing.T) {
 	// An existing public-status label is not an invitation to open previously
 	// private accounts. The guest projection still requires visible work.
 	const status = "Working on <Micro> & friends"
-	if w := post(ownerSession.Token, status, true); w.Code != http.StatusSeeOther || user.Status(owner) != status {
-		t.Fatalf("owner save: %d %s", w.Code, w.Body.String())
+	if w := post(ownerSession.Token, status, true, false); w.Code != http.StatusSeeOther || user.Status(owner) != status || user.PublicStatus(owner) != "" {
+		t.Fatalf("legacy save should remain private: %d %s", w.Code, w.Body.String())
 	}
 	if w := get(""); w.Code == http.StatusOK || strings.Contains(w.Body.String(), "Working on") {
 		t.Fatal("a status alone exposed a non-public profile")
@@ -71,6 +74,18 @@ func TestPublicProfileStatusAndInlineOwnerEditor(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer apps.DeleteApp(created.Slug)
+
+	// The old status stays private until the owner explicitly saves it, even
+	// when the profile already has a public publication.
+	if w := get(""); w.Code != http.StatusOK || strings.Contains(w.Body.String(), "Working on") {
+		t.Fatalf("legacy status must not be published: %d %s", w.Code, w.Body.String())
+	}
+	if w := get(ownerSession.Token); !strings.Contains(w.Body.String(), "Save to show your status on your public profile.") {
+		t.Fatal("owner must be told how to publish the legacy status")
+	}
+	if w := post(ownerSession.Token, status, true, true); w.Code != http.StatusSeeOther || user.PublicStatus(owner) != status {
+		t.Fatalf("publishing unchanged legacy text: %d %s", w.Code, w.Body.String())
+	}
 
 	// Both readers see the same escaped public status, but only the owner
 	// gets an editable input. Do not expose private identity or relationship.
@@ -90,22 +105,22 @@ func TestPublicProfileStatusAndInlineOwnerEditor(t *testing.T) {
 	}
 	w := get(ownerSession.Token)
 	body := w.Body.String()
-	if w.Code != http.StatusOK || !strings.Contains(body, `id="profile-status"`) || !strings.Contains(body, `value="`+escaped+`"`) || strings.Contains(body, `<p class="profile-status-text">`) || strings.Contains(body, "<summary>Edit status</summary>") {
+	if w.Code != http.StatusOK || !strings.Contains(body, `id="profile-status"`) || !strings.Contains(body, `name="public" value="1"`) || !strings.Contains(body, `value="`+escaped+`"`) || strings.Contains(body, `<p class="profile-status-text">`) || strings.Contains(body, "<summary>Edit status</summary>") {
 		t.Fatalf("owner must edit the status directly, without a duplicate display: %d %s", w.Code, body)
 	}
-	if w := post(viewerSession.Token, "Not mine", true); w.Code != http.StatusForbidden {
+	if w := post(viewerSession.Token, "Not mine", true, true); w.Code != http.StatusForbidden {
 		t.Fatalf("non-owner save: %d", w.Code)
 	}
-	if w := post(ownerSession.Token, "Missing CSRF", false); w.Code != http.StatusForbidden {
+	if w := post(ownerSession.Token, "Missing CSRF", false, true); w.Code != http.StatusForbidden {
 		t.Fatalf("missing CSRF: %d", w.Code)
 	}
-	post("", "Anonymous overwrite", false)
+	post("", "Anonymous overwrite", false, true)
 	if user.Status(owner) != status {
 		t.Fatal("unauthorised request changed the status")
 	}
 
 	// Clearing the inline field and saving removes the public status.
-	if w := post(ownerSession.Token, "", true); w.Code != http.StatusSeeOther || user.Status(owner) != "" {
+	if w := post(ownerSession.Token, "", true, true); w.Code != http.StatusSeeOther || user.Status(owner) != "" || user.PublicStatus(owner) != "" {
 		t.Fatalf("clear: %d %s", w.Code, w.Body.String())
 	}
 	if w := get(""); w.Code != http.StatusOK || strings.Contains(w.Body.String(), `<p class="profile-status-text">`) {

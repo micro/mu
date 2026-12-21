@@ -298,11 +298,11 @@ func publicProfileHeader(person *auth.Account) string {
 	identity := &auth.Account{ID: person.ID, Name: person.Name}
 	return `<section class="section-card section-stack"><div class="inline-row items-center">` +
 		app.Avatar(identity) + `<div><h2>` + html.EscapeString(profileTitle(person)) +
-		`</h2><span class="text-muted">@` + html.EscapeString(person.ID) + `</span></div></div>` + profileStatus(person.ID) + `</section>`
+		`</h2><span class="text-muted">@` + html.EscapeString(person.ID) + `</span></div></div>` + profileStatus(user.PublicStatus(person.ID)) + `</section>`
 }
 
-func profileStatus(id string) string {
-	if status := user.Status(id); status != "" {
+func profileStatus(status string) string {
+	if status != "" {
 		return `<p class="profile-status-text">` + html.EscapeString(status) + `</p>`
 	}
 	return ""
@@ -354,7 +354,7 @@ func profileHeader(r *http.Request, person *auth.Account, own bool) string {
 	if own {
 		b.WriteString(statusForm(r, person.ID))
 	} else {
-		b.WriteString(profileStatus(person.ID))
+		b.WriteString(profileStatus(user.Status(person.ID)))
 	}
 	b.WriteString(`</section>`)
 	return b.String()
