@@ -2866,6 +2866,33 @@ root.querySelectorAll('time[data-event-time]').forEach(el=>{
 });
 }
 
+// Pin directly from a listing without losing the active search or filters.
+// The normal form remains a working no-JS fallback.
+if(typeof document!=='undefined'){
+ document.addEventListener('submit',async event=>{
+  const form=event.target;
+  if(!form.matches('[data-home-shortcut-form]'))return;
+  const button=form.querySelector('button[name="shortcut"]');
+  if(!button||button.disabled)return;
+  event.preventDefault();
+  const body=new URLSearchParams(new FormData(form));
+  body.set('shortcut',button.value);
+  button.disabled=true;
+  try{
+   const response=await fetch(form.action,{method:'POST',credentials:'same-origin',headers:{Accept:'application/json'},body});
+   if(!response.ok)throw new Error('Could not update Home ('+response.status+').');
+   const result=await response.json();
+   if(typeof result.pinned!=='boolean')throw new Error('Could not confirm the Home shortcut.');
+   button.value=result.pinned?'remove':'add';
+   button.textContent=result.pinned?'Unpin':'Pin';
+   const label=result.pinned?'Unpin from Home':'Pin to Home';
+   button.setAttribute('aria-label',label);
+   button.title=label;
+  }catch(error){alert(error.message||'Could not update Home. Please try again.');}
+  finally{button.disabled=false;}
+ });
+}
+
 // Keep the other directory filters and submit a new sort as soon as it changes.
 if(typeof document!=='undefined'){
  const sort=document.querySelector('[data-app-sort]');

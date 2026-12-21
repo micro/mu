@@ -101,7 +101,7 @@ taxonomy of features. The full server-rendered console has these destinations:
 | Home | `/home` | `home/`: Overview, Feed, Library. Compose personal context, recent activity, pinned apps and service shortcuts. |
 | Inbox | `/inbox` | `inbox/`: Messages (All, Unread, Saved, Sent, Junk filters), Chats. Projections over existing correspondence and conversation records. |
 | Agents | `/agents` | `agent/`: Agents, Work (`/work`), Scheduled (`/agents?view=scheduled`). Agent-specific conversations use `/agent/<name>`. |
-| Apps | `/apps` | `service/apps/`: My apps (`/apps?view=mine`), Explore (`/apps`), manual New app (`/apps/new`), import and catalogue. Kids (`/home?view=kids`) remains a curated projection. |
+| Apps | `/apps` | `service/apps/`: Explore (`/apps`), My apps (`/apps?view=mine`), manual New app (`/apps/new`), import and catalogue. Kids (`/home?view=kids`) remains a curated projection. |
 | Studio | `/studio` | `studio/`: Apps (default collection), Agents, Workflows, Requests. Generate app, Builds and Publish are actions or subordinate views of Studio's Apps collection. |
 | Services | `/services` | Registry-backed discovery in `internal/api/`, grouped by personal tools, information and integrations. Each service owns its own API and optional page. |
 
@@ -138,8 +138,10 @@ navigation. They do not define the hierarchy of the full runtime.
   Micro can also build or revise an app through a conversation. Kids is a curated
   Apps experience, not a separate identity or app store.
 - Home is a launcher and context view, not another Inbox, agent roster,
-  calendar or app catalogue. Pinned apps and service pins are explicit references,
-  not copies or automatically filled suggestions. Recent is independent of pins.
+  calendar or app catalogue. Apps and service shortcuts are references, not copies.
+  Uncustomised Home offers a small selection of eligible existing curated public
+  apps. The first pin/unpin persists the result, including an empty list, and
+  Explore and My apps allow direct changes. Recent is independent of shortcuts.
   Library composes owned notes, documents, apps and files, not build jobs; All
   avoids duplicate actions and each filter links directly to its owning service.
   Listing records does not start an inactive workspace.

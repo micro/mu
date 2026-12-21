@@ -31,7 +31,7 @@ func TestWorkspaceKeepsOwnedAppsInRecentTemplate(t *testing.T) {
 		}
 	}
 	body := workspace(owner, "<form>Assistant</form>")
-	for _, want := range []string{"workspace-free", "&lt;Maths&gt;", "<form>Assistant</form>", `<a href="/apps/workspace-free"`, `>Pinned apps</a>`, `data-home-empty`} {
+	for _, want := range []string{"workspace-free", "&lt;Maths&gt;", "<form>Assistant</form>", `<a href="/apps/workspace-free"`, `>Apps</a>`, `data-home-empty`} {
 		if !strings.Contains(body, want) {
 			t.Fatalf("missing %q", want)
 		}
@@ -46,7 +46,7 @@ func TestWorkspaceKeepsOwnedAppsInRecentTemplate(t *testing.T) {
 		t.Fatal("an owned but unpinned app appeared on Home")
 	}
 	empty := workspace("workspace-empty-owner", "Assistant")
-	if strings.Contains(empty, "workspace-free") || !strings.Contains(empty, "Pin to Home") {
+	if strings.Contains(empty, "workspace-free") || !strings.Contains(empty, "Pin apps from Explore") {
 		t.Fatal("empty collection is not isolated")
 	}
 }
@@ -139,7 +139,7 @@ func TestHomeDisplaysEveryExplicitPin(t *testing.T) {
 	}
 }
 
-func TestEmptyHomeDoesNotSuggestUnpinnedPublicApps(t *testing.T) {
+func TestEmptyHomeDoesNotSuggestUntrustedPublicApps(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
 	const owner, author = "home-family-viewer", "home-family-author"
 	auth.SetAccountForTest(&auth.Account{ID: author, Approved: true})
@@ -161,7 +161,7 @@ func TestEmptyHomeDoesNotSuggestUnpinnedPublicApps(t *testing.T) {
 	if strings.Contains(body, `href="/apps/shopping-list"`) ||
 		strings.Contains(body, `href="/apps/meal-planner"`) ||
 		strings.Contains(body, `href="/apps/learning-companion"`) ||
-		!strings.Contains(body, "Pin to Home") {
-		t.Fatal("Home should offer a pinning hint, not unpinned apps")
+		!strings.Contains(body, "Pin apps from Explore") {
+		t.Fatal("Home should offer a hint rather than automatically suggest untrusted, paid or private apps")
 	}
 }

@@ -192,6 +192,11 @@ func appDirectory(w http.ResponseWriter, r *http.Request, list []*App, viewer *a
 		kidsPath := "/?view=kids"
 		b.WriteString(`<p>Small apps for learning and play. <a href="` + kidsPath + `">Open Kids space</a>.</p>`)
 	}
+	var shortcutIDs []string
+	var shortcutErr error
+	if owner != "" {
+		shortcutIDs, shortcutErr = readHomeShortcuts(owner)
+	}
 	shown := directoryApps(list, owner, v)
 	fmt.Fprintf(&b, `<p class="text-muted">%d apps</p>`, len(shown))
 	if len(shown) == 0 {
@@ -215,7 +220,11 @@ func appDirectory(w http.ResponseWriter, r *http.Request, list []*App, viewer *a
 				fmt.Fprintf(&b, `<span>Updated <time datetime="%s">%s</time></span>`, a.UpdatedAt.Format("2006-01-02"), a.UpdatedAt.Format("2 Jan 2006"))
 			}
 			b.WriteString(`</div>`)
-			fmt.Fprintf(&b, `<div class="form-actions"><a class="btn" href="/apps/%s">Open</a>%s<details class="action-menu record-actions-menu"><summary class="mini-btn" aria-label="Actions for %s">⋯</summary><div class="action-menu-items">`, openSlug, deviceInstall(a), html.EscapeString(a.Name))
+			fmt.Fprintf(&b, `<div class="form-actions"><a class="btn" href="/apps/%s">Open</a>`, openSlug)
+			if shortcutErr == nil {
+				b.WriteString(shortcutControl(a, owner, shortcutIDs, auth.CSRFToken(r), "explore"))
+			}
+			fmt.Fprintf(&b, `%s<details class="action-menu record-actions-menu"><summary class="mini-btn" aria-label="Actions for %s">⋯</summary><div class="action-menu-items">`, deviceInstall(a), html.EscapeString(a.Name))
 			if owner != "" && !isManagedXYZ(a) && (owner == a.AuthorID || admin) {
 				fmt.Fprintf(&b, `<a class="menu-item" href="/apps/%s/edit">Edit</a>`, slug)
 				if owner == a.AuthorID {
@@ -227,7 +236,7 @@ func appDirectory(w http.ResponseWriter, r *http.Request, list []*App, viewer *a
 				b.WriteString(deleteLink(a.Slug, " menu-item"))
 			}
 			if owner != a.AuthorID {
-				b.WriteString(app.ItemControls(owner, admin, "app", a.Slug, a.AuthorID, "", ""))
+				b.WriteString(app.ItemControlItems(owner, admin, "app", a.Slug, a.AuthorID, "", ""))
 			}
 			b.WriteString(`</div></details></div></article>`)
 		}
