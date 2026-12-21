@@ -59,6 +59,40 @@ func loadMorningFeed(owner string) morningFeed {
 	return feed
 }
 
+// morningOverview is a factual fallback, not a second model call. It uses
+// the same edition's supplied facts and never infers availability or urgency.
+func morningOverview(c BriefContent, worldNews bool) string {
+	var parts []string
+	sentence := func(s string) string {
+		s = strings.Join(strings.Fields(s), " ")
+		if s != "" && !strings.HasSuffix(s, ".") && !strings.HasSuffix(s, "!") && !strings.HasSuffix(s, "?") {
+			s += "."
+		}
+		return s
+	}
+	for _, item := range c.Day {
+		if text := sentence(item.Text); text != "" {
+			parts = append(parts, "Upcoming: "+text)
+			break
+		}
+	}
+	if worldNews {
+		count := 0
+		for _, item := range c.Headlines {
+			title, detail := strings.TrimSpace(item.Title), strings.TrimSpace(item.Text)
+			if title == "" || detail == "" {
+				continue
+			}
+			parts = append(parts, sentence(title)+" "+sentence(detail))
+			count++
+			if count == 2 {
+				break
+			}
+		}
+	}
+	return strings.Join(parts, " ")
+}
+
 func renderMorningBrief(c BriefContent, name string, e *events.Event, now time.Time, reminder string, plan bool) string {
 	loc, err := time.LoadLocation(e.Zone)
 	if err != nil {
@@ -111,6 +145,9 @@ func renderMorningBrief(c BriefContent, name string, e *events.Event, now time.T
 			fmt.Fprintf(&b, "\n## %s\n\n", title)
 			b.WriteString(fallback + "\n")
 		}
+	}
+	if strings.TrimSpace(c.Overview) == "" {
+		c.Overview = morningOverview(c, BriefWorldNews(e))
 	}
 	if strings.TrimSpace(c.Overview) != "" || (plan && len(c.Priorities) > 0 && strings.TrimSpace(c.Priorities[0].Text) != "") {
 		b.WriteString("\n## Brief\n")

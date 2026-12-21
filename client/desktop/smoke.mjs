@@ -70,6 +70,7 @@ const runtime = createServer(async (req, res) => {
     const body = JSON.parse(raw);
     assert.ok(body.messageId);
     assert.equal(body.request.mode, "ACCESS_MODE_PERSONAL");
+    assert.equal(body.request.prompt, "Hello\nworld");
     res.end(
       '{"id":"operation-one","thread":"one","state":"OPERATION_STATE_QUEUED"}',
     );
@@ -167,6 +168,11 @@ try {
   await page.locator("#sign-in").click();
   await page.locator("#send:not([disabled])").waitFor({ timeout: 20000 });
   await page.locator("#prompt").fill("Hello");
+  await page.locator("#prompt").press("End");
+  await page.locator("#prompt").press("Enter");
+  await page.keyboard.type("world");
+  assert.equal(await page.locator("#prompt").inputValue(), "Hello\nworld");
+  assert.equal(requests, 0);
   await page.locator("#send").click();
   await page.locator(".answer").waitFor();
   assert.match(await page.locator(".answer").innerText(), /Desktop reply/);

@@ -188,3 +188,19 @@ func TestMorningOverviewPrecedesDetails(t *testing.T) {
 		t.Fatal("overview injected structure", result)
 	}
 }
+
+func TestMorningOverviewFallsBackToGroundedFacts(t *testing.T) {
+	content := BriefContent{
+		Day:       []BriefItem{{Text: "09:00 Breakfast"}},
+		Headlines: []BriefItem{{Title: "Rail service resumes", Text: "Repairs finished overnight.", URL: "https://example.com/rail"}},
+	}
+	got := renderMorningBrief(content, "", &events.Event{Zone: "UTC"}, time.Now(), "", false)
+	if !strings.Contains(got, "## Brief\n\nUpcoming: 09:00 Breakfast. Rail service resumes. Repairs finished overnight.") {
+		t.Fatal(got)
+	}
+	off := false
+	got = renderMorningBrief(content, "", &events.Event{Zone: "UTC", WorldNews: &off}, time.Now(), "", false)
+	if strings.Contains(got, "Rail service resumes") || !strings.Contains(got, "## Brief") {
+		t.Fatal("news preference not respected", got)
+	}
+}

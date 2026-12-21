@@ -46,6 +46,10 @@ func TestConversationSurfacesBrowser(t *testing.T) {
 	thread.Name(owner, htmlMail.ID, "HTML security notification")
 	htmlBody := mail.Rendered(&mail.Message{Body: `<!-- mailer --><!doctype html><html xmlns="http://www.w3.org/1999/xhtml"><head><style>body{display:none}</style></head><body><table width="1200"><tr><td><h2>Review your account</h2><p><a href="https://example.test/security">Review activity</a></p></td><td><img src="https://tracker.invalid/pixel" alt="Logo"><script>window.badMail=true</script></td></tr></table></body></html>`})
 	thread.Add(thread.Message{Account: owner, Thread: htmlMail.ID, From: "security@example.test", Role: thread.RolePerson, Text: "Review your account", Ref: "ui-html-mail-ref", Source: &thread.Source{Service: "mail", ID: "ui-html-mail-source"}, SourceHTML: htmlBody})
+	briefMail := thread.Open(owner, "mail", "ui-brief-mail")
+	thread.Name(owner, briefMail.ID, "Morning brief")
+	briefText := "Good morning.\n\nIt’s Monday.\n\n## Brief\n\nRail services have resumed after repairs.\n\n## Upcoming\n\n- Breakfast\n\n## Headlines\n\n### Rail services resume\n\nRepairs finished overnight."
+	thread.Add(thread.Message{Account: owner, Thread: briefMail.ID, From: "agent@" + mail.ConfiguredDomain(), To: owner + "+brief@" + mail.ConfiguredDomain(), Role: thread.RolePerson, Text: briefText, Source: &thread.Source{Service: "mail", ID: "ui-brief-source"}, SourceHTML: app.RenderString(briefText)})
 	chat := thread.Open(owner, thread.WebClient, "ui-chat")
 	thread.Name(owner, chat.ID, "Planning Saturday")
 	thread.Add(thread.Message{Account: owner, Thread: chat.ID, Role: thread.RolePerson, Text: "Help me plan a day out by train."})
@@ -112,6 +116,17 @@ func TestConversationSurfacesBrowser(t *testing.T) {
 		}
 		if !readable {
 			t.Fatalf("width %d: HTML email not safely readable or overflows page", width)
+		}
+		if err := chromedp.Run(ctx, chromedp.Navigate(srv.URL+"/inbox?id="+briefMail.ID), chromedp.WaitVisible(".morning-brief", chromedp.ByQuery)); err != nil {
+			t.Fatal(err)
+		}
+		capture(fmt.Sprintf("inbox-brief-%d", width))
+		var compact bool
+		if err := chromedp.Run(ctx, chromedp.Evaluate(`(()=>{const bar=document.querySelector('.ib-toolbar'),mail=document.querySelector('.ib-mail-byline'),article=document.querySelector('.morning-brief'),h2=article.querySelector('h2'),h3=article.querySelector('h3'),items=bar.querySelector('.ib-toolbar-actions');return mail.querySelectorAll('time').length===1&&!mail.querySelector('details').open&&!document.querySelector('.ib-started')&&parseFloat(getComputedStyle(h2).fontSize)>parseFloat(getComputedStyle(h3).fontSize)&&Math.abs(bar.getBoundingClientRect().height-items.getBoundingClientRect().height)<4&&document.documentElement.scrollWidth<=innerWidth+1})()`, &compact)); err != nil || !compact {
+			t.Fatalf("width %d: brief hierarchy or inbox metadata/toolbar regressed: %v", width, err)
+		}
+		if err := chromedp.Run(ctx, chromedp.Navigate(srv.URL+"/inbox?id="+chat.ID), chromedp.WaitVisible(".assistant-transcript", chromedp.ByQuery), chromedp.Evaluate(`document.querySelectorAll('.ib-pager a').length>0 && [...document.querySelectorAll('.ib-pager a')].every(a=>a.pathname==='/inbox') && [...document.querySelectorAll('.ib-reply a')].some(a=>a.textContent==='Open chat') && location.pathname==='/inbox' && !document.querySelector('.ib-compose')`, &compact)); err != nil || !compact {
+			t.Fatalf("width %d: assistant preview must keep Inbox controls: %v", width, err)
 		}
 		if err := chromedp.Run(ctx, chromedp.Navigate(srv.URL+"/agent/micro?session="+chat.ID), chromedp.WaitVisible(".assistant-toolbar", chromedp.ByQuery)); err != nil {
 			t.Fatal(err)

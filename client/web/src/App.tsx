@@ -190,7 +190,14 @@ function Client({
     [failedAuth, setFailedAuth] = useState(false);
   const epoch = useRef(0),
     poll = useRef<ReadPoll | null>(null),
-    responsePanel = useRef<HTMLDivElement>(null);
+    responsePanel = useRef<HTMLDivElement>(null),
+    promptInput = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => {
+    const input = promptInput.current;
+    if (!input) return;
+    input.style.height = "auto";
+    input.style.height = Math.min(input.scrollHeight, 160) + "px";
+  }, [prompt, view]);
   useEffect(() => {
     document.body.classList.add(
       view === "chat" ? "command-page" : "document-page",
@@ -537,6 +544,7 @@ function Client({
             <div className="composer">
               <textarea
                 id="prompt"
+                ref={promptInput}
                 rows={1}
                 placeholder="What do you need?"
                 value={prompt}
@@ -544,8 +552,11 @@ function Client({
                 onKeyDown={(e) => {
                   if (
                     e.key === "Enter" &&
+                    (e.ctrlKey || e.metaKey) &&
                     !e.shiftKey &&
-                    !e.nativeEvent.isComposing
+                    !e.altKey &&
+                    !e.nativeEvent.isComposing &&
+                    e.nativeEvent.keyCode !== 229
                   ) {
                     e.preventDefault();
                     e.currentTarget.form?.requestSubmit();

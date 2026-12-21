@@ -371,12 +371,25 @@ func resolveMorningBrief(ctx context.Context, content BriefContent, err error, f
 	if err == nil {
 		content.Weather = fallback.Weather
 		content.Headlines = groundedBriefHeadlines(content.Headlines, fallback.Headlines)
+		if len(content.Day) == 0 {
+			content.Day = fallback.Day
+		}
+		// A usable JSON response is not necessarily a usable briefing.
+		// Preserve a substantive model overview; otherwise use the supplied facts.
+		if len(strings.Fields(content.Overview)) < 8 {
+			facts := fallback
+			facts.Headlines = groundedBriefHeadlines(nil, fallback.Headlines)
+			if overview := morningOverview(facts, true); overview != "" {
+				content.Overview = overview
+			}
+		}
 		return content, nil
 	}
 	if ctx.Err() != nil || (len(fallback.Day)+len(fallback.Weather)+len(fallback.Markets)+len(fallback.Headlines) == 0 && reflection == "") {
 		return BriefContent{}, err
 	}
 	fallback.Headlines = groundedBriefHeadlines(nil, fallback.Headlines)
+	fallback.Overview = morningOverview(fallback, true)
 	return fallback, nil
 }
 

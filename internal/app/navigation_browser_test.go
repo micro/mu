@@ -164,5 +164,12 @@ func TestResponsiveRuntimeNavigation(t *testing.T) {
 			t.Fatalf("navigation covers composer at %d", width)
 		}
 		capture(fmt.Sprintf("runtime-chat-%d", width))
+		if err := chromedp.Run(ctx,
+			chromedp.Evaluate(`(()=>{const input=document.querySelector('#command-input');input.value='';input.dispatchEvent(new Event('input',{bubbles:true}))})()`, nil),
+			chromedp.SendKeys("#command-input", "First line"+kb.Enter+"Second line"),
+			chromedp.Evaluate(`document.querySelector('#command-input').value==='First line\nSecond line'`, &valid),
+		); err != nil || !valid {
+			t.Fatalf("width %d: Enter must preserve the multiline draft: %v", width, err)
+		}
 	}
 }

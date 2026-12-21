@@ -62,18 +62,24 @@ func TestAssistantPartyAliases(t *testing.T) {
 	}
 }
 
-func TestInboxAssistantOpensHome(t *testing.T) {
-	owner := "inbox_home_redirect"
-	th := thread.Open(owner, thread.WebClient, "redirect-test")
+func TestInboxAssistantStaysInReader(t *testing.T) {
+	owner := "inbox_reader_context"
+	th := thread.Open(owner, thread.WebClient, "reader-test")
+	thread.Add(thread.Message{Account: owner, Thread: th.ID, Role: thread.RolePerson, Text: "Plan a day out."})
 	r := httptest.NewRequest("GET", "/inbox?id="+th.ID, nil)
 	w := httptest.NewRecorder()
 	conversation(w, r, owner, th.ID)
-	if w.Code != 303 || w.Header().Get("Location") != "/?session="+th.ID {
-		t.Fatal("assistant still has a second inbox reader")
+	if w.Code != 200 || !strings.Contains(w.Body.String(), "Inbox message controls") ||
+		!strings.Contains(w.Body.String(), "/?session="+th.ID) || !strings.Contains(w.Body.String(), "Open chat") ||
+		strings.Contains(w.Body.String(), `name="inbox_reply"`) {
+		t.Fatal("inbox must offer a read-only preview and explicit chat handoff", w.Code, w.Body.String())
+	}
+	if row := conversationRow(r, owner, *th, ""); !strings.Contains(row, "/inbox?id="+th.ID) {
+		t.Fatal("inbox row left its collection", row)
 	}
 	w = httptest.NewRecorder()
 	conversation(w, r, "someone_else", th.ID)
 	if w.Code != 404 {
-		t.Fatal("redirect bypassed thread ownership")
+		t.Fatal("reader bypassed thread ownership")
 	}
 }

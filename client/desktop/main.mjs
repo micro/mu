@@ -10,17 +10,19 @@ import {
 } from "electron";
 import { readFile, writeFile, rm, mkdir } from "node:fs/promises";
 import { mkdirSync, writeFileSync } from "node:fs";
-import { join, dirname } from "node:path";
+import { join, dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { serve, secureOrigin, validSession } from "./server.mjs";
 import { restoreWindow, menuTemplate } from "./window.mjs";
 const directory = dirname(fileURLToPath(import.meta.url));
 let window, server;
 let showWindow = () => {};
-// Keep the original encrypted session, preferences and window geometry after the display-name change.
-const legacyUserData = join(app.getPath("appData"), "Mu");
-mkdirSync(legacyUserData, { recursive: true, mode: 0o700 });
-app.setPath("userData", legacyUserData);
+// Keep the original default profile after the display-name change, but
+// honor an explicitly selected profile (including isolated smoke tests).
+const profile = app.commandLine.getSwitchValue("user-data-dir");
+const userData = profile ? resolve(profile) : join(app.getPath("appData"), "Mu");
+mkdirSync(userData, { recursive: true, mode: 0o700 });
+app.setPath("userData", userData);
 app.enableSandbox();
 if (!app.requestSingleInstanceLock()) app.quit();
 else {

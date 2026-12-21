@@ -8,7 +8,6 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.speech.tts.*;
 import android.view.*;
-import android.view.inputmethod.EditorInfo;
 import android.widget.*;
 import io.noties.markwon.Markwon;
 import org.json.JSONObject;
@@ -102,13 +101,6 @@ public class MainActivity extends Activity {
         settings = findViewById(R.id.settings); newChat = findViewById(R.id.new_chat);
         wake = findViewById(R.id.wake); spoken = findViewById(R.id.spoken);
         send.setOnClickListener(v -> send());
-        prompt.setOnEditorActionListener((v, action, event) -> {
-            if (action == EditorInfo.IME_ACTION_SEND ||
-                    (event != null && event.getKeyCode() == KeyEvent.KEYCODE_ENTER && event.getAction() == KeyEvent.ACTION_DOWN)) {
-                send(); return true;
-            }
-            return false;
-        });
         speak.setOnClickListener(v -> { if (listening || speaking) stopAudio(); else startVoice(false); });
         settings.setOnClickListener(v -> connection());
         Button apps = findViewById(R.id.apps);

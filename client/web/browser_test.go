@@ -123,6 +123,9 @@ func TestFocusedClientBrowser(t *testing.T) {
 			if body["mode"] != "ACCESS_MODE_PERSONAL" || body["agentId"] != "micro" {
 				t.Error("wrong request scope")
 			}
+			if body["prompt"] != "Pending" && body["prompt"] != "Weather please\nMore details" {
+				t.Errorf("wrong prompt: %q", body["prompt"])
+			}
 			if body["prompt"] == "Pending" {
 				w.Header().Set("Micro-Thread", "own-thread")
 				w.WriteHeader(504)
@@ -157,7 +160,11 @@ func TestFocusedClientBrowser(t *testing.T) {
 	}
 	for _, width := range []int64{320, 390, 1440} {
 		var valid bool
-		err := chromedp.Run(ctx, emulation.SetDeviceMetricsOverride(width, 900, 1, width < 500), chromedp.Navigate(client.URL), chromedp.WaitEnabled("#send"), chromedp.SendKeys("#prompt", "Weather please\r"), chromedp.WaitVisible(".answer"), chromedp.Evaluate(`document.querySelector('.message-body strong').textContent==='Forecast' && !window.pwned && !document.querySelector('a[href^="javascript:"]') && document.querySelector('#responses').textContent.includes('Future widget') && document.documentElement.scrollWidth<=innerWidth && document.querySelector('#send').getBoundingClientRect().bottom<=innerHeight && document.querySelector('#send').getBoundingClientRect().top>document.querySelector('.answer').getBoundingClientRect().top`, &valid))
+		err := chromedp.Run(ctx, emulation.SetDeviceMetricsOverride(width, 900, 1, width < 500), chromedp.Navigate(client.URL), chromedp.WaitEnabled("#send"), chromedp.SendKeys("#prompt", "Weather please\rMore details"), chromedp.Evaluate(`document.querySelector('#prompt').value==='Weather please\nMore details'`, &valid))
+		if err != nil || !valid {
+			t.Fatalf("width %d: Enter must preserve the multiline draft: %v", width, err)
+		}
+		err = chromedp.Run(ctx, chromedp.Click("#send"), chromedp.WaitVisible(".answer"), chromedp.Evaluate(`document.querySelector('.message-body strong').textContent==='Forecast' && !window.pwned && !document.querySelector('a[href^="javascript:"]') && document.querySelector('#responses').textContent.includes('Future widget') && document.documentElement.scrollWidth<=innerWidth && document.querySelector('#send').getBoundingClientRect().bottom<=innerHeight && document.querySelector('#send').getBoundingClientRect().top>document.querySelector('.answer').getBoundingClientRect().top`, &valid))
 		if err != nil || !valid {
 			t.Fatalf("width %d: %v valid=%v", width, err, valid)
 		}
@@ -184,7 +191,7 @@ func TestFocusedClientBrowser(t *testing.T) {
 	if err != nil || !valid {
 		t.Fatalf("thread history: %v", err)
 	}
-	err = chromedp.Run(ctx, chromedp.Click("#new-chat"), chromedp.WaitEnabled("#send"), chromedp.SendKeys("#prompt", "Pending\r"), chromedp.WaitVisible(".answer"), chromedp.Evaluate(`document.querySelector('#responses').textContent.includes('Recovered')`, &valid))
+	err = chromedp.Run(ctx, chromedp.Click("#new-chat"), chromedp.WaitEnabled("#send"), chromedp.SendKeys("#prompt", "Pending"), chromedp.Click("#send"), chromedp.WaitVisible(".answer"), chromedp.Evaluate(`document.querySelector('#responses').textContent.includes('Recovered')`, &valid))
 	if err != nil || !valid {
 		t.Fatalf("pending recovery: %v", err)
 	}
@@ -276,7 +283,7 @@ func TestHostedClientBrowser(t *testing.T) {
 	if err != nil || !valid {
 		t.Fatalf("default sign-in: %v valid=%v", err, valid)
 	}
-	err = chromedp.Run(ctx, chromedp.Click("#sign-in"), chromedp.WaitEnabled("#send"), chromedp.SendKeys("#prompt", "Hello\r"), chromedp.WaitVisible(".answer"), chromedp.Evaluate(`document.querySelector('#responses').textContent.includes('Session reply')`, &valid))
+	err = chromedp.Run(ctx, chromedp.Click("#sign-in"), chromedp.WaitEnabled("#send"), chromedp.SendKeys("#prompt", "Hello"), chromedp.Click("#send"), chromedp.WaitVisible(".answer"), chromedp.Evaluate(`document.querySelector('#responses').textContent.includes('Session reply')`, &valid))
 	if err != nil || !valid {
 		t.Fatalf("session reuse: %v valid=%v", err, valid)
 	}
