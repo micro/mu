@@ -221,7 +221,7 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 			check()
 			if route == "/home" || route == "/apps" || route == "/inbox" || route == "/agents" || route == "/studio" {
 				var consistent bool
-				if err := chromedp.Run(ctx, chromedp.Evaluate(`(()=>{const tabs=document.querySelector('main .view-tabs'), active=tabs?.querySelector('[aria-current="page"]'); if(!active)return false;const style=getComputedStyle(active);return getComputedStyle(document.body).backgroundColor==='rgb(245, 245, 245)' && style.borderBottomWidth==='2px' && style.borderBottomColor==='rgb(23, 23, 23)' && style.backgroundColor==='rgba(0, 0, 0, 0)' && !tabs.querySelector('.btn,button')})()`, &consistent)); err != nil || !consistent {
+				if err := chromedp.Run(ctx, chromedp.Evaluate(`(()=>{const tabs=document.querySelector('main .view-tabs'), active=tabs?.querySelector('[aria-current="page"]'); if(!active)return false;const style=getComputedStyle(active);return getComputedStyle(document.body).backgroundColor==='rgb(250, 248, 243)' && style.borderBottomWidth==='2px' && style.borderBottomColor==='rgb(23, 23, 23)' && style.backgroundColor==='rgba(0, 0, 0, 0)' && !tabs.querySelector('.btn,button')})()`, &consistent)); err != nil || !consistent {
 					t.Fatalf("shared neutral tabs on %s at %dpx: %v", route, width, err)
 				}
 			}
@@ -265,7 +265,7 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 			}
 			if route == build.URL || route == "/studio" || route == "/studio?view=builds" {
 				var valid bool
-				if err := chromedp.Run(ctx, chromedp.Evaluate(`getComputedStyle(document.body).backgroundColor === 'rgb(245, 245, 245)' && getComputedStyle(document.querySelector('.record-card')).backgroundColor === 'rgb(255, 255, 255)' &&
+				if err := chromedp.Run(ctx, chromedp.Evaluate(`getComputedStyle(document.body).backgroundColor === 'rgb(250, 248, 243)' && getComputedStyle(document.querySelector('.record-card')).backgroundColor === 'rgb(255, 255, 255)' &&
 					(location.pathname === '/studio' && !location.search ||
 					!!document.querySelector('.studio-updates a[href="/inbox"]') && !!document.querySelector('#push-go') && [...document.querySelectorAll('.studio-updates button, .studio-updates a[href="/account#notifications"]')].some(el=>el.offsetWidth>0))`, &valid)); err != nil || !valid {
 					t.Fatalf("Studio canvas or build updates missing on %s: %v", route, err)
@@ -389,7 +389,7 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 					}
 					const directory = [...document.querySelectorAll('.directory-card .service-icon')];
 					return directory.length >= 5 &&
-						new Set(directory.map(icon => getComputedStyle(icon).backgroundColor)).size === 1 && getComputedStyle(directory[0]).backgroundColor === 'rgb(238, 238, 238)';
+						new Set(directory.map(icon => getComputedStyle(icon).backgroundColor)).size === 1 && getComputedStyle(directory[0]).backgroundColor === 'rgb(243, 240, 233)';
 				})()`
 				if err := chromedp.Run(ctx, chromedp.Evaluate(expression, &verified)); err != nil || !verified {
 					t.Fatalf("%s at %dpx: icon colors or card links differ from expected (%v)", route, width, err)
