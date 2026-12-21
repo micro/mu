@@ -2168,7 +2168,7 @@ details:not(.account-menu):not(.runtime-more):not(.action-menu):not(.collection-
 [data-audio-recorder][hidden],[data-audio-recorder] [hidden]{display:none!important}
 
 /* A compact shared launcher on the two start pages; never hide user pins. */
-#guest-apps .launcher-grid{grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:10px 8px}
+#guest-apps .launcher-grid{grid-template-columns:repeat(auto-fill,minmax(90px,1fr));gap:10px 8px}
 #guest-apps .launcher-tile{padding:6px 0;gap:6px}
 #guest-apps .launcher-tile>img{width:40px;height:40px}
 @media(max-width:760px){
