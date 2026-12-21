@@ -17,8 +17,18 @@ type Action struct {
 
 // ItemControls renders a ⋯ dropdown with all applicable controls for a content item.
 func ItemControls(userID string, isAdmin bool, contentType, contentID, authorID, editURL, deleteURL string) string {
+	return renderMenu(itemActions(userID, isAdmin, contentType, contentID, authorID, editURL, deleteURL))
+}
+
+// ItemControlItems exposes the same permitted actions for an existing menu,
+// instead of nesting a second overflow button inside it.
+func ItemControlItems(userID string, isAdmin bool, contentType, contentID, authorID, editURL, deleteURL string) string {
+	return renderMenuItems(itemActions(userID, isAdmin, contentType, contentID, authorID, editURL, deleteURL))
+}
+
+func itemActions(userID string, isAdmin bool, contentType, contentID, authorID, editURL, deleteURL string) []Action {
 	if userID == "" {
-		return ""
+		return nil
 	}
 	isOwner := userID == authorID
 
@@ -52,10 +62,7 @@ func ItemControls(userID string, isAdmin bool, contentType, contentID, authorID,
 			actions = append(actions, Action{Label: "Delete", URL: deleteURL, Confirm: "Delete this?", Class: "text-error"})
 		}
 	}
-	if len(actions) == 0 {
-		return ""
-	}
-	return renderMenu(actions)
+	return actions
 }
 
 // StaticControls is a no-op — cached content (news, video, blog listings)
@@ -90,9 +97,12 @@ func renderMenu(actions []Action) string {
 		return ""
 	}
 
-	var sb strings.Builder
-	sb.WriteString(`<details class="action-menu"><summary class="mini-btn" aria-label="More actions">⋯</summary><div class="action-menu-items">`)
+	return `<details class="action-menu"><summary class="mini-btn" aria-label="More actions">⋯</summary><div class="action-menu-items">` +
+		renderMenuItems(actions) + `</div></details>`
+}
 
+func renderMenuItems(actions []Action) string {
+	var sb strings.Builder
 	// The menu item's look is .menu-item, not a style string assembled here and
 	// interpolated into six format calls. The one thing that varied was the
 	// colour of a destructive action, which is a modifier.
@@ -116,7 +126,6 @@ func renderMenu(actions []Action) string {
 		}
 	}
 
-	sb.WriteString(`</div></details>`)
 	return sb.String()
 }
 

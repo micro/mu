@@ -29,9 +29,39 @@ func readHomeShortcuts(account string) ([]string, error) {
 	var ids []string
 	err := data.LoadJSON(shortcutKey(account), &ids)
 	if errors.Is(err, os.ErrNotExist) {
-		return nil, nil
+		return starterHomeIDs(account), nil
 	}
 	return ids, err
+}
+
+// A missing preference means an uncustomised Home. These are references to
+// existing released public apps, not installations or new account records.
+// Once a person adds or removes a shortcut, the resulting list is saved even
+// if it is empty; later catalogue changes must not undo that choice.
+func starterHomeIDs(account string) []string {
+	if account == "" {
+		return nil
+	}
+	mutex.RLock()
+	defer mutex.RUnlock()
+	ids := make([]string, 0, 6)
+	for _, source := range []string{"shopping-list", "meal-planner", "whiteboard", "kanban", "focus-timer", "pdf-editor"} {
+		var best *App
+		for _, a := range apps {
+			managed := isManagedXYZ(a) && a.Installation.Slug == source
+			legacy := (a.AuthorID == auth.OperatorID || a.AuthorID == "asim") && (a.Slug == source || a.Slug == "xyz-"+source)
+			if (!managed && !legacy) || a.ID == "" || a.Official || a.paid() || !catalogueVisible(a) || a.offersItems() || duplicateXYZLocked(a) {
+				continue
+			}
+			if best == nil || a.Slug == source || best.Slug != source && a.Slug < best.Slug {
+				best = a
+			}
+		}
+		if best != nil {
+			ids = append(ids, best.ID)
+		}
+	}
+	return ids
 }
 
 func canKeepOnHome(a *App, account string) bool {
@@ -93,6 +123,21 @@ func appNavigation(r *http.Request, slug, account, title, actions string) string
 		`<button type="submit" class="btn btn-quiet" name="shortcut" value="` + action + `" aria-label="` + label + suffix + `">` + label + `<span>` + suffix + `</span></button></form></nav>`
 }
 
+// shortcutControl is rendered beside Open on app listings. The normal form
+// redirects to its known collection; the shared JS keeps search/filter state
+// in place by requesting the same mutation as JSON.
+func shortcutControl(a *App, account string, ids []string, csrf, collection string) string {
+	if !canKeepOnHome(a, account) {
+		return ""
+	}
+	action, label, full := "add", "Pin", "Pin to Home"
+	if slices.Contains(ids, a.ID) {
+		action, label, full = "remove", "Unpin", "Unpin from Home"
+	}
+	return `<form method="POST" action="/apps/` + html.EscapeString(a.Slug) + `/home" data-home-shortcut-form>` +
+		app.CSRFField(csrf) + `<input type="hidden" name="return" value="` + html.EscapeString(collection) + `"><button type="submit" class="btn btn-quiet" name="shortcut" value="` + action + `" title="` + full + `" aria-label="` + full + `">` + label + `</button></form>`
+}
+
 func handleHomeShortcut(w http.ResponseWriter, r *http.Request, slug string) {
 	w.Header().Set("Cache-Control", "private, no-store")
 	if r.Method != http.MethodPost {
@@ -131,7 +176,18 @@ func handleHomeShortcut(w http.ResponseWriter, r *http.Request, slug string) {
 		}
 		return
 	}
-	http.Redirect(w, r, "/apps/"+a.Slug, http.StatusSeeOther)
+	if app.WantsJSON(r) {
+		app.RespondJSON(w, map[string]bool{"pinned": action == "add"})
+		return
+	}
+	target := "/apps/" + a.Slug
+	switch r.PostFormValue("return") {
+	case "explore":
+		target = "/apps"
+	case "mine":
+		target = "/apps?view=mine"
+	}
+	http.Redirect(w, r, target, http.StatusSeeOther)
 }
 
 var errHomeFull = errors.New("too many Home shortcuts")

@@ -14,7 +14,8 @@ import (
 	"mu/service/events"
 )
 
-// workspace shows only explicit app pins; Recent is an independent history.
+// workspace shows the account's app shortcuts, including starter apps before
+// the first customisation. Recent is an independent history.
 func workspace(owner, prompt string) string {
 	var saved apps.CollectionResponse
 	err := (apps.Server{}).Collection(service.WithAccount(context.Background(), owner), &apps.CollectionRequest{}, &saved)
@@ -56,10 +57,10 @@ func workspace(owner, prompt string) string {
 	}
 	b.WriteString(`</div>`)
 	if len(shortcuts) == 0 && shortcutErr == nil {
-		b.WriteString(`<p data-home-empty class="text-muted">Open an app and choose Pin to Home to keep it here.</p>`)
+		b.WriteString(`<p data-home-empty class="text-muted">Pin apps from Explore to keep them here.</p>`)
 	}
 	b.WriteString(`<template data-home-app-tiles>` + tiles.String() + `</template>`)
-	appsCard := app.PreviewCard("home-apps", "Pinned apps", "/apps", b.String())
+	appsCard := app.PreviewCard("home-apps", "Apps", "/apps", b.String())
 	recentCard := app.SectionCard("home-recent", "Recent", "", `<div data-home-recent class="recent-list"></div><p data-home-no-recent class="text-muted">Recently opened apps, services and conversations appear here.</p>`)
 	recentCard = strings.Replace(recentCard, `id="home-recent"`, `id="home-recent" hidden`, 1)
 	return `<div data-home-workspace data-owner="` + html.EscapeString(owner) + `" class="home-launcher"><section aria-label="Ask Micro" data-home-prompt><div data-home-prompt-slot>` + prompt + `</div></section>` + `<div data-home-library><div class="home-launcher-main">` + appsCard + recentCard + `</div>` + homeWidgets(owner) + pinnedAppsForOwner(owner) + `</div></div>`

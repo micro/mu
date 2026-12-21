@@ -441,7 +441,7 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 						const upcoming = document.querySelector('#home-events-card');
 						const visibleApps = [...apps.querySelectorAll('.launcher-tile')].filter(tile => tile.getClientRects().length);
 						const columns=getComputedStyle(apps.querySelector('.launcher-grid')).gridTemplateColumns.split(' ').length;
-						return (innerWidth !== 390 || columns === 4) && visibleApps.length === 10 && visibleApps.every(tile=>tile.hasAttribute('data-home-saved-app')) && !apps.querySelector('.launcher-grid [data-home-app="layout-app-10"]') && apps.querySelector('h4 a[href="/apps"]').textContent==='Pinned apps' &&
+						return (innerWidth !== 390 || columns === 4) && visibleApps.length === 10 && visibleApps.every(tile=>tile.hasAttribute('data-home-saved-app')) && !apps.querySelector('.launcher-grid [data-home-app="layout-app-10"]') && apps.querySelector('h4 a[href="/apps"]').textContent==='Apps' &&
 							!!upcoming?.querySelector('h4 a[href="/events"]') &&
 							!upcoming.querySelector('a[href="/events?view=settings"]') &&
 							!apps.querySelector('.section-more') && !apps.querySelector('.section-link');
@@ -474,7 +474,7 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 				check()
 				capture(fmt.Sprintf("workspace-%d-app-actions", width))
 				var contained bool
-				if err := chromedp.Run(ctx, chromedp.Evaluate(`(()=>{const r=document.querySelector('.app-directory-card .action-menu[open] .action-menu-items').getBoundingClientRect();return r.left>=0&&r.right<=innerWidth})()`, &contained)); err != nil {
+				if err := chromedp.Run(ctx, chromedp.Evaluate(`(()=>{const r=document.querySelector('.app-directory-card .action-menu[open] .action-menu-items').getBoundingClientRect();return r.left>=0&&r.right<=innerWidth&&!document.querySelector('.app-directory-card .action-menu .action-menu')})()`, &contained)); err != nil {
 					t.Fatal(err)
 				}
 				if !contained {
@@ -482,6 +482,17 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 				}
 				if err := chromedp.Run(ctx, chromedp.Click("h1", chromedp.ByQuery), chromedp.WaitVisible("[data-app-sort]", chromedp.ByQuery)); err != nil {
 					t.Fatal(err)
+				}
+				// Pin and unpin a public listing without opening it or losing the catalogue.
+				const shortcut = `form[data-home-shortcut-form][action="/apps/layout-kids-drawing/home"] button`
+				if err := chromedp.Run(ctx,
+					chromedp.Click(shortcut+`[value="add"]`, chromedp.ByQuery),
+					chromedp.WaitVisible(shortcut+`[value="remove"]`, chromedp.ByQuery),
+					chromedp.Click(shortcut+`[value="remove"]`, chromedp.ByQuery),
+					chromedp.WaitVisible(shortcut+`[value="add"]`, chromedp.ByQuery),
+					chromedp.Poll(`location.pathname==='/apps' && document.querySelector('nav[aria-label="App views"] a').textContent==='Explore'`, nil),
+				); err != nil {
+					t.Fatalf("direct catalogue pin action at %dpx: %v", width, err)
 				}
 				check()
 				var utilityShown bool

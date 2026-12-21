@@ -41,12 +41,17 @@ func MyAppsHandler(w http.ResponseWriter, r *http.Request) {
 	if len(collection.Items) == 0 {
 		b.WriteString(`<p class="text-muted">No apps yet. Ask Micro to build an app you need.</p>`)
 	}
+	shortcutIDs, shortcutErr := readHomeShortcuts(acc.ID)
 	pager := app.Paginate(r, len(collection.Items), 25)
 	b.WriteString(`<div class="card-grid app-directory-grid">`)
 	for _, a := range collection.Items[pager.From:pager.To] {
 		slug := html.EscapeString(url.PathEscape(a.Slug))
 		href := "/apps/" + slug
-		b.WriteString(`<article class="record-card app-directory-card"><div class="directory-heading app-listing-head"><img src="` + href + `/icon.svg?v=` + strconv.FormatInt(a.Updated.Unix(), 10) + `" width="32" height="32" class="directory-icon" alt="">` + ListingLabels(a.Visibility, a.Pricing) + `</div><h2 class="m-0"><a href="` + href + `">` + html.EscapeString(a.Name) + `</a></h2>` + appDescription(a.Description) + `<p class="text-muted">Updated ` + html.EscapeString(app.TimeAgo(a.Updated)) + `</p><div class="form-actions"><a class="btn" href="` + href + `">Open</a><form method="POST" action="/home/apps">` + app.CSRFField(auth.CSRFToken(r)) + `<input type="hidden" name="slug" value="` + html.EscapeString(a.Slug) + `"><button>Continue with Micro</button></form></div></article>`)
+		shortcut := ""
+		if record, ok := homeShortcutApp(a.Slug, acc.ID); ok && shortcutErr == nil {
+			shortcut = shortcutControl(&record, acc.ID, shortcutIDs, auth.CSRFToken(r), "mine")
+		}
+		b.WriteString(`<article class="record-card app-directory-card"><div class="directory-heading app-listing-head"><img src="` + href + `/icon.svg?v=` + strconv.FormatInt(a.Updated.Unix(), 10) + `" width="32" height="32" class="directory-icon" alt="">` + ListingLabels(a.Visibility, a.Pricing) + `</div><h2 class="m-0"><a href="` + href + `">` + html.EscapeString(a.Name) + `</a></h2>` + appDescription(a.Description) + `<p class="text-muted">Updated ` + html.EscapeString(app.TimeAgo(a.Updated)) + `</p><div class="form-actions"><a class="btn" href="` + href + `">Open</a>` + shortcut + `<form method="POST" action="/home/apps">` + app.CSRFField(auth.CSRFToken(r)) + `<input type="hidden" name="slug" value="` + html.EscapeString(a.Slug) + `"><button>Continue with Micro</button></form></div></article>`)
 	}
 	b.WriteString(`</div>` + pager.Nav("/apps?view=mine"))
 	app.Respond(w, r, app.Response{Title: "My apps", HTML: b.String(), Data: collection})

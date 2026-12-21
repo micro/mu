@@ -84,3 +84,52 @@ func TestAppNavigationDoesNotDependOnShortcutEligibility(t *testing.T) {
 		}
 	}
 }
+
+func TestHomeStartsWithAvailableCuratedReferencesUntilCustomised(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	const reader, other = "starter-reader", "starter-other"
+	// Do not depend on catalogue downloads or leave fixture apps in the
+	// package-global registry for unrelated tests.
+	fixtures := []*App{
+		{ID: "starter-shop", Slug: "shopping-list", Name: "Shopping List", AuthorID: auth.OperatorID, Public: true},
+		{ID: "starter-duplicate", Slug: "xyz-shopping-list", Name: "Shopping List", AuthorID: auth.OperatorID, Public: true},
+		{ID: "starter-whiteboard", Slug: "whiteboard", Name: "Whiteboard", AuthorID: "asim", Public: true},
+		{ID: "starter-private", Slug: "meal-planner", AuthorID: auth.OperatorID},
+		{ID: "starter-paid", Slug: "kanban", AuthorID: auth.OperatorID, Public: true, Price: 5},
+		{ID: "starter-untrusted", Slug: "pdf-editor", AuthorID: "stranger", Public: true},
+		{ID: "starter-unlisted", Slug: "focus-timer", AuthorID: auth.OperatorID, Public: true, Unlisted: true},
+	}
+	previous := map[string]*App{}
+	mutex.Lock()
+	for _, fixture := range fixtures {
+		previous[fixture.Slug] = apps[fixture.Slug]
+		apps[fixture.Slug] = fixture
+	}
+	mutex.Unlock()
+	t.Cleanup(func() {
+		mutex.Lock()
+		defer mutex.Unlock()
+		for _, fixture := range fixtures {
+			if old := previous[fixture.Slug]; old != nil {
+				apps[fixture.Slug] = old
+			} else {
+				delete(apps, fixture.Slug)
+			}
+		}
+	})
+	ids, err := readHomeShortcuts(reader)
+	if err != nil || strings.Join(ids, ",") != "starter-shop,starter-whiteboard" {
+		t.Fatalf("unexpected starter shortcuts: %v, %v", ids, err)
+	}
+	for _, id := range ids {
+		if err := setHomeShortcut(reader, id, false); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if got, err := HomeShortcuts(reader); err != nil || len(got) != 0 {
+		t.Fatalf("removed starters came back: %v, %v", got, err)
+	}
+	if got, err := HomeShortcuts(other); err != nil || len(got) != 2 {
+		t.Fatalf("another account lost its starter apps: %v, %v", got, err)
+	}
+}

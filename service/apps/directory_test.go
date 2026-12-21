@@ -172,3 +172,76 @@ func TestUtilitiesCategoryKeepsSearchAndOwnedAppsDiscoverable(t *testing.T) {
 		}
 	}
 }
+
+func TestExplorePinControlsAndSingleMenu(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	const reader, author = "directory-pin-reader", "directory-pin-author"
+	for _, id := range []string{reader, author} {
+		auth.SetAccountForTest(&auth.Account{ID: id, Approved: true})
+		defer auth.RemoveAccountForTest(id)
+	}
+	record, err := CreateApp(author, "Directory fixture", "directory-pin-fixture", "", "", "<p>Test</p>", "", 0, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	paid, err := CreateApp(author, "Paid fixture", "directory-pin-paid", "", "", "<p>Test</p>", "", 1, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	session, err := auth.CreateSession(reader)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer auth.EndSession(session.Token)
+	request := func(method, path, body string, json bool) *httptest.ResponseRecorder {
+		r := httptest.NewRequest(method, path, strings.NewReader(body))
+		r.AddCookie(&http.Cookie{Name: "session", Value: session.Token})
+		r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		r.Header.Set("X-CSRF-Token", auth.CSRFToken(r))
+		if json {
+			r.Header.Set("Accept", "application/json")
+		}
+		w := httptest.NewRecorder()
+		Handler(w, r)
+		return w
+	}
+	viewer, err := auth.GetAccount(reader)
+	if err != nil {
+		t.Fatal(err)
+	}
+	render := func() string {
+		r := httptest.NewRequest(http.MethodGet, "/apps", nil)
+		r.AddCookie(&http.Cookie{Name: "session", Value: session.Token})
+		w := httptest.NewRecorder()
+		appDirectory(w, r, []*App{record, paid}, viewer)
+		return w.Body.String()
+	}
+	body := render()
+	explore, mine := strings.Index(body, ">Explore</a>"), strings.Index(body, ">My apps</a>")
+	if explore < 0 || mine <= explore {
+		t.Fatal("Explore must precede My apps")
+	}
+	_, cards, _ := strings.Cut(body, `class="card-grid app-directory-grid"`)
+	if strings.Count(cards, `class="action-menu record-actions-menu"`) != 2 ||
+		strings.Contains(cards, `class="action-menu"`) || !strings.Contains(cards, ">Report</a>") {
+		t.Fatal("Report must be a direct item in the single app menu")
+	}
+	if strings.Count(body, `data-home-shortcut-form`) != 1 || !strings.Contains(body, `name="shortcut" value="add"`) {
+		t.Fatal("only the free app should offer direct pinning")
+	}
+	w := request(http.MethodPost, "/apps/"+record.Slug+"/home", "shortcut=add&return=explore", true)
+	if w.Code != http.StatusOK || !strings.Contains(w.Body.String(), `"pinned":true`) {
+		t.Fatalf("pin response %d: %s", w.Code, w.Body.String())
+	}
+	if !strings.Contains(render(), `name="shortcut" value="remove"`) {
+		t.Fatal("catalogue did not reflect saved shortcut")
+	}
+	w = request(http.MethodPost, "/apps/"+record.Slug+"/home", "shortcut=remove&return=explore", false)
+	if w.Code != http.StatusSeeOther || w.Header().Get("Location") != "/apps" {
+		t.Fatalf("normal form should return to Explore: %d %s", w.Code, w.Header().Get("Location"))
+	}
+	w = request(http.MethodPost, "/apps/"+record.Slug+"/home", "shortcut=add&return=https%3A%2F%2Fexample.com", false)
+	if w.Code != http.StatusSeeOther || w.Header().Get("Location") != "/apps/"+record.Slug {
+		t.Fatal("unexpected redirect outside the app")
+	}
+}

@@ -3,13 +3,13 @@
 Home is the launcher for your personal space at `/home`. It brings apps,
 recent activity and a view of the day together. The public `/` page is a useful start page for all installations; signed-in visitors continue to Home.
 
-Open an eligible free app and choose **Pin to Home** to keep the shortcut on your account, including on another device. **Unpin from Home** only removes the shortcut, not the app or its data. Pinned apps contains only explicit pins; Recent is independent. The Apps heading opens the full directory.
+Home starts with a small collection of existing curated free public apps. The first pin or unpin saves the resulting collection of references on your account, including on another device. Use **Pin** or **Unpin** directly in Explore or My apps, or inside an app. Unpinning only removes the shortcut, not the app or its data. A customised Home (including an empty one) is never repopulated automatically. Recent is independent. The Apps heading opens Explore. My apps is the collection you own, not your shortcuts.
 
 ## Layout
 
 Date and weather provide context. Ask Micro offers an explicit way to request
 help. Apps and Recent occupy the main column, with Upcoming and Inbox previews
-stacked independently beside them. On phones the columns stack with Pinned apps first. Compact four-column tiles on larger phones keep all explicit pins visible.
+stacked independently beside them. On phones the columns stack with Apps first. Compact four-column tiles on larger phones keep all shortcuts visible.
 Keep previews bounded so they do not push the launcher out of reach or create
 empty space beside shorter content.
 

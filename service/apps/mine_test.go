@@ -43,7 +43,7 @@ func TestMyAppsKeepsOwnershipSeparateFromPinsAndCatalogue(t *testing.T) {
 	w := request(owner, "/apps?view=mine")
 	body := w.Body.String()
 	if w.Code != 200 || !strings.Contains(body, private.Slug+"/icon.svg") ||
-		!strings.Contains(body, `href="/apps/new"`) || !strings.Contains(body, `href="/apps/-/install"`) ||
+		!strings.Contains(body, `href="/apps/new"`) || !strings.Contains(body, `href="/apps/-/install"`) || !strings.Contains(body, `data-home-shortcut-form`) ||
 		strings.Contains(body, shared.Slug+"/icon.svg") {
 		t.Fatal("My apps must list ownership, not pins or catalogue membership")
 	}
