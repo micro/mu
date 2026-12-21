@@ -57,6 +57,31 @@ func matchesXYZSource(a *App, spec CreateRequest) bool {
 		a.Tags == spec.Tags && a.Icon == spec.Icon
 }
 
+// Agents and Studio Workflows provide the native experience; this optional
+// template runner is no longer an automatic app-discovery destination.
+func nativeXYZLauncher(source, slug string) bool {
+	return source == defaultCatalogURL && slug == "specialists"
+}
+
+func isRetiredXYZLauncher(a *App) bool {
+	if a == nil || !a.Public || a.Unlisted || a.Official || a.paid() || a.offersItems() {
+		return false
+	}
+	if isManagedXYZ(a) {
+		return nativeXYZLauncher(a.Installation.Catalog, a.Installation.Slug) && a.Installation.Fingerprint != "" && appFingerprint(a) == a.Installation.Fingerprint
+	}
+	// Recognise only exact previously published packages, not community apps
+	// that happen to share the former title or slug.
+	if a.Slug != "specialists" || !legacyXYZCandidate(a) {
+		return false
+	}
+	switch catalogueSourceFingerprint(a) {
+	case "a0309dc172c6043e8c6fc54ca036abf638e7db730f47115f91bbf8340008bdb6", "9fe599b0073115efbb6e3fd78425b4607416647e2ae5916795226b73497f4aae":
+		return true
+	}
+	return false
+}
+
 // A managed copy can remain in use at its own slug, with its own per-user
 // storage and pins. Only discovery omits it while an equivalent canonical
 // installation is public. Local edits or a withdrawn canonical app make the
@@ -64,7 +89,7 @@ func matchesXYZSource(a *App, spec CreateRequest) bool {
 func duplicateXYZLocked(a *App) bool {
 	// Studio now owns this board. Old installed links and SDK data still work,
 	// but the native destination replaces its automatic discovery tile.
-	if isStudioRequestsApp(a) {
+	if isStudioRequestsApp(a) || isRetiredXYZLauncher(a) {
 		return true
 	}
 	if !isManagedXYZ(a) || a.paid() || !a.Public {
@@ -142,7 +167,7 @@ func markXYZSupersessions(snapshot catalogSnapshot) error {
 		e := entries[a.Installation.Slug]
 		target := entries[e.SupersededBy]
 		replacement, sha := "", ""
-		if e.SupersededBy != "" && target.Slug == e.SupersededBy && target.SupersededBy == "" && xyzPackage(target.Package) {
+		if e.SupersededBy != "" && target.Slug == e.SupersededBy && target.discoverable(snapshot.URL) && xyzPackage(target.Package) {
 			replacement, sha = target.Slug, target.SHA256
 		}
 		if a.Installation.SupersededBy != replacement || a.Installation.ReplacementSHA != sha {
@@ -222,7 +247,7 @@ func syncXYZApps(ctx context.Context, snapshot catalogSnapshot, fetch catalogFet
 		if ctx.Err() != nil || !xyzSyncEnabled() {
 			return
 		}
-		if !xyzPackage(entry.Package) {
+		if entry.Retired || nativeXYZLauncher(snapshot.URL, entry.Slug) || !xyzPackage(entry.Package) {
 			continue
 		}
 		if entry.SupersededBy != "" && !existing[entry.Slug] {
