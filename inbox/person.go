@@ -2,8 +2,8 @@ package inbox
 
 // /@somebody is the person: their explicitly published work, and, for a
 // signed-in viewer, the relationship. Only accounts with visible public work
-// get a guest projection. Presence, status, contact actions, private apps and
-// correspondence remain in the authenticated view.
+// get a guest projection, including their chosen public status. Presence, contact
+// actions, private apps and correspondence remain in the authenticated view.
 
 import (
 	"html"
@@ -292,13 +292,20 @@ func profileTitle(person *auth.Account) string {
 	return "@" + person.ID
 }
 
-// No private status, account avatar, presence, contact information or actions
-// are included in the guest-facing identity card.
+// A public status is part of the public profile. Account avatar, presence,
+// contact information and actions remain in the authenticated view.
 func publicProfileHeader(person *auth.Account) string {
 	identity := &auth.Account{ID: person.ID, Name: person.Name}
 	return `<section class="section-card section-stack"><div class="inline-row items-center">` +
 		app.Avatar(identity) + `<div><h2>` + html.EscapeString(profileTitle(person)) +
-		`</h2><span class="text-muted">@` + html.EscapeString(person.ID) + `</span></div></div></section>`
+		`</h2><span class="text-muted">@` + html.EscapeString(person.ID) + `</span></div></div>` + profileStatus(person.ID) + `</section>`
+}
+
+func profileStatus(id string) string {
+	if status := user.Status(id); status != "" {
+		return `<p class="profile-status-text">` + html.EscapeString(status) + `</p>`
+	}
+	return ""
 }
 
 func personPublications(owner, updates, articles string, own bool) string {
@@ -344,16 +351,10 @@ func profileHeader(r *http.Request, person *auth.Account, own bool) string {
 	}
 	b.WriteString(`</div>`)
 	b.WriteString(personFacts(person))
-	status := user.Status(person.ID)
-	if status != "" {
-		b.WriteString(`<p>` + html.EscapeString(status) + `</p>`)
-	}
 	if own {
-		label := "Edit status"
-		if status == "" {
-			label = "Add status"
-		}
-		b.WriteString(`<details><summary>` + label + `</summary>` + statusForm(r, person.ID) + `</details>`)
+		b.WriteString(statusForm(r, person.ID))
+	} else {
+		b.WriteString(profileStatus(person.ID))
 	}
 	b.WriteString(`</section>`)
 	return b.String()
