@@ -177,7 +177,15 @@ func TestWorkspaceOnboardingBrowser(t *testing.T) {
 		run("follow Library creation link", chromedp.Click(`main a[href="/notes?new=1"]`, chromedp.ByQuery), chromedp.WaitVisible(`main input[name="title"]`, chromedp.ByQuery), chromedp.Poll(`location.pathname==='/notes' && new URLSearchParams(location.search).get('new')==='1'`, nil, chromedp.WithPollingTimeout(5*time.Second)))
 
 	}
-	run("open native Social composer from Feed", chromedp.Navigate(origin+"/home?view=feed"), chromedp.WaitVisible("#home-social a[href='/social#social-form']", chromedp.ByQuery), chromedp.Click("#home-social a[href='/social#social-form']", chromedp.ByQuery), chromedp.Poll(`location.pathname === '/social' && document.readyState === 'complete' && !!document.querySelector('#social-content')`, nil, chromedp.WithPollingTimeout(5*time.Second)))
+	const socialComposerLink = "#home-social a[href='/social#social-form']"
+	run("find native Social composer in Feed", chromedp.Navigate(origin+"/home?view=feed"), chromedp.WaitVisible(socialComposerLink, chromedp.ByQuery))
+	// RunResponse waits for the document navigation initiated by the actual
+	// click. Polling immediately after Click can bind to the outgoing document's
+	// execution context, which Chrome destroys during navigation.
+	run("open native Social composer from Feed", chromedp.ActionFunc(func(ctx context.Context) error {
+		_, err := chromedp.RunResponse(ctx, chromedp.Click(socialComposerLink, chromedp.ByQuery))
+		return err
+	}), chromedp.WaitVisible("#social-content", chromedp.ByQuery), chromedp.Poll(`location.pathname === '/social' && location.hash === '#social-form' && document.readyState === 'complete' && !!document.querySelector('#social-content')`, nil, chromedp.WithPollingTimeout(5*time.Second)))
 	// Wait for the destination document before submitting; a node from the
 	// previous navigation can otherwise become stale between CDP actions.
 	run("publish a native update", chromedp.Evaluate(`(() => {
