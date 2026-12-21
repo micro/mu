@@ -101,13 +101,14 @@ func conversationPane(accountID string, t *thread.Thread, msgs []thread.Message,
 	}
 
 	var b strings.Builder
-	b.WriteString(`<div class="ib-conv page-stack"><div class="ib-head metadata-row"><span class="pill">` +
-		html.EscapeString(app.ClientName(t.Client)) + `</span><span class="ib-started">started ` +
-		html.EscapeString(app.TimeAgo(t.Started)) + `</span></div>`)
+	// Individual messages already show their actual timestamps.
+	b.WriteString(`<div class="ib-conv page-stack">`)
 	if titled {
 		b.WriteString(`<h2 class="ib-title">` + html.EscapeString(subject) + `</h2>`)
 	}
-	b.WriteString(partyLine(accountID, t))
+	if t.Client != "mail" {
+		b.WriteString(partyLine(accountID, t))
+	}
 	b.WriteString(app.ConversationActivity("/agent?view=activity-status&thread=" + url.QueryEscape(t.ID)))
 	if trimmed {
 		b.WriteString(`<p class="ib-trimmed">Showing the most recent ` +
@@ -266,6 +267,8 @@ func actionBar(t *thread.Thread, to string, canAssign bool, inline ...bool) stri
 	var b strings.Builder
 	b.WriteString(`<div class="ib-reply form-actions">`)
 	switch {
+	case t.Client == thread.WebClient:
+		b.WriteString(app.ActionLink("/?session="+url.QueryEscape(t.ID), "Open chat"))
 	case to != "" && !(len(inline) > 0 && inline[0]):
 		subject := strings.TrimSpace(t.Subject)
 		if subject == "" {
@@ -509,7 +512,7 @@ func messageBlock(accountID string, t *thread.Thread, m thread.Message, subject 
 		rendered = mail.Rendered(&mail.Message{Body: m.Text, FromID: m.From})
 	}
 	if rendered != "" {
-		return `<div class="ib-msg card page-stack ib-person">` + fromLine(who, m.At) + addressLine(m) +
+		return `<div class="ib-msg card page-stack ib-person">` + mailByline(who, m) +
 			`<div class="ib-body">` + rendered + `</div></div>`
 	}
 	// What they wrote, and — folded away — the part of it that is this
@@ -519,7 +522,7 @@ func messageBlock(accountID string, t *thread.Thread, m thread.Message, subject 
 	// renderer above and come out with working links, and what a person wrote
 	// came out as text — so the same URL in the same conversation was clickable
 	// on one line and not on the next. See app.Linkify for the ordering.
-	return `<div class="ib-msg card page-stack ib-person">` + fromLine(who, m.At) + addressLine(m) +
+	return `<div class="ib-msg card page-stack ib-person">` + mailByline(who, m) +
 		`<div class="ib-body ib-typed">` + app.Linkify(html.EscapeString(body)) + `</div>` +
 		quotedBlock(quote) + `</div>`
 }
@@ -598,6 +601,12 @@ func runTools(workflow string) string {
 	return Tools(workflow)
 }
 
+// mailByline shows the sender and one timestamp, with full addresses on
+// demand. Keep the recipient visible so aliases and mailbox identity are clear.
+func mailByline(who string, m thread.Message) string {
+	return `<div class="ib-mail-byline">` + fromLine(who, m.At) + addressLine(m) + `</div>`
+}
+
 // addressLine is who a message was from and who it was sent to, in full.
 //
 // The addresses, not the names — the name is on the line above and this is the
@@ -625,7 +634,12 @@ func addressLine(m thread.Message) string {
 	if to != "" {
 		parts = append(parts, `<span><span class="ib-addr-k">to</span> `+html.EscapeString(to)+`</span>`)
 	}
-	return `<div class="ib-addrs section-actions text-muted">` + strings.Join(parts, `<span class="ib-addr-sep">·</span>`) + `</div>`
+	label := "Message details"
+	if to != "" {
+		label = "to " + to
+	}
+	return `<details class="ib-address-details"><summary>` + html.EscapeString(label) + `</summary><div class="ib-addrs text-muted">` +
+		strings.Join(parts, "") + `</div></details>`
 }
 
 // mailBody returns only locally cached HTML. Older transcripts use their

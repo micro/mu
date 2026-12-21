@@ -59,12 +59,9 @@ func TestMorningBriefProviderWeatherAndRecovery(t *testing.T) {
 		if !strings.Contains(got, "16 December 2026.\n\n"+line) || strings.Contains(got, "Invented") {
 			t.Fatal(got)
 		}
-		if strings.Contains(raw, "overview") {
-			if !strings.Contains(got, "Today.") {
-				t.Fatal(got)
-			}
-		} else if !strings.Contains(got, "Breakfast") || strings.Contains(got, "## Brief") {
-			t.Fatal(got)
+		if !strings.Contains(got, "## Brief\n\nUpcoming: 09:00 Breakfast.") ||
+			!strings.Contains(got, "## Upcoming") || !strings.Contains(got, "Breakfast") {
+			t.Fatal("fallback lost the substantive overview", got)
 		}
 	}
 }

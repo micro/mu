@@ -408,20 +408,6 @@ func conversation(w http.ResponseWriter, r *http.Request, accountID, id string, 
 		return
 	}
 
-	if !t.Imported && t.Client == thread.WebClient && r.Method == http.MethodGet && !app.WantsJSON(r) {
-		http.Redirect(w, r, "/?session="+url.QueryEscape(t.ID), http.StatusSeeOther)
-		return
-	}
-
-	if !t.Imported && r.Method == http.MethodGet && !app.WantsJSON(r) && t.Client == "mail" {
-		for _, message := range thread.Messages(accountID, id, MessagesShown) {
-			if strings.Contains(message.To, "+checkin@") {
-				http.Redirect(w, r, "/checkin?id="+url.QueryEscape(id), http.StatusSeeOther)
-				return
-			}
-		}
-	}
-
 	subject := strings.TrimSpace(t.Subject)
 	if subject == "" {
 		subject = "Untitled"
@@ -430,35 +416,15 @@ func conversation(w http.ResponseWriter, r *http.Request, accountID, id string, 
 	// Opening it is reading it. Before rendering, so a reload of the page you
 	// are already on does not still show it bold.
 	all := filterThreads(r, inboxThreads(accountID, r.URL.Path))
-	wasUnread := thread.Unread(*t)
 	thread.MarkSeen(accountID, t.ID)
 
 	var b strings.Builder
 	// The same width as the list. It was wider to hold a second column, and
 	// there is no second column.
 	b.WriteString(`<div class="ib page-stack" data-inbox-watch="` + html.EscapeString(t.Updated.Format(time.RFC3339Nano)) + `">`)
-	// Where you came from, and what you can do to this — one bar rather than
-	// three loose things stacked above the conversation. See app.Actions.
-	toolbar := []string{app.ConversationSave(t.ID, t.Saved, auth.CSRFToken(r), inboxURL(r, t.ID)), unreadButton(r, t.ID, wasUnread), deleteButton(r, t.ID)}
+	// Keep reading controls in the Inbox, regardless of the thread's transport.
+	b.WriteString(inboxReaderToolbar(r, t, all))
 
-	for i, item := range all {
-		if item.ID != id {
-			continue
-		}
-		var links []string
-		if i > 0 {
-			links = append(links, `<a class="btn" href="`+html.EscapeString(inboxURL(r, all[i-1].ID))+`">Previous</a>`)
-		}
-		if i+1 < len(all) {
-			links = append(links, `<a class="btn" href="`+html.EscapeString(inboxURL(r, all[i+1].ID))+`">Next</a>`)
-		}
-		if len(links) > 0 {
-			toolbar = append(toolbar, links...)
-		}
-		break
-	}
-
-	b.WriteString(app.Actions(app.TextLink("Inbox", inboxURL(r, "")), toolbar...))
 	status := ""
 	if ReplyStatus != nil {
 		status = ReplyStatus(accountID, t.ID)
@@ -484,15 +450,54 @@ func conversation(w http.ResponseWriter, r *http.Request, accountID, id string, 
 	// saying what it is not.
 	msgs := thread.Messages(accountID, t.ID, MessagesShown)
 	assign, reply := "", ""
-	if !t.Imported {
+	if !t.Imported && t.Client != thread.WebClient {
 		assign = assignDialog(r, accountID, t, replyTo(accountID, t, msgs))
 		reply = inlineReply(r, accountID, t, msgs, draft...)
 	}
 	b.WriteString(conversationPane(accountID, t, msgs, len(msgs) >= MessagesShown, false,
 		assign, reply))
+	if !t.Imported && t.Client == "mail" {
+		for _, message := range msgs {
+			if strings.Contains(message.To, "+checkin@") {
+				b.WriteString(`<div class="form-actions">` + app.ActionLink("/checkin?id="+url.QueryEscape(id), "Open check-in") + `</div>`)
+				break
+			}
+		}
+	}
 	b.WriteString(`</div>`)
 
 	app.Respond(w, r, app.Response{Title: subject, Description: "A conversation", HTML: b.String()})
+}
+
+// inboxReaderToolbar retains the current collection and filter. Mutations
+// are in the shared action menu, while paging controls stay visible.
+func inboxReaderToolbar(r *http.Request, t *thread.Thread, all []thread.Thread) string {
+	var previous, next string
+	for i, item := range all {
+		if item.ID != t.ID {
+			continue
+		}
+		if i > 0 {
+			previous = inboxURL(r, all[i-1].ID)
+		}
+		if i+1 < len(all) {
+			next = inboxURL(r, all[i+1].ID)
+		}
+		break
+	}
+	page := func(destination, label, glyph string) string {
+		if destination == "" {
+			return `<span class="mini-btn ib-page-disabled" aria-disabled="true" aria-label="` + label + `">` + glyph + `</span>`
+		}
+		return `<a class="mini-btn" href="` + html.EscapeString(destination) + `" title="` + label + `" aria-label="` + label + `">` + glyph + `</a>`
+	}
+	return `<nav class="ib-toolbar" aria-label="Inbox message controls">` +
+		app.TextLink("Inbox", inboxURL(r, "")) +
+		`<div class="ib-toolbar-actions"><details class="action-menu"><summary class="mini-btn" aria-label="Message actions">⋯</summary><div class="action-menu-items">` +
+		app.ConversationSave(t.ID, t.Saved, auth.CSRFToken(r), inboxURL(r, t.ID)) +
+		unreadButton(r, t.ID) + deleteButton(r, t.ID) +
+		`</div></details><div class="ib-pager" aria-label="Previous and next messages">` +
+		page(previous, "Previous", "‹") + page(next, "Next", "›") + `</div></div></nav>`
 }
 
 // boxOfThread is which mailbox a conversation belongs in: the agent it is with.

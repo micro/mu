@@ -10,6 +10,7 @@ package inbox
 import (
 	"html"
 	"net/http"
+	"net/url"
 	"strings"
 	"time"
 
@@ -31,6 +32,7 @@ func deleteButton(r *http.Request, id string) string {
 		`onsubmit="return confirm('Delete this conversation? What was said in it is gone.')">` +
 		`<input type="hidden" name="id" value="` + html.EscapeString(id) + `">` +
 		`<input type="hidden" name="_csrf" value="` + html.EscapeString(auth.CSRFToken(r)) + `">` +
+		`<input type="hidden" name="return" value="` + html.EscapeString(inboxURL(r, "")) + `">` +
 		`<button class="btn btn-danger" type="submit">Delete</button></form>`
 }
 
@@ -54,22 +56,17 @@ func DeleteHandler(w http.ResponseWriter, r *http.Request) {
 		// nothing rather than removing theirs.
 		thread.Delete(acc.ID, id)
 	}
-	http.Redirect(w, r, "/inbox", http.StatusSeeOther)
+	http.Redirect(w, r, inboxListReturn(r), http.StatusSeeOther)
 }
 
 // unreadButton is the control on an open conversation.
 //
-// Shown only on one that was unread when you opened it, because that is when
-// somebody wants it: marking unread something you had already dealt with is a
-// thing nobody does, and a control offered always is one more piece of
-// furniture on every page.
-func unreadButton(r *http.Request, id string, wasUnread bool) string {
-	if !wasUnread {
-		return ""
-	}
+// Any read conversation can be returned to the unread collection.
+func unreadButton(r *http.Request, id string) string {
 	return `<form class="form-action" method="post" action="/inbox/unread">` +
 		`<input type="hidden" name="id" value="` + html.EscapeString(id) + `">` +
 		`<input type="hidden" name="_csrf" value="` + html.EscapeString(auth.CSRFToken(r)) + `">` +
+		`<input type="hidden" name="return" value="` + html.EscapeString(inboxURL(r, "")) + `">` +
 		`<button class="btn" type="submit">Mark unread</button></form>`
 }
 
@@ -103,7 +100,18 @@ func UnreadHandler(w http.ResponseWriter, r *http.Request) {
 	// Back to the list rather than to the conversation: you have just said you
 	// have not dealt with this, and returning you to it would mark it read
 	// again on the next render.
-	http.Redirect(w, r, "/inbox", http.StatusSeeOther)
+	http.Redirect(w, r, inboxListReturn(r), http.StatusSeeOther)
+}
+
+// inboxListReturn accepts only Inbox collection paths and preserves the
+// supported filter/page values, never arbitrary redirect destinations.
+func inboxListReturn(r *http.Request) string {
+	u, err := url.Parse(r.FormValue("return"))
+	if err != nil || u.IsAbs() || u.Host != "" || u.Opaque != "" || strings.Contains(u.Path, "\\") ||
+		(u.Path != "/inbox" && !strings.HasPrefix(u.Path, "/inbox/")) {
+		return "/inbox"
+	}
+	return inboxURL(&http.Request{URL: u}, "")
 }
 
 // markRead uses the same local mailbox selection as the list. No service fetches.

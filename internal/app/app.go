@@ -584,8 +584,8 @@ func RenderBriefMail(v, base string) string {
 	body := styleBrief(string(renderMarkdown([]byte(briefMarkup(v)), false, false, 0, base)))
 	return strings.NewReplacer(
 		`<div class="morning-brief" style="`, `<div class="morning-brief" style="font:16px/1.55 Arial,sans-serif;max-width:620px;overflow-wrap:anywhere;`,
-		`<h2`, `<h2 style="font-size:16px;line-height:1.4;font-weight:600;margin:22px 0 6px;padding:0;border:0"`,
-		`<h3`, `<h3 style="font-size:16px;line-height:1.4;font-weight:600;margin:16px 0 4px;padding:0;border:0"`,
+		`<h2`, `<h2 style="font-size:20px;line-height:1.35;font-weight:700;margin:24px 0 8px;padding:0;border:0"`,
+		`<h3`, `<h3 style="font-size:15px;line-height:1.45;font-weight:600;margin:14px 0 4px;padding:0;border:0"`,
 		`<a `, `<a style="color:inherit;font-size:inherit;text-decoration:none;font-weight:600" `,
 		`<blockquote>`, `<blockquote style="margin:8px 0;padding:0;border:0">`,
 		`<p>`, `<p style="margin:8px 0">`,

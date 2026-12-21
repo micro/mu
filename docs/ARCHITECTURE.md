@@ -125,6 +125,9 @@ navigation. They do not define the hierarchy of the full runtime.
   the address book in its recipient picker and contacts can open the Inbox
   editor; New chat selects a group through its existing membership service.
   Group invitations and chat history are Inbox activity, not group management.
+  The Messages reader stays in Inbox for local mail and conversation previews.
+  Its paging retains the collection/filter, and Open chat explicitly hands
+  an assistant conversation off to the canonical Agent composer.
   Agents own their conversation execution; Work and Scheduled belong to Agents,
   with their outcomes linked to the source conversation and Inbox.
 - Apps are used in Apps, configured and published in Studio. Both use the same

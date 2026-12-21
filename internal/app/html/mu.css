@@ -846,16 +846,30 @@ body.signed-in:has(.room-layout,.conversation-layout)>footer{display:none}
 .conversation-context{grid-column:1/-1;display:flex;align-items:baseline;flex-wrap:wrap;gap:6px 12px;font-size:.8rem;color:#666}
 .conversation-title,.conversation-context>span{min-width:0;overflow-wrap:anywhere}
 .ib-conv{gap:16px;min-width:0}
-.ib-head,.ib-from{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:4px 16px}
+.ib-conv [data-conversation-activity]:empty,.ib-reply:empty{display:none}
+.ib-from{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:4px 16px}
+.ib-toolbar,.ib-toolbar-actions,.ib-pager{display:flex;align-items:center;gap:8px;min-width:0;flex-wrap:nowrap}
+.ib-toolbar{justify-content:space-between}
+.ib-toolbar .action-menu,.ib-toolbar .action-menu[open]{margin:0}
+.ib-toolbar .action-menu-items{inset-inline-start:auto;inset-inline-end:0}
+.ib-toolbar .mini-btn{box-sizing:border-box;flex:none;min-width:36px;min-height:36px;padding:4px 10px;margin:0;text-decoration:none}
+.ib-pager .mini-btn{font-size:1.3rem;line-height:1}
+.ib-page-disabled{opacity:.4;pointer-events:none}
+.ib-mail-byline{display:flex;flex-direction:column;gap:2px;min-width:0}
+.ib-mail-byline .ib-from{align-items:center}
+.ib-mail-byline .ib-who-l{font-size:.95rem;font-weight:600}
+.ib-address-details{font-size:.8rem;color:var(--text-muted);overflow-wrap:anywhere}
+.ib-address-details summary{cursor:pointer;width:fit-content;max-width:100%;line-height:1.4}
+.ib-address-details .ib-addrs{display:flex;flex-direction:column;gap:2px;margin-top:4px}
 .ib-who-l{font-weight:var(--font-weight-medium);color:#222;overflow-wrap:anywhere}
-.ib-at,.ib-started{font-size:.75rem;color:#777;white-space:nowrap}
+.ib-at{font-size:.75rem;color:#777;white-space:nowrap}
 .ib-conv :is(.message-list,.bubble-list,.card-list){display:flex;flex-direction:column;gap:20px;min-width:0}
 .ib-conv .ib-msg{min-width:0;margin:0;padding:0;border:0;display:flex;flex-direction:column;gap:8px;overflow-wrap:anywhere}
 .ib-conv .ib-msg.card{padding:var(--section-padding)}
 .ib-body{min-width:0;line-height:1.6;overflow-wrap:anywhere}
 .ib-body>:first-child{margin-top:0}.ib-body>:last-child{margin-bottom:0}
 .ib-typed{white-space:pre-wrap}
-.ib-addrs{gap:4px 12px;font-size:.8rem;overflow-wrap:anywhere}
+.ib-addrs{font-size:.8rem;overflow-wrap:anywhere}
 .ib-conv .whatsapp-transcript,.ib-conv .sms-transcript{align-items:flex-start;gap:14px}
 .ib-conv .bubble,.sms-transcript .ib-msg{width:fit-content;max-width:88%;padding:10px 14px;border-radius:12px;background:#f5f5f5;min-width:min(220px,100%)}
 .ib-conv .bubble{background:#f0f6f1}
@@ -865,7 +879,7 @@ body.signed-in:has(.room-layout,.conversation-layout)>footer{display:none}
 .ib-conv .assistant-transcript .ib-person{padding:12px 14px;background:#f6f6f6;border-radius:6px}
 .ib-compose{margin-top:8px}.ib-compose textarea{width:100%;min-height:64px;resize:vertical}
 .ib-note-body{max-width:70ch;white-space:pre-wrap;line-height:1.7;overflow-wrap:anywhere}
-@media(max-width:480px){.ib-conv .bubble,.sms-transcript .ib-msg{max-width:96%}.ib-conv .ib-from{gap:4px 10px}.ib-addrs .ib-addr-sep{display:none}}
+@media(max-width:480px){.ib-conv .bubble,.sms-transcript .ib-msg{max-width:96%}.ib-conv .ib-from{gap:4px 10px}}
 
 
 /* The same compact composer for visitors and signed-in conversations. */
@@ -1998,7 +2012,7 @@ body>.page>header{background:var(--surface-raised)}
 .landing-preview{width:100%;margin:16px 0 24px}.landing-preview img{display:block;width:100%;height:auto;border-radius:12px;box-shadow:var(--surface-shadow)}.landing-preview figcaption{font-size:.75rem;color:var(--text-secondary);margin-top:8px}
 
 /* Disclosures need separation even inside wrappers without a layout gap. */
-details:not(.account-menu):not(.runtime-more):not(.action-menu):not(.collection-disclosure){margin-block:var(--space-4)}
+details:not(.account-menu):not(.runtime-more):not(.action-menu):not(.collection-disclosure):not(.ib-address-details){margin-block:var(--space-4)}
 /* The public page explains the product in four consistently aligned sections. */
 .landing-page.document-page main{width:100%;max-width:1040px;margin-inline:auto;padding:0 24px;box-sizing:border-box;gap:48px}
 .landing-page main>.landing-introduction:first-child{max-width:720px;padding:56px 0 0}
@@ -2068,10 +2082,10 @@ details:not(.account-menu):not(.runtime-more):not(.action-menu):not(.collection-
 .morning-brief>:first-child{margin-top:0;font-weight:600}
 .morning-brief>:last-child{margin-bottom:0}
 .morning-brief p{margin:6px 0}
-.morning-brief h2{font-weight:600;font-size:1em;margin:22px 0 8px;padding:0;border:0}
+.morning-brief h2{font-weight:700;font-size:1.25em;line-height:1.35;margin:24px 0 8px;padding:0;border:0}
 .morning-brief ul{margin:0;padding-left:1.2em}
 .morning-brief li+li{margin-top:8px}
-.morning-brief h3{font-weight:600;font-size:1em;margin:16px 0 4px;padding:0;border:0;line-height:1.4}
+.morning-brief h3{font-weight:600;font-size:.95em;line-height:1.45;margin:14px 0 4px;padding:0;border:0}
 .morning-brief p{line-height:1.55}
 .morning-brief h3+p{margin:4px 0 12px}
 .morning-brief a{color:inherit;font-weight:600;text-decoration:none;text-underline-offset:3px}
