@@ -24,6 +24,7 @@ import (
 	"mu/internal/auth"
 	"mu/internal/service"
 	"mu/internal/thread"
+	"mu/internal/tool"
 	"mu/internal/usage"
 	"mu/internal/userdb"
 	"mu/service/apps"
@@ -59,6 +60,12 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 				t.Fatal(err)
 			}
 		}
+	}
+	// Register the same tool descriptions as runtime startup. In these isolated
+	// browser tests the HTTP server is built directly, not through main.
+	tool.DeriveTools()
+	if len(api.Groups()) == 0 {
+		t.Fatal("tool directory fixture is empty")
 	}
 	for i, name := range []string{"Shopping List", "Reading Practice", "Quiet Time", "An app with a long name that should wrap on a small phone", "Meal Planner", "Notes", "Video Playlists", "Weather Explorer", "Maths", "Spelling", "Drawing"} {
 		if _, err := apps.CreateApp(owner, name, fmt.Sprintf("layout-app-%d", i), "A focused tool for everyday use.", "", "<p>Example</p>", "", 0, false); err != nil {
