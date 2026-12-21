@@ -113,7 +113,7 @@ func TestLandingCanvasBrowser(t *testing.T) {
 	ctx, cancel := context.WithTimeout(browserCtx, 30*time.Second)
 	defer cancel()
 
-	// Public navigation must remain distinguishable from the grey canvas,
+	// Public navigation must remain distinguishable from the paper-white canvas,
 	// including when the current tab changes, without scrolling sideways.
 	const publicTabContrast = `(() => {
 		const nav = document.querySelector('.public-app-hub > .page-menu');
@@ -273,7 +273,7 @@ func TestLandingCanvasBrowser(t *testing.T) {
                         intro.getBoundingClientRect().bottom < cards[0].getBoundingClientRect().top;
                 })()`, nil),
 				chromedp.WaitVisible(`.page-menu a[href="/studio"][aria-current="page"]`, chromedp.ByQuery),
-				chromedp.Poll(`getComputedStyle(document.body).backgroundColor === 'rgb(245, 245, 245)' && getComputedStyle(document.querySelector('.record-card')).backgroundColor === 'rgb(255, 255, 255)' && document.documentElement.scrollWidth <= innerWidth`, nil),
+				chromedp.Poll(`getComputedStyle(document.body).backgroundColor === 'rgb(250, 248, 243)' && getComputedStyle(document.querySelector('.record-card')).backgroundColor === 'rgb(255, 255, 255)' && document.documentElement.scrollWidth <= innerWidth`, nil),
 				chromedp.Click(`header a[href="/pricing"]`, chromedp.ByQuery),
 				chromedp.WaitVisible(`.plan-section a[href="/studio"]`, chromedp.ByQuery),
 				chromedp.Poll(`(() => {
