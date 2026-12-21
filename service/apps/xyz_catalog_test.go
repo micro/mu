@@ -251,21 +251,38 @@ func TestXYZSupersessionPreservesOldApp(t *testing.T) {
 	}
 }
 
-func TestNativeXYZLauncherRetiredFromDiscovery(t *testing.T) {
+func TestXYZCatalogueRetirementPreservesInstalledApps(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
-	const slug = "xyz-specialists-retirement-fixture"
-	a := &App{ID: "specialists-id", Slug: slug, Name: "Agents and workflows", HTML: "<p>Template runner</p>", Public: true}
-	a.Installation = &Installation{Catalog: defaultCatalogURL, Slug: "specialists", Managed: true, Fingerprint: appFingerprint(a)}
+	t.Setenv(xyzSyncSetting, "on")
+	const slug = "xyz-retired-package-fixture"
+	const source = "xyz-retired-source-fictional"
+	const newSlug = "xyz-retired-uninstalled-fixture"
+	const legacySlug = "xyz-retired-existing-fixture"
+	a := &App{ID: "retired-id", Slug: slug, Name: "Retired fixture", HTML: "<p>Original</p>", Public: true}
+	a.Installation = &Installation{Catalog: defaultCatalogURL, Slug: source, Managed: true, Fingerprint: appFingerprint(a)}
+	legacy := &App{ID: "retired-legacy-id", Slug: legacySlug, Name: "Archived", HTML: "<p>Original</p>", Public: true}
 	mutex.Lock()
-	apps[slug] = a
+	apps[slug], apps[legacySlug] = a, legacy
 	mutex.Unlock()
-	t.Cleanup(func() { mutex.Lock(); delete(apps, slug); mutex.Unlock() })
-	if !IsDirectoryDuplicate(slug) || GetApp(slug).ID != "specialists-id" {
-		t.Fatal("retired launcher must be hidden, not deleted")
+	t.Cleanup(func() {
+		mutex.Lock()
+		delete(apps, slug)
+		delete(apps, legacySlug)
+		delete(apps, newSlug)
+		mutex.Unlock()
+	})
+	entry := catalogEntry{Slug: source, Retired: true, Package: "https://raw.githubusercontent.com/micro/xyz/main/packages/retired.json"}
+	snapshot := catalogSnapshot{URL: "https://example.com/catalog.json", Entries: []catalogEntry{entry}}
+	if err := markXYZSupersessions(snapshot); err != nil || IsDirectoryDuplicate(slug) {
+		t.Fatal("third party catalogue cannot retire built-in installations", err)
 	}
-	for _, entry := range Public() {
-		if entry.Slug == slug {
-			t.Fatal("retired launcher remains discoverable")
+	snapshot.URL = defaultCatalogURL
+	if err := markXYZSupersessions(snapshot); err != nil || !IsDirectoryDuplicate(slug) || GetApp(slug).ID != "retired-id" {
+		t.Fatal("retired package must be hidden, not deleted", err)
+	}
+	for _, item := range Public() {
+		if item.Slug == slug {
+			t.Fatal("retired app remains discoverable")
 		}
 	}
 	mutex.Lock()
@@ -274,10 +291,22 @@ func TestNativeXYZLauncherRetiredFromDiscovery(t *testing.T) {
 	if IsDirectoryDuplicate(slug) {
 		t.Fatal("edited installations must remain discoverable")
 	}
-	if isRetiredXYZLauncher(&App{Slug: "specialists", Name: "Agents and workflows", HTML: "<p>Community app</p>", Public: true}) {
-		t.Fatal("unrelated community app was hidden")
+	mutex.Lock()
+	a.HTML = "<p>Original</p>"
+	mutex.Unlock()
+	snapshot.Entries[0].Retired = false
+	if err := markXYZSupersessions(snapshot); err != nil || IsDirectoryDuplicate(slug) {
+		t.Fatal("retirement must be reversible", err)
 	}
-	if (catalogEntry{Slug: "specialists"}).discoverable(defaultCatalogURL) || !(catalogEntry{Slug: "specialists"}).discoverable("https://example.com/catalog.json") || (catalogEntry{Slug: "example", Retired: true}).discoverable(defaultCatalogURL) {
+	if entry.discoverable() || !(catalogEntry{Slug: source}).discoverable() {
 		t.Fatal("incorrect catalogue retirement boundary")
+	}
+	archived := catalogEntry{Slug: newSlug, Retired: true}
+	if err := addXYZApp(archived, CreateRequest{Name: "Archived", HTML: "<p>Original</p>"}); err != nil || GetApp(newSlug) != nil {
+		t.Fatal("retired package must not create a new public app", err)
+	}
+	archived.Slug = legacySlug
+	if err := addXYZApp(archived, CreateRequest{Name: "Archived", HTML: "<p>Original</p>"}); err != nil || !IsDirectoryDuplicate(legacySlug) || GetApp(legacySlug).ID != "retired-legacy-id" {
+		t.Fatal("verified legacy retirement must preserve identity", err)
 	}
 }

@@ -43,8 +43,8 @@ type catalogEntry struct {
 
 // Discoverable packages may be installed from the catalogue. Retired packages
 // remain available at their original package URLs for existing installations.
-func (e catalogEntry) discoverable(source string) bool {
-	return !e.Retired && e.SupersededBy == "" && !nativeXYZLauncher(source, e.Slug)
+func (e catalogEntry) discoverable() bool {
+	return !e.Retired && e.SupersededBy == ""
 }
 
 type catalogSnapshot struct {
@@ -125,7 +125,7 @@ func parseCatalog(body []byte, source string) ([]catalogEntry, error) {
 			return nil, fmt.Errorf("invalid catalogue replacement")
 		}
 		for _, target := range entries {
-			if target.Slug == e.SupersededBy && (target.SupersededBy != "" || target.Retired || nativeXYZLauncher(source, target.Slug)) {
+			if target.Slug == e.SupersededBy && (target.SupersededBy != "" || target.Retired) {
 				return nil, fmt.Errorf("catalogue replacement must be current")
 			}
 		}
@@ -258,7 +258,7 @@ func serveCatalog(w http.ResponseWriter, r *http.Request, fetch catalogFetch) {
 				break
 			}
 		}
-		if selected == nil || !selected.discoverable(snapshot.URL) || selected.SHA256 != r.PostFormValue("sha256") {
+		if selected == nil || !selected.discoverable() || selected.SHA256 != r.PostFormValue("sha256") {
 			app.Error(w, r, http.StatusConflict, "The catalogue changed. Reload it before installing.")
 			return
 		}
@@ -311,7 +311,7 @@ func serveCatalog(w http.ResponseWriter, r *http.Request, fetch catalogFetch) {
 	if len(snapshot.Entries) > 0 {
 		b.WriteString(`<div class="card-grid app-directory-grid">`)
 		for _, e := range snapshot.Entries {
-			if !e.discoverable(snapshot.URL) {
+			if !e.discoverable() {
 				continue
 			}
 			fmt.Fprintf(&b, `<article class="record-card app-directory-card"><div class="directory-heading"><img class="directory-icon" width="32" height="32" alt="" src="data:image/svg+xml;base64,%s"><h2 class="m-0">%s</h2></div>%s`, base64.StdEncoding.EncodeToString([]byte(e.Icon)), html.EscapeString(e.Name), appDescription(e.Description))
