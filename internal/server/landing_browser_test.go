@@ -158,7 +158,8 @@ func TestLandingCanvasBrowser(t *testing.T) {
       !document.querySelector('.guest-start a[href="/signup"]') &&
       document.querySelector('header a[href="/signup"]').textContent==='Signup' &&
       document.querySelector('header a[href="/login"]').textContent==='Login' &&
-      document.querySelector('footer a[href="https://heymicro.org/about/"]') &&
+      document.querySelector('footer a[href="/about"]') &&
+      ![...document.querySelectorAll('header a, nav a, footer a')].some(a=>a.hostname==='heymicro.org'||a.hostname.endsWith('.heymicro.org')) &&
       document.querySelector('#guest-home-title').textContent==='Micro' &&
       [...document.querySelectorAll('.public-app-hub>.view-tabs a')].map(a=>a.textContent).join(' ')==='Home Apps Kids' &&
 						document.documentElement.scrollWidth <= innerWidth &&

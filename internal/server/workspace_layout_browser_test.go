@@ -241,11 +241,11 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 			check := func() {
 				t.Helper()
 				var valid bool
-				if err := chromedp.Run(ctx, chromedp.Evaluate(fmt.Sprintf(`(()=>{const n=document.querySelector('.runtime-navigation').getBoundingClientRect();return innerWidth===%d&&document.documentElement.scrollWidth<=%d+1&&n.left>=0&&n.right<=%d+1&&n.top>=0&&n.bottom<=900+1})()`, width, width, width), &valid)); err != nil {
+				if err := chromedp.Run(ctx, chromedp.Evaluate(fmt.Sprintf(`(()=>{const n=document.querySelector('.runtime-navigation').getBoundingClientRect();return ![...document.querySelectorAll('header a, nav a, footer a')].some(a=>a.hostname==='heymicro.org'||a.hostname.endsWith('.heymicro.org'))&&innerWidth===%d&&document.documentElement.scrollWidth<=%d+1&&n.left>=0&&n.right<=%d+1&&n.top>=0&&n.bottom<=900+1})()`, width, width, width), &valid)); err != nil {
 					t.Fatal(err)
 				}
 				if !valid {
-					t.Fatalf("%s at %dpx: viewport expanded or navigation escaped visible screen", route, width)
+					t.Fatalf("%s at %dpx: unexpected product website link, viewport expansion or offscreen navigation", route, width)
 				}
 			}
 			check()
@@ -267,7 +267,7 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 						!!title && main.querySelectorAll('h1').length === 1 &&
 						Math.abs(title.getBoundingClientRect().left-main.getBoundingClientRect().left-parseFloat(getComputedStyle(main).paddingLeft)) < 2 &&
 						!!content &&
-						!!footer?.querySelector('a[href="/install"]') && !!footer?.querySelector('a[href="https://heymicro.org/about/"]')};
+						!!footer?.querySelector('a[href="/install"]') && !!footer?.querySelector('a[href="/about"]')};
 				})()`, &frame)); err != nil || !frame.Valid {
 					t.Fatalf("reference shell on %s at %dpx: %+v (%v)", route, width, frame, err)
 				}
@@ -284,14 +284,14 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 					t.Fatalf("shared neutral tabs on %s at %dpx: %v", route, width, err)
 				}
 			}
-			if route == "/home" {
+			if route == "/home" || route == "/home?ask="+chat.ID {
 				var compact bool
 				if err := chromedp.Run(ctx, chromedp.Evaluate(`(() => {
 					const search=document.querySelector('.home-links a[href="/search"]').getBoundingClientRect();
 					const chats=document.querySelector('.home-links a[href="/inbox?view=chats"]').getBoundingClientRect();
 					const input=document.querySelector('[data-home-prompt] .composer').getBoundingClientRect();
-					const gap=input.top-search.bottom;
-					return Math.abs(chats.top-search.top)<2 && gap>=0 && gap<=24 && input.left>=0 && input.right<=innerWidth;
+					const gap=search.top-input.bottom;
+					return Math.abs(chats.top-search.top)<2 && gap>=4 && gap<=24 && input.left>=0 && input.right<=innerWidth;
 				})()`, &compact)); err != nil || !compact {
 					t.Fatalf("Home links and composer must stay together at %dpx: %v", width, err)
 				}

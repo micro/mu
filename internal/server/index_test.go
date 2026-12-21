@@ -246,7 +246,7 @@ func TestHostedWorkspaceEntryPoints(t *testing.T) {
 		}
 		if tc.path == "/" {
 			body := w.Body.String()
-			if !strings.Contains(body, `href="/login"`) || !strings.Contains(body, `href="/apps?pricing=free"`) || !strings.Contains(body, "https://heymicro.org/about/") ||
+			if !strings.Contains(body, `href="/login"`) || !strings.Contains(body, `href="/apps?pricing=free"`) || !strings.Contains(body, `href="/about"`) || strings.Contains(body, "heymicro.org") ||
 				!strings.Contains(body, `href="/pricing"`) || strings.Contains(body, `landing-introduction`) {
 				t.Fatal("public app hub is missing app or sign-in navigation")
 			}
