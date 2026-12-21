@@ -153,7 +153,9 @@ func TestRootProtocolDispatch(t *testing.T) {
 
 func TestHostedWorkspaceEntryPoints(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
-	t.Setenv("MU_DOMAIN", "micro.mu")
+	// Set the guest assistant policy independently of the public Host fixture.
+	// Configuring the canonical hosted domain would also enable moderation for
+	// newly submitted apps; this journey exercises the existing free catalogue.
 	t.Setenv("MU_PUBLIC_DEMO", "true")
 	const owner = "asim"
 	const community = "public-hub-test-owner"
@@ -209,9 +211,13 @@ func TestHostedWorkspaceEntryPoints(t *testing.T) {
 					t.Errorf("guest Home is missing %s", control)
 				}
 			}
-			if !strings.Contains(body, `Shopping List`) || strings.Contains(body, "Preview the Feed") || strings.Contains(body, "Plan my morning.") ||
-				strings.Contains(body, "/apps/hub-paid-fixture") || strings.Contains(body, "/apps/hub-private-fixture") {
-				t.Fatal("public app hub must show free public apps only")
+			if !strings.Contains(body, `href="/apps/hub-free-fixture" class="launcher-tile"`) || !strings.Contains(body, "Shopping List") {
+				t.Fatal("guest Home is missing the curated free shopping app")
+			}
+			for _, excluded := range []string{"Preview the Feed", "Plan my morning.", "/apps/hub-paid-fixture", "/apps/hub-private-fixture"} {
+				if strings.Contains(body, excluded) {
+					t.Fatalf("unexpected guest Home content: %s", excluded)
+				}
 			}
 		}
 		if (tc.path == "/" || tc.path == "/?view=kids") && strings.Contains(w.Body.String(), "hub-community-fixture") {
