@@ -2183,3 +2183,12 @@ details:not(.account-menu):not(.runtime-more):not(.action-menu):not(.collection-
  .home-launcher #home-apps .launcher-grid,#guest-apps .launcher-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
 }
 @media(max-width:369px){#guest-apps .launcher-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+#guest-services .service-shortcuts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 4px;padding:0}
+#guest-services .service-shortcuts>a{min-width:0;padding:4px 0;gap:5px}
+@media(max-width:760px){
+ #guest-services .service-icon{width:40px;height:40px;border-radius:10px}
+ #guest-services .service-icon img{width:22px;height:22px}
+ #guest-services .service-shortcuts>a{font-size:.8125rem}
+}
+@media(max-width:369px){#guest-services{padding-inline:10px}}
+@media(min-width:960px){#guest-services .service-shortcuts{grid-template-columns:repeat(8,minmax(0,1fr))}}

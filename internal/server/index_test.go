@@ -106,14 +106,19 @@ func TestGuestServiceShortcuts(t *testing.T) {
 			t.Setenv("GOOGLE_API_KEY", tc.key)
 			quota.Enabled = func() bool { return tc.metered }
 			body := guestServicesHTML()
-			for _, path := range []string{"/news", "/video", "/web", "/markets", "/social", "/islam", "/services"} {
+			for _, path := range []string{"/news", "/video", "/web", "/markets", "/social", "/islam", "/maps", "/services"} {
 				if !strings.Contains(body, `href="`+path+`"`) {
 					t.Errorf("missing public shortcut %s", path)
 				}
 			}
-			paths := []string{"/islam", "/markets", "/news", "/social", "/video"}
+			if strings.Count(body, "<a ") != 9 { // Eight shortcuts plus the directory link.
+				t.Fatal("expected eight public services and one directory link")
+			}
+			paths := []string{"/islam", "/maps", "/markets", "/news", "/social", "/video"}
 			if tc.weather {
 				paths = append(paths, "/weather")
+			} else {
+				paths = append([]string{"/blog"}, paths...)
 			}
 			paths = append(paths, "/web")
 			last := -1
