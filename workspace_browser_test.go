@@ -231,12 +231,12 @@ func TestWorkspaceOnboardingBrowser(t *testing.T) {
 	run("log out via menu", chromedp.Click(".account-menu summary", chromedp.ByQuery),
 		chromedp.WaitVisible(".account-menu-links a[href='/logout']", chromedp.ByQuery),
 		chromedp.Click(".account-menu-links a[href='/logout']", chromedp.ByQuery),
-		chromedp.WaitVisible("a.btn[href='/signup']", chromedp.ByQuery))
+		chromedp.WaitVisible("header a[href='/signup']", chromedp.ByQuery))
 	screenshot("start-mobile")
 	run("guest sees only public author content", chromedp.Navigate(origin+"/@"+username), chromedp.WaitVisible(".ib-person", chromedp.ByQuery), chromedp.Poll(`document.querySelector('.ib-person').textContent.includes('Public fixture article') && document.querySelector('.ib-person').textContent.includes('A useful update from this local workspace.') && !/Private fixture draft|Workspace fixture|Here now|Edit profile|Add status|Conversations with/.test(document.querySelector('.ib-person').textContent)`, nil, chromedp.WithPollingTimeout(5*time.Second)))
 	screenshot("public-author-guest-mobile")
-	run("return to landing", chromedp.Navigate(origin+"/"), chromedp.WaitVisible("a.btn[href='/signup']", chromedp.ByQuery))
-	run("open signup", chromedp.Click("a.btn[href='/signup']", chromedp.ByQuery),
+	run("return to landing", chromedp.Navigate(origin+"/"), chromedp.WaitVisible("header a[href='/signup']", chromedp.ByQuery))
+	run("open signup", chromedp.Click("header a[href='/signup']", chromedp.ByQuery),
 		chromedp.WaitVisible("form#signup input#id", chromedp.ByQuery))
 	screenshot("signup-mobile")
 	// This is the local, first-party arithmetic challenge rendered by Mu. No
@@ -275,7 +275,7 @@ func TestWorkspaceOnboardingBrowser(t *testing.T) {
 	screenshot("home-desktop")
 	run("log out", chromedp.Click(".account-menu summary", chromedp.ByQuery),
 		chromedp.Click(".account-menu-links a[href='/logout']", chromedp.ByQuery),
-		chromedp.WaitVisible("a.btn[href='/signup']", chromedp.ByQuery))
+		chromedp.WaitVisible("header a[href='/signup']", chromedp.ByQuery))
 	run("sign in as administrator to send a message", chromedp.Navigate(origin+"/login?redirect=%2Fchats"),
 		chromedp.WaitVisible("form#login #id", chromedp.ByQuery),
 		chromedp.SendKeys("form#login #id", username, chromedp.ByQuery),
@@ -314,7 +314,7 @@ func TestWorkspaceOnboardingBrowser(t *testing.T) {
 		chromedp.WaitVisible("details:has(a[href='/@workspace_member']) summary .count-badge.info", chromedp.ByQuery))
 	run("log out administrator", chromedp.Click(".account-menu summary", chromedp.ByQuery),
 		chromedp.Click(".account-menu-links a[href='/logout']", chromedp.ByQuery),
-		chromedp.WaitVisible("a.btn[href='/signup']", chromedp.ByQuery))
+		chromedp.WaitVisible("header a[href='/signup']", chromedp.ByQuery))
 	stop()
 	start()
 	run("sign in after restart with a return destination", chromedp.Navigate(origin+"/login?redirect=%2Fagent%3Fview%3Dchats"),
@@ -336,7 +336,7 @@ func TestWorkspaceOnboardingBrowser(t *testing.T) {
 		chromedp.Poll(`document.body.innerText.includes('404 page not found') && !document.querySelector('#app-frame')`, nil, chromedp.WithPollingTimeout(5*time.Second)))
 	run("log out member", chromedp.Navigate(origin+"/home"), chromedp.WaitVisible("[data-home-workspace]", chromedp.ByQuery), chromedp.Click(".account-menu summary", chromedp.ByQuery),
 		chromedp.Click(".account-menu-links a[href='/logout']", chromedp.ByQuery),
-		chromedp.WaitVisible("a.btn[href='/signup']", chromedp.ByQuery))
+		chromedp.WaitVisible("header a[href='/signup']", chromedp.ByQuery))
 	run("sign in as owner with app destination", chromedp.Navigate(origin+"/login?redirect=%2Fapps%2Fworkspace-fixture"),
 		chromedp.WaitVisible("form#login #id", chromedp.ByQuery),
 		chromedp.SendKeys("form#login #id", username, chromedp.ByQuery),

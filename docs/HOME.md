@@ -1,19 +1,15 @@
 # Home
 
 Home is the launcher for your personal space at `/home`. It brings apps,
-recent activity and a view of the day together. The public `/` page introduces
-Micro; signed-in visitors continue to Home.
+recent activity and a view of the day together. The public `/` page is a useful start page for all installations; signed-in visitors continue to Home.
 
-Open a free public app and choose **Add to Home** to keep it on your account.
-It appears before the usual app tiles, including on another device. **Remove
-from Home** only removes the shortcut; it does not delete the app or its data.
-Home displays up to eight apps (six on phones), with saved apps first. The Apps link opens the full directory.
+Open an eligible free app and choose **Pin to Home** to keep the shortcut on your account, including on another device. **Unpin from Home** only removes the shortcut, not the app or its data. Pinned apps contains only explicit pins; Recent is independent. The Apps heading opens the full directory.
 
 ## Layout
 
 Date and weather provide context. Ask Micro offers an explicit way to request
 help. Apps and Recent occupy the main column, with Upcoming and Inbox previews
-stacked independently beside them. On phones the columns stack with Apps first.
+stacked independently beside them. On phones the columns stack with Pinned apps first. Compact four-column tiles on larger phones keep all explicit pins visible.
 Keep previews bounded so they do not push the launcher out of reach or create
 empty space beside shorter content.
 
@@ -24,7 +20,7 @@ Apps open on their own pages.
 
 ## Navigation
 
-Home, Inbox, Agents, Apps and Services share the full web navigation. Use a fixed
+Home, Inbox, Agents, Apps, Studio and Services share the full web navigation. Use a fixed
 left sidebar on desktop/tablet and an edge-attached bottom bar on phones, reserving
 space so it cannot cover content. Account and administration live in the account
 menu. The focused `/app/` client has separate chat controls.
@@ -47,4 +43,14 @@ and honest empty states.
 See [the personal space direction](PERSONAL_WORKSPACE.md) for priorities and
 [architecture](ARCHITECTURE.md) for package ownership.
 
-Find new apps through **Apps → App catalogue**. The catalogue reads the XYZ index; browsing does not install anything. An administrator can install an app, which appears on their Home and starts private. New catalogue entries do not require a Micro update.
+Find new apps through **Apps → App catalogue**. The catalogue reads the XYZ index; browsing does not install anything. An administrator can install an app, which appears in My apps and starts private; pin it separately to show it on Home. New catalogue entries do not require a Micro update.
+
+## Public start page
+
+Use the same Home, Apps and Kids tabs and card components when signed out. The
+Micro heading and personal AI workspace tagline identify the runtime; the
+header offers Signup and Login. The assistant is bounded and tool-free when
+explicitly enabled (hosted micro.mu defaults to enabled). Show a small curated
+free app launcher and existing public cached News, Blog, Social, Video and
+Markets previews. Weather opens the location picker. No private previews or
+model calls on page load. Keep marketing and installation links in the footer.

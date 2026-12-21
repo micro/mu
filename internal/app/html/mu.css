@@ -1270,15 +1270,9 @@ body.signed-in:has(.room-layout,.conversation-layout)>footer{display:none}
 .page-menu a{flex:0 0 auto;white-space:nowrap;padding:4px 6px;border-radius:4px;text-decoration:none}
 .page-menu a:hover,.page-menu a[aria-current="page"]{background:var(--surface);text-decoration:none}
 /* Public tabs need a visible surface against the grey canvas. */
-.public-app-hub>.page-menu{gap:var(--space-2)}
-.public-app-hub>.page-menu a{padding:8px 14px;border:1px solid var(--border);border-radius:var(--border-radius);background:var(--surface-raised);color:var(--text-primary);text-align:center}
-.public-app-hub>.page-menu a:hover{background:var(--button-hover)}
-.public-app-hub>.page-menu a[aria-current="page"]{background:var(--text-primary);border-color:var(--text-primary);color:var(--surface-raised)}
-.public-app-hub>.page-menu a:focus-visible{outline-color:currentColor;outline-offset:-3px}
-@media(max-width:520px){
- .public-app-hub>.page-menu{gap:4px;font-size:clamp(.75rem,3.55vw,.875rem)}
- .public-app-hub>.page-menu a{flex:1 0 auto;padding:8px 4px}
-}
+.public-app-hub>.view-tabs{margin-block:var(--space-3) var(--space-4)}
+.public-app-hub>.text-center h1{font-size:clamp(1.8rem,3vw,2.4rem);margin:0 0 6px}
+.public-app-hub>.text-center p{margin:0 0 var(--space-4)}
 .plan-section{padding:28px 0;border-top:1px solid #ddd;gap:12px}
 .plan-section:first-child{padding-top:0;border-top:0}
 .account-sections{gap:0}
@@ -2133,11 +2127,11 @@ details:not(.account-menu):not(.runtime-more):not(.action-menu):not(.collection-
 .guest-start .guest-assistant form{display:flex;align-items:center;padding:6px;background:var(--surface-raised)}
 .guest-start .guest-assistant textarea{flex:1;min-width:0}
 .guest-start .guest-assistant button{flex:none}
-.guest-start .guest-news .collection-list{padding:0}
-.guest-start .guest-news .collection-item{padding:10px 0}
-.guest-start .guest-news .collection-item:first-child{padding-top:0}
-.guest-start .guest-news .collection-item:last-child{padding-bottom:0}
-.guest-start .guest-news{gap:16px}
+.guest-start #guest-news .collection-list{padding:0}
+.guest-start #guest-news .collection-item{padding:10px 0}
+.guest-start #guest-news .collection-item:first-child{padding-top:0}
+.guest-start #guest-news .collection-item:last-child{padding-bottom:0}
+.guest-start #guest-news{gap:16px}
 .guest-start .home-activities{background:none;padding:0}
 .guest-start .preview-rows>.thumbnail{padding:0;border:0}
 .guest-start .preview-rows>.thumbnail+.thumbnail{margin-top:var(--section-gap)}
@@ -2172,3 +2166,17 @@ details:not(.account-menu):not(.runtime-more):not(.action-menu):not(.collection-
 .audio-player{display:block;width:100%;min-width:0}
 .audio-recording.collection-item{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
 [data-audio-recorder][hidden],[data-audio-recorder] [hidden]{display:none!important}
+
+/* A compact shared launcher on the two start pages; never hide user pins. */
+#guest-apps .launcher-grid{grid-template-columns:repeat(auto-fill,minmax(90px,1fr));gap:10px 8px}
+#guest-apps .launcher-tile{padding:6px 0;gap:6px}
+#guest-apps .launcher-tile>img{width:40px;height:40px}
+@media(max-width:760px){
+ .home-launcher #home-apps .launcher-grid,#guest-apps .launcher-grid{gap:8px 5px}
+ .home-launcher #home-apps .launcher-tile,#guest-apps .launcher-tile{padding:4px 0;gap:4px}
+ .home-launcher #home-apps .launcher-tile>img,#guest-apps .launcher-tile>img{width:36px;height:36px}
+}
+@media(370px <= width < 761px){
+ .home-launcher #home-apps .launcher-grid,#guest-apps .launcher-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+@media(max-width:369px){#guest-apps .launcher-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}

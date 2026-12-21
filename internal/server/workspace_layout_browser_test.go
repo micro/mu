@@ -24,6 +24,7 @@ import (
 	"mu/internal/auth"
 	"mu/internal/service"
 	"mu/internal/thread"
+	"mu/internal/tool"
 	"mu/internal/usage"
 	"mu/internal/userdb"
 	"mu/service/apps"
@@ -59,6 +60,12 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 				t.Fatal(err)
 			}
 		}
+	}
+	// Register the same tool descriptions as runtime startup. In these isolated
+	// browser tests the HTTP server is built directly, not through main.
+	tool.DeriveTools()
+	if len(api.Groups()) == 0 {
+		t.Fatal("tool directory fixture is empty")
 	}
 	for i, name := range []string{"Shopping List", "Reading Practice", "Quiet Time", "An app with a long name that should wrap on a small phone", "Meal Planner", "Notes", "Video Playlists", "Weather Explorer", "Maths", "Spelling", "Drawing"} {
 		if _, err := apps.CreateApp(owner, name, fmt.Sprintf("layout-app-%d", i), "A focused tool for everyday use.", "", "<p>Example</p>", "", 0, false); err != nil {
@@ -149,6 +156,16 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 			api.ToolsPageHandler(w, r)
 		case "/account":
 			account.Account(w, r)
+		case "/account/clients":
+			account.ClientsHandler(w, r)
+		case "/account/tokens":
+			account.TokenHandler(w, r)
+		case "/api":
+			publicReferenceHandler(w, r)
+		case "/tools":
+			api.ServiceToolsPageHandler(w, r)
+		case "/about":
+			AboutHandler(w, r)
 		case "/docs":
 			docs.Handler(w, r)
 		case "/files":
@@ -216,7 +233,8 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 		}
 	}
 	for _, width := range []int64{320, 390, 768, 1440} {
-		for _, route := range []string{"/@" + owner, "/apps", "/apps?view=mine", "/apps/new", "/home", "/home?ask=" + chat.ID, "/home?view=kids", "/studio", "/studio?view=new-app", "/studio?view=builds", "/studio?view=sales", "/studio?view=agents", "/studio?view=workflows", "/studio?view=workflows&mode=new", workflowRoute, workflowRoute + "&mode=edit", "/studio?view=requests", "/studio?view=requests&request=" + request.ID, build.URL, "/home?view=feed&edit=1", "/account", "/services", "/agents", "/inbox", "/inbox?view=chats", "/chats", "/chats/new", "/inbox?view=junk", "/inbox?id=" + eventSourceThread, "/mail", "/mail?view=settings", "/events?view=settings", "/docs", "/files", "/agent/micro?new=1", "/admin/x402", "/admin/config#x402", "/admin/log?tab=x402", "/admin/activity?surface=x402", "/admin/traffic"} {
+		var referenceWidth int
+		for _, route := range []string{"/@" + owner, "/apps", "/apps?view=mine", "/apps/new", "/home", "/home?ask=" + chat.ID, "/home?view=kids", "/studio", "/studio?view=new-app", "/studio?view=builds", "/studio?view=sales", "/studio?view=agents", "/studio?view=workflows", "/studio?view=workflows&mode=new", workflowRoute, workflowRoute + "&mode=edit", "/studio?view=requests", "/studio?view=requests&request=" + request.ID, build.URL, "/home?view=feed&edit=1", "/account", "/account/clients", "/account/tokens", "/api", "/tools", "/about", "/services", "/agents", "/inbox", "/inbox?view=chats", "/chats", "/chats/new", "/inbox?view=junk", "/inbox?id=" + eventSourceThread, "/mail", "/mail?view=settings", "/events?view=settings", "/docs", "/files", "/agent/micro?new=1", "/admin/x402", "/admin/config#x402", "/admin/log?tab=x402", "/admin/activity?surface=x402", "/admin/traffic"} {
 			if err := chromedp.Run(ctx, emulation.SetDeviceMetricsOverride(width, 900, 1, width < 600), chromedp.Navigate(srv.URL+route), chromedp.WaitVisible("main", chromedp.ByQuery)); err != nil {
 				t.Fatal(err)
 			}
@@ -231,6 +249,35 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 				}
 			}
 			check()
+			if route == "/account/clients" || route == "/account/tokens" || route == "/api" || route == "/tools" || route == "/about" {
+				var frame struct {
+					Width int
+					Valid bool
+				}
+				if err := chromedp.Run(ctx, chromedp.Evaluate(`(() => {
+					const main = document.querySelector('main'), title=main.querySelector('h1'), footer=document.querySelector('footer');
+					// A tools directory intentionally uses the shared directory-row card instead
+					// of nesting collection links inside informational record cards.
+					const content = location.pathname === '/tools'
+						? main.querySelector('.tool-group .directory-list a.directory-row[href^="/tools/"]') &&
+						  main.querySelector('form.search-bar[action="/tools"] input[name="q"]') &&
+						  main.querySelector('form.search-bar[action="/tools"] select[name="service"]')
+						: main.querySelector('.section-card,.record-card');
+					return {Width: main.offsetWidth, Valid: document.body.classList.contains('public-page') &&
+						!!title && main.querySelectorAll('h1').length === 1 &&
+						Math.abs(title.getBoundingClientRect().left-main.getBoundingClientRect().left-parseFloat(getComputedStyle(main).paddingLeft)) < 2 &&
+						!!content &&
+						!!footer?.querySelector('a[href="/install"]') && !!footer?.querySelector('a[href="https://heymicro.org/about/"]')};
+				})()`, &frame)); err != nil || !frame.Valid {
+					t.Fatalf("reference shell on %s at %dpx: %+v (%v)", route, width, frame, err)
+				}
+				if referenceWidth == 0 {
+					referenceWidth = frame.Width
+				}
+				if frame.Width != referenceWidth {
+					t.Fatalf("reference width on %s at %dpx: %d != %d", route, width, frame.Width, referenceWidth)
+				}
+			}
 			if route == "/home" || route == "/apps" || route == "/inbox" || route == "/agents" || route == "/studio" {
 				var consistent bool
 				if err := chromedp.Run(ctx, chromedp.Evaluate(`(()=>{const tabs=document.querySelector('main .view-tabs'), active=tabs?.querySelector('[aria-current="page"]'); if(!active)return false;const style=getComputedStyle(active);return getComputedStyle(document.body).backgroundColor==='rgb(250, 248, 243)' && style.borderBottomWidth==='2px' && style.borderBottomColor==='rgb(23, 23, 23)' && style.backgroundColor==='rgba(0, 0, 0, 0)' && !tabs.querySelector('.btn,button')})()`, &consistent)); err != nil || !consistent {
@@ -393,7 +440,8 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 					if (apps) {
 						const upcoming = document.querySelector('#home-events-card');
 						const visibleApps = [...apps.querySelectorAll('.launcher-tile')].filter(tile => tile.getClientRects().length);
-						return visibleApps.length === 10 && visibleApps.every(tile=>tile.hasAttribute('data-home-saved-app')) && !apps.querySelector('.launcher-grid [data-home-app="layout-app-10"]') && apps.querySelector('h4 a[href="/apps"]').textContent==='Pinned apps' &&
+						const columns=getComputedStyle(apps.querySelector('.launcher-grid')).gridTemplateColumns.split(' ').length;
+						return (innerWidth !== 390 || columns === 4) && visibleApps.length === 10 && visibleApps.every(tile=>tile.hasAttribute('data-home-saved-app')) && !apps.querySelector('.launcher-grid [data-home-app="layout-app-10"]') && apps.querySelector('h4 a[href="/apps"]').textContent==='Pinned apps' &&
 							!!upcoming?.querySelector('h4 a[href="/events"]') &&
 							!upcoming.querySelector('a[href="/events?view=settings"]') &&
 							!apps.querySelector('.section-more') && !apps.querySelector('.section-link');

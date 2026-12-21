@@ -45,29 +45,48 @@ func TestLandingHomeAndLegacyConversationRoutes(t *testing.T) {
 		if w.Code != tc.code || w.Header().Get("Location") != tc.location {
 			t.Fatalf("%s: %d %q", tc.path, w.Code, w.Header().Get("Location"))
 		}
-		if !tc.signed && (!strings.Contains(w.Body.String(), `href="/signup">Get started</a>`) || !strings.Contains(w.Body.String(), `href="/pricing"`)) {
+		if !tc.signed && (!strings.Contains(w.Body.String(), `href="/signup">Signup</a>`) || !strings.Contains(w.Body.String(), `href="/pricing"`)) {
 			t.Fatal("landing lacks public app entry or pricing navigation")
 		}
 	}
 }
 
-func TestLandingHasOnePrimaryAction(t *testing.T) {
-	body := landingHTML()
-	for _, removed := range []string{"Today’s brief", "A short preview", "Activate your assistant", "From $12", "landing-scheduled", "landing-activation", "canvas-apps", "canvas-widgets", "canvas-ask", ">Upcoming</h2>"} {
-		if strings.Contains(body, removed) {
-			t.Fatalf("landing still contains %q", removed)
-		}
-	}
-	for _, link := range []string{`class="landing-areas"`, `>Your personal AI workspace.</h1>`, `id="landing-includes"`, `<dt>Home</dt>`, `<dt>Inbox</dt>`, `<dt>Agents</dt>`, `<dt>Apps</dt>`, `<dt>Studio</dt>`, `<dt>Services</dt>`, `src="/workspace-preview.png"`, `href="/signup">Get started</a>`, `href="/install">Install Micro</a>`} {
-		if !strings.Contains(body, link) {
-			t.Fatalf("missing entry %s", link)
-		}
-	}
-	if strings.Count(body, `class="btn"`) != 1 || strings.Contains(body, "Open my space") {
-		t.Fatal("landing has competing primary actions")
-	}
-	if strings.Contains(body, "data-demo-form") {
-		t.Fatal("landing still opens an anonymous demo")
+func TestPublicStartPageMatchesAcrossInstallations(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	for _, tc := range []struct {
+		domain, setting string
+		demo            bool
+	}{
+		{"example.test", "", false},
+		{"example.test", "true", true},
+		{"micro.mu", "", true},
+		{"micro.mu", "false", false},
+	} {
+		t.Run(tc.domain+"/"+tc.setting, func(t *testing.T) {
+			t.Setenv("MU_DOMAIN", tc.domain)
+			t.Setenv("MU_PUBLIC_DEMO", tc.setting)
+			r := httptest.NewRequest(http.MethodGet, "https://"+tc.domain+"/", nil)
+			w := httptest.NewRecorder()
+			IndexHandler(w, r)
+			body := w.Body.String()
+			for _, want := range []string{`id="guest-home-title">Micro</h1>`, "Your personal AI workspace.", `aria-label="Public Home"`, `id="guest-apps"`, `id="guest-weather"`, `href="/signup">Signup</a>`, `href="/login">Login</a>`} {
+				if !strings.Contains(body, want) {
+					t.Fatalf("missing %s", want)
+				}
+			}
+			if (strings.Contains(body, "data-demo-form") != tc.demo) || strings.Contains(body, "landing-preview") || strings.Contains(body, "Get started") {
+				t.Fatal("wrong assistant availability or promotional content")
+			}
+			if !tc.demo {
+				// Host spoofing cannot enable an opt-in model on a self-host.
+				post := httptest.NewRequest(http.MethodPost, "https://micro.mu/", strings.NewReader("{}"))
+				out := httptest.NewRecorder()
+				IndexHandler(out, post)
+				if out.Code != http.StatusForbidden {
+					t.Fatalf("disabled public demo POST: %d", out.Code)
+				}
+			}
+		})
 	}
 }
 
@@ -134,6 +153,10 @@ func TestRootProtocolDispatch(t *testing.T) {
 
 func TestHostedWorkspaceEntryPoints(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
+	// Set the guest assistant policy independently of the public Host fixture.
+	// Configuring the canonical hosted domain would also enable moderation for
+	// newly submitted apps; this journey exercises the existing free catalogue.
+	t.Setenv("MU_PUBLIC_DEMO", "true")
 	const owner = "asim"
 	const community = "public-hub-test-owner"
 	auth.SetAccountForTest(&auth.Account{ID: community, Approved: true})
@@ -179,18 +202,22 @@ func TestHostedWorkspaceEntryPoints(t *testing.T) {
 		}
 		if tc.path == "/" {
 			body := w.Body.String()
-			if !strings.Contains(body, `href="/login"`) || !strings.Contains(body, `href="/apps?pricing=free"`) || strings.Contains(body, "heymicro.org") ||
-				!strings.Contains(body, `href="/studio"`) || !strings.Contains(body, `href="/pricing"`) || strings.Contains(body, `landing-introduction`) {
+			if !strings.Contains(body, `href="/login"`) || !strings.Contains(body, `href="/apps?pricing=free"`) || !strings.Contains(body, "https://heymicro.org/about/") ||
+				!strings.Contains(body, `href="/pricing"`) || strings.Contains(body, `landing-introduction`) {
 				t.Fatal("public app hub is missing app or sign-in navigation")
 			}
-			for _, control := range []string{`data-demo-form`, `id="guest-home-title">Home`, `href="https://github.com/micro/mu"`, `id="guest-apps-title">Apps`, `href="/news">All headlines`, `href="/install">Install Micro</a>`, `href="/signup"`} {
+			for _, control := range []string{`data-demo-form`, `id="guest-home-title">Micro`, `id="guest-apps"`, `href="/news">News`, `href="/install">Install Micro</a>`, `href="/signup">Signup</a>`} {
 				if !strings.Contains(body, control) {
 					t.Errorf("guest Home is missing %s", control)
 				}
 			}
-			if !strings.Contains(body, `Make a shopping list`) || strings.Contains(body, "Preview the Feed") || strings.Contains(body, "Plan my morning.") ||
-				strings.Contains(body, "/apps/hub-paid-fixture") || strings.Contains(body, "/apps/hub-private-fixture") {
-				t.Fatal("public app hub must show free public apps only")
+			if !strings.Contains(body, `href="/apps/hub-free-fixture" class="launcher-tile"`) || !strings.Contains(body, "Shopping List") {
+				t.Fatal("guest Home is missing the curated free shopping app")
+			}
+			for _, excluded := range []string{"Preview the Feed", "Plan my morning.", "/apps/hub-paid-fixture", "/apps/hub-private-fixture"} {
+				if strings.Contains(body, excluded) {
+					t.Fatalf("unexpected guest Home content: %s", excluded)
+				}
 			}
 		}
 		if (tc.path == "/" || tc.path == "/?view=kids") && strings.Contains(w.Body.String(), "hub-community-fixture") {

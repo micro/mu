@@ -36,6 +36,7 @@ func TestLandingCanvasBrowser(t *testing.T) {
 		}
 	}
 	t.Setenv("HOME", t.TempDir())
+	t.Setenv("MU_PUBLIC_DEMO", "true")
 	t.Setenv("STRIPE_SECRET_KEY", "test-only")
 	t.Setenv("STRIPE_WEBHOOK_SECRET", "test-only")
 	const owner = auth.OperatorID
@@ -71,7 +72,7 @@ func TestLandingCanvasBrowser(t *testing.T) {
 						{ID: "story-2", Title: "Researchers share new findings on the night sky", URL: "https://science.example/science", Category: "Tech", PostedAt: time.Now().Add(-2 * time.Hour)},
 						{ID: "story-3", Title: "Community library opens its doors to readers", URL: "https://library.example/library", Category: "World", PostedAt: time.Now().Add(-3 * time.Hour)},
 					}
-					preview := guestStartHTML(home.PublicTiles(apps.Public()), guestNewsHTML(posts), `<article class="preview-entry"><h3><a href="/blog/post?id=fixture">A story worth reading</a></h3><p>See what is new in the workspace today.</p></article>`, "", "", `<article class="preview-entry"><p>A short update from the community.</p></article>`)
+					preview := guestStartHTML(home.PublicTiles(apps.Public()), guestNewsHTML(posts), `<article class="preview-entry"><h3><a href="/blog/post?id=fixture">A story worth reading</a></h3><p>See what is new in the workspace today.</p></article>`, "", "", `<article class="preview-entry"><p>A short update from the community.</p></article>`, true)
 					fmt.Fprint(w, app.ConsoleHTML("Micro · Home", preview, nil))
 					return
 				}
@@ -116,51 +117,34 @@ func TestLandingCanvasBrowser(t *testing.T) {
 	// Public navigation must remain distinguishable from the paper-white canvas,
 	// including when the current tab changes, without scrolling sideways.
 	const publicTabContrast = `(() => {
-		const nav = document.querySelector('.public-app-hub > .page-menu');
+		const nav = document.querySelector('.public-app-hub > .view-tabs');
 		if (!nav) return false;
 		const tabs = [...nav.querySelectorAll('a')];
 		const active = tabs.filter(a => a.getAttribute('aria-current') === 'page');
-		return tabs.length === 6 && active.length === 1 &&
+		const onStart = location.pathname==='/' || location.pathname==='/apps';
+		return tabs.map(a=>a.textContent).join(' ')==='Home Apps Kids' &&
+			active.length === (onStart ? 1 : 0) &&
 			nav.scrollWidth <= nav.clientWidth + 1 &&
 			tabs.every(a => {
 				const style = getComputedStyle(a);
 				return a === active[0]
-					? style.backgroundColor === 'rgb(23, 23, 23)' && style.color === 'rgb(255, 255, 255)'
-					: style.backgroundColor === 'rgb(255, 255, 255)' && style.color === 'rgb(23, 23, 23)';
+					? style.borderBottomColor === 'rgb(23, 23, 23)' && style.color === 'rgb(23, 23, 23)'
+					: style.borderBottomColor === 'rgba(0, 0, 0, 0)';
 			});
 	})()`
 
 	for _, width := range []int64{320, 390, 768, 1440} {
 		t.Run(fmt.Sprintf("%dpx", width), func(t *testing.T) {
-			var layout struct {
-				Width              int64
-				NavigationCount    int
-				AreaCount          int
-				HorizontalOverflow bool
-			}
-			err := chromedp.Run(ctx,
+			// Both ordinary self-hosted and hosted entry points render the same
+			// start-page composition. The server policy controls only the prompt.
+			if err := chromedp.Run(ctx,
 				emulation.SetDeviceMetricsOverride(width, 900, 1, width < 600),
 				chromedp.Navigate(server.URL),
-				chromedp.WaitVisible("#landing-includes", chromedp.ByQuery),
-				chromedp.ScrollIntoView(`img[src="/feed-preview.png"]`, chromedp.ByQuery),
-				chromedp.Poll(`(() => {
-					const images = document.querySelectorAll(".landing-preview img");
-					return images.length === 2 && [...images].every(img =>
-						img.naturalWidth === Number(img.getAttribute("width")) &&
-						img.naturalHeight === Number(img.getAttribute("height")));
-				})()`, nil),
-				chromedp.Evaluate(`(() => ({
-					width: window.innerWidth,
-					areaCount: document.querySelectorAll(".landing-areas dt").length,
-					navigationCount: document.querySelectorAll(".landing-canvas nav, .canvas-apps, .canvas-ask, .canvas-widgets").length,
-					horizontalOverflow: document.documentElement.scrollWidth > window.innerWidth + 1
-				}))()`, &layout),
-			)
-			if err != nil {
-				t.Fatal(err)
-			}
-			if layout.Width != width || layout.NavigationCount != 0 || layout.AreaCount != 6 || layout.HorizontalOverflow {
-				t.Fatalf("unexpected product explanation layout: %+v", layout)
+				chromedp.WaitVisible("#guest-home-title", chromedp.ByQuery),
+				chromedp.Poll(publicTabContrast, nil, chromedp.WithPollingTimeout(3*time.Second)),
+				chromedp.Poll(`document.querySelector('#guest-home-title').textContent==='Micro' && !!document.querySelector('#guest-apps .launcher-grid') && !!document.querySelector('#guest-weather a[href="/weather"]') && !document.querySelector('.landing-preview') && document.documentElement.scrollWidth<=innerWidth+1`, nil),
+			); err != nil {
+				t.Fatalf("self-hosted start page at %dpx: %v", width, err)
 			}
 			if err := chromedp.Run(ctx,
 				chromedp.Navigate(server.URL+"/?hosted-test"),
@@ -171,13 +155,15 @@ func TestLandingCanvasBrowser(t *testing.T) {
 					return appIcon?.naturalWidth > 0 &&
 						!!document.querySelector('.public-app-hub a[href="/apps?pricing=free"]') &&
 						!!document.querySelector('header a[href="/login"]') &&
-      document.querySelectorAll('.guest-start a.btn').length===1 &&
-      !!document.querySelector('.guest-start a[href="https://github.com/micro/mu"]') &&
-      !!document.querySelector('.guest-start a.btn[href="/signup"]') &&
-      [...document.querySelectorAll('.public-app-hub>.page-menu a')].map(a=>a.textContent).join(' ')==='Home Kids Apps Agents Studio x402' &&
+      !document.querySelector('.guest-start a[href="/signup"]') &&
+      document.querySelector('header a[href="/signup"]').textContent==='Signup' &&
+      document.querySelector('header a[href="/login"]').textContent==='Login' &&
+      document.querySelector('footer a[href="https://heymicro.org/about/"]') &&
+      document.querySelector('#guest-home-title').textContent==='Micro' &&
+      [...document.querySelectorAll('.public-app-hub>.view-tabs a')].map(a=>a.textContent).join(' ')==='Home Apps Kids' &&
 						document.documentElement.scrollWidth <= innerWidth &&
-						!!document.querySelector('header a[href="/pricing"]') &&
-						!!document.querySelector('.page-menu a[href="/studio"]') &&
+						!document.querySelector('header a[href="/pricing"]') && !!document.querySelector('footer a[href="/pricing"]') &&
+						!document.querySelector('.view-tabs a[href="/studio"]') && !document.querySelector('.view-tabs a[href="/x402"]') &&
 						!!document.querySelector('a[href="/install"]') &&
 						!document.querySelector('.home-story');
 				})()`, nil),
@@ -191,8 +177,8 @@ func TestLandingCanvasBrowser(t *testing.T) {
 			var guestLayoutOK bool
 			if err := chromedp.Run(ctx, chromedp.Evaluate(`(() => {
                 const assistant = document.querySelector('.guest-assistant');
-                const news = document.querySelector('.guest-news');
-                const apps = document.querySelector('.guest-apps');
+                const news = document.querySelector('#guest-news');
+                const apps = document.querySelector('#guest-apps');
                 const blog = document.querySelector('#guest-blog');
                 const first = news.getBoundingClientRect();
                 const second = apps.getBoundingClientRect();
@@ -201,9 +187,9 @@ func TestLandingCanvasBrowser(t *testing.T) {
                     !document.querySelector('.guest-start details') && document.querySelector('[data-demo-form] textarea').value==='' &&
                     !!news.querySelector('a[href="/news"]') && !!blog?.querySelector('a[href="/blog"]') &&
                     blog.innerText.includes('A story worth reading') && blog.getBoundingClientRect().top >= first.bottom &&
-                    appTiles.length >= 1 && appTiles.length <= 3 && appTiles.some(a=>a.textContent.includes('Make a shopping list')) &&
+                    appTiles.length >= 1 && appTiles.length <= 8 && appTiles.some(a=>a.textContent.includes('Shopping List')) &&
                     document.documentElement.scrollWidth <= innerWidth &&
-                    (innerWidth > 760 ? first.right <= second.left && Math.abs(first.top-second.top)<1 : blog.getBoundingClientRect().bottom <= second.top);
+                    assistant.getBoundingClientRect().bottom <= second.top && second.bottom <= first.top;
 			})()`, &guestLayoutOK)); err != nil || !guestLayoutOK {
 				t.Fatalf("guest introduction layout at %dpx: %t (%v)", width, guestLayoutOK, err)
 			}
@@ -235,7 +221,7 @@ func TestLandingCanvasBrowser(t *testing.T) {
 			const hubWidth = `document.querySelector('.public-app-hub').offsetWidth`
 			if err := chromedp.Run(ctx,
 				chromedp.Evaluate(hubWidth, &homeWidth),
-				chromedp.Click(`.page-menu a[href="/x402"]`, chromedp.ByQuery),
+				chromedp.Click(`footer a[href="/x402"]`, chromedp.ByQuery),
 				chromedp.WaitVisible(`.wallet-guide h1`, chromedp.ByQuery),
 				chromedp.Poll(publicTabContrast, nil, chromedp.WithPollingTimeout(3*time.Second)),
 				chromedp.Evaluate(hubWidth, &walletWidth),
@@ -243,21 +229,20 @@ func TestLandingCanvasBrowser(t *testing.T) {
 				t.Fatalf("Home %dpx, x402 %dpx: %v", homeWidth, walletWidth, err)
 			}
 			if err := chromedp.Run(ctx,
-				chromedp.Click(`.page-menu a[href="/apps"]`, chromedp.ByQuery),
-				chromedp.WaitVisible(`.page-menu a[href="/apps"][aria-current="page"]`, chromedp.ByQuery),
+				chromedp.Click(`.view-tabs a[href="/apps"]`, chromedp.ByQuery),
+				chromedp.WaitVisible(`.view-tabs a[href="/apps"][aria-current="page"]`, chromedp.ByQuery),
 				chromedp.Poll(publicTabContrast, nil, chromedp.WithPollingTimeout(3*time.Second)),
 				chromedp.Evaluate(hubWidth, &appsWidth),
 				chromedp.WaitVisible(`.app-directory-form [data-app-sort]`, chromedp.ByQuery),
-				chromedp.Poll(`!!document.querySelector('main > .public-app-hub:first-child > .page-menu:first-child + .guest-welcome h1') && document.querySelectorAll('main h1').length === 1 && document.documentElement.scrollWidth <= innerWidth && document.querySelector('.page-menu').scrollWidth <= document.querySelector('.page-menu').clientWidth`, nil, chromedp.WithPollingTimeout(3*time.Second)),
-				chromedp.Click(`.page-menu a[href="/agents"]`, chromedp.ByQuery),
-				chromedp.WaitVisible(`.page-menu a[href="/agents"][aria-current="page"]`, chromedp.ByQuery),
+				chromedp.Poll(`!!document.querySelector('main > .public-app-hub:first-child > .view-tabs:first-child + .guest-welcome h1') && document.querySelectorAll('main h1').length === 1 && document.documentElement.scrollWidth <= innerWidth && document.querySelector('.view-tabs').scrollWidth <= document.querySelector('.view-tabs').clientWidth`, nil, chromedp.WithPollingTimeout(3*time.Second)),
+				chromedp.Navigate(server.URL+"/agents"),
 				chromedp.Poll(publicTabContrast, nil, chromedp.WithPollingTimeout(3*time.Second)),
 				chromedp.WaitVisible(`#guest-agents-title`, chromedp.ByQuery),
 				chromedp.Poll(`document.querySelectorAll('main h1').length === 1 &&
                   document.querySelectorAll('.guest-discover > .record-card').length === 3 &&
                   !!document.querySelector('.guest-welcome a[href="/signup?redirect=%2Fagents"]') &&
                   document.documentElement.scrollWidth <= innerWidth`, nil, chromedp.WithPollingTimeout(3*time.Second)),
-				chromedp.Click(`.page-menu a[href="/studio"]`, chromedp.ByQuery),
+				chromedp.Navigate(server.URL+"/studio"),
 				chromedp.WaitVisible("#guest-studio-title", chromedp.ByQuery),
 				chromedp.Poll(publicTabContrast, nil, chromedp.WithPollingTimeout(3*time.Second)),
 				chromedp.Click(`.studio-rhyme input[value="3"]`, chromedp.ByQuery),
@@ -272,9 +257,9 @@ func TestLandingCanvasBrowser(t *testing.T) {
                         !!intro?.querySelector('#guest-studio-title') && cards.length === 3 &&
                         intro.getBoundingClientRect().bottom < cards[0].getBoundingClientRect().top;
                 })()`, nil),
-				chromedp.WaitVisible(`.page-menu a[href="/studio"][aria-current="page"]`, chromedp.ByQuery),
+				chromedp.Poll(`!document.querySelector('.public-app-hub > .view-tabs a[aria-current="page"]')`, nil),
 				chromedp.Poll(`getComputedStyle(document.body).backgroundColor === 'rgb(250, 248, 243)' && getComputedStyle(document.querySelector('.record-card')).backgroundColor === 'rgb(255, 255, 255)' && document.documentElement.scrollWidth <= innerWidth`, nil),
-				chromedp.Click(`header a[href="/pricing"]`, chromedp.ByQuery),
+				chromedp.Click(`footer a[href="/pricing"]`, chromedp.ByQuery),
 				chromedp.WaitVisible(`.plan-section a[href="/studio"]`, chromedp.ByQuery),
 				chromedp.Poll(`(() => {
                     const grid = document.querySelector('.comparison-grid');

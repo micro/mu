@@ -88,10 +88,45 @@ func TestPrimaryWorkspaceDestinations(t *testing.T) {
 		{"/home", "Home"}, {"/inbox?id=abc", "Inbox"}, {"/agent?view=chats", "Inbox"}, {"/inbox?view=chats", "Inbox"}, {"/chats", "Inbox"}, {"/chats/new", "Inbox"}, {"/chats?agent=micro", "Agents"}, {"/agent?view=new-chat", "Inbox"}, {"/agent?view=chats&agent=micro", "Agents"},
 		{"/agents?view=scheduled", "Agents"}, {"/agent/micro?session=abc", "Agents"},
 		{"/?session=abc", "Agents"}, {"/chat?id=dm_example", "Inbox"}, {"/work?id=abc", "Agents"},
-		{"/apps/example", "Apps"}, {"/studio", "Studio"}, {"/home?view=kids", "Apps"}, {"/services", "Services"}, {"/home/library", "Home"}, {"/home/apps", "Apps"}, {"/contacts", "Services"}, {"/contacts?new=1", "Services"}, {"/contacts/import", "Services"}, {"/groups?id=x", "Services"}, {"/mail", "Inbox"}, {"/agent/new", "Studio"}, {"/apps/example/edit", "Studio"}, {"/apps/builds/id", "Studio"},
+		{"/apps/example", "Apps"}, {"/studio", "Studio"}, {"/home?view=kids", "Apps"}, {"/services", "Services"}, {"/home/library", "Home"}, {"/home/apps", "Apps"}, {"/contacts", "Services"}, {"/contacts?new=1", "Services"}, {"/contacts/import", "Services"}, {"/groups?id=x", "Services"}, {"/mail", "Inbox"}, {"/agent/new", "Studio"}, {"/apps/example/edit", "Apps"}, {"/apps/new", "Apps"}, {"/apps/example/versions", "Apps"}, {"/apps/example/share", "Apps"}, {"/apps/builds/id", "Studio"},
 	} {
 		if got := activeDestination(tc.path); got != tc.destination {
 			t.Errorf("%s highlights %s, want %s", tc.path, got, tc.destination)
+		}
+	}
+}
+
+// Instance reference pages share the reading-width shell and exactly the
+// same footer as the guest start page, without exposing it in workspace views.
+func TestReferenceShellAndGuestNavigation(t *testing.T) {
+	landing := ConsoleHTML("Home", PublicHub("Home", "<p>Start</p>"), nil)
+	title := strings.Index(landing, `id="guest-home-title">Micro</h1>`)
+	tabs := strings.Index(landing, `<nav class="view-tabs" aria-label="Public Home">`)
+	if title < 0 || tabs <= title || !strings.Contains(landing, `href="/" aria-current="page">Home</a><a href="/apps">Apps</a><a href="/?view=kids">Kids</a></nav>`) {
+		t.Fatal("public Home heading or shared view navigation is missing")
+	}
+	_, footer, ok := strings.Cut(landing, "<footer")
+	if !ok {
+		t.Fatal("guest footer missing")
+	}
+	_, header, _ := strings.Cut(landing, "<header>")
+	header, _, _ = strings.Cut(header, "</header>")
+	for _, want := range []string{`href="/signup">Signup</a>`, `href="/login">Login</a>`} {
+		if !strings.Contains(header, want) {
+			t.Fatalf("guest header missing %s", want)
+		}
+	}
+	if strings.Contains(header, "/pricing") {
+		t.Fatal("pricing should be in the footer")
+	}
+	for _, path := range []string{"/account/clients", "/account/tokens", "/api", "/tools", "/mcp", "/developers", "/about", "/download", "/privacy", "/status"} {
+		page := ConsoleHTML("Reference", "<p>Content</p>", &auth.Account{ID: "reader"}, path)
+		if !strings.Contains(page, "signed-in public-page") {
+			t.Fatalf("reference reading frame missing: %s", path)
+		}
+		_, got, ok := strings.Cut(page, "<footer")
+		if !ok || got != footer {
+			t.Fatalf("reference footer differs: %s", path)
 		}
 	}
 }

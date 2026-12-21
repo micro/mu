@@ -49,10 +49,13 @@ receive no credits, and recurring free daily allowances are disabled, including
 legacy `daily_credits` overrides. Purchased balances, paid subscription credits
 and previously issued one-time credits are preserved.
 
-The public landing introduces the personal space and links to installation and
-the hosted sign-in experience. It does not embed a chat demo. The legacy anonymous
-demo endpoint remains restricted and tool-free for compatibility; it does not
-grant anonymous access to the full assistant.
+The public start page shows curated public apps and cached information. Its
+bounded, tool-free anonymous assistant is enabled by default only when the
+configured public origin is micro.mu. Set `MU_PUBLIC_DEMO=true` to explicitly
+enable it on another instance or `MU_PUBLIC_DEMO=false` to disable it.
+The same setting protects anonymous POSTs; when disabled visitors can log in
+to use their own assistant. Public Home never invokes a model on GET and does
+not grant anonymous access to the full assistant.
 
 Operation prices are in `quota.json`. Provider estimates are under Admin →
 Traffic → Spend; product credits are not a provider spending limit.
@@ -194,6 +197,7 @@ one, the agent, chat and AI summaries are off and everything else works.
 | `AI_PROVIDER` | Optional. Which provider to use when this instance has keys for more than one: `anthropic`, `atlascloud`, `gemini`, `openrouter`, `aimlapi` or `local`. The words `mu setup` writes — `claude`, `atlas`, `ollama` — are accepted too. Set it explicitly when multiple providers have credentials, rather than relying on automatic selection. Setting this puts the agent, chat and the background work on one provider, each using that provider's own model for the job. It filters the model selection menu to that provider. GLM 5.3 and GLM 5.3 Flash follow the selected AtlasCloud/OpenRouter provider, translating `zai-org/` and `z-ai/` IDs automatically. Other explicitly **named** models retain their existing routing — `AGENT_MODEL=deepseek-ai/…` names Atlas whatever this says, because the more specific statement wins. A provider named here with no key stops the request; stored credentials for another provider never authorize fallback |
 | `AGENT_MODEL` | Optional. The model the **agent** runs on — the tool-calling loop, which is every question anybody asks it. Separate from `ANTHROPIC_MODEL` because it is a different cost decision: the agent makes several model calls per question while a summary makes one. Naming a model also picks its provider, so `deepseek-ai/deepseek-v4-pro-0813` runs the agent on Atlas Cloud even on an instance with an Anthropic key, and `claude-opus-5` puts the hardest reasoning on the loop. Unset, the agent follows `AI_PROVIDER`; without a preference it checks Anthropic, Atlas Cloud, Gemini, OpenRouter, AI/ML API, then the configured OpenAI-compatible endpoint |
 | `GUEST_MODEL` | Optional. The model a **signed-out** visitor's question runs on. Unset, a guest gets the quick end of whichever provider this instance uses and a signed-in account gets the thorough one — a better model spends more tokens and more seconds, and somebody who arrived to find one thing out is waiting for it. Set this to put visitors on something specific, including the same model accounts get |
+| `MU_PUBLIC_DEMO` | hosted micro.mu on, otherwise off | Enable the bounded tool-free signed-out assistant on the public start page. Use `true` to opt in on an independent installation and `false` to disable it. The configured origin, not a visitor's Host header, determines the default. |
 | `MAIL_FORWARD_KEY` | Generated, not set. The key that signs the unsubscribe link in a forwarded message. Written on first use and kept, because that link may be opened a week later and "this link is no longer valid" is the worst thing to say to somebody trying to stop receiving mail. Listed here so it is recognised rather than deleted |
 | `ATLASCLOUD_API_KEY` | Atlas Cloud (DeepSeek, Qwen) — also image generation. `ATLAS_API_KEY` still works |
 | `GEMINI_API_KEY` | Google Gemini. Not `GOOGLE_API_KEY`, which this instance uses for Maps |
