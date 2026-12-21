@@ -18,13 +18,46 @@ import (
 func PublicTiles(public []*apps.App) string {
 	var tiles strings.Builder
 	seen := map[string]bool{}
-	for _, name := range []string{"Shopping List", "Meal Planner", "Calculator", "Unit Converter", "Reading Practice", "Story Time", "Number Bonds", "Arabic Basics"} {
+	count := 0
+	// Lead with substantial, independently useful activities from XYZ.
+	// The older choices remain fallbacks for installations with a smaller catalogue.
+	for _, choice := range []struct{ slug, name string }{
+		{"whiteboard", "Whiteboard"},
+		{"pdf-editor", "PDF Editor"},
+		{"kanban", "Kanban"},
+		{"meal-planner", "Meal Planner"},
+		{"shopping-list", "Shopping List"},
+		{"focus-timer", "Focus Timer"},
+		{"image-resizer", "Image Resizer"},
+		{"world-explorer", "World Explorer"},
+		{"arabic-basics", "Arabic Basics"},
+		{"unit-converter", "Unit Converter"},
+		{"reading-practice", "Reading Practice"},
+		{"story-time", "Story Time"},
+		{"number-bonds", "Number Bonds"},
+		{"calculator", "Calculator"},
+	} {
+		var selected *apps.App
 		for _, record := range public {
-			if !catalogueApp(record) || !strings.EqualFold(record.Name, name) || seen[record.Slug] {
+			if !catalogueApp(record) || record.Unlisted || !strings.EqualFold(record.Name, choice.name) || seen[record.Slug] {
 				continue
 			}
-			writeTile(&tiles, record)
-			seen[record.Slug] = true
+			// Prefer the canonical copy to an older app with the same name.
+			if selected == nil || record.Slug == "xyz-"+choice.slug {
+				selected = record
+			}
+			if record.Slug == choice.slug {
+				selected = record
+				break
+			}
+		}
+		if selected == nil {
+			continue
+		}
+		writeTile(&tiles, selected)
+		seen[selected.Slug] = true
+		count++
+		if count == 8 {
 			break
 		}
 	}

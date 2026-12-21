@@ -142,7 +142,7 @@ func TestLandingCanvasBrowser(t *testing.T) {
 				chromedp.Navigate(server.URL),
 				chromedp.WaitVisible("#guest-home-title", chromedp.ByQuery),
 				chromedp.Poll(publicTabContrast, nil, chromedp.WithPollingTimeout(3*time.Second)),
-				chromedp.Poll(`document.querySelector('#guest-home-title').textContent==='Micro' && !!document.querySelector('#guest-apps .launcher-grid') && !!document.querySelector('#guest-weather a[href="/weather"]') && !document.querySelector('.landing-preview') && document.documentElement.scrollWidth<=innerWidth+1`, nil),
+				chromedp.Poll(`document.querySelector('#guest-home-title').textContent==='Micro' && !!document.querySelector('#guest-apps .launcher-grid') && !!document.querySelector('#guest-services a[href="/web"]') && !document.querySelector('#guest-weather') && !document.querySelector('.landing-preview') && document.documentElement.scrollWidth<=innerWidth+1`, nil),
 			); err != nil {
 				t.Fatalf("self-hosted start page at %dpx: %v", width, err)
 			}
@@ -180,6 +180,7 @@ func TestLandingCanvasBrowser(t *testing.T) {
                 const news = document.querySelector('#guest-news');
                 const apps = document.querySelector('#guest-apps');
                 const blog = document.querySelector('#guest-blog');
+                const services = document.querySelector('#guest-services');
                 const first = news.getBoundingClientRect();
                 const second = apps.getBoundingClientRect();
                 const appTiles = [...apps.querySelectorAll('.launcher-tile')].filter(tile => tile.offsetHeight > 0);
@@ -187,6 +188,8 @@ func TestLandingCanvasBrowser(t *testing.T) {
                     !document.querySelector('.guest-start details') && document.querySelector('[data-demo-form] textarea').value==='' &&
                     !!news.querySelector('a[href="/news"]') && !!blog?.querySelector('a[href="/blog"]') &&
                     blog.innerText.includes('A story worth reading') && blog.getBoundingClientRect().top >= first.bottom &&
+                    services && services.getBoundingClientRect().top >= blog.getBoundingClientRect().bottom &&
+                    ['/news','/video','/web','/markets','/social','/islam'].every(path => services.querySelector('a[href="'+path+'"] .service-icon img')) &&
                     appTiles.length >= 1 && appTiles.length <= 8 && appTiles.some(a=>a.textContent.includes('Shopping List')) &&
                     document.documentElement.scrollWidth <= innerWidth &&
                     assistant.getBoundingClientRect().bottom <= second.top && second.bottom <= first.top;
