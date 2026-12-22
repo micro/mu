@@ -1,6 +1,6 @@
 # Mu
 
-**Mu is an open-source agent harness and personal AI workspace built on [Go Micro](https://go-micro.dev).**
+**Mu is an open-source personal AI workspace built on [Go Micro](https://go-micro.dev).**
 
 Run agents, give them access to tools and build small apps for the work you do.
 One Go binary includes the server, web workspace and command-line client.
@@ -56,9 +56,9 @@ Direct CalDAV and CardDAV sync is planned.
 
 ## How Mu runs agents
 
-Mu hosts accounts, conversations and services. An agent combines instructions
-with tools it has permission to use. For example, when you ask about today's
-appointments, the assistant can query the events service for your account.
+Go Micro provides the agent harness and service framework. Mu supplies the
+workspace context and limits tools to those an agent has permission to use.
+For example, when you ask about today's appointments, the assistant can query the events service for your account.
 
 - **Services** expose capabilities such as mail, events, files and search through
   the workspace and [APIs](https://micro.mu/services).

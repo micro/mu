@@ -1,8 +1,14 @@
 # Micro
 
-**A personal AI workspace.** The open source runtime hosts this space: its apps, agents, services,
+**Mu is a personal AI workspace built on Go Micro.** The open source runtime hosts this space: its apps, agents, services,
 accounts and persistent threads. Micro is its general-purpose agent; Android and
-the standalone web app are clients. Home is the workspace for using what is created in Studio. Inbox receives correspondence, invitations and mixed chat history; Agents owns execution and agent-specific conversations; Apps is where people use and discover apps; Services are the building blocks accessible through the Services destination. Go Micro is the underlying framework.
+the standalone web app are clients. Home is the workspace for using what is created in Studio. Inbox receives correspondence, invitations and mixed chat history; Agents owns execution and agent-specific conversations; Apps is where people use and discover apps; Services are the building blocks accessible through the Services destination. Go Micro provides the agent harness and service framework.
+
+When choosing workspace improvements, test a complete task from a fresh account.
+Measure time, steps and failures to create, edit, safely share and resume useful
+work across devices. Aim for an order-of-magnitude improvement where possible.
+Verify recipient access, isolation and revocation. Distinguish sharing an app
+from sharing live state. Keep reusable agent execution in Go Micro.
 
 See docs/ARCHITECTURE.md for ownership and interaction diagrams, and docs/MUCP.md
 for the external protocol. Proto defines shared contracts/types; the
