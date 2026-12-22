@@ -1136,6 +1136,30 @@ if ('serviceWorker' in navigator && !document.body.dataset.agentApp) {
 
 function muToggleSyslog(id){const row=document.getElementById(id);if(row)row.hidden=!row.hidden;}
 
+// Share public reading links, including controls inserted after page load.
+if (typeof document !== 'undefined') document.addEventListener('click', async event => {
+  const button = event.target.closest('[data-reading-share]');
+  if (!button) return;
+  const url = new URL(button.dataset.url, location.href).href;
+  if (navigator.share) {
+    try {
+      await navigator.share({url});
+      return;
+    } catch (err) {
+      if (err?.name === 'AbortError') return;
+    }
+  }
+  try {
+    await navigator.clipboard.writeText(url);
+  } catch {
+    window.prompt('Copy this link', url);
+    return;
+  }
+  button.textContent = 'Copied';
+  clearTimeout(button.shareTimer);
+  button.shareTimer = setTimeout(() => { button.textContent = 'Share'; }, 2000);
+});
+
 // Device controls belong to the app shell, never the sandboxed document.
 if (typeof document !== 'undefined') (function () {
   const share = document.getElementById('device-share');
