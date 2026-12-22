@@ -1,73 +1,75 @@
-# Micro
+# Mu
 
-Micro is your personal AI workspace: open-source, self-hostable software with apps, services and an assistant that works for you.
+**Mu is an open-source agent harness and personal AI workspace built on [Go Micro](https://go-micro.dev).**
 
-## Overview
+Run agents, give them access to tools and build small apps for the work you do.
+One Go binary includes the server, web workspace and command-line client.
 
-**Home** is your personal workspace for using apps, asking agents and keeping up with your day. **Studio** is the composer for creating and managing what runs in that workspace. 
+[Try Mu at micro.mu](https://micro.mu) · [Install Mu](docs/INSTALL.md) · [Build on Mu](#build-on-mu)
 
-Micro hosts apps, agents, workflows and the services they use together. [micro.mu](https://micro.mu) is the hosted version of Micro, with the same built-in assistant.
+## Try it
 
-[XYZ](https://github.com/micro/xyz) is a catalogue of apps and other installable packages on GitHub.
+Open [micro.mu](https://micro.mu) to use a running instance of Mu.
+Micro is the built-in assistant. You can also use the workspace directly
+to read mail, keep notes, manage your calendar or [open a public app](https://micro.mu/apps).
 
-![Micro product architecture: Home includes Feed, Inbox and Calendar; Studio is where you build, test and iterate. They share apps, agents, workflows, services and platform capabilities in Micro.](docs/images/ecosystem.svg)
+To make something of your own, open **Studio → Apps** and try this prompt with a model configured.
 
-## Features
+> Make a game for my six-year-old to practise pairs of numbers that add up to ten.
+> Show one missing number at a time and let them tap the answer.
 
-| Feature | What you can do |
-| --- | --- |
-| Home | Use your personal workspace, check the feed and keep up with your day. |
-| Inbox | Read email, including connected Gmail, browse chats, and receive agent updates. |
-| Studio | Build, test, iterate and publish apps; create agents and manage workflows. |
-| Apps | Discover, open or install interactive experiences. |
-| Agents | Talk to Micro and other agents, track delegated work and schedule prompts. |
-| Workflows | Run repeatable processes executed by agents from installed templates. |
-| Services | Use mail, events, tasks, docs, files, search and other tools and integrations. |
+Test the game in Studio. Ask for a change, like making the target 20.
+Keep it private or share a link. Publishing an app shares its interface.
+It doesn't give visitors access to your private data or put everyone in the same live session.
 
-[Explore services](https://micro.mu/services) · [Explore apps](https://micro.mu/apps)
-
-## Get started
-
-Use the hosted version at [micro.mu](https://micro.mu), or run your own server:
+## Run locally
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/micro/mu/main/install.sh | sh
 ~/.local/bin/mu --serve --address 127.0.0.1:8080
 ```
 
-Open **http://localhost:8080** and create your account. Start with the built-in
-tools, connect external accounts when needed, and add a model provider when you
-want to use the assistant. Reading mail and using the core tools do not require
-an AI model.
+Open [localhost:8080](http://localhost:8080) and create your first account.
+You can use notes, calendar and other core services without a model.
+For AI features, choose a provider during setup, in **Admin → Config** or with `mu setup`.
+See [AI provider configuration](docs/CONFIGURATION.md#ai-provider) for hosted providers
+and local servers such as Ollama, llama.cpp and vLLM.
 
-**Choose your AI:** Anthropic, Atlas Cloud, Google Gemini, OpenRouter, AI/ML API
-or a local OpenAI-compatible server (Ollama, llama.cpp, vLLM). Configure it in
-the first-run web UI, Admin → Config, or with `mu setup`.
-See [AI provider configuration](docs/CONFIGURATION.md#ai-provider) for setup and local inference.
+### Use the terminal
 
-See [installation](docs/INSTALL.md) for setup,
-[hosting and maintenance](docs/HOSTING.md) for an internet-facing server,
-and [clients and protocols](docs/CHANNELS.md) for connecting mail, chat, file and terminal clients.
-Account → Clients shows connection details for your own instance. Use the web workspace, the [native downloads](https://micro.mu/download), or compatible external clients without creating a second copy of your data. Calendar and contacts are native services; direct CalDAV and CardDAV sync is planned, not yet available.
+With the server running, open another terminal. If `mu` isn't on your path,
+use `~/.local/bin/mu`.
 
-## How it fits together
+```sh
+mu login http://localhost:8080
+mu tools
+mu ask "What's on my calendar today?"
+```
 
-Micro runs as one Go binary, hosting accounts, data and a shared web interface.
+`mu tools` lists the tools available on that instance. `mu ask` sends a request
+to its assistant. To use your hosted account instead, run `mu login https://micro.mu`.
 
-- **Services** provide capabilities and data, including the core workspace tools,
-  search and weather. Use them through their web pages or APIs.
-- **Agents** use instructions and permitted service tools to help with requests.
-  Micro is the default assistant; you can configure others.
-- **Apps** provide focused experiences, such as meal planning, reading practice
-  or a focus timer. Create them in Studio or install them from the catalogue.
-- **Workflows** describe reusable steps for agents to execute, defined in portable Markdown.
-  In Studio, create a private workflow or customize an installed template, then run it
-  on demand or on a schedule. Results arrive in Inbox. The initial runner uses supplied
-  text and public tools; private workspace context and built-in daily routines remain separate.
+See [installation](docs/INSTALL.md), [hosting and maintenance](docs/HOSTING.md)
+and [clients and protocols](docs/CHANNELS.md). **Account → Clients** shows connection
+details for your instance. [Native clients](https://micro.mu/download) use the same account.
+Direct CalDAV and CardDAV sync is planned.
 
-You do not need to install an app to use the core services. Apps and agents can
-use the services you permit. Publishing an app shares its interface, not your
-private data or credentials; it does not automatically make its data collaborative.
+## How Mu runs agents
+
+Mu hosts accounts, conversations and services. An agent combines instructions
+with tools it has permission to use. For example, when you ask about today's
+appointments, the assistant can query the events service for your account.
+
+- **Services** expose capabilities such as mail, events, files and search through
+  the workspace and [APIs](https://micro.mu/services).
+- **Agents** handle requests and scheduled prompts. Configure your own in Studio.
+- **Workflows** describe repeatable steps in Markdown. Run them on demand or on
+  a schedule and read the results in Inbox. The initial runner uses supplied text
+  and public tools. Private workspace context and built-in daily routines are separate.
+- **Apps** put an interface around a task. Build one in Studio or install one
+  from the [XYZ catalogue](https://github.com/micro/xyz).
+
+![Mu workspace and Studio share agents, apps, workflows and services](docs/images/ecosystem.svg)
 
 <details>
 <summary>App examples</summary>
@@ -81,9 +83,9 @@ Maintained app packages live in [micro/xyz](https://github.com/micro/xyz).
 
 </details>
 
-<a id="build-on-mu"></a>
+<a id="build-on-micro"></a>
 
-## Build on Micro
+## Build on Mu
 
 Services are available through HTTP APIs and MCP, with account permissions
 applied to calls. Connect external assistants to `/mcp` using a Services token
@@ -94,8 +96,8 @@ Both hosts use the same runtime; supported metered calls on Micro can also
 return an x402 payment challenge.
 
 - [Developer guide](https://micro.mu/developers) — API usage and client commands.
-- [TypeScript](client/typescript) and [Python](client/python) SDKs — call Micro from your software.
-- [Apps SDK](service/apps) — build interfaces hosted within Micro.
+- [TypeScript](client/typescript) and [Python](client/python) SDKs — call Mu from your software.
+- [Apps SDK](service/apps) — build interfaces hosted within Mu.
 - [Agent integration](docs/AGENT-API.md) — embed or communicate with an agent.
 - [Agents and workflows](docs/SPECIALISTS.md) — portable agent and workflow templates.
 - [Architecture](docs/ARCHITECTURE.md) and [MUCP](docs/MUCP.md) — runtime design and protocol.
@@ -107,6 +109,6 @@ Report bugs and discuss changes in [GitHub issues](https://github.com/micro/mu/i
 
 ## Licence and support
 
-Micro is available under the [GNU AGPL v3](LICENSE), including for commercial use
+Mu is available under the [GNU AGPL v3](LICENSE), including for commercial use
 under its terms. See [commercial licensing and support](COMMERCIAL.md) for
 alternative licensing and support options, or [sponsor the project](https://github.com/sponsors/asim).
