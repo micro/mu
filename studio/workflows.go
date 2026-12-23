@@ -130,12 +130,12 @@ func workflowPost(w http.ResponseWriter, r *http.Request, acc *auth.Account) {
 			}
 			repeat = post.Get("repeat")
 		}
-		_, err = agent.QueueWorkflow(acc.ID, ref, post.Get("input"), post.Get("key"), agent.WorkflowQuote{Revision: post.Get("revision"), Calls: calls, Credits: credits}, when, repeat, zone)
+		queued, err := agent.QueueWorkflow(acc.ID, ref, post.Get("input"), post.Get("key"), agent.WorkflowQuote{Revision: post.Get("revision"), Calls: calls, Credits: credits}, when, repeat, zone)
 		if err != nil {
 			workflowError(w, r, err)
 			return
 		}
-		http.Redirect(w, r, workflowURL, http.StatusSeeOther)
+		http.Redirect(w, r, workflowURL+"#run-"+url.PathEscape(queued.ID), http.StatusSeeOther)
 	case "cancel", "dismiss":
 		id := post.Get("id")
 		err := events.EditOwned(acc.ID, func(records map[string]*events.Event) error {
@@ -192,7 +192,7 @@ func workflowZone(acc *auth.Account) string {
 func workflowEditor(r *http.Request, owner string, def agent.Workflow) string {
 	agents, err := agent.WorkflowAgents(owner)
 	if err != nil {
-		return app.EditorPage(workflowURL, "Workflows", `<p>The agent catalogue is unavailable. Try again after checking its configuration.</p>`)
+		return app.EditorPage(workflowURL, "Workflows", `<p>Agents are unavailable. Check the server configuration.</p>`)
 	}
 	title := "New workflow"
 	if def.Ref != "" {

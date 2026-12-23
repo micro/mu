@@ -44,7 +44,7 @@ func bundledCatalogue() (Catalogue, error) {
 func catalogueRows(query string) string {
 	c, err := LoadCatalogue()
 	if err != nil {
-		return "<p>Agent catalogue unavailable.</p>"
+		return "<p>Agents unavailable.</p>"
 	}
 	var items []*Specialist
 	for _, a := range c {
@@ -62,7 +62,7 @@ func catalogueRows(query string) string {
 		return items[i].Name < items[j].Name
 	})
 	var b strings.Builder
-	b.WriteString(`<section class="record-card" id="catalogue"><h2>Agent catalogue</h2><form action="/agents#catalogue" method="get" class="form-actions"><input type="search" aria-label="Search agents" placeholder="Search agents" name="q" value="` + html.EscapeString(query) + `"><button type="submit">Search</button></form>`)
+	b.WriteString(`<section class="record-card" id="available-agents"><h2>Available agents</h2><form action="/agents#available-agents" method="get" class="form-actions"><input type="search" aria-label="Search agents" placeholder="Search agents" name="q" value="` + html.EscapeString(query) + `"><button type="submit">Search</button></form>`)
 	filter := strings.ToLower(strings.TrimSpace(query))
 	found := false
 	for _, a := range items {
@@ -73,7 +73,7 @@ func catalogueRows(query string) string {
 		b.WriteString(`<a class="collection-item" href="/studio?view=workflows&amp;workflow=` + url.QueryEscape("agent/"+a.Slug) + `"><span class="collection-title">` + html.EscapeString(a.Name) + `</span><span class="collection-preview">` + html.EscapeString(a.Description) + `</span></a>`)
 	}
 	if !found {
-		b.WriteString(`<p>No matching agents. <a href="/agents#catalogue">Show all</a></p>`)
+		b.WriteString(`<p>No matching agents. <a href="/agents#available-agents">Show all</a></p>`)
 	}
 	return b.String() + "</section>"
 }

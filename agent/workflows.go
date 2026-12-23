@@ -33,7 +33,7 @@ func workflowCatalogue() (Catalogue, error) {
 	c, err := LoadCatalogue()
 	if err != nil {
 		app.Log("workflow", "catalogue unavailable: %v", err)
-		return nil, errors.New("The agent catalogue is unavailable.")
+		return nil, errors.New("Agents are unavailable.")
 	}
 	return c, nil
 }
