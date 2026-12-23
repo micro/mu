@@ -10,18 +10,7 @@ import (
 	"strings"
 )
 
-const agentsDescription = "Talk to your agents, track delegated work and manage scheduled prompts."
-
-func scheduledTabs(scheduled bool) string {
-	active := "agents"
-	if scheduled {
-		active = "scheduled"
-	}
-	return app.ViewNavigation("Agent views", active, []app.ViewLink{
-		{Key: "agents", Label: "Agents", URL: "/agents"},
-		{Key: "scheduled", Label: "Scheduled", URL: "/agents?view=scheduled"},
-	}, false)
-}
+const scheduleBack = `<a href="/agents?view=scheduled">Scheduled updates</a>`
 
 func scheduledHandler(w http.ResponseWriter, r *http.Request) {
 	_, acc, err := auth.RequireSession(r)
@@ -73,11 +62,11 @@ func scheduledHandler(w http.ResponseWriter, r *http.Request) {
 			customScheduleHandler(w, r, acc)
 			return
 		}
-		body := `<div class="page-stack">` + app.PageControls(agentsDescription, scheduledTabs(true), "") + content + `</div>`
+		body := `<div class="page-stack">` + scheduleBack + content + `</div>`
 		app.Respond(w, r, app.Response{Title: "Scheduled event", HTML: body})
 		return
 	}
-	body := `<div class="page-stack">` + app.PageControls(agentsDescription, scheduledTabs(true), `<div class="form-actions"><a class="btn" href="/agents?view=scheduled&amp;new=1">New event</a></div>`) + `<div class="card-grid">`
+	body := `<div class="page-stack">` + app.PageControls("", "", `<div class="form-actions"><a class="btn" href="/agents?view=scheduled&amp;new=1">New update</a></div>`) + `<div class="card-grid">`
 	for _, item := range []struct {
 		id, title, description string
 		event                  *events.Event
@@ -90,7 +79,7 @@ func scheduledHandler(w http.ResponseWriter, r *http.Request) {
 		body += scheduleCard(item.id, item.title, item.description, item.event)
 	}
 	body += `</div>` + customSchedulesHTML(acc.ID, token) + `</div>`
-	app.Respond(w, r, app.Response{Title: "Agents", HTML: body})
+	app.Respond(w, r, app.Response{Title: "Scheduled updates", HTML: body})
 }
 
 func scheduleCard(id, title, description string, e *events.Event) string {

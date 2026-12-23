@@ -46,5 +46,10 @@ func ClientAgents(owner string) []ClientAgent {
 			entries = append(entries, ClientAgent{a.ID, a.ID, a.Name, a.Description})
 		}
 	}
+	items, _ := portableAgents()
+	for _, a := range items {
+		id := portablePrefix + a.Slug
+		entries = append(entries, ClientAgent{id, id, a.Name, a.Description})
+	}
 	return entries
 }

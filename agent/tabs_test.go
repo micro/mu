@@ -5,13 +5,14 @@ import (
 	"testing"
 )
 
-func TestAgentTabsStayOnAgents(t *testing.T) {
-	for scheduled, target := range map[bool]string{false: "/agents", true: "/agents?view=scheduled"} {
-		tabs := scheduledTabs(scheduled)
-		if strings.Count(tabs, "href=") != 2 || !strings.Contains(tabs, `href="/agents"`) ||
-			!strings.Contains(tabs, `href="/agents?view=scheduled"`) ||
-			!strings.Contains(tabs, `href="`+target+`" aria-current="page"`) {
-			t.Fatal(tabs)
-		}
+func TestAgentDirectoryOpensConversations(t *testing.T) {
+	t.Setenv("MU_CATALOGUE_DIR", "builtin:xyz")
+	rows := publicDirectory("Arabic Tutor")
+	if !strings.Contains(rows, `href="/agent/xyz.arabic-tutor"`) || strings.Contains(rows, "/studio") ||
+		strings.Contains(rows, "view-tabs") || strings.Contains(rows, ">Agent catalogue<") {
+		t.Fatal(rows)
+	}
+	if strings.Contains(agentSearch("<script>"), "<script>") {
+		t.Fatal("unsafe search")
 	}
 }

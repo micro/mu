@@ -72,14 +72,14 @@ func fetchCatalog(ctx context.Context, target string, limit int64) ([]byte, erro
 		return nil, err
 	}
 	if result.Status != http.StatusOK {
-		return nil, fmt.Errorf("catalogue download returned %d", result.Status)
+		return nil, fmt.Errorf("directory download returned %d", result.Status)
 	}
 	return []byte(result.Body), nil
 }
 func catalogURL(raw string) (*url.URL, error) {
 	u, err := url.Parse(raw)
 	if err != nil || u.Scheme != "https" || u.Host == "" || u.User != nil || u.Fragment != "" || u.RawQuery != "" {
-		return nil, fmt.Errorf("catalogue URLs must use HTTPS without credentials")
+		return nil, fmt.Errorf("directory URLs must use HTTPS without credentials")
 	}
 	return u, nil
 }
@@ -90,14 +90,14 @@ func parseCatalog(body []byte, source string) ([]catalogEntry, error) {
 	}
 	var entries []catalogEntry
 	if len(body) > 1<<20 || json.Unmarshal(body, &entries) != nil || len(entries) > 200 {
-		return nil, fmt.Errorf("invalid app catalogue")
+		return nil, fmt.Errorf("invalid app directory")
 	}
 	seen := map[string]bool{}
 	for i := range entries {
 		e := &entries[i]
 		digest, err := hex.DecodeString(e.SHA256)
 		if !slugRe.MatchString(e.Slug) || seen[e.Slug] || strings.TrimSpace(e.Name) == "" || len(e.Name) > 60 || len(e.Description) > 1000 || len(e.Icon) > 16384 || len(e.Tags) > 200 || len(e.Requirements) > 1000 || len(e.Version) > 100 || err != nil || len(digest) != 32 || e.Package == "" {
-			return nil, fmt.Errorf("invalid catalogue entry")
+			return nil, fmt.Errorf("invalid directory entry")
 		}
 		ref, err := url.Parse(e.Package)
 		if err != nil {
@@ -122,18 +122,18 @@ func parseCatalog(body []byte, source string) ([]catalogEntry, error) {
 			continue
 		}
 		if e.SupersededBy == e.Slug || !seen[e.SupersededBy] {
-			return nil, fmt.Errorf("invalid catalogue replacement")
+			return nil, fmt.Errorf("invalid directory replacement")
 		}
 		for _, target := range entries {
 			if target.Slug == e.SupersededBy && (target.SupersededBy != "" || target.Retired) {
-				return nil, fmt.Errorf("catalogue replacement must be current")
+				return nil, fmt.Errorf("directory replacement must be current")
 			}
 		}
 	}
 	return entries, nil
 }
 
-var errCatalogLoading = errors.New("catalogue loading")
+var errCatalogLoading = errors.New("directory loading")
 
 // Rendering only reads the snapshot. Each stale cache gets one bounded refresh;
 // neither slow network IO nor its completion holds the cache lock.
@@ -223,12 +223,12 @@ func serveCatalog(w http.ResponseWriter, r *http.Request, fetch catalogFetch) {
 	refresh := false
 	if r.Method == http.MethodPost {
 		if !admin {
-			app.Forbidden(w, r, "Only an administrator can install apps or refresh the catalogue")
+			app.Forbidden(w, r, "Only an administrator can install apps or refresh the directory")
 			return
 		}
 		r.Body = http.MaxBytesReader(w, r.Body, 4096)
 		if r.ParseForm() != nil {
-			app.BadRequest(w, r, "Invalid catalogue action")
+			app.BadRequest(w, r, "Invalid directory action")
 			return
 		}
 		if !auth.StrictCSRF(r) {
@@ -236,7 +236,7 @@ func serveCatalog(w http.ResponseWriter, r *http.Request, fetch catalogFetch) {
 			return
 		}
 		if action := r.PostFormValue("action"); action != "install" && action != "refresh" {
-			app.BadRequest(w, r, "Invalid catalogue action")
+			app.BadRequest(w, r, "Invalid directory action")
 			return
 		}
 		refresh = r.PostFormValue("action") == "refresh"
@@ -245,7 +245,7 @@ func serveCatalog(w http.ResponseWriter, r *http.Request, fetch catalogFetch) {
 	// One explicit asynchronous request waits for this refresh, without polling.
 	if r.Method == http.MethodGet && r.URL.Query().Get("wait") == "1" && errors.Is(loadErr, errCatalogLoading) {
 		if err := awaitCatalog(r.Context()); err != nil {
-			app.Error(w, r, http.StatusGatewayTimeout, "Catalogue refresh timed out. Please reload.")
+			app.Error(w, r, http.StatusGatewayTimeout, "Directory refresh timed out. Please reload.")
 			return
 		}
 		snapshot, loadErr = currentCatalog(r.Context(), false, fetch)
@@ -259,7 +259,7 @@ func serveCatalog(w http.ResponseWriter, r *http.Request, fetch catalogFetch) {
 			}
 		}
 		if selected == nil || !selected.discoverable() || selected.SHA256 != r.PostFormValue("sha256") {
-			app.Error(w, r, http.StatusConflict, "The catalogue changed. Reload it before installing.")
+			app.Error(w, r, http.StatusConflict, "The directory changed. Reload it before installing.")
 			return
 		}
 		body, err := fetch(r.Context(), selected.Package, 2*MaxHTMLSize)
@@ -269,12 +269,12 @@ func serveCatalog(w http.ResponseWriter, r *http.Request, fetch catalogFetch) {
 		}
 		digest := fmt.Sprintf("%x", sha256.Sum256(body))
 		if digest != selected.SHA256 {
-			app.Error(w, r, http.StatusBadGateway, "The downloaded app did not match the catalogue. Refresh and try again.")
+			app.Error(w, r, http.StatusBadGateway, "The downloaded app did not match the directory. Refresh and try again.")
 			return
 		}
 		spec, err := readInstallation(strings.NewReader(string(body)))
 		if err != nil || spec.Slug != selected.Slug || spec.Name != selected.Name {
-			app.BadRequest(w, r, "The app package does not match its catalogue entry")
+			app.BadRequest(w, r, "The app package does not match its directory entry")
 			return
 		}
 		installed, err := CreateApp(viewer.ID, spec.Name, spec.Slug, spec.Description, spec.Tags, spec.HTML, spec.Icon, 0, false)
@@ -287,26 +287,26 @@ func serveCatalog(w http.ResponseWriter, r *http.Request, fetch catalogFetch) {
 		return
 	}
 	var b strings.Builder
-	b.WriteString(`<p>Browse ready-made packages from the configured catalogue. Installing copies an app to your server as a private app in My apps. Open it and pin it to Home if you want a shortcut.</p>`)
+	b.WriteString(`<p>Browse ready-made packages from the configured directory. Installing copies an app to your server as a private app in My apps. Open it and pin it to Home if you want a shortcut.</p>`)
 	actions := app.ActionLink("/apps", "Apps")
 	if admin {
 		actions += app.ActionLink("/apps/-/updates", "App updates") + `<form method="POST" action="/apps/-/catalog">` + app.CSRFField(auth.CSRFToken(r)) + `<button type="submit" name="action" value="refresh">Refresh</button></form>`
 	}
 	b.WriteString(app.CollectionControls("", actions, ""))
 	if errors.Is(loadErr, errCatalogLoading) {
-		b.WriteString(`<p role="status" data-app-catalog-loading>Loading the latest catalogue… <a href="/apps/-/catalog">Reload</a></p>`)
+		b.WriteString(`<p role="status" data-app-catalog-loading>Loading the latest directory… <a href="/apps/-/catalog">Reload</a></p>`)
 	} else if loadErr != nil {
 		if snapshot.Fetched.IsZero() {
-			b.WriteString(`<p role="status">The catalogue is unavailable. Try again later. Apps already installed still work.</p>`)
+			b.WriteString(`<p role="status">The directory is unavailable. Try again later. Apps already installed still work.</p>`)
 		} else {
-			b.WriteString(`<p role="status">Showing the saved catalogue. The latest version could not be loaded.</p>`)
+			b.WriteString(`<p role="status">Showing the saved directory. The latest version could not be loaded.</p>`)
 		}
 	}
 	if !admin {
 		b.WriteString(`<p>An administrator can install apps for this server.</p>`)
 	}
 	if len(snapshot.Entries) == 0 && loadErr == nil {
-		b.WriteString(`<p>No apps in this catalogue yet.</p>`)
+		b.WriteString(`<p>No apps in this directory yet.</p>`)
 	}
 	if len(snapshot.Entries) > 0 {
 		b.WriteString(`<div class="card-grid app-directory-grid">`)
@@ -338,5 +338,5 @@ func serveCatalog(w http.ResponseWriter, r *http.Request, fetch catalogFetch) {
 		}
 		b.WriteString(`</div>`)
 	}
-	app.Respond(w, r, app.Response{Title: "App catalogue", HTML: app.AppViews("explore") + b.String()})
+	app.Respond(w, r, app.Response{Title: "App directory", HTML: app.AppViews("explore") + b.String()})
 }

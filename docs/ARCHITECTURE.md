@@ -100,7 +100,7 @@ taxonomy of features. The full server-rendered console has these destinations:
 | --- | --- | --- |
 | Home | `/home` | `home/`: Overview, Feed, Library. Compose personal context, recent activity, pinned apps and service shortcuts. |
 | Inbox | `/inbox` | `inbox/`: Messages (All, Unread, Saved, Sent, Junk filters), Chats. Projections over existing correspondence and conversation records. |
-| Agents | `/agents` | `agent/`: Agents and Scheduled (`/agents?view=scheduled`). Agent-specific conversations use `/agent/<name>`. |
+| Agents | `/agents` | `agent/`: One searchable directory opens conversations at `/agent/<name>`. No task or scheduling tabs. |
 | Apps | `/apps` | `service/apps/`: Explore (`/apps`), My apps (`/apps?view=mine`), manual New app (`/apps/new`), import and catalogue. Kids (`/home?view=kids`) remains a curated projection. |
 | Studio | `/studio` | `studio/`: Apps (default collection), Agents, Workflows, Requests. Generate app, Builds and Publish are actions or subordinate views of Studio's Apps collection. |
 | Services | `/services` | Registry-backed discovery in `internal/api/`, grouped by personal tools, information and integrations. Each service owns its own API and optional page. |
@@ -129,9 +129,11 @@ navigation. They do not define the hierarchy of the full runtime.
   Its paging retains the collection/filter, and Open chat explicitly hands
   an assistant conversation off to the canonical Agent composer.
   Tabs select views of one page in its owning package. Use ordinary links
-  for navigation across pages. Agents owns conversations and Scheduled.
+  for navigation across pages. Agents owns conversations. Existing update settings remain addressable at `/agents?view=scheduled` from Studio.
   Work (`agent/work/`, `/work`) is a separate task tracker reached by a link.
-  Studio owns workflow management. Neither is a tab on Agents.
+  Studio owns workflow management. A workflow is a Markdown instruction document assigned to an assistant.
+  A schedule determines when it runs. Show run status alongside its definition and deliver results to Inbox.
+  Installed agents use scoped chat directly. They do not require users to create or schedule a workflow.
 - Apps owns app records, ownership, presentation and the manual HTML editor,
   using the existing authoring permissions. My apps shows owned records (manual,
   imported or generated); Explore shows discoverable public apps. The package

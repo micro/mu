@@ -309,8 +309,8 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 			}
 			if route == "/agents" {
 				var ok bool
-				if err := chromedp.Run(ctx, chromedp.Evaluate(`!document.querySelector('main a[href="/inbox?view=chats"]') && !!document.querySelector('main nav[aria-label="Agent views"] a[aria-current="page"]')`, &ok)); err != nil || !ok {
-					t.Fatalf("Agents has redundant All chats link or missing active view at %dpx", width)
+				if err := chromedp.Run(ctx, chromedp.Evaluate(`!document.querySelector('main a[href="/inbox?view=chats"]') && !document.querySelector('main nav.view-tabs') && !!document.querySelector('main input[name=q]')`, &ok)); err != nil || !ok {
+					t.Fatalf("Agents should show a searchable directory without cross-page tabs at %dpx", width)
 				}
 			}
 			if route == "/admin/x402" || route == "/admin/config#x402" {
@@ -375,7 +375,7 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 				if route == workflowRoute {
 					expr += `!!document.querySelector('main textarea[name=input]') && !!document.querySelector('main button[value=run]') && !!document.querySelector('main button[value=schedule]')`
 				} else {
-					expr += `!!document.querySelector('main .editor-page nav[aria-label=Back] a[href="/studio?view=workflows"]') && !!document.querySelector('main .editor-page form.record-editor input[name=name]') && !!document.querySelector('main .editor-page select[name=agent1]') && !!document.querySelector('main .editor-page textarea[name=step1]')`
+					expr += `!!document.querySelector('main .editor-page nav[aria-label=Back] a[href="/studio?view=workflows"]') && document.querySelectorAll('main .editor-page form.record-editor textarea').length===1 && !!document.querySelector('main .editor-page textarea[name=document]')`
 				}
 				if err := chromedp.Run(ctx, chromedp.Evaluate(expr, &ok)); err != nil || !ok {
 					t.Fatalf("Workflow controls on %s at %dpx: %v", route, width, err)

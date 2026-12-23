@@ -100,7 +100,7 @@ func createAgent(w http.ResponseWriter, r *http.Request) {
 
 func workflowsHTML(owner, token string) string {
 	var b strings.Builder
-	b.WriteString(`<div class="page-stack"><section class="record-card section-stack"><div class="section-card-head"><h2>Workflows</h2><a class="btn" href="/studio?view=workflows&amp;mode=new">New workflow</a></div><p>Save a sequence of instructions for agents to execute. Run it on demand or schedule it, and receive the result in Inbox.</p>`)
+	b.WriteString(`<div class="page-stack"><section class="record-card section-stack"><div class="section-card-head"><h2>Workflows</h2><a class="btn" href="/studio?view=workflows&amp;mode=new">New workflow</a></div><p>Write instructions for an assistant. Run them now or on a schedule. Results arrive in Inbox.</p>`)
 	own, templates, err := agent.ListWorkflows(owner)
 	if err != nil {
 		b.WriteString(`<p>Some workflow definitions are unavailable. Check which agents are installed.</p>`)
@@ -159,7 +159,7 @@ func workflowsHTML(owner, token string) string {
 	if count == 0 {
 		b.WriteString(`<p>No workflow runs yet.</p>`)
 	}
-	b.WriteString(`</section><section class="record-card"><div class="section-card-head"><h2>Scheduled updates</h2><a href="/agents?view=scheduled">Manage</a></div><p>Morning Brief, Evening Digest and your other scheduled instructions stay on Scheduled.</p><a href="/agents?view=scheduled&amp;new=1">New scheduled task</a>`)
+	b.WriteString(`</section><section class="record-card"><div class="section-card-head"><h2>Scheduled updates</h2><a href="/agents?view=scheduled">Manage</a></div><p>Manage Morning Brief, Evening Digest and other recurring updates.</p><a href="/agents?view=scheduled&amp;new=1">New update</a>`)
 	for _, item := range events.List(owner) {
 		if item.Kind != "" || item.Prompt == "" || item.Builtin {
 			continue

@@ -63,14 +63,14 @@ func downloadUpdate(ctx context.Context, entry catalogEntry, fetch catalogFetch)
 		return CreateRequest{}, err
 	}
 	if fmt.Sprintf("%x", sha256.Sum256(body)) != entry.SHA256 {
-		return CreateRequest{}, fmt.Errorf("downloaded app did not match its catalogue checksum")
+		return CreateRequest{}, fmt.Errorf("downloaded app did not match its directory checksum")
 	}
 	spec, err := readInstallation(strings.NewReader(string(body)))
 	if err != nil {
 		return spec, err
 	}
 	if spec.Slug != entry.Slug || spec.Name != entry.Name {
-		return spec, fmt.Errorf("package does not match the catalogue")
+		return spec, fmt.Errorf("package does not match the directory")
 	}
 	if issues := runtimeIssues(spec.HTML); len(issues) > 0 {
 		return spec, fmt.Errorf("app cannot run: %s", strings.Join(issues, "; "))
@@ -100,7 +100,7 @@ func applyCatalogUpdate(slug, owner, expected, source string, entry catalogEntry
 		return fmt.Errorf("automatic update is no longer allowed")
 	}
 	auto := old != nil && old.Auto && old.Catalog == source && old.Slug == entry.Slug
-	snapshotVersion(a, "Before catalogue update")
+	snapshotVersion(a, "Before directory update")
 	a.Name, a.Description, a.Tags, a.HTML, a.Icon = spec.Name, spec.Description, spec.Tags, spec.HTML, spec.Icon
 	a.Mode = ""
 	a.Config = nil
@@ -108,7 +108,7 @@ func applyCatalogUpdate(slug, owner, expected, source string, entry catalogEntry
 	a.Spec = nil
 	a.UpdatedAt = time.Now()
 	a.Installation = &Installation{Placements: entry.Placements, Catalog: source, Slug: entry.Slug, Version: entry.Version, SHA256: entry.SHA256, Auto: auto, Managed: old != nil && old.Managed, Fingerprint: appFingerprint(a), Retired: old != nil && old.Managed && source == defaultCatalogURL && entry.Retired}
-	snapshotVersion(a, "Catalogue "+entry.Version)
+	snapshotVersion(a, "Directory "+entry.Version)
 	moderation := *a
 	mutex.Unlock()
 	save()
@@ -141,7 +141,7 @@ func serveUpdates(w http.ResponseWriter, r *http.Request, fetch catalogFetch) {
 		}
 		if r.PostFormValue("action") == "xyz-sync" {
 			if !xyzSyncEnabled() || snapshot.URL != defaultCatalogURL {
-				app.BadRequest(w, r, "Enable the built-in XYZ catalogue first.")
+				app.BadRequest(w, r, "Enable the built-in XYZ apps first.")
 				return
 			}
 			go syncUpdates(fetch)
@@ -185,7 +185,7 @@ func serveUpdates(w http.ResponseWriter, r *http.Request, fetch catalogFetch) {
 			a := apps[slug]
 			if a == nil || a.AuthorID != viewer.ID || a.Installation == nil || a.Installation.Catalog != snapshot.URL {
 				mutex.Unlock()
-				app.BadRequest(w, r, "Link this app to the catalogue first")
+				app.BadRequest(w, r, "Link this app to the directory first")
 				return
 			}
 			a.Installation.Auto = r.PostFormValue("enabled") == "yes"
@@ -207,7 +207,7 @@ func serveUpdates(w http.ResponseWriter, r *http.Request, fetch catalogFetch) {
 			}
 		}
 		if selected == nil {
-			app.Error(w, r, http.StatusConflict, "The catalogue changed. Reload before updating.")
+			app.Error(w, r, http.StatusConflict, "The directory changed. Reload before updating.")
 			return
 		}
 		// Linking old installs is explicit and limited to the matching catalogue slug.
@@ -227,7 +227,7 @@ func serveUpdates(w http.ResponseWriter, r *http.Request, fetch catalogFetch) {
 		return
 	}
 	var b strings.Builder
-	b.WriteString(`<section class="record-card"><h2>XYZ catalogue</h2><p>When enabled, Micro installs public apps and updates them in the background. Pausing keeps the versions currently available on this server.</p>`)
+	b.WriteString(`<section class="record-card"><h2>XYZ apps</h2><p>When enabled, Micro installs public apps and updates them in the background. Pausing keeps the versions currently available on this server.</p>`)
 	if settings.Source(xyzSyncSetting) == "env" {
 		b.WriteString(`<p>Updates are controlled by the server environment.</p>`)
 	} else {
@@ -239,7 +239,7 @@ func serveUpdates(w http.ResponseWriter, r *http.Request, fetch catalogFetch) {
 	}
 	if snapshot.URL == defaultCatalogURL && xyzSyncEnabled() {
 		if !snapshot.Fetched.IsZero() {
-			fmt.Fprintf(&b, `<p>Catalogue fetched %s · %d apps</p>`, snapshot.Fetched.UTC().Format("2 Jan 2006 15:04 UTC"), len(snapshot.Entries))
+			fmt.Fprintf(&b, `<p>Directory fetched %s · %d apps</p>`, snapshot.Fetched.UTC().Format("2 Jan 2006 15:04 UTC"), len(snapshot.Entries))
 		}
 		updatesStatus.RLock()
 		message := updatesStatus.message
@@ -248,9 +248,9 @@ func serveUpdates(w http.ResponseWriter, r *http.Request, fetch catalogFetch) {
 	}
 	b.WriteString(`</section><details class="record-card"><summary>Older app installs</summary>`)
 	if loadErr != nil {
-		b.WriteString(`<p role="status">The latest catalogue is loading or unavailable. Reload to check again.</p>`)
+		b.WriteString(`<p role="status">The latest directory is loading or unavailable. Reload to check again.</p>`)
 	}
-	b.WriteString(`<p>Each older install keeps its own update preference. Local edits pause its updates. <a href="/apps/-/catalog">Open catalogue</a></p><div class="collection-list">`)
+	b.WriteString(`<p>Each older install keeps its own update preference. Local edits pause its updates. <a href="/apps/-/catalog">Open directory</a></p><div class="collection-list">`)
 	mutex.RLock()
 	var owned []App
 	for _, a := range apps {
@@ -274,7 +274,7 @@ func serveUpdates(w http.ResponseWriter, r *http.Request, fetch catalogFetch) {
 		}
 		fmt.Fprintf(&b, `<section class="record-card"><h2>%s</h2>`, html.EscapeString(a.Name))
 		if entry == nil || a.Installation != nil && a.Installation.Catalog != snapshot.URL {
-			b.WriteString(`<p>No matching source in the configured catalogue. Updates must come from the app’s author.</p></section>`)
+			b.WriteString(`<p>No matching source in the configured directory. Updates must come from the app’s author.</p></section>`)
 			continue
 		}
 		linked := a.Installation != nil
@@ -286,7 +286,7 @@ func serveUpdates(w http.ResponseWriter, r *http.Request, fetch catalogFetch) {
 			b.WriteString(`<p>Locally edited. Automatic updates are paused; updating will replace those edits.</p>`)
 		}
 		if !linked {
-			b.WriteString(`<p>This older app has no tracked source. Replace its code with the matching catalogue app to link future updates. Saved data stays in place.</p>`)
+			b.WriteString(`<p>This older app has no tracked source. Replace its code with the matching directory app to link future updates. Saved data stays in place.</p>`)
 		}
 		if !linked || edited || a.Installation.SHA256 != entry.SHA256 {
 			label := "Update"
@@ -359,15 +359,15 @@ func syncUpdates(fetch catalogFetch) {
 
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
 	defer cancel()
-	setUpdateStatus("Syncing the catalogue…")
+	setUpdateStatus("Syncing the directory…")
 	_, _ = currentCatalog(ctx, true, fetch)
 	if awaitCatalog(ctx) != nil {
-		setUpdateStatus("Catalogue sync timed out. Try again.")
+		setUpdateStatus("Directory sync timed out. Try again.")
 		return
 	}
 	snapshot, err := currentCatalog(ctx, false, fetch)
 	if err != nil {
-		setUpdateStatus("Could not refresh the catalogue. " + err.Error())
+		setUpdateStatus("Could not refresh the directory. " + err.Error())
 		return
 	}
 	failures := 0
@@ -378,7 +378,7 @@ func syncUpdates(fetch catalogFetch) {
 	if xyzSyncEnabled() && snapshot.URL == defaultCatalogURL {
 		if err := markXYZSupersessions(snapshot); err != nil {
 			failures++
-			app.Log("apps", "Could not save catalogue retirement and replacements: %v", err)
+			app.Log("apps", "Could not save directory retirement and replacements: %v", err)
 		}
 	}
 	switch {
