@@ -125,6 +125,9 @@ func TestStudioWorkflowsAndSchedules(t *testing.T) {
 		t.Fatal(err)
 	}
 	body := workflowsHTML(owner, "")
+	if strings.Index(body, "Runs and schedules") < 0 || strings.Index(body, "Scheduled updates") < 0 || strings.Index(body, "Runs and schedules") > strings.Index(body, "Workflow templates") || strings.Index(body, "Scheduled updates") > strings.Index(body, "Workflow templates") {
+		t.Fatal("active work must precede templates")
+	}
 	for _, marker := range []string{"&lt;Brief&gt;", "&lt;My schedule&gt;", "1 agent call", "Workflow templates", "New scheduled task"} {
 		if !strings.Contains(body, marker) {
 			t.Fatalf("missing %q", marker)
@@ -209,7 +212,7 @@ func TestStudioWorkflowAuthoringAndQueue(t *testing.T) {
 		t.Fatal(err)
 	}
 	run := url.Values{"action": {"run"}, "workflow": {own[0].Ref}, "input": {"New private input"}, "revision": {q.Revision}, "calls": {strconv.Itoa(q.Calls)}, "credits": {strconv.Itoa(q.Credits)}, "key": {uuid.NewString()}}
-	if w := do("POST", owner, workflowURL, run, true); w.Code != 303 {
+	if w := do("POST", owner, workflowURL, run, true); w.Code != 303 || w.Header().Get("Location") != workflowURL+"#run-"+run.Get("key") {
 		t.Fatal("run was not queued", w.Code, w.Body.String())
 	}
 	if w := do("POST", owner, workflowURL, run, true); w.Code != 303 || len(events.List(owner)) != 1 {

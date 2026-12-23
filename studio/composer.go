@@ -103,24 +103,13 @@ func workflowsHTML(owner, token string) string {
 	b.WriteString(`<div class="page-stack"><section class="record-card section-stack"><div class="section-card-head"><h2>Workflows</h2><a class="btn" href="/studio?view=workflows&amp;mode=new">New workflow</a></div><p>Save a sequence of instructions for agents to execute. Run it on demand or schedule it, and receive the result in Inbox.</p>`)
 	own, templates, err := agent.ListWorkflows(owner)
 	if err != nil {
-		b.WriteString(`<p>Some workflow definitions are unavailable. Check the catalogue configuration.</p>`)
+		b.WriteString(`<p>Some workflow definitions are unavailable. Check which agents are installed.</p>`)
 	}
 	if len(own) == 0 {
 		b.WriteString(`<p>No saved workflows yet. Create one or customize a template.</p>`)
 	}
 	for _, item := range own {
 		b.WriteString(`<div class="list-row"><div class="grow"><a class="record-title" href="` + workflowLink(item.Ref) + `">` + html.EscapeString(item.Name) + `</a><p>` + html.EscapeString(item.Description) + `</p></div><a href="` + workflowLink(item.Ref) + `">Open</a></div>`)
-	}
-	b.WriteString(`</section><section class="record-card"><h2>Workflow templates</h2>`)
-	if len(templates) == 0 && err == nil {
-		b.WriteString(`<p>No workflow templates are installed. Optional definitions are available in <a href="https://github.com/micro/xyz">XYZ</a>.</p>`)
-	}
-	for _, item := range templates {
-		calls := " agent calls"
-		if len(item.Steps) == 1 {
-			calls = " agent call"
-		}
-		b.WriteString(`<div class="list-row"><div class="grow"><a class="record-title" href="` + workflowLink(item.Ref) + `">` + html.EscapeString(item.Name) + `</a><p>` + html.EscapeString(item.Description) + `</p><div class="text-muted text-sm">` + strconv.Itoa(len(item.Steps)) + calls + `</div></div><a href="` + workflowLink(item.Ref) + `">Run</a></div>`)
 	}
 	b.WriteString(`</section><section class="record-card"><div class="section-card-head"><h2>Runs and schedules</h2><a href="/inbox">Inbox</a></div>`)
 	count := 0
@@ -141,6 +130,10 @@ func workflowsHTML(owner, token string) string {
 			status = "Next: " + status
 		}
 		switch item.WorkflowState {
+		case "queued":
+			if item.WorkflowStart.IsZero() && !item.Paused {
+				status = "Queued · Result will arrive in Inbox"
+			}
 		case "running":
 			status += " · Running"
 		case "delivered":
@@ -153,7 +146,7 @@ func workflowsHTML(owner, token string) string {
 		if !item.WorkflowLastRun.IsZero() && item.Repeat != "" {
 			status += " · Last run " + item.WorkflowLastRun.In(item.LocalTime().Location()).Format("Mon 2 Jan, 15:04 MST")
 		}
-		b.WriteString(`<div class="list-row"><div class="grow"><strong>` + html.EscapeString(item.Title) + `</strong><div class="text-muted text-sm">` + html.EscapeString(status) + `</div></div>`)
+		b.WriteString(`<div id="run-` + html.EscapeString(item.ID) + `" class="list-row" role="status"><div class="grow"><strong>` + html.EscapeString(item.Title) + `</strong><div class="text-muted text-sm">` + html.EscapeString(status) + `</div></div>`)
 		if !item.Paused && !item.Fired {
 			b.WriteString(`<form method="post" action="` + workflowURL + `">` + app.CSRFField(token) + `<input type="hidden" name="id" value="` + html.EscapeString(item.ID) + `"><button type="submit" name="action" value="cancel">Cancel</button></form>`)
 		} else if item.Paused || item.WorkflowState == "delivered" || item.WorkflowState == "failed" || item.WorkflowState == "delivery failed" {
@@ -176,6 +169,17 @@ func workflowsHTML(owner, token string) string {
 			status = "Disabled"
 		}
 		b.WriteString(`<div class="list-row"><div class="grow"><a class="record-title" href="/agents?view=scheduled&amp;event=` + html.EscapeString(url.QueryEscape(item.ID)) + `">` + html.EscapeString(item.Title) + `</a><div class="text-muted text-sm">` + html.EscapeString(status) + `</div></div></div>`)
+	}
+	b.WriteString(`</section><section class="record-card"><h2>Workflow templates</h2>`)
+	if len(templates) == 0 && err == nil {
+		b.WriteString(`<p>No workflow templates are installed. Optional definitions are available in <a href="https://github.com/micro/xyz">XYZ</a>.</p>`)
+	}
+	for _, item := range templates {
+		calls := " agent calls"
+		if len(item.Steps) == 1 {
+			calls = " agent call"
+		}
+		b.WriteString(`<div class="list-row"><div class="grow"><a class="record-title" href="` + workflowLink(item.Ref) + `">` + html.EscapeString(item.Name) + `</a><p>` + html.EscapeString(item.Description) + `</p><div class="text-muted text-sm">` + strconv.Itoa(len(item.Steps)) + calls + `</div></div><a href="` + workflowLink(item.Ref) + `">Run</a></div>`)
 	}
 	return b.String() + `</section></div>`
 }
