@@ -55,7 +55,7 @@ func RosterHandler(w http.ResponseWriter, r *http.Request) {
 		app.Respond(w, r, app.Response{
 			Title:       "Agents",
 			Description: "Give an agent a job, choose the services it can use and schedule regular updates from Micro.",
-			HTML:        app.PublicHub("Agents", builtinsPage()),
+			HTML:        app.PublicHub("Agents", builtinsPage()+catalogueRows(r.URL.Query().Get("q"))),
 		})
 		return
 	}
@@ -240,6 +240,8 @@ func RosterHandler(w http.ResponseWriter, r *http.Request) {
 	// nothing tells you about is a feature that quietly stops being maintained.
 	// What the original objection was actually about is the ordering, and that
 	// is a live question rather than a settled one.
+
+	b.WriteString(catalogueRows(r.URL.Query().Get("q")))
 
 	// Close the column this page opened. Without it the footer was swallowed
 	// into a 720px div and rendered halfway up the page: #content is a flex

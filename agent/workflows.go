@@ -225,6 +225,11 @@ func loadWorkflow(owner, ref string, c Catalogue) (Workflow, error) {
 		return Workflow{}, userdb.ErrNotFound
 	}
 	switch kind {
+	case "agent":
+		if a := c[ref]; a != nil && a.Kind == "agent" && a.Available() {
+			return Workflow{Ref: ref, Name: a.Name, Description: a.Description, Example: a.Example, Template: true,
+				Steps: []WorkflowStep{{Agent: ref, Instruction: "Complete the supplied request."}}}, nil
+		}
 	case "template":
 		a := c["workflow/"+id]
 		if a != nil && a.Available() {

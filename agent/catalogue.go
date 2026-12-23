@@ -16,6 +16,7 @@ import (
 
 	"mu/internal/api"
 	"mu/internal/auth"
+	"mu/internal/origin"
 	"mu/internal/quota"
 	"mu/internal/service"
 )
@@ -44,7 +45,10 @@ var catalogueSlug = regexp.MustCompile("^[a-z][a-z0-9-]{0,59}$")
 
 func LoadCatalogue() (Catalogue, error) {
 	out := Catalogue{}
-	root := os.Getenv("MU_CATALOGUE_DIR")
+	root, configured := os.LookupEnv("MU_CATALOGUE_DIR")
+	if root == "builtin:xyz" || (!configured && strings.EqualFold(origin.Self(), "https://micro.mu")) {
+		return bundledCatalogue()
+	}
 	if root == "" {
 		return out, nil
 	}
