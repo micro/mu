@@ -450,6 +450,13 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 					if (icons.length !== (innerWidth <= 700 ? 5 : 6) || icons.some(icon => getComputedStyle(icon).color !== getComputedStyle(icon.closest("a,summary")).color)) return false;
 					const apps = document.querySelector('#home-apps');
 					if (apps) {
+						if (innerWidth > 760) {
+							const grid = document.querySelector('[data-home-library]');
+							const row = grid.querySelector(':scope > .service-shortcuts');
+							if (!row || row.clientWidth < grid.clientWidth - 1) return false;
+							if (new Set([...row.children].map(link => link.offsetTop)).size !== 1) return false;
+							if (row.getBoundingClientRect().top < Math.max(...[...grid.children].filter(el => el !== row).map(el => el.getBoundingClientRect().bottom)) - 1) return false;
+						}
 						const upcoming = document.querySelector('#home-events-card');
 						const visibleApps = [...apps.querySelectorAll('.launcher-tile')].filter(tile => tile.getClientRects().length);
 						const columns=getComputedStyle(apps.querySelector('.launcher-grid')).gridTemplateColumns.split(' ').length;
