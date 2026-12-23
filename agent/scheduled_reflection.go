@@ -190,7 +190,7 @@ func renderEveningDigest(posts []*blog.Post, topic string, at time.Time, name st
 		}
 		b.WriteString("No new " + subject + " were published today.\n\n[Browse the blog](" + origin.Self() + "/blog)\n\n")
 	}
-	b.WriteString("[Manage Evening Digest](" + origin.Self() + "/agents?view=scheduled&event=research)")
+	b.WriteString("[Manage Evening Digest](" + origin.Self() + "/studio?view=workflows&mode=updates&event=research)")
 	return b.String(), nil
 }
 

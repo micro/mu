@@ -227,7 +227,10 @@ func feedHTML(snapshot overviewSnapshot, owner string) string {
 func agentsCard(owner string) string {
 	var b strings.Builder
 	b.WriteString(`<div class="collection-list">`)
-	for _, a := range agent.ClientAgents(owner) {
+	for i, a := range agent.ClientAgents(owner) {
+		if i == 4 {
+			break
+		}
 		fmt.Fprintf(&b, `<a class="collection-item" href="%s"><span class="collection-title">%s</span><span class="collection-preview">%s</span></a>`, html.EscapeString(agent.Path(owner, a.ID)), html.EscapeString(a.Name), html.EscapeString(a.Description))
 	}
 	b.WriteString(`</div>`)

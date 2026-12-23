@@ -147,7 +147,7 @@ func PreparePrivateWorkflowRestore(destination string, exported userdb.ExportCol
 			return nil, fmt.Errorf("workflow %q is outside the supported limits", records[i].ID)
 		}
 		for _, step := range workflow.Steps {
-			if strings.TrimSpace(step.Agent) == "" || len(step.Agent) > 200 || strings.TrimSpace(step.Instruction) == "" || len(step.Instruction) > 2000 {
+			if strings.TrimSpace(step.Agent) == "" || len(step.Agent) > 200 || strings.TrimSpace(step.Instruction) == "" || len(step.Instruction) > 12000 {
 				return nil, fmt.Errorf("workflow %q has an invalid step", records[i].ID)
 			}
 		}
@@ -268,8 +268,8 @@ func compileWorkflow(owner string, w Workflow, c Catalogue) (*Specialist, Workfl
 	pins := []pinnedStep{}
 	for _, step := range w.Steps {
 		a := agents[step.Agent]
-		if a == nil || strings.TrimSpace(step.Instruction) == "" || len(step.Instruction) > 2000 {
-			return nil, WorkflowQuote{}, errors.New("Each step requires an available agent and instructions (up to 2,000 bytes).")
+		if a == nil || strings.TrimSpace(step.Instruction) == "" || len(step.Instruction) > 12000 {
+			return nil, WorkflowQuote{}, errors.New("Each step requires an available agent and instructions (up to 12,000 bytes).")
 		}
 		s.steps = append(s.steps, catalogueStep{agent: a, task: step.Instruction})
 		pins = append(pins, pinnedStep{step.Agent, a.instructions, a.model, step.Instruction, a.Services})

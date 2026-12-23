@@ -67,7 +67,7 @@ func terminal(e endpoint) string {
 func developerHome(r *http.Request) string {
 	tagline, extra, metric := "Connect with a service token.", "", "MCP / REST"
 	if payment.Enabled() {
-		tagline = "One catalogue. Pay per call with x402."
+		tagline = "Pay per call with x402."
 		metric += " / x402"
 		extra = `<a href="/endpoints">REST endpoints</a> <a href="/SKILL.md">Agent skill</a>`
 	}
@@ -78,5 +78,5 @@ func paymentGuide() string {
 	if !payment.Enabled() {
 		return ""
 	}
-	return `<section class="guide"><h2>One catalogue, two ways to pay.</h2><div><article><h3>Account credits</h3><p>Use a service token for eligible calls. Check your balance and usage in your account.</p><a href="/account/tokens">Get a token</a></article><article><h3>x402 without an account</h3><p>Send a public request, check the price in the 402 response and sign with your wallet before retrying.</p><a href="/pricing">View pricing</a></article></div></section>`
+	return `<section class="guide"><h2>Two ways to pay.</h2><div><article><h3>Account credits</h3><p>Use a service token for eligible calls. Check your balance and usage in your account.</p><a href="/account/tokens">Get a token</a></article><article><h3>x402 without an account</h3><p>Send a public request, check the price in the 402 response and sign with your wallet before retrying.</p><a href="/pricing">View pricing</a></article></div></section>`
 }

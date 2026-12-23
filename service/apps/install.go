@@ -60,7 +60,7 @@ func installHandler(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, "/apps/"+a.Slug, http.StatusSeeOther)
 		return
 	}
-	body := `<p>Choose an app from the <a href="/apps/-/catalog">app catalogue</a>, or upload a JSON package here. You can also ask another assistant to produce the format below.</p><details><summary>App package format</summary><p>A UTF-8 JSON file with a name and self-contained HTML. Slug, description, tags and SVG icon are optional.</p><pre>{
+	body := `<p>Choose an app from the <a href="/apps/-/catalog">app directory</a>, or upload a JSON package here. You can also ask another assistant to produce the format below.</p><details><summary>App package format</summary><p>A UTF-8 JSON file with a name and self-contained HTML. Slug, description, tags and SVG icon are optional.</p><pre>{
   "name": "Hello",
   "slug": "hello-app",
   "description": "My first app",

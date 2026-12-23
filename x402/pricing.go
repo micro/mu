@@ -48,9 +48,9 @@ func pricingHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	if x402.Enabled() {
 		if quota.Metered(quota.OpAppPublish) {
-			body += fmt.Sprintf(`<h2>Publish an app</h2><p>With a Micro account, you or your connected agent can use apps_create to save HTML for free. Set public to true to publish immediately, or use apps_share later. Without an account, apps_publish costs $%.2f for a durable unlisted share link via x402. Payment does not add the app to the public catalogue. Both take finished HTML. AI generation is priced separately.</p>`, float64(quota.OperationCost(quota.OpAppPublish))/100)
+			body += fmt.Sprintf(`<h2>Publish an app</h2><p>With a Micro account, you or your connected agent can use apps_create to save HTML for free. Set public to true to publish immediately, or use apps_share later. Without an account, apps_publish costs $%.2f for a durable unlisted share link via x402. Payment does not add the app to the public app directory. Both take finished HTML. AI generation is priced separately.</p>`, float64(quota.OperationCost(quota.OpAppPublish))/100)
 		}
-		body += `<h2>One catalogue, two ways to pay</h2><p>Discovery is free. Public x402 requests start at $0.01 per call. Authenticated calls use available account credits. Sending an x402 payment pays for that call directly instead.</p>`
+		body += `<h2>Two ways to pay</h2><p>Discovery is free. Public x402 requests start at $0.01 per call. Authenticated calls use available account credits. Sending an x402 payment pays for that call directly instead.</p>`
 	}
 	body += `<p>Account permissions and usage limits still apply; tools with no usage charge may require an account.</p><h2>Tool prices</h2>` + toolPricesHTML() + `</div>`
 	app.Respond(w, r, app.Response{Title: "Pricing", Description: description, HTML: body})

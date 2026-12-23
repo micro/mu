@@ -44,5 +44,5 @@ func collectionView(w http.ResponseWriter, r *http.Request, acc *auth.Account, v
 			return
 		}
 	}
-	http.Redirect(w, r, "/agents?view=scheduled", http.StatusSeeOther)
+	http.Redirect(w, r, "/studio?view=workflows&mode=updates", http.StatusSeeOther)
 }

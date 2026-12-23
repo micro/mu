@@ -49,7 +49,7 @@ func briefPeriodHTML(owner, token, period string) string {
 		return `<section class="card page-stack"><h2>Morning Brief</h2><p>Your schedule, headlines and daily reminder, delivered when you choose.</p><p>A paid monthly plan is required. Existing schedule settings are kept.</p><a href="/pricing">Activate your assistant</a></section>`
 	}
 	var b strings.Builder
-	b.WriteString(`<section id="` + period + `-brief" class="card page-stack"><h2>` + title + `</h2><p>` + description + `</p><div class="page-stack"><p class="text-muted">` + html.EscapeString(status) + `</p><form method="POST" action="/agents?view=scheduled" class="form">` + app.CSRFField(token) + `<input type="hidden" name="action" value="brief-schedule">`)
+	b.WriteString(`<section id="` + period + `-brief" class="card page-stack"><h2>` + title + `</h2><p>` + description + `</p><div class="page-stack"><p class="text-muted">` + html.EscapeString(status) + `</p><form method="POST" action="/studio?view=workflows&amp;mode=updates" class="form">` + app.CSRFField(token) + `<input type="hidden" name="action" value="brief-schedule">`)
 	selectField := func(name, title, value string, values ...string) {
 		b.WriteString(`<label class="field-label">` + title + `<select class="form-input" name="` + name + `">`)
 		for _, v := range values {
@@ -120,5 +120,5 @@ func briefScheduleHandler(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
 	}
-	http.Redirect(w, r, "/agents?view=scheduled&event=brief", http.StatusSeeOther)
+	http.Redirect(w, r, "/studio?view=workflows&mode=updates&event=brief", http.StatusSeeOther)
 }

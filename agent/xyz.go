@@ -5,9 +5,10 @@ import (
 	"encoding/json"
 	"fmt"
 	"html"
-	"net/url"
 	"sort"
 	"strings"
+
+	"mu/agent/micro"
 )
 
 //go:embed xyz.json
@@ -41,10 +42,28 @@ func bundledCatalogue() (Catalogue, error) {
 	return out, nil
 }
 
-func catalogueRows(query string) string {
+// A dot cannot occur in a user-reserved slug. Keep portable agents out of
+// the built-in registry and resolve only definitions available on this host.
+const portablePrefix = "xyz."
+
+func portableAgent(id string) *micro.Agent {
+	slug, ok := strings.CutPrefix(id, portablePrefix)
+	if !ok || !catalogueSlug.MatchString(slug) {
+		return nil
+	}
+	c, err := LoadCatalogue()
+	a := c["agent/"+slug]
+	if err != nil || a == nil || !a.Available() {
+		return nil
+	}
+	return &micro.Agent{ID: id, Name: a.Name, Description: a.Description, SystemPrompt: a.instructions,
+		Tools: a.Services, NoTools: len(a.Services) == 0, Examples: []string{a.Example}}
+}
+
+func portableAgents() ([]*Specialist, error) {
 	c, err := LoadCatalogue()
 	if err != nil {
-		return "<p>Agents unavailable.</p>"
+		return nil, err
 	}
 	var items []*Specialist
 	for _, a := range c {
@@ -52,28 +71,58 @@ func catalogueRows(query string) string {
 			items = append(items, a)
 		}
 	}
-	if len(items) == 0 {
-		return ""
-	}
 	sort.Slice(items, func(i, j int) bool {
 		if items[i].Name == items[j].Name {
 			return items[i].Slug < items[j].Slug
 		}
 		return items[i].Name < items[j].Name
 	})
+	return items, nil
+}
+
+func catalogueRows(query string) string {
+	items, err := portableAgents()
+	if err != nil {
+		return "<p>Agents unavailable.</p>"
+	}
+	if len(items) == 0 {
+		return ""
+	}
 	var b strings.Builder
-	b.WriteString(`<section class="record-card" id="available-agents"><h2>Available agents</h2><form action="/agents#available-agents" method="get" class="form-actions"><input type="search" aria-label="Search agents" placeholder="Search agents" name="q" value="` + html.EscapeString(query) + `"><button type="submit">Search</button></form>`)
-	filter := strings.ToLower(strings.TrimSpace(query))
-	found := false
 	for _, a := range items {
-		if !strings.Contains(strings.ToLower(a.Name+" "+a.Description+" "+a.Slug), filter) {
+		if !matchesAgent(query, a.Name, a.Description, a.Slug) {
 			continue
 		}
-		found = true
-		b.WriteString(`<a class="collection-item" href="/studio?view=workflows&amp;workflow=` + url.QueryEscape("agent/"+a.Slug) + `"><span class="collection-title">` + html.EscapeString(a.Name) + `</span><span class="collection-preview">` + html.EscapeString(a.Description) + `</span></a>`)
+		id := portablePrefix + a.Slug
+		path := "/agent/" + id
+		b.WriteString(entryRow(entry{ID: id, Name: a.Name, For: a.Description, Path: path, Chat: path + "?new=1", NoConnect: true}))
 	}
-	if !found {
-		b.WriteString(`<p>No matching agents. <a href="/agents#available-agents">Show all</a></p>`)
+	return b.String()
+}
+
+func matchesAgent(query, name, description, slug string) bool {
+	return strings.Contains(strings.ToLower(name+" "+description+" "+slug), strings.ToLower(strings.TrimSpace(query)))
+}
+
+func agentSearch(query string) string {
+	return `<form action="/agents" method="get" class="search-bar"><input type="search" aria-label="Search agents" placeholder="Search agents" name="q" value="` + html.EscapeString(query) + `"><button type="submit">Search</button></form>`
+}
+
+func publicDirectory(query string) string {
+	var b strings.Builder
+	for _, a := range Builtins() {
+		if matchesAgent(query, a.Name, a.Description, a.ID) {
+			path := Path("", a.ID)
+			b.WriteString(entryRow(entry{ID: a.ID, Name: a.Name, For: a.Description, Path: path, Chat: path + "?new=1", NoConnect: true}))
+		}
 	}
-	return b.String() + "</section>"
+	b.WriteString(catalogueRows(query))
+	rows := b.String()
+	if rows == "" && query == "" {
+		return ""
+	}
+	if rows == "" {
+		rows = `<p>No matching agents. <a href="/agents">Show all</a></p>`
+	}
+	return agentSearch(query) + `<div class="directory-list">` + rows + `</div>`
 }

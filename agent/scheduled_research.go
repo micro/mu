@@ -88,7 +88,7 @@ func researchHTML(owner, csrf string) string {
 			status = "Disabled"
 		}
 	}
-	return `<div class="page-stack"><p>Tomorrow’s calendar and a little reading for the evening. Choose a blog topic or receive the general roundup.</p><p class="text-muted">` + status + `. No credits are used.</p><form class="form" method="POST" action="/agents?view=scheduled">` + app.CSRFField(csrf) + `<input type="hidden" name="action" value="research-schedule"><label class="field-label">Topic<select name="topic">` + topicOptions + `</select></label><label class="field-label">Frequency<select name="repeat">` + options + `</select></label><label class="field-label">Time<input type="time" name="clock" required value="` + clock + `"></label><label class="field-label">Timezone<input name="zone" data-local-timezone required value="` + html.EscapeString(zone) + `"></label><div class="form-actions">` + controls + `</div></form></div>`
+	return `<div class="page-stack"><p>Tomorrow’s calendar and a little reading for the evening. Choose a blog topic or receive the general roundup.</p><p class="text-muted">` + status + `. No credits are used.</p><form class="form" method="POST" action="/studio?view=workflows&amp;mode=updates">` + app.CSRFField(csrf) + `<input type="hidden" name="action" value="research-schedule"><label class="field-label">Topic<select name="topic">` + topicOptions + `</select></label><label class="field-label">Frequency<select name="repeat">` + options + `</select></label><label class="field-label">Time<input type="time" name="clock" required value="` + clock + `"></label><label class="field-label">Timezone<input name="zone" data-local-timezone required value="` + html.EscapeString(zone) + `"></label><div class="form-actions">` + controls + `</div></form></div>`
 }
 
 func researchScheduleHandler(w http.ResponseWriter, r *http.Request) {
@@ -160,5 +160,5 @@ func researchScheduleHandler(w http.ResponseWriter, r *http.Request) {
 		app.BadRequest(w, r, "Could not save digest schedule")
 		return
 	}
-	http.Redirect(w, r, "/agents?view=scheduled&event=research", http.StatusSeeOther)
+	http.Redirect(w, r, "/studio?view=workflows&mode=updates&event=research", http.StatusSeeOther)
 }

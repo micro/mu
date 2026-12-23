@@ -49,7 +49,7 @@ func RESTReference(w http.ResponseWriter, r *http.Request, example string) {
 	var b strings.Builder
 
 	if example != "" {
-		b.WriteString(`<section class="record-card api-intro"><div><h2>HTTP API</h2><p>Send JSON to a service method. The first unpaid POST to a <a href="/endpoints">public x402 endpoint</a> returns its price.</p><p>Switch examples to see the same tool through MCP or follow the payment steps.</p><a href="/api/v1/">Machine-readable catalogue</a></div>` + example + `</section>`)
+		b.WriteString(`<section class="record-card api-intro"><div><h2>HTTP API</h2><p>Send JSON to a service method. The first unpaid POST to a <a href="/endpoints">public x402 endpoint</a> returns its price.</p><p>Switch examples to see the same tool through MCP or follow the payment steps.</p><a href="/api/v1/">JSON service directory</a></div>` + example + `</section>`)
 	} else {
 		b.WriteString(`<p class="text-muted">Call Micro’s services over HTTP with JSON requests and responses.</p><div class="record-card">`)
 		b.WriteString(`<h2>HTTP API</h2>`)
@@ -60,12 +60,12 @@ func RESTReference(w http.ResponseWriter, r *http.Request, example string) {
 				"POST "+base+RESTPrefix+"<service>/<method>   {\"arg\":\"value\"}") +
 			`</pre>`)
 		b.WriteString(`<p class="card-meta">` +
-			`<a href="` + RESTRoot + `">Machine-readable catalogue</a> &middot; ` +
+			`<a href="` + RESTRoot + `">JSON service directory</a> &middot; ` +
 			`<a href="/account/tokens">Get a token</a> &middot; ` +
 			`<a href="/tools">What calls cost</a></p>`)
 		b.WriteString(`<p class="card-meta">Building an AI agent instead? ` +
 			`<a href="/mcp">The MCP endpoint</a> serves the same methods as tools, with a ` +
-			`catalogue to plan over.</p>`)
+			`service directory to plan over.</p>`)
 		b.WriteString(`</div>`)
 
 	}

@@ -100,7 +100,7 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 			app.RespondJSON(w, map[string]any{"html": body, "status": t.Status, "work": publicTask(t)})
 			return
 		}
-		app.Respond(w, r, app.Response{Title: "Work", HTML: `<div id="work-detail" class="page-stack">` + body + `</div>` + workPollJS})
+		app.Respond(w, r, app.Response{Title: "Background tasks", HTML: `<div id="work-detail" class="page-stack">` + body + `</div>` + workPollJS})
 		return
 	}
 	if r.URL.Query().Get("view") == "new" {
@@ -183,7 +183,7 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 	if len(entries) == 0 {
 		b.WriteString(`<p>No work here.</p>`)
 	}
-	app.Respond(w, r, app.Response{Title: "Work", HTML: `<div class="page-stack">` + b.String() + `</div>`})
+	app.Respond(w, r, app.Response{Title: "Background tasks", HTML: `<div class="page-stack">` + b.String() + `</div>`})
 }
 
 func workAction(w http.ResponseWriter, r *http.Request, owner string) {

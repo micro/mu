@@ -57,6 +57,9 @@ func Platform(name string) *micro.Agent {
 	if name == "" {
 		name = DefaultPlatformAgent
 	}
+	if strings.HasPrefix(name, portablePrefix) {
+		return portableAgent(name)
+	}
 	return micro.Get(name)
 }
 
@@ -95,13 +98,17 @@ func PlatformOpts(a *micro.Agent) QueryOpts {
 			prompt += " Runtime help: " + address + "/help. Main assistant: " + address + "/app/?agent=micro."
 		}
 	}
-	return QueryOpts{System: namedSystem(a.Name, prompt), Tools: a.Tools, Model: a.Model, NoTools: a.NoTools}
+	portable := strings.HasPrefix(a.ID, portablePrefix)
+	return QueryOpts{System: namedSystem(a.Name, prompt), Tools: a.Tools, Model: a.Model, NoTools: a.NoTools, Public: portable, anonymousTools: portable}
 }
 
 // platformName is a display name for a run record, so the runs page can say
 // which agent answered without knowing that the platform has any.
 func platformName(id string) string {
-	if a := micro.Get(id); a != nil {
+	if id == "" {
+		return ""
+	}
+	if a := Platform(id); a != nil {
 		return a.Name
 	}
 	return ""
@@ -116,7 +123,7 @@ func platformName(id string) string {
 // which agent answered and what to call it.
 func PlatformNamed(name string) (id, display string, ok bool) {
 	a := Platform(name)
-	if a == nil {
+	if a == nil || strings.HasPrefix(a.ID, portablePrefix) {
 		return "", "", false
 	}
 	return a.ID, a.Name, true
@@ -133,7 +140,7 @@ func examplesFor(agentID string) []string {
 	if agentID == "" {
 		return nil
 	}
-	if a := micro.Get(agentID); a != nil {
+	if a := Platform(agentID); a != nil {
 		return a.Examples
 	}
 	return nil

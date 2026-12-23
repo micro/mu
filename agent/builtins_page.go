@@ -21,7 +21,6 @@ package agent
 // because a way in that nothing enumerates quietly stops being maintained.
 
 import (
-	"html"
 	"strings"
 
 	"mu/agent/micro"
@@ -70,37 +69,6 @@ func Builtins() []Builtin {
 	return out
 }
 
-// builtinsSection renders them, for the signed-out page.
-//
-// It took a `mine` flag once, to say "these come with the instance rather than
-// being yours" on the signed-in roster — which turned out to be a second copy
-// of a list that page had been drawing all along. One caller and one value is a
-// decision wearing a choice's clothes, so the flag went with the duplicate.
-//
-// Empty on an instance with none registered, which is a build that has not
-// loaded the platform agents rather than a state anybody is in.
-func builtinsSection() string {
-	list := Builtins()
-	if len(list) == 0 {
-		return ""
-	}
-
-	var b strings.Builder
-	b.WriteString(`<section class="section-stack"><h2>Meet the agents</h2><div class="card-grid">`)
-	for _, a := range list {
-		b.WriteString(`<article class="record-card"><h3><a href="` + html.EscapeString(Path("", a.ID)) + `">` + html.EscapeString(a.Name) + `</a></h3>`)
-		if a.Description != "" {
-			b.WriteString(`<p>` + html.EscapeString(a.Description) + `</p>`)
-		}
-		if a.Example != "" {
-			b.WriteString(`<p class="text-secondary">Try asking &ldquo;` + html.EscapeString(a.Example) + `&rdquo;</p>`)
-		}
-		b.WriteString(`</article>`)
-	}
-	b.WriteString(`</div></section>`)
-	return b.String()
-}
-
 func builtinsPage() string {
 	return `<section class="guest-welcome" aria-labelledby="guest-agents-title">
 <h1 id="guest-agents-title">Put AI to work.</h1>
@@ -114,5 +82,5 @@ func builtinsPage() string {
 <p>Tell Micro what to look for and how often. Every Friday, for example, get a summary of local transport news with links in your Inbox.</p></section>
 <section class="record-card"><h2>Build an app</h2>
 <p>Ask an agent with access to Apps to make a spelling game from this week’s words. Try it in <a href="/studio">Studio</a> before sharing it with your family.</p></section>
-</div>` + builtinsSection()
+</div>`
 }

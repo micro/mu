@@ -224,7 +224,11 @@ func Ask(r AskRequest) (Answer, error) {
 		}
 	}
 	var chosen QueryOpts
-	if r.Agent != "" && Platform(r.Agent) == nil {
+	plat := Platform(r.Agent)
+	if r.Agent != "" && plat == nil {
+		if strings.HasPrefix(strings.ToLower(strings.TrimSpace(r.Agent)), portablePrefix) {
+			return Answer{}, fmt.Errorf("agent unavailable")
+		}
 		var err error
 		chosen, err = AskAs(r.Account, r.Agent)
 		if err != nil {
@@ -328,13 +332,16 @@ func Ask(r AskRequest) (Answer, error) {
 	if !r.Public {
 		opts.Extra = conversationReading(r.Account, threadID(th))
 	}
-	if plat := Platform(r.Agent); r.Agent != "" && plat != nil {
+	if r.Agent != "" && plat != nil {
 		// Both halves. It took System only, so every one of this instance's
 		// agents arrived at the chat and at agent+weather@ holding every tool
 		// on the box — the allow-list that makes a specialist a specialist was
 		// read on the Execute path and dropped on this one. See PlatformOpts,
 		// which returns the pair for exactly this reason.
 		o := PlatformOpts(plat)
+		if o.anonymousTools {
+			opts.Public, opts.anonymousTools, opts.Extra = true, true, ""
+		}
 		opts.System, opts.Tools, opts.NoTools, opts.Model = o.System, o.Tools, o.NoTools, o.Model
 		// And what this agent knows about you, which is the thing that made
 		// eleven agents worth having rather than one prompt eleven ways. The

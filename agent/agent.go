@@ -741,7 +741,8 @@ func handleQuery(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	if req.Agent != "" && (guest || resolveAgent(accountID, req.Agent) == nil) {
+	selectedAgent := resolveAgent(accountID, req.Agent)
+	if req.Agent != "" && (guest || selectedAgent == nil) {
 		app.RespondError(w, http.StatusNotFound, "Agent not found")
 		return
 	}
@@ -842,7 +843,10 @@ func handleQuery(w http.ResponseWriter, r *http.Request) {
 	nopts := QueryOpts{Public: guest, interactive: true}
 	nopts.Context = req.Context
 	nopts.Extra = reading
-	if ua := resolveAgent(accountID, req.Agent); ua != nil && !guest {
+	if ua := selectedAgent; ua != nil && !guest {
+		if strings.HasPrefix(ua.ID, portablePrefix) {
+			nopts.Public, nopts.anonymousTools, nopts.Extra = true, true, ""
+		}
 		if ua.OwnerAccountID == accountID {
 			nopts.walletAgent = ua.ID
 		}
@@ -967,7 +971,7 @@ func resolveAgent(accountID, id string) *micro.Agent {
 	if a := micro.UserAgentFor(accountID, id); a != nil {
 		return a
 	}
-	return micro.Get(id)
+	return Platform(id)
 }
 
 func truncate(s string, maxLen int) string {

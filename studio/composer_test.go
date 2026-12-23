@@ -128,7 +128,7 @@ func TestStudioWorkflowsAndSchedules(t *testing.T) {
 	if strings.Index(body, "Runs and schedules") < 0 || strings.Index(body, "Scheduled updates") < 0 || strings.Index(body, "Runs and schedules") > strings.Index(body, "Workflow templates") || strings.Index(body, "Scheduled updates") > strings.Index(body, "Workflow templates") {
 		t.Fatal("active work must precede templates")
 	}
-	for _, marker := range []string{"&lt;Brief&gt;", "&lt;My schedule&gt;", "1 agent call", "Workflow templates", "New scheduled task"} {
+	for _, marker := range []string{"&lt;Brief&gt;", "&lt;My schedule&gt;", "1 agent call", "Workflow templates", "New update"} {
 		if !strings.Contains(body, marker) {
 			t.Fatalf("missing %q", marker)
 		}
@@ -174,12 +174,12 @@ func TestStudioWorkflowAuthoringAndQueue(t *testing.T) {
 		return w
 	}
 	editor := do("GET", owner, workflowURL+"&mode=new", nil, false)
-	for _, want := range []string{"New workflow", "Micro (text only)", `name="step1"`, `name="action" value="save"`, `<div class="editor-page"><nav class="form-actions" aria-label="Back"><a href="/studio?view=workflows">Workflows</a></nav>`} {
+	for _, want := range []string{"New workflow", "Micro (text only)", `name="document"`, `name="action" value="save"`, `<div class="editor-page"><nav class="form-actions" aria-label="Back"><a href="/studio?view=workflows">Workflows</a></nav>`} {
 		if editor.Code != 200 || !strings.Contains(editor.Body.String(), want) {
 			t.Fatal("editor missing", want, editor.Code)
 		}
 	}
-	form := url.Values{"action": {"save"}, "name": {"Private <brief>"}, "example": {"Secret note"}, "agent1": {"micro-text"}, "step1": {"Summarise"}}
+	form := url.Values{"action": {"save"}, "document": {"# Private <brief>\n\nSecret note"}, "assistant": {"micro-text"}}
 	if w := do("POST", owner, workflowURL, form, false); w.Code != 403 {
 		t.Fatal("missing CSRF", w.Code)
 	}
@@ -234,5 +234,20 @@ func TestStudioWorkflowAuthoringAndQueue(t *testing.T) {
 	}
 	if w := do("POST", owner, workflowURL, run, true); w.Code != 303 || len(events.List(owner)) != 1 || !events.List(owner)[0].WorkflowHidden {
 		t.Fatal("dismissed run replayed", w.Code)
+	}
+}
+
+func TestWorkflowDocument(t *testing.T) {
+	var w agent.Workflow
+	raw := "# Learn Arabic\n\n## Practice\n\n- Teach three words\n- Ask one question"
+	if err := applyDocument(&w, strings.ReplaceAll(raw, "\n", "\r\n"), ""); err != nil || workflowDocument(w) != raw || len(w.Steps) != 1 || w.Steps[0].Agent != "micro-text" {
+		t.Fatal(w, err)
+	}
+	w.Steps = append(w.Steps, agent.WorkflowStep{Agent: "agent/tutor", Instruction: "Review"})
+	if err := applyDocument(&w, workflowDocument(w), "other"); err != nil || w.Steps[1].Agent != "agent/tutor" {
+		t.Fatal(w, err)
+	}
+	if applyDocument(&w, raw, "") == nil || applyDocument(&w, "# No instructions", "") == nil {
+		t.Fatal("lost an assistant or accepted empty instructions")
 	}
 }

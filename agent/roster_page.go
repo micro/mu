@@ -54,8 +54,8 @@ func RosterHandler(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		app.Respond(w, r, app.Response{
 			Title:       "Agents",
-			Description: "Give an agent a job, choose the services it can use and schedule regular updates from Micro.",
-			HTML:        app.PublicHub("Agents", builtinsPage()+catalogueRows(r.URL.Query().Get("q"))),
+			Description: "Choose an agent to start a conversation.",
+			HTML:        app.PublicHub("Agents", builtinsPage()+publicDirectory(r.URL.Query().Get("q"))),
 		})
 		return
 	}
@@ -122,7 +122,8 @@ func RosterHandler(w http.ResponseWriter, r *http.Request) {
 	//
 	// The button is the standard one, in the standard place: the top, where
 	// every other page in this product puts its primary action.
-	b.WriteString(app.PageControls(agentsDescription, scheduledTabs(false), `<div class="form-actions"><a href="/work">View work</a>`+newAgentAction(owner)+`</div>`))
+	query := strings.TrimSpace(r.URL.Query().Get("q"))
+	b.WriteString(app.PageControls("", "", agentSearch(query)+`<div class="form-actions">`+newAgentAction(owner)+`</div>`))
 
 	if msg := r.URL.Query().Get("error"); msg != "" {
 		// The way out is a link, because it reads as one. Hitting the agent limit
@@ -180,21 +181,23 @@ func RosterHandler(w http.ResponseWriter, r *http.Request) {
 	EnsureTags(owner)
 	roster := Agents(owner)
 	b.WriteString(`<div class="directory-list">`)
-	// The default carries the same sign of life as the rest. It is the one most
-	// accounts have actually used, so a roster where every row but that one says
-	// when it last spoke is a roster missing the row that would say the most.
-	// Every agent this instance ships, not only the default. That was a single
-	// hardcoded row back when there was a single one to draw; a second built-in
-	// registered itself, answered at its own address, and appeared nowhere a
-	// person could find it.
+	var rows strings.Builder
 	for _, id := range PlatformNames() {
-		b.WriteString(platformSeenRow(id, owner))
+		if a := Platform(id); a != nil && matchesAgent(query, a.Name, a.Description, id) {
+			rows.WriteString(platformSeenRow(id, owner))
+		}
 	}
 	for _, a := range roster {
-		b.WriteString(agentRow(a, csrf, app.BaseURL(r)))
+		if matchesAgent(query, a.Name, a.Description, a.ID) {
+			rows.WriteString(agentRow(a, csrf, app.BaseURL(r)))
+		}
 	}
-	b.WriteString(`</div>`)
-	if gs, _, err := group.List(owner); err == nil {
+	rows.WriteString(catalogueRows(query))
+	if rows.Len() == 0 {
+		rows.WriteString(`<p>No matching agents. <a href="/agents">Show all</a></p>`)
+	}
+	b.WriteString(rows.String() + `</div>`)
+	if gs, _, err := group.List(owner); err == nil && query == "" {
 		for _, g := range gs {
 			shared := Agents(group.Scope(g.ID))
 			if len(shared) == 0 {
@@ -207,41 +210,6 @@ func RosterHandler(w http.ResponseWriter, r *http.Request) {
 			b.WriteString(`</div></section>`)
 		}
 	}
-
-	// One way to make an agent. This page used to carry its own create form
-	// alongside the builder at /agent/new, and the two disagreed: one asked for
-	// services and issued a token, the other asked for tools and a system prompt
-	// and issued nothing, and neither linked to the other. The builder took the
-	// missing question ("where does it run?") so this could become a link.
-	//
-	// At the cap it is not a button to the builder, because the builder is a
-	// form you cannot submit. It becomes the thing that would actually change
-	// the answer.
-	// The catalogue, under the list rather than over it.
-	//
-	// /tools left the sidebar, because a tool is a property of something rather
-	// than a destination: an agent's tools are what it may reach for, and this
-	// is the page where that is decided. So the way in is from here — but below
-	// what the page is about, because somebody arrives to see their agents and
-	// not to browse tools, and the link was above both the list and the button.
-
-	// The instance's own agents are listed here, at the top, by the loop over
-	// PlatformNames above.
-	//
-	// The comment that stood here said the opposite — that they had been
-	// removed, because rows of things nobody made above the one thing that is
-	// yours teach that an agent is something the product hands you. That was
-	// true when it was written and the code had since gone back the other way,
-	// so the file argued with itself; a second listing was added underneath on
-	// the strength of the prose, and Micro and Code appeared twice on the page.
-	//
-	// The prose was the stale half. They belong here: they are real, they
-	// route, agent+news@ answers today, and a specialist with an address that
-	// nothing tells you about is a feature that quietly stops being maintained.
-	// What the original objection was actually about is the ordering, and that
-	// is a live question rather than a settled one.
-
-	b.WriteString(catalogueRows(r.URL.Query().Get("q")))
 
 	// Close the column this page opened. Without it the footer was swallowed
 	// into a 720px div and rendered halfway up the page: #content is a flex
@@ -444,7 +412,7 @@ func agentRow(a *Agent, csrf, base string) string {
 	// Every agent runs here and answers at POST /agent/<name>; a token is a
 	// thing you additionally give something outside, not a different kind of
 	// agent. See the Kind field in roster.go.
-	open, chat := "/chats?agent="+url.QueryEscape(a.ID), Path(a.Owner, a.ID)+"?new=1"
+	open, chat := Path(a.Owner, a.ID), Path(a.Owner, a.ID)+"?new=1"
 	status, noConnect := activity(a.Owner, a.ID), false
 	if !a.Ready() {
 		open, chat = "/agent/new?id="+url.QueryEscape(a.ID), ""
@@ -497,7 +465,6 @@ func platformRow(name string, viewers ...string) string {
 		ID:   strings.ToLower(name),
 	}
 	if len(viewers) > 0 {
-		e.Path = "/chats?agent=" + url.QueryEscape(name)
 		e.Chat = path + "?new=1"
 		e.Status = activity(viewers[0], name)
 		e.Seen = seenLine(viewers[0], name)

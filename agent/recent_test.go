@@ -234,3 +234,33 @@ func TestActivityFlowOwnershipAndGrouping(t *testing.T) {
 	}
 
 }
+
+func TestInstalledAgentConversation(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	t.Setenv("MU_CATALOGUE_DIR", "builtin:xyz")
+	const owner = "installed-chat-owner"
+	auth.SetAccountForTest(&auth.Account{ID: owner, Approved: true})
+	defer auth.RemoveAccountForTest(owner)
+	session, err := auth.CreateSession(owner)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer auth.EndSession(session.Token)
+	get := func(handler http.HandlerFunc, path string) string {
+		r := httptest.NewRequest("GET", path, nil)
+		r.AddCookie(&http.Cookie{Name: "session", Value: session.Token})
+		w := httptest.NewRecorder()
+		handler(w, r)
+		if w.Code != 200 {
+			t.Fatal(path, w.Code, w.Header().Get("Location"))
+		}
+		return w.Body.String()
+	}
+	const path = "/agent/xyz.arabic-tutor"
+	if !strings.Contains(get(agent.RosterHandler, "/agents?q=Arabic+Tutor"), `href="`+path+`"`) {
+		t.Fatal("missing direct link")
+	}
+	if !strings.Contains(get(agent.ConsoleHandler, path), "Arabic Tutor") {
+		t.Fatal("wrong conversation")
+	}
+}
