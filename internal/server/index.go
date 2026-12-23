@@ -98,8 +98,8 @@ func IndexHandler(w http.ResponseWriter, r *http.Request) {
 // host header, when constructing URLs for self-hosted sharing cards.
 func publicHomeMetadata(hosted bool) *app.DiscoveryMetadata {
 	m := &app.DiscoveryMetadata{
-		Title:       "Micro — Your personal AI workspace",
-		Description: "Ask Micro, keep up with your day, and use apps, agents and services in an independent personal AI workspace.",
+		Title:       "Micro — Your personal AI studio",
+		Description: "Create, use and share apps with Micro. Keep them private or share them with others.",
 		SiteName:    "Micro",
 		Type:        "website",
 	}

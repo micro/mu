@@ -13,7 +13,7 @@ import (
 func PublicHub(active, content string) string {
 	heading := ""
 	if active == "Home" {
-		heading = `<div class="text-center"><h1 id="guest-home-title">Micro</h1><p class="text-muted">Your personal AI workspace.</p></div>`
+		heading = `<div class="text-center"><h1 id="guest-home-title">Micro</h1><p class="text-muted">Your personal AI studio.</p></div>`
 	}
 	return `<div class="public-app-hub">` + heading + ViewNavigation("Public Home", active, []ViewLink{
 		{Key: "Home", Label: "Home", URL: "/"},

@@ -194,7 +194,7 @@ func footerFor(acc *auth.Account) string {
 }
 
 func FooterLinks() string {
-	return `<a href="/about">About</a> · <a href="/privacy">Privacy</a> · <a href="/status">Status</a>`
+	return `<a href="/about">About</a> · <a href="/download">Download</a> · <a href="/privacy">Privacy</a> · <a href="/status">Status</a>`
 }
 
 var CardTemplate = `

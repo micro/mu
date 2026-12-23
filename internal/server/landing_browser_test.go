@@ -168,7 +168,7 @@ func TestLandingCanvasBrowser(t *testing.T) {
       document.querySelector('#guest-home-title').textContent==='Micro' &&
       [...document.querySelectorAll('.public-app-hub>.view-tabs a')].map(a=>a.textContent).join(' ')==='Home Apps Kids' &&
 						document.documentElement.scrollWidth <= innerWidth &&
-						!document.querySelector('header a[href="/pricing"]') && [...document.querySelectorAll('footer a')].map(a=>a.getAttribute('href')).join(' ')==='/about /privacy /status' &&
+						!document.querySelector('header a[href="/pricing"]') && [...document.querySelectorAll('footer a')].map(a=>a.getAttribute('href')).join(' ')==='/about /download /privacy /status' &&
 						!document.querySelector('.view-tabs a[href="/studio"]') && !document.querySelector('.view-tabs a[href="/x402"]') &&
 						!document.querySelector('footer a[href="/install"]') &&
 						!document.querySelector('.home-story');

@@ -70,7 +70,7 @@ func TestPublicStartPageMatchesAcrossInstallations(t *testing.T) {
 			w := httptest.NewRecorder()
 			IndexHandler(w, r)
 			body := w.Body.String()
-			for _, want := range []string{`id="guest-home-title">Micro</h1>`, "Your personal AI workspace.", `aria-label="Public Home"`, `id="guest-apps"`, `id="guest-services"`, `href="/signup">Signup</a>`, `href="/login">Login</a>`} {
+			for _, want := range []string{`id="guest-home-title">Micro</h1>`, "Your personal AI studio.", `aria-label="Public Home"`, `id="guest-apps"`, `id="guest-services"`, `href="/signup">Signup</a>`, `href="/login">Login</a>`} {
 				if !strings.Contains(body, want) {
 					t.Fatalf("missing %s", want)
 				}
@@ -357,7 +357,7 @@ func TestPublicHomeSharingMetadata(t *testing.T) {
 		}
 		head, _, _ := strings.Cut(w.Body.String(), "</head>")
 		for _, want := range []string{
-			`<meta property="og:title" content="Micro — Your personal AI workspace">`,
+			`<meta property="og:title" content="Micro — Your personal AI studio">`,
 			`<meta property="og:url" content="` + tc.origin + `/">`,
 			`<meta property="og:image" content="` + tc.origin + `/workspace-preview.png">`,
 			`<meta name="twitter:card" content="summary_large_image">`,
