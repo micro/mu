@@ -26,6 +26,11 @@ func TestGuidesResolveDocumentLinks(t *testing.T) {
 		})
 	}
 	w := httptest.NewRecorder()
+	Handler(w, httptest.NewRequest("GET", "/help/product-architecture", nil))
+	if w.Code != 200 || !strings.Contains(w.Body.String(), "Dependency-ordered implementation checklist") {
+		t.Fatalf("product architecture guide status %d or missing content", w.Code)
+	}
+	w = httptest.NewRecorder()
 	Handler(w, httptest.NewRequest("GET", "/help/missing", nil))
 	if w.Code != 404 {
 		t.Fatalf("unknown guide status %d", w.Code)

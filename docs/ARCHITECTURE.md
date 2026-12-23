@@ -5,6 +5,9 @@ the workspace destinations people use; services hold capabilities and data; agen
 requests using permitted tools. Micro is the built-in general-purpose assistant,
 one part of that space.
 
+For the concise ownership map and dependency-ordered module/navigation plan, see
+[Product architecture](PRODUCT_ARCHITECTURE.md).
+
 The runtime hosts these parts together with accounts, groups, storage and protocol
 handlers. Go Micro is the underlying framework. The same ownership and permission
 checks apply whether a request comes from the website, an app, a mail client or

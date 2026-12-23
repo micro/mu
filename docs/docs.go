@@ -40,6 +40,7 @@ var pages = []page{
 	{Path: "/help/configuration", Filename: "CONFIGURATION.md", Title: "Configuration"},
 	{Path: "/help/channels", Filename: "CHANNELS.md", Title: "Mail and messaging"},
 	{Path: "/help/architecture", Filename: "ARCHITECTURE.md", Title: "Architecture and development"},
+	{Path: "/help/product-architecture", Filename: "PRODUCT_ARCHITECTURE.md", Title: "Product architecture"},
 	{Path: "/help/personal-space-delivery", Filename: "PERSONAL_SPACE_DELIVERY.md", Title: "Mail, administration and app delivery"},
 	{Path: "/help/mucp", Filename: "MUCP.md", Title: "Micro Communication Protocol"},
 	{Path: "/help/mucp-http", Filename: "MUCP-HTTP.md", Title: "MUCP HTTPS binding"},

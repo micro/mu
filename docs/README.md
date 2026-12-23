@@ -20,6 +20,7 @@ want to use.
 - [Configuration](CONFIGURATION.md) — model providers, service keys and runtime settings.
 - [Mail and messaging](CHANNELS.md) — mail domains, mail clients, XMPP and groups.
 - [Architecture and development](ARCHITECTURE.md) — the parts of the system, building from source and extensions.
+- [Product architecture](PRODUCT_ARCHITECTURE.md) — package ownership, workspace destinations and the incremental module/navigation plan.
 
 - [Micro Communication Protocol](MUCP.md) — core protocol, HTTPS binding, Micro contracts and conformance tests.
 
