@@ -70,6 +70,13 @@ func prepareMail(e event.Record) (func(), error) {
 		return nil, nil
 	}
 	m := inbound(e.Account, rsp.Item)
+	if privateModbotMail(m, rsp.Item.Facts) {
+		return func() {
+			if err := replyToModbot(m); err != nil {
+				app.Log("modbot", "could not file private Inbox reply: %v", err)
+			}
+		}, nil
+	}
 	if !acceptedInstruction(m, rsp.Item.Facts) {
 		return nil, nil
 	}

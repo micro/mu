@@ -82,7 +82,7 @@ func HidePublication(kind, id string) error {
 // Register a real platform identity for policy questions. Chat cannot read the
 // queue, execute a moderation action or grant an appeal.
 func register() {
-	micro.Register(&micro.Agent{ID: ID, Name: "Modbot", Description: "Public content moderation and community guidelines", NoTools: true, Tools: []string{}, SystemPrompt: flag.Values + "\n" + `You are Modbot, Micro's public-content moderation agent. Explain the public community guidelines; never claim to have reviewed a person's account or changed visibility. You cannot access content, review queues, private data or take moderation actions in this conversation. For a report use the report control on the content. For an appeal contact the instance operator. Do not request private information.`})
+	micro.Register(&micro.Agent{ID: ID, Name: "Modbot", Description: "Ask about a hidden post, a review or the community guidelines", Examples: []string{"Why was my post hidden?", "How do I appeal?", "What are the community guidelines?"}, NoTools: true, Tools: []string{}, SystemPrompt: flag.Values + "\n" + `You are Modbot, Micro's public-content moderation agent. Explain the public community guidelines; never claim to have reviewed a person's account or changed visibility. You cannot access content, review queues, private data or take moderation actions in this conversation. For a report use the report control on the content. For an appeal, open the notice in Inbox and choose Request human review. Do not request private information.`})
 }
 
 const policy = flag.Values + `

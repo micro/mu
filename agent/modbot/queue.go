@@ -411,6 +411,7 @@ func sendNotice(r Review) error {
 		body = fmt.Sprintf("Your public %s was restored after human review.\n\nReference: %s.", r.Kind, r.ID)
 	}
 	body += articleDetails(c)
+	body += "\n\nReply in your Micro Inbox to ask about this decision, or start a private chat with Modbot.\n" + app.PublicURL() + "/agent/modbot?new=1"
 	// A stable Message-ID per transition makes retry after crash idempotent in
 	// local mail without suppressing the later restoration notice.
 	return mail.DeliverHere(mail.Local{Display: "Modbot", From: "agent+modbot@" + mail.ConfiguredDomain(), To: r.Owner, Subject: subject, Body: body, MessageID: noticeMessageID(r)})

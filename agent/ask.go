@@ -34,6 +34,7 @@ import (
 	"strings"
 	"time"
 
+	"mu/agent/modbot"
 	"mu/internal/group"
 	"mu/internal/notes"
 	"mu/internal/pay"
@@ -369,6 +370,18 @@ func Ask(r AskRequest) (Answer, error) {
 	if reason, refused := safety.NeverAllowed(r.Text); refused {
 		recordAnswer(r.Account, threadID(th), reason, "", r.As, r.AnswerRef)
 		return Answer{Text: reason, Thread: threadID(th)}, nil
+	}
+
+	// Personal notices are service records, never model instructions. Only
+	// private web conversations can consult them here. Mail authenticates
+	// its envelope separately and replies into the original mailbox.
+	if !r.Public && r.Client == thread.WebClient && th != nil && th.Client == thread.WebClient &&
+		r.Agent == modbot.ID && modbot.AboutNotice(r.Text) {
+		if _, shared := group.FromScope(r.Account); !shared {
+			text := modbot.PrivateReply(r.Account, r.Text, "")
+			recordAnswer(r.Account, th.ID, text, "", r.As, r.AnswerRef)
+			return Answer{Text: text, Thread: th.ID}, nil
+		}
 	}
 
 	// Can this account afford an answer.

@@ -170,6 +170,9 @@ func exercisePublicFixtureLifecycle(t *testing.T) {
 		if message == nil || message.ToID != owner || !strings.Contains(message.Body, notice.ID) {
 			t.Fatalf("%s %s author notice was not delivered locally: %+v", notice.Kind, notice.Notice, message)
 		}
+		if !strings.Contains(message.Body, "/agent/modbot?new=1") {
+			t.Fatal("missing private chat entry point")
+		}
 		if counts[notice.Kind] == nil {
 			counts[notice.Kind] = map[string]int{}
 		}
@@ -355,6 +358,22 @@ func TestReviewNeverUsesPrivateOrStaleSource(t *testing.T) {
 		t.Fatalf("hidden notice not durable: %v %+v", err, list)
 	}
 	k := list[0].Key
+	ref := noticeMessageID(list[0])
+	for _, refs := range []string{"", ref, ref + " <followup@example.test>"} {
+		got := PrivateReply(c.Owner, "Why was my post hidden?", refs)
+		if !strings.Contains(got, c.ID) || !strings.Contains(got, appealLink(k)) {
+			t.Fatalf("owner lost notice context: %q", got)
+		}
+	}
+	for _, got := range []string{
+		PrivateReply("different-owner", c.ID, ref),
+		PrivateReply("different-owner", c.ID, ""),
+		PrivateReply(c.Owner, "why?", "<unrelated@example.test>"),
+	} {
+		if strings.Contains(got, k) || strings.Contains(got, c.ID) {
+			t.Fatalf("exposed unrelated decision: %q", got)
+		}
+	}
 	for _, id := range []string{c.Owner, "different-owner"} {
 		auth.SetAccountForTest(&auth.Account{ID: id, Name: id})
 		defer auth.RemoveAccountForTest(id)
@@ -390,6 +409,9 @@ func TestReviewNeverUsesPrivateOrStaleSource(t *testing.T) {
 	AppealHandler(w, request(c.Owner, http.MethodPost, true))
 	if w.Code != http.StatusSeeOther {
 		t.Fatalf("author appeal failed: %d %s", w.Code, w.Body.String())
+	}
+	if got := PrivateReply(c.Owner, "Did you get my appeal?", ref); !strings.Contains(got, "waiting for an operator") || strings.Contains(got, appealLink(k)) {
+		t.Fatalf("pending appeal offered twice: %q", got)
 	}
 	if err := Appeal(k, c.Owner); err != nil {
 		t.Fatalf("appeal was not idempotent: %v", err)
