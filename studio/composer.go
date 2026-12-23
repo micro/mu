@@ -159,7 +159,7 @@ func workflowsHTML(owner, token string) string {
 	if count == 0 {
 		b.WriteString(`<p>No workflow runs yet.</p>`)
 	}
-	b.WriteString(`</section><section class="record-card"><div class="section-card-head"><h2>Scheduled updates</h2><a href="/agents?view=scheduled">Manage</a></div><p>Manage Morning Brief, Evening Digest and other recurring updates.</p><a href="/agents?view=scheduled&amp;new=1">New update</a>`)
+	b.WriteString(`</section><section class="record-card"><div class="section-card-head"><h2>Scheduled updates</h2><a href="/studio?view=workflows&amp;mode=updates">Manage</a></div><p>Manage Morning Brief, Evening Digest and other recurring updates.</p><a href="/studio?view=workflows&amp;mode=updates&amp;new=1">New update</a>`)
 	for _, item := range events.List(owner) {
 		if item.Kind != "" || item.Prompt == "" || item.Builtin {
 			continue
@@ -168,7 +168,7 @@ func workflowsHTML(owner, token string) string {
 		if item.Paused {
 			status = "Disabled"
 		}
-		b.WriteString(`<div class="list-row"><div class="grow"><a class="record-title" href="/agents?view=scheduled&amp;event=` + html.EscapeString(url.QueryEscape(item.ID)) + `">` + html.EscapeString(item.Title) + `</a><div class="text-muted text-sm">` + html.EscapeString(status) + `</div></div></div>`)
+		b.WriteString(`<div class="list-row"><div class="grow"><a class="record-title" href="/studio?view=workflows&amp;mode=updates&amp;event=` + html.EscapeString(url.QueryEscape(item.ID)) + `">` + html.EscapeString(item.Title) + `</a><div class="text-muted text-sm">` + html.EscapeString(status) + `</div></div></div>`)
 	}
 	b.WriteString(`</section><section class="record-card"><h2>Workflow templates</h2>`)
 	if len(templates) == 0 && err == nil {

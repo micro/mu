@@ -109,7 +109,15 @@ func agentSearch(query string) string {
 }
 
 func publicDirectory(query string) string {
-	rows := catalogueRows(query)
+	var b strings.Builder
+	for _, a := range Builtins() {
+		if matchesAgent(query, a.Name, a.Description, a.ID) {
+			path := Path("", a.ID)
+			b.WriteString(entryRow(entry{ID: a.ID, Name: a.Name, For: a.Description, Path: path, Chat: path + "?new=1", NoConnect: true}))
+		}
+	}
+	b.WriteString(catalogueRows(query))
+	rows := b.String()
 	if rows == "" && query == "" {
 		return ""
 	}

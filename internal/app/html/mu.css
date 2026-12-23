@@ -2195,3 +2195,6 @@ details:not(.account-menu):not(.runtime-more):not(.action-menu):not(.collection-
  .guest-start>#guest-services{grid-column:1/-1;width:100%;min-width:0}
  #guest-services .service-shortcuts{width:100%;grid-template-columns:repeat(8,minmax(0,1fr))}
 }
+
+/* Keep the submitted run in view below the fixed navigation. */
+.studio-page [id^="run-"]:target{scroll-margin-top:6rem;outline:2px solid currentColor;outline-offset:3px}

@@ -129,7 +129,7 @@ navigation. They do not define the hierarchy of the full runtime.
   Its paging retains the collection/filter, and Open chat explicitly hands
   an assistant conversation off to the canonical Agent composer.
   Tabs select views of one page in its owning package. Use ordinary links
-  for navigation across pages. Agents owns conversations. Existing update settings remain addressable at `/agents?view=scheduled` from Studio.
+  for navigation across pages. Agents owns conversations. Scheduled updates open within Studio Workflows. Keep `/agents?view=scheduled` for old links and API clients.
   Work (`agent/work/`, `/work`) is a separate task tracker reached by a link.
   Studio owns workflow management. A workflow is a Markdown instruction document assigned to an assistant.
   A schedule determines when it runs. Show run status alongside its definition and deliver results to Inbox.

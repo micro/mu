@@ -124,7 +124,7 @@ func scheduleHistory(w http.ResponseWriter, r *http.Request, acc *auth.Account, 
 		if !e.Paused && !e.Fired {
 			body += `<p>Next delivery: ` + html.EscapeString(e.When.In(zone).Format("Mon 2 Jan 2006, 15:04 MST")) + `</p>`
 		}
-		body += `<p><a href="/agents?view=scheduled">Manage schedule</a></p>`
+		body += `<p><a href="/studio?view=workflows&amp;mode=updates">Manage schedule</a></p>`
 	}
 	body += `</section><section class="section-stack"><h2>Recent runs</h2>`
 	pager := app.Paginate(r, len(runs), 25)
@@ -247,7 +247,7 @@ func ScheduledCard(owner string) string {
 		if item.anchor == "moment" && (item.schedule == nil || item.schedule.Paused) {
 			continue
 		}
-		href := "/agents?view=scheduled&event=" + item.anchor
+		href := "/studio?view=workflows&mode=updates&event=" + item.anchor
 		status := "Not scheduled"
 		history := ""
 		if e := item.schedule; e != nil {
@@ -286,5 +286,5 @@ func ScheduledCard(owner string) string {
 		b.WriteString(`<div class="compact-list-item"><div><a href="` + html.EscapeString(href) + `">` + item.title + `</a><div class="text-muted text-sm">` + html.EscapeString(status) + `</div></div><small class="event-date">` + history + `</small></div>`)
 	}
 	b.WriteString(`</div>`)
-	return app.PreviewCard("home-scheduled-card", "Scheduled", "/agents?view=scheduled", b.String())
+	return app.PreviewCard("home-scheduled-card", "Scheduled", "/studio?view=workflows&mode=updates", b.String())
 }

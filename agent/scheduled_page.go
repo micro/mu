@@ -10,16 +10,21 @@ import (
 	"strings"
 )
 
-const scheduleBack = `<a href="/agents?view=scheduled">Scheduled updates</a>`
+const scheduleBack = `<a href="/studio?view=workflows&amp;mode=updates">Scheduled updates</a>`
 
 func scheduledHandler(w http.ResponseWriter, r *http.Request) {
+	ScheduledUpdates(w, r, "")
+}
+
+// ScheduledUpdates keeps the same account checks for Studio and legacy links.
+func ScheduledUpdates(w http.ResponseWriter, r *http.Request, header string) {
 	_, acc, err := auth.RequireSession(r)
 	if err != nil {
 		app.RedirectToLogin(w, r)
 		return
 	}
 	if (r.Method == http.MethodGet && r.URL.Query().Get("new") == "1") || (r.Method == http.MethodPost && (r.FormValue("action") == "create-schedule" || r.FormValue("action") == "cancel-schedule" || r.FormValue("action") == "update-schedule")) {
-		customScheduleHandler(w, r, acc)
+		customScheduleHandler(w, r, acc, header)
 		return
 	}
 	if r.Method == http.MethodPost {
@@ -59,14 +64,14 @@ func scheduledHandler(w http.ResponseWriter, r *http.Request) {
 		case "research":
 			content = `<section class="section-card section-stack"><h2>Evening Digest</h2>` + researchHTML(acc.ID, token) + `</section>`
 		default:
-			customScheduleHandler(w, r, acc)
+			customScheduleHandler(w, r, acc, header)
 			return
 		}
 		body := `<div class="page-stack">` + scheduleBack + content + `</div>`
-		app.Respond(w, r, app.Response{Title: "Scheduled event", HTML: body})
+		app.Respond(w, r, app.Response{Title: "Scheduled update", HTML: header + body})
 		return
 	}
-	body := `<div class="page-stack">` + app.PageControls("", "", `<div class="form-actions"><a class="btn" href="/agents?view=scheduled&amp;new=1">New update</a></div>`) + `<div class="card-grid">`
+	body := `<div class="page-stack">` + app.PageControls("", "", `<div class="form-actions"><a href="/studio?view=workflows">Workflows</a><a class="btn" href="/studio?view=workflows&amp;mode=updates&amp;new=1">New update</a></div>`) + `<div class="card-grid">`
 	for _, item := range []struct {
 		id, title, description string
 		event                  *events.Event
@@ -79,7 +84,7 @@ func scheduledHandler(w http.ResponseWriter, r *http.Request) {
 		body += scheduleCard(item.id, item.title, item.description, item.event)
 	}
 	body += `</div>` + customSchedulesHTML(acc.ID, token) + `</div>`
-	app.Respond(w, r, app.Response{Title: "Scheduled updates", HTML: body})
+	app.Respond(w, r, app.Response{Title: "Scheduled updates", HTML: header + body})
 }
 
 func scheduleCard(id, title, description string, e *events.Event) string {
@@ -97,5 +102,5 @@ func scheduleCard(id, title, description string, e *events.Event) string {
 	if id == "brief" {
 		anchor = "morning-brief"
 	}
-	return `<a id="` + html.EscapeString(anchor) + `" class="record-card section-stack" href="/agents?view=scheduled&amp;event=` + url.QueryEscape(id) + `"><h2>` + html.EscapeString(title) + `</h2><p>` + html.EscapeString(description) + `</p><p class="text-muted">` + html.EscapeString(status) + `</p></a>`
+	return `<a id="` + html.EscapeString(anchor) + `" class="record-card section-stack" href="/studio?view=workflows&amp;mode=updates&amp;event=` + url.QueryEscape(id) + `"><h2>` + html.EscapeString(title) + `</h2><p>` + html.EscapeString(description) + `</p><p class="text-muted">` + html.EscapeString(status) + `</p></a>`
 }

@@ -12,7 +12,7 @@ import (
 	"time"
 )
 
-func customScheduleHandler(w http.ResponseWriter, r *http.Request, acc *auth.Account) {
+func customScheduleHandler(w http.ResponseWriter, r *http.Request, acc *auth.Account, header string) {
 	var existing *events.Event
 	id := r.URL.Query().Get("event")
 	if r.Method == http.MethodPost && r.FormValue("action") == "update-schedule" {
@@ -26,7 +26,7 @@ func customScheduleHandler(w http.ResponseWriter, r *http.Request, acc *auth.Acc
 			}
 		}
 		if existing == nil {
-			app.NotFound(w, r, "Scheduled event not found")
+			app.NotFound(w, r, "Scheduled update not found")
 			return
 		}
 	}
@@ -56,7 +56,7 @@ func customScheduleHandler(w http.ResponseWriter, r *http.Request, acc *auth.Acc
 				app.BadRequest(w, r, err.Error())
 				return
 			}
-			http.Redirect(w, r, "/agents?view=scheduled", http.StatusSeeOther)
+			http.Redirect(w, r, "/studio?view=workflows&mode=updates", http.StatusSeeOther)
 			return
 		}
 		title, prompt := strings.TrimSpace(r.FormValue("title")), strings.TrimSpace(r.FormValue("prompt"))
@@ -94,7 +94,7 @@ func customScheduleHandler(w http.ResponseWriter, r *http.Request, acc *auth.Acc
 			app.BadRequest(w, r, err.Error())
 			return
 		}
-		destination := "/agents?view=scheduled"
+		destination := "/studio?view=workflows&mode=updates"
 		if existing != nil {
 			destination += "&event=" + url.QueryEscape(existing.ID)
 		}
@@ -103,7 +103,7 @@ func customScheduleHandler(w http.ResponseWriter, r *http.Request, acc *auth.Acc
 	}
 	token := auth.CSRFToken(r)
 	title, prompt, when, zone, repeat, checked := "", "", "", acc.Zone, "", ""
-	heading, action, button := "New event", "create-schedule", "Create event"
+	heading, action, button := "New update", "create-schedule", "Schedule update"
 	hidden, cancel := "", ""
 	if existing != nil {
 		title, prompt, zone, repeat = existing.Title, existing.Prompt, existing.Zone, existing.Repeat
@@ -115,19 +115,19 @@ func customScheduleHandler(w http.ResponseWriter, r *http.Request, acc *auth.Acc
 		if existing.Advance.Recipient == "agent" && existing.Advance.Minutes > 0 {
 			checked = " checked"
 		}
-		heading, action, button = "Scheduled event", "update-schedule", "Save"
+		heading, action, button = "Scheduled update", "update-schedule", "Save"
 		hidden = `<input type="hidden" name="id" value="` + html.EscapeString(existing.ID) + `">`
-		cancel = `<form method="POST" action="/agents?view=scheduled" class="form-actions">` + app.CSRFField(token) + hidden + `<input type="hidden" name="action" value="cancel-schedule"><button>Cancel event</button></form>`
+		cancel = `<form method="POST" action="/studio?view=workflows&amp;mode=updates" class="form-actions">` + app.CSRFField(token) + hidden + `<input type="hidden" name="action" value="cancel-schedule"><button>Cancel update</button></form>`
 	}
-	body := `<div class="page-stack">` + scheduleBack + `<section class="section-card section-stack"><h2>` + heading + `</h2><p>Tell Micro what to do and when. The result arrives in your inbox. Assistant replies and paid tools use your credits.</p><form method="POST" action="/agents?view=scheduled" class="form">` + app.CSRFField(token) + hidden + `<input type="hidden" name="action" value="` + action + `">` +
+	body := `<div class="page-stack">` + scheduleBack + `<section class="section-card section-stack"><h2>` + heading + `</h2><p>Tell Micro what to do and when. The result arrives in your inbox. Assistant replies and paid tools use your credits.</p><form method="POST" action="/studio?view=workflows&amp;mode=updates" class="form">` + app.CSRFField(token) + hidden + `<input type="hidden" name="action" value="` + action + `">` +
 		app.Field{Name: "title", Label: "Title", Value: title, Required: true, Max: 1000}.HTML() +
 		app.Field{Name: "prompt", Label: "What should Micro do?", Value: prompt, Required: true, Rows: 3, Max: 16000}.HTML() +
 		`<label><input type="checkbox" name="prepare" value="yes"` + checked + `> Prepare a report ahead of delivery</label><p class="text-muted">For reading and summaries: Micro starts 10 minutes early using read-only tools, then delivers at the selected time. Leave unchecked for tasks that send messages or change records.</p>` +
 		app.Field{Name: "when", Label: "Date and time", Type: "datetime-local", Value: when, Required: true}.HTML() +
 		`<label class="field-label">Timezone<input name="zone" data-local-timezone required value="` + html.EscapeString(zone) + `" placeholder="Europe/London"></label>` +
 		app.Field{Name: "repeat", Label: "Repeat", Value: repeat, Options: []app.Option{{Value: "", Label: "Once"}, {Value: "daily", Label: "Daily"}, {Value: "weekly", Label: "Weekly"}, {Value: "monthly", Label: "Monthly"}}}.HTML() +
-		`<div class="form-actions"><button type="submit">` + button + `</button><a href="/agents?view=scheduled">Back</a></div></form>` + cancel + `</section></div>`
-	app.Respond(w, r, app.Response{Title: "Agents", HTML: body})
+		`<div class="form-actions"><button type="submit">` + button + `</button><a href="/studio?view=workflows&amp;mode=updates">Back</a></div></form>` + cancel + `</section></div>`
+	app.Respond(w, r, app.Response{Title: heading, HTML: header + body})
 }
 
 func customSchedulesHTML(owner, token string) string {
@@ -137,7 +137,7 @@ func customSchedulesHTML(owner, token string) string {
 			continue
 		}
 		if b.Len() == 0 {
-			b.WriteString(`<section class="section-stack"><h2>Your scheduled events</h2><div class="collection-list">`)
+			b.WriteString(`<section class="section-stack"><h2>Your scheduled updates</h2><div class="collection-list">`)
 		}
 		b.WriteString(scheduleCard(e.ID, e.Title, e.Prompt, e))
 	}

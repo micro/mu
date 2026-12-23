@@ -33,6 +33,10 @@ func workflowPage(w http.ResponseWriter, r *http.Request, acc *auth.Account) {
 		app.Forbidden(w, r, "Use a browser session to manage workflows.")
 		return
 	}
+	if r.URL.Query().Get("mode") == "updates" {
+		agent.ScheduledUpdates(w, r, app.PageControls("", tabs("workflows"), ""))
+		return
+	}
 	if r.Method == http.MethodPost {
 		r.Body = http.MaxBytesReader(w, r.Body, 96<<10)
 		if r.ParseForm() != nil || !auth.StrictCSRF(r) {
@@ -275,10 +279,18 @@ func workflowEditor(r *http.Request, owner string, def agent.Workflow) string {
 	var b strings.Builder
 	b.WriteString(`<h2>` + title + `</h2><p>Describe what you want done in Markdown. Start with a # heading for the title. After saving, run it once or set a schedule.</p><form class="form record-editor" method="post" action="` + workflowURL + `">` + app.CSRFField(auth.CSRFToken(r)) +
 		`<input type="hidden" name="action" value="save"><input type="hidden" name="workflow" value="` + html.EscapeString(def.Ref) + `">`)
+	agents, err := agent.WorkflowAgents(owner)
+	if err != nil {
+		return app.EditorPage(workflowURL, "Workflows", "<p>Agents are unavailable.</p>")
+	}
 	if len(def.Steps) > 1 {
+		names := map[string]string{}
+		for _, a := range agents {
+			names[a.ID] = a.Name
+		}
 		b.WriteString(`<p>Keep the dividers between assistants. They run in this order.</p><ol>`)
 		for _, step := range def.Steps {
-			b.WriteString("<li>" + html.EscapeString(step.Agent) + "</li>")
+			b.WriteString("<li>" + html.EscapeString(names[step.Agent]) + "</li>")
 		}
 		b.WriteString("</ol>")
 	}
@@ -287,10 +299,6 @@ func workflowEditor(r *http.Request, owner string, def agent.Workflow) string {
 		selected := "micro-text"
 		if len(def.Steps) == 1 {
 			selected = def.Steps[0].Agent
-		}
-		agents, err := agent.WorkflowAgents(owner)
-		if err != nil {
-			return app.EditorPage(workflowURL, "Workflows", "<p>Agents are unavailable.</p>")
 		}
 		b.WriteString(`<label for="assistant">Assistant</label><select id="assistant" name="assistant">`)
 		found := false

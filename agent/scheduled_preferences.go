@@ -64,7 +64,7 @@ func ScheduledPreferencesHandler(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		if !app.SendsJSON(r) && !app.WantsJSON(r) {
-			http.Redirect(w, r, "/agents?view=scheduled", http.StatusSeeOther)
+			http.Redirect(w, r, "/studio?view=workflows&mode=updates", http.StatusSeeOther)
 			return
 		}
 	} else if r.Method != http.MethodGet {
@@ -94,5 +94,5 @@ func ScheduledPreferencesHandler(w http.ResponseWriter, r *http.Request) {
 		app.RespondJSON(w, state)
 		return
 	}
-	http.Redirect(w, r, "/agents?view=scheduled", http.StatusSeeOther)
+	http.Redirect(w, r, "/studio?view=workflows&mode=updates", http.StatusSeeOther)
 }

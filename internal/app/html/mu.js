@@ -2929,14 +2929,14 @@ if(typeof document!=='undefined'){
  const status = document.querySelector('[data-app-catalog-loading]');
  if (!status) return;
  fetch('/apps/-/catalog?wait=1', {credentials: 'same-origin', headers: {Accept: 'text/html'}, signal: AbortSignal.timeout(15000)})
-  .then(response => { if (!response.ok) throw new Error('Catalogue unavailable'); return response.text(); })
+  .then(response => { if (!response.ok) throw new Error('App directory unavailable'); return response.text(); })
   .then(body => {
    const next = new DOMParser().parseFromString(body, 'text/html').querySelector('main');
    const current = document.querySelector('main');
-   if (!next || !current) throw new Error('Catalogue unavailable');
+   if (!next || !current) throw new Error('App directory unavailable');
    current.replaceWith(document.importNode(next, true));
   })
-  .catch(() => { status.textContent = 'The catalogue could not be refreshed. Reload this page to try again.'; });
+  .catch(() => { status.textContent = 'The app directory could not be refreshed. Reload this page to try again.'; });
 })();
 
 // Voice note recording uses the shared shell and account-scoped audio endpoint.
