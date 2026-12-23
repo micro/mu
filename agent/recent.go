@@ -182,7 +182,7 @@ func chatsPage(w http.ResponseWriter, r *http.Request, acc *auth.Account) {
 	actions += `</div>`
 	views := app.InboxSections("chats")
 	if selected != "" {
-		views = app.AgentViews("agents")
+		views = ""
 	}
 	var b strings.Builder
 	b.WriteString(app.PageControls(description, views, actions))

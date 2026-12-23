@@ -137,7 +137,7 @@ func activeDestination(here string) string {
 	case path == "/agents" || path == "/agent" || strings.HasPrefix(path, "/agent/"):
 		active = "Agents"
 	case path == "/work" || strings.HasPrefix(path, "/work/"):
-		active = "Agents"
+		return ""
 	case path == "/studio" || strings.HasPrefix(path, "/apps/builds/") || path == "/apps/generate":
 		active = "Studio"
 	case path == "/apps" || strings.HasPrefix(path, "/apps/"):
