@@ -121,6 +121,10 @@ func DownloadHandler(w http.ResponseWriter, r *http.Request) {
 		app.MethodNotAllowed(w, r)
 		return
 	}
+	if r.URL.Path == "/download/open-in-micro.zip" {
+		downloadChromeExtension(w)
+		return
+	}
 	release := currentAndroidRelease()
 	if r.URL.Path == "/download/android" && release.URL != "" {
 		w.Header().Set("Cache-Control", "no-store")
@@ -142,7 +146,7 @@ func DownloadHandler(w http.ResponseWriter, r *http.Request) {
 func downloadPage(userAgent string, release androidRelease) string {
 	type option struct{ name, content string }
 	options := []option{
-		{"Web", app.ActionLink("/home", "Open Micro")},
+		{"Web", app.ActionLink("/home", "Open Micro") + `<a href="/app/">Micro Web</a>`},
 		{"iPhone and iPad", `<p>Open <a href="/home">Micro</a> in Safari, tap Share, then Add to Home Screen.</p>`},
 	}
 	if release.URL != "" {
@@ -166,7 +170,7 @@ func downloadPage(userAgent string, release androidRelease) string {
 			}
 		}
 		if len(links) > 0 {
-			options = append(options, option{platform.name, strings.Join(links, " ")})
+			options = append(options, option{platform.name, strings.Join(links, "")})
 		}
 	}
 
@@ -190,14 +194,17 @@ func downloadPage(userAgent string, release androidRelease) string {
 			primary = i
 		}
 	}
-	var other strings.Builder
+	var page strings.Builder
+	page.WriteString(`<h1>Download Micro</h1><div class="card-grid" style="align-items:stretch">`)
+	writePlatform := func(opt option) {
+		page.WriteString(`<section class="page-section section-stack"><h2>` + opt.name + `</h2><div class="form-actions">` + opt.content + `</div></section>`)
+	}
+	writePlatform(options[primary])
 	for i, opt := range options {
 		if i != primary {
-			other.WriteString(`<h3>` + opt.name + `</h3>` + opt.content)
+			writePlatform(opt)
 		}
 	}
-	first := options[primary]
-	return `<h1>Download Micro</h1><section class="page-section"><h2>` + first.name + `</h2>` + first.content +
-		`</section><details class="page-section"><summary>Other devices</summary><div class="page-stack">` + other.String() +
-		`</div></details><p class="text-muted"><a href="/app/">Micro Web</a> · <a href="/developers">For developers</a></p>`
+	page.WriteString(`</div>` + extensionSection + `<p><a href="/developers">For developers</a></p>`)
+	return page.String()
 }

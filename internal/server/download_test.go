@@ -113,11 +113,14 @@ func TestDownloadDevicePreference(t *testing.T) {
 		{"", "Web"},
 	} {
 		page := downloadPage(tc.ua, release)
-		first, _, ok := strings.Cut(page, "<details")
+		first, _, ok := strings.Cut(page, "</section>")
 		if !ok || !strings.Contains(first, "<h2>"+tc.want+"</h2>") {
 			t.Errorf("%q: wrong primary option %s", tc.ua, first)
 		}
-		for _, target := range []string{"/download/android", "mu-linux-amd64.deb"} {
+		if strings.Contains(page, "Other devices") || strings.Contains(page, "<details") {
+			t.Fatal("download options must be visible")
+		}
+		for _, target := range []string{"<h2>Web</h2>", "<h2>Android</h2>", "<h2>Linux</h2>", "<h2>iPhone and iPad</h2>", "<h2>Extensions</h2>", "/download/android", "mu-linux-amd64.deb"} {
 			if strings.Count(page, target) != 1 {
 				t.Errorf("%q: expected one link to %s", tc.ua, target)
 			}
