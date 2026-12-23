@@ -768,3 +768,69 @@ func TestRecentPublicationPromotesBackfillWithoutReopeningResolved(t *testing.T)
 		t.Fatalf("unchanged cleared publication was reopened: %+v %v", rows, err)
 	}
 }
+
+func TestBackfillQualityRequiresAnOperator(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	now := time.Now().UTC()
+	if err := edit(func(s *store) bool {
+		for _, status := range []string{"pending", "decision", "notice"} {
+			v := Review{Key: status, ID: status, Kind: "post", Status: status, Owner: "owner", Origin: originBackfill, Created: now}
+			if status != "pending" {
+				v.Verdict = "LOW_QUALITY"
+			}
+			if status == "notice" {
+				v.Notice = noticeHidden
+			}
+			s.Reviews[status] = v
+		}
+		return true
+	}); err != nil {
+		t.Fatal(err)
+	}
+	err := drain(now, runner{
+		current: func(v Review) (event.PublicationContent, bool) {
+			return event.PublicationContent{Kind: v.Kind, ID: v.ID, Owner: v.Owner, Text: "An old article"}, true
+		},
+		canAsk:   func() bool { return true },
+		classify: func(event.PublicationContent) (string, error) { return "LOW_QUALITY", nil },
+		hide: func(event.PublicationContent, string) (bool, string, error) {
+			t.Fatal("automatically hid an old article")
+			return false, "", nil
+		},
+		notify: func(Review) error { t.Fatal("sent a retrospective notice"); return nil },
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, rows, err := Snapshot()
+	if err != nil || len(rows) != 3 {
+		t.Fatalf("reviews: %+v %v", rows, err)
+	}
+	for _, v := range rows {
+		if v.Status != "manual" || v.ID == "notice" && v.NoticeStatus != "suppressed" {
+			t.Errorf("unexpected decision: %+v", v)
+		}
+	}
+	for _, v := range []Review{
+		{Origin: originPublication, Verdict: "LOW_QUALITY"},
+		{Reported: true, Verdict: "LOW_QUALITY"},
+		{Origin: originBackfill, Verdict: "HARMFUL"},
+		{Origin: originBackfill, Verdict: "SPAM"},
+		{Notice: noticeRestored, Verdict: "LOW_QUALITY"},
+	} {
+		if historicalQuality(v) {
+			t.Errorf("incorrectly diverted %+v", v)
+		}
+	}
+}
+
+func TestArticleNoticeIdentifiesSource(t *testing.T) {
+	c := event.PublicationContent{Kind: "post", Title: "An old\narticle", CreatedAt: time.Date(2026, 8, 9, 16, 44, 12, 0, time.UTC)}
+	if got := articleDetails(c); got != "\n\nArticle: \"An old article\"\nCreated: 9 August 2026 16:44 UTC" {
+		t.Fatal(got)
+	}
+	c.Kind = "comment"
+	if articleDetails(c) != "" {
+		t.Fatal("unexpected article metadata")
+	}
+}

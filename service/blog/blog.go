@@ -1148,7 +1148,7 @@ func moderationPublicationLocked(kind, id string) (event.PublicationContent, boo
 		if post == nil || post.Private {
 			return event.PublicationContent{}, false
 		}
-		return event.PublicationContent{Kind: kind, ID: id, Owner: post.AuthorID, Revision: postPublicationRevision(post), Title: post.Title, Text: post.Content}, true
+		return event.PublicationContent{Kind: kind, ID: id, Owner: post.AuthorID, Revision: postPublicationRevision(post), Title: post.Title, Text: post.Content, CreatedAt: post.CreatedAt}, true
 	case "comment":
 		for _, comment := range comments {
 			if comment == nil || comment.ID != id {

@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"sync"
+	"time"
 
 	"go-micro.dev/v6/broker"
 
@@ -121,6 +122,8 @@ const (
 // inspect after receiving a reference. Services return this from a read-only
 // lookup; it is never placed on the broker.
 type PublicationContent struct {
+	CreatedAt time.Time
+
 	Kind     string
 	ID       string
 	Owner    string
