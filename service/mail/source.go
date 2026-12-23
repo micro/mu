@@ -21,7 +21,7 @@ func (Server) Source(ctx context.Context, req *service.SourceRequest, rsp *servi
 	copied := *original
 	m := &copied
 	conv := m.MessageID
-	if root := byID[m.ThreadID]; root != nil && root.MessageID != "" {
+	if root := byID[m.ThreadID]; root != nil && !root.Spam && root.MessageID != "" && (root.ToID == owner || sentBy(root, owner)) {
 		conv = root.MessageID
 	}
 	mutex.RUnlock()
@@ -37,6 +37,10 @@ func (Server) Source(ctx context.Context, req *service.SourceRequest, rsp *servi
 		conv = m.ThreadID
 	}
 	rsp.Item = &service.SourceMessage{ID: m.ID, Ref: m.MessageID, Conversation: conv, Subject: m.Subject, Text: text, HTML: rendered, From: m.FromID, To: deliveredTo(owner, m.Tag), At: m.CreatedAt}
+	rsp.Item.InReplyTo, rsp.Item.References = m.InReplyTo, m.References
+	if m.ToID != owner && m.To != "" {
+		rsp.Item.To = m.To
+	}
 	if a := m.Arrival; a != nil {
 		rsp.Item.To = a.To
 		rsp.Item.InReplyTo, rsp.Item.References = a.InReplyTo, a.References

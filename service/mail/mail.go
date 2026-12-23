@@ -655,16 +655,21 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 				app.RespondError(w, http.StatusBadRequest, "to, subject and body are required")
 				return
 			}
+			headers, ok := resolveReply(acc.ID, replyTo)
+			if !ok {
+				app.RespondError(w, http.StatusNotFound, "Reply target not found")
+				return
+			}
 			if IsExternalEmail(to) {
-				// Through SendOut, like everything else that leaves. This had its
+				// Through ReplyOut, like everything else that leaves. This had its
 				// own copy of the quota check and its own call to the transport,
 				// so it could send what the tool would have refused.
-				messageID, err := SendOut(acc.ID, acc.Name, to, subject, body, "", replyTo)
+				messageID, err := ReplyOut(acc.ID, acc.Name, to, subject, body, "", headers.parent, headers.references)
 				if err != nil {
 					app.RespondError(w, http.StatusPaymentRequired, err.Error())
 					return
 				}
-				SendMessage(acc.Name, acc.ID, to, to, subject, body, replyTo, messageID) //nolint:errcheck
+				saveSentReply(acc.Name, acc.ID, to, to, subject, body, headers, messageID) //nolint:errcheck
 			} else {
 				// No pre-flight check here. Deliver decides whether this is a
 				// send at all — writing to your own agent is not — and it
@@ -677,7 +682,7 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 				// from here to asim+research@ was filed and woke nothing.
 				if _, err := Deliver(Outgoing{
 					FromID: acc.ID, Display: acc.Name, To: to,
-					Subject: subject, Body: body, InReplyTo: replyTo,
+					Subject: subject, Body: body, InReplyTo: headers.parent, References: headers.references,
 				}); err != nil {
 					app.RespondError(w, http.StatusForbidden, err.Error())
 					return
@@ -762,19 +767,25 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 		}
 
 		// Check if recipient is external (has @domain)
+		headers, ok := resolveReply(acc.ID, replyTo)
+		if !ok {
+			http.Error(w, "Reply target not found", http.StatusNotFound)
+			return
+		}
+		replyTo = headers.local
 		if IsExternalEmail(to) {
-			// Through SendOut, like everything else that leaves. This was the
+			// Through ReplyOut, like everything else that leaves. This was the
 			// third copy of the quota check, and the only one that also passed
 			// bodyHTML — so it kept its own multipart body and lost every rule
 			// the other two had.
-			messageID, err := SendOut(acc.ID, acc.Name, to, subject, bodyPlain, bodyHTML, replyTo)
+			messageID, err := ReplyOut(acc.ID, acc.Name, to, subject, bodyPlain, bodyHTML, headers.parent, headers.references)
 			if err != nil {
 				http.Error(w, err.Error(), http.StatusPaymentRequired)
 				return
 			}
 
 			// Store plain text in sent messages - render to HTML only at display time
-			if err := SendMessage(acc.Name, acc.ID, to, to, subject, bodyPlain, replyTo, messageID); err != nil {
+			if err := saveSentReply(acc.Name, acc.ID, to, to, subject, bodyPlain, headers, messageID); err != nil {
 				app.Log("mail", "Warning: Failed to store sent message: %v", err)
 			}
 		} else {
@@ -791,7 +802,7 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 			app.Log("mail", "Sending internal message from %s to %s with replyTo=%s", acc.Name, to, replyTo)
 			if _, err := Deliver(Outgoing{
 				FromID: acc.ID, Display: acc.Name, To: to,
-				Subject: subject, Body: bodyPlain, HTML: bodyHTML, InReplyTo: replyTo,
+				Subject: subject, Body: bodyPlain, HTML: bodyHTML, InReplyTo: headers.parent, References: headers.references,
 			}); err != nil {
 				http.Error(w, err.Error(), http.StatusForbidden)
 				return
@@ -1415,18 +1426,25 @@ func tagFilter(inbox *Inbox, accountID, active string) string {
 
 // renderThreadPreview renders a thread preview showing the latest message but linking to root
 func SendMessage(from, fromID, to, toID, subject, body, replyTo, messageID string) error {
+	return saveSentReply(from, fromID, to, toID, subject, body, replyHeaders{local: replyTo}, messageID)
+}
+
+func saveSentReply(from, fromID, to, toID, subject, body string, headers replyHeaders, messageID string) error {
+	replyTo := headers.local
 	msg := &Message{
-		ID:        fmt.Sprintf("%d", time.Now().UnixNano()),
-		From:      from,
-		FromID:    fromID,
-		To:        to,
-		ToID:      toID,
-		Subject:   subject,
-		Body:      body,
-		Read:      false,
-		ReplyTo:   replyTo,
-		MessageID: messageID,
-		CreatedAt: time.Now(),
+		ID:         fmt.Sprintf("%d", time.Now().UnixNano()),
+		From:       from,
+		FromID:     fromID,
+		To:         to,
+		ToID:       toID,
+		Subject:    subject,
+		Body:       body,
+		Read:       false,
+		ReplyTo:    replyTo,
+		InReplyTo:  headers.parent,
+		References: headers.references,
+		MessageID:  messageID,
+		CreatedAt:  time.Now(),
 	}
 
 	// Compute ThreadID
