@@ -94,7 +94,7 @@ func SubscriptionSummary(r *http.Request, acc *auth.Account) string {
 		body += `</div>`
 	}
 	if enabled {
-		body += `<p>Open <a href="/apps">included apps</a> as often as you like on your devices. AI, paid tools and in-app purchases are separate.</p><p class="text-sm text-muted">Monthly credits expire at renewal. Cancel any time.</p>`
+		body += `<p>Open <a href="/apps?pricing=included">included apps</a> as often as you like on your devices. AI, paid tools and in-app purchases are separate.</p><p class="text-sm text-muted">Monthly credits expire at renewal. Cancel any time.</p>`
 	}
 	return app.SectionID("subscription", "Plan", body)
 }
@@ -228,7 +228,7 @@ func MonthlyPricingHTML(r *http.Request) string {
 		} else if Monthly(acc.ID).Credits > 0 {
 			destination, label = "/account#subscription", "Your plan"
 		}
-		benefits := `<li>Unlimited use of included Micro apps across devices.</li><li>Daily morning brief included.</li>`
+		benefits := `<li>Unlimited use of <a href="/apps?pricing=included">included Micro apps</a> across devices.</li><li>Daily morning brief included.</li>`
 		if tier == "pro" {
 			benefits += `<li>Optional daily plan included.</li><li>Optional Evening Digest with topic selection.</li>`
 		}

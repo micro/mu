@@ -57,7 +57,7 @@ func directoryApps(list []*App, owner string, v directoryView) []*App {
 			if v.category == "other" && a.IsKids() {
 				continue
 			}
-			if query == "" && v.tag == "" && v.scope != "mine" && a.IsUtility() {
+			if query == "" && v.tag == "" && v.scope != "mine" && v.pricing != "included" && a.IsUtility() {
 				continue
 			}
 		}
@@ -68,6 +68,9 @@ func directoryApps(list []*App, owner string, v directoryView) []*App {
 			continue
 		}
 		if v.tag != "" && !hasTag(a.Tags, v.tag) {
+			continue
+		}
+		if v.pricing == "included" && !a.bundleEligible() {
 			continue
 		}
 		if v.pricing == "free" && (a.paid() || a.offersItems()) || v.pricing == "paid" && !a.paid() && !a.offersItems() {
@@ -196,6 +199,9 @@ func appDirectory(w http.ResponseWriter, r *http.Request, list []*App, viewer *a
 	var shortcutErr error
 	if owner != "" {
 		shortcutIDs, shortcutErr = readHomeShortcuts(owner)
+	}
+	if v.pricing == "included" {
+		b.WriteString(`<p>Included with a monthly plan · <a href="/apps">All apps</a></p>`)
 	}
 	shown := directoryApps(list, owner, v)
 	fmt.Fprintf(&b, `<p class="text-muted">%d apps</p>`, len(shown))

@@ -89,7 +89,10 @@ func TestAppBundleAcrossDevices(t *testing.T) {
 	const member = "bundle-subscriber"
 	auth.SetAccountForTest(&auth.Account{ID: member, Approved: true})
 	defer auth.RemoveAccountForTest(member)
-	a, err := CreateApp(auth.OperatorID, "Bundle fixture", "bundle-two-devices", "", "", "<p>included-fixture</p>", "", 10, true)
+	const creator = "bundle-platform-creator"
+	auth.SetAccountForTest(&auth.Account{ID: creator, Admin: true, Approved: true})
+	defer auth.RemoveAccountForTest(creator)
+	a, err := CreateApp(creator, "Bundle fixture", "bundle-two-devices", "", "", "<p>included-fixture</p>", "", 10, true)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -126,6 +129,10 @@ func TestAppBundleAcrossDevices(t *testing.T) {
 	copy.AuthorID = "independent-author"
 	if access(&copy, member) {
 		t.Fatal("independent purchase bypassed")
+	}
+	list := directoryApps([]*App{a, &copy}, member, directoryView{pricing: "included"})
+	if len(list) != 1 || list[0] != a || listingPrice(member)(a) != "Included in your plan" {
+		t.Fatal("included filter or price mismatched access")
 	}
 	copy.AuthorID, copy.Public = auth.OperatorID, false
 	if copy.bundleAccess(member) {
