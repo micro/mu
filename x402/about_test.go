@@ -13,13 +13,13 @@ func TestPublicPaymentGuide(t *testing.T) {
 	w := httptest.NewRecorder()
 	AboutHandler(w, httptest.NewRequest("GET", "/x402", nil))
 	body := w.Body.String()
-	for _, want := range []string{`href="/x402">x402</a>`, "Pay per call with x402", "HTTP 402", "https://payments.example.org/mcp", "https://workspace.example.org/mcp", "for wallet payments", "Use your Micro account", "Pay with a wallet", "PAYMENT-REQUIRED", `href="https://payments.example.org/endpoints"`, `href="https://payments.example.org/tools"`, "return an x402 challenge here"} {
+	for _, want := range []string{`href="/about">About</a>`, `href="/privacy">Privacy</a>`, `href="/status">Status</a>`, "Pay per call with x402", "HTTP 402", "https://payments.example.org/mcp", "https://workspace.example.org/mcp", "for wallet payments", "Use your Micro account", "Pay with a wallet", "PAYMENT-REQUIRED", `href="https://payments.example.org/endpoints"`, `href="https://payments.example.org/tools"`, "return an x402 challenge here"} {
 		if !strings.Contains(body, want) {
 			t.Errorf("missing %s", want)
 		}
 	}
-	if strings.Contains(body, `href="/x402" aria-current="page"`) || !strings.Contains(body, `<footer aria-label="Site information">`) {
-		t.Error("x402 must be linked in the shared information footer, not a start-page tab")
+	if strings.Contains(body, `href="/x402"`) || !strings.Contains(body, `<footer aria-label="Site information">`) {
+		t.Error("expected the shared information footer without an x402 self-link")
 	}
 	if strings.Count(body, "<h1") != 1 {
 		t.Error("expected a single heading")
