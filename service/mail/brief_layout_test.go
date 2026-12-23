@@ -20,3 +20,16 @@ func TestBriefEmailPreviews(t *testing.T) {
 		t.Fatal(got)
 	}
 }
+
+func TestBriefMailTypographyIndependentOfGreetingAndSchedule(t *testing.T) {
+	t.Setenv("MU_DOMAIN", "micro.test")
+	for _, intro := range []string{"Good morning.\n\nIt’s Tuesday.\n\n## Upcoming", "Hello.", "Good morning.\n\n## Brief"} {
+		m := &Message{Markdown: true, Tag: "brief", FromID: "agent@" + ConfiguredDomain(), Body: intro + "\n\n## News\n\n### A headline\n\nA paragraph.\n\n- One item"}
+		got := clientBody(m)
+		for _, want := range []string{`<p style="font-size:16px;`, `<li style="font-size:16px;`, `<h2 style="font-size:20px;`, `<h3 style="font-size:15px;`} {
+			if !strings.Contains(got, want) {
+				t.Errorf("missing %s in %s", want, got)
+			}
+		}
+	}
+}
