@@ -84,6 +84,7 @@ func authRequired() map[string]bool {
 		"/developers":       false,
 		"/download":         false,
 		"/download/android": false,
+		"/download/open-in-micro.zip": false,
 		"/x402":             false,
 		"/tools":            false, // Public — the catalogue, agent lens
 		"/tools/":           false, // Public — one tool, same as the catalogue

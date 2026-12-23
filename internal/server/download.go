@@ -121,6 +121,10 @@ func DownloadHandler(w http.ResponseWriter, r *http.Request) {
 		app.MethodNotAllowed(w, r)
 		return
 	}
+	if r.URL.Path == "/download/open-in-micro.zip" {
+		downloadChromeExtension(w)
+		return
+	}
 	release := currentAndroidRelease()
 	if r.URL.Path == "/download/android" && release.URL != "" {
 		w.Header().Set("Cache-Control", "no-store")
@@ -199,5 +203,5 @@ func downloadPage(userAgent string, release androidRelease) string {
 	first := options[primary]
 	return `<h1>Download Micro</h1><section class="page-section"><h2>` + first.name + `</h2>` + first.content +
 		`</section><details class="page-section"><summary>Other devices</summary><div class="page-stack">` + other.String() +
-		`</div></details><p class="text-muted"><a href="/app/">Micro Web</a> · <a href="/developers">For developers</a></p>`
+		`</div></details>` + extensionSection + `<p class="text-muted"><a href="/app/">Micro Web</a> · <a href="/developers">For developers</a></p>`
 }

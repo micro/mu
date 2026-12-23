@@ -1,0 +1,14 @@
+{
+  "manifest_version": 3,
+  "name": "Open in Micro",
+  "version": "1.0.0",
+  "description": "Switch from a YouTube video to the Micro player, or right-click a YouTube link to open it in Micro.",
+  "permissions": ["activeTab", "contextMenus"],
+  "action": {"default_title": "Watch in Micro"},
+  "background": {"service_worker": "worker.js"},
+  "commands": {
+    "_execute_action": {
+      "suggested_key": {"default": "Alt+Shift+M", "mac": "MacCtrl+Shift+M"}
+    }
+  }
+}
