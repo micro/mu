@@ -40,6 +40,16 @@ func TestMyAppsKeepsOwnershipSeparateFromPinsAndCatalogue(t *testing.T) {
 		Handler(w, r)
 		return w
 	}
+	for account, target := range map[string]string{owner: "/apps/new", member: "/studio?view=new-app"} {
+		for _, path := range []string{"/apps", "/apps?view=mine"} {
+			page := request(account, path)
+			html := page.Body.String()
+			if page.Code != 200 || !strings.Contains(html, `href="`+target+`"`) || !strings.Contains(html, ">New app</a>") ||
+				strings.Contains(html, "/apps/-/catalog") || strings.Contains(html, "/apps/-/updates") {
+				t.Fatalf("unexpected creation or management controls for %s on %s", account, path)
+			}
+		}
+	}
 	w := request(owner, "/apps?view=mine")
 	body := w.Body.String()
 	if w.Code != 200 || !strings.Contains(body, private.Slug+"/icon.svg") ||

@@ -165,6 +165,9 @@ func TestCatalogBrowseDoesNotInstallApps(t *testing.T) {
 	if w.Code != 200 || !strings.Contains(w.Body.String(), entry.Name) || strings.Contains(w.Body.String(), `value="install"`) {
 		t.Fatal("guest catalogue rendering failed")
 	}
+	if strings.Contains(w.Body.String(), "/apps/-/updates") {
+		t.Fatal("guest offered operator updates")
+	}
 	if GetApp(entry.Slug) != nil {
 		t.Fatal("browsing installed an app")
 	}
