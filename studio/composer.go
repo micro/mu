@@ -146,7 +146,7 @@ func workflowsHTML(owner, token string) string {
 		if !item.WorkflowLastRun.IsZero() && item.Repeat != "" {
 			status += " · Last run " + item.WorkflowLastRun.In(item.LocalTime().Location()).Format("Mon 2 Jan, 15:04 MST")
 		}
-		b.WriteString(`<div id="run-` + html.EscapeString(item.ID) + `" class="list-row" role="status"><div class="grow"><strong>` + html.EscapeString(item.Title) + `</strong><div class="text-muted text-sm">` + html.EscapeString(status) + `</div></div>`)
+		b.WriteString(`<div id="run-` + html.EscapeString(item.ID) + `" class="list-row" role="status" style="scroll-margin-top:6rem"><div class="grow"><strong>` + html.EscapeString(item.Title) + `</strong><div class="text-muted text-sm">` + html.EscapeString(status) + `</div></div>`)
 		if !item.Paused && !item.Fired {
 			b.WriteString(`<form method="post" action="` + workflowURL + `">` + app.CSRFField(token) + `<input type="hidden" name="id" value="` + html.EscapeString(item.ID) + `"><button type="submit" name="action" value="cancel">Cancel</button></form>`)
 		} else if item.Paused || item.WorkflowState == "delivered" || item.WorkflowState == "failed" || item.WorkflowState == "delivery failed" {
