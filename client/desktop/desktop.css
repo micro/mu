@@ -1,0 +1,90 @@
+/* Desktop-only presentation of the shared React client. */
+:root {
+  font-family: -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  --border-radius: 10px;
+  --card-border: #e5e1da;
+  --desktop-depth: 0 1px 2px #392e1b08, 0 5px 18px #392e1b05;
+}
+.web-client .page > header {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 5;
+  min-height: 52px;
+  padding: 8px 18px;
+  gap: 8px;
+  background: rgb(250 248 243 / 92%);
+  backdrop-filter: blur(20px) saturate(140%);
+  border-color: rgb(56 46 30 / 10%);
+}
+[data-platform="darwin"] .page > header {
+  -webkit-app-region: drag;
+  user-select: none;
+}
+[data-platform="darwin"] .page > header a {
+  -webkit-app-region: no-drag;
+}
+.web-client header .brand {
+  font-size: 15px;
+  font-weight: 650;
+  letter-spacing: -.025em;
+}
+.web-client header .desktop-navigation a {
+  color: #514d46;
+  font-size: 13px;
+  font-weight: 500;
+  padding: 6px 10px;
+  border-radius: 8px;
+  text-decoration: none;
+}
+.web-client header .desktop-navigation a:hover { background: #30271d0c; }
+.web-client main h1 { letter-spacing: -.035em; font-weight: 650; }
+.web-client main :is(.collection-list, .record-card, .record-editor) {
+  border: 1px solid var(--card-border);
+  border-radius: 15px;
+  box-shadow: var(--desktop-depth);
+}
+.web-client .collection-list .collection-item:last-child { border-bottom: 0; }
+.web-client main :is(button, .btn) { border-radius: 9px; }
+.web-client main :is(#sign-in, #send:not(:disabled)) {
+  color: white;
+  background: #262521;
+  border-color: #262521;
+  font-weight: 550;
+}
+.web-client main :is(#sign-in, #send):enabled:hover { background: #45433e; }
+.web-client main > section:has(#sign-in) {
+  max-width: 370px;
+  margin: clamp(12px, 13vh, 140px) auto 0;
+  text-align: center;
+  align-items: center;
+  gap: 12px;
+}
+.web-client section:has(#sign-in)::before {
+  content: "";
+  display: block;
+  width: 76px;
+  height: 76px;
+  margin: 0 auto 10px;
+  background: center / cover url("./micro.png");
+  border-radius: 18px;
+  box-shadow: 0 2px 5px #35281912, 0 9px 24px #35281912;
+}
+.web-client section:has(#sign-in) :is(h1, p) { margin: 0; }
+.web-client section:has(#sign-in) h1 { font-size: 26px; line-height: 1.2; }
+.web-client section:has(#sign-in) .form-actions {
+  margin-top: 10px;
+  justify-content: center;
+}
+.web-client #sign-in { min-width: 168px; min-height: 38px; }
+.web-client .assistant-toolbar.form-actions { gap: 6px; }
+.web-client #compose .composer {
+  padding: 6px;
+  border: 1px solid var(--card-border);
+  border-radius: 16px;
+  background: white;
+  box-shadow: var(--desktop-depth);
+}
+.web-client #compose .composer:focus-within { border-color: #837d72; }
+@media (prefers-reduced-transparency: reduce) {
+  .web-client .page > header { background: var(--page-bg); backdrop-filter: none; }
+}

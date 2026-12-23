@@ -111,6 +111,14 @@ try {
   });
   let page = await app.firstWindow();
   await page.locator("#sign-in").waitFor();
+  assert.equal(await page.locator("html").getAttribute("data-platform"), process.platform);
+  assert.equal(await page.locator("#sign-in").evaluate((el) => getComputedStyle(el).minHeight), "38px");
+  if (process.platform === "darwin") {
+    const region = (selector) => page.locator(selector).evaluate((el) =>
+      getComputedStyle(el).getPropertyValue("-webkit-app-region"));
+    assert.equal(await region(".page > header"), "drag");
+    assert.equal(await region(".page > header .brand"), "no-drag");
+  }
   await page.reload();
   await page.locator("#sign-in").waitFor();
   await page.locator('[data-session-storage="temporary"]').waitFor();
