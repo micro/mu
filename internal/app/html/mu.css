@@ -2191,4 +2191,7 @@ details:not(.account-menu):not(.runtime-more):not(.action-menu):not(.collection-
  #guest-services .service-shortcuts>a{font-size:.8125rem}
 }
 @media(max-width:369px){#guest-services{padding-inline:10px}}
-@media(min-width:960px){#guest-services .service-shortcuts{grid-template-columns:repeat(8,minmax(0,1fr))}}
+@media(min-width:761px){
+ .guest-start>#guest-services{grid-column:1/-1;width:100%;min-width:0}
+ #guest-services .service-shortcuts{width:100%;grid-template-columns:repeat(8,minmax(0,1fr))}
+}
