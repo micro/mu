@@ -41,3 +41,29 @@ func TestLocalAssistantMailCannotStartReplyLoop(t *testing.T) {
 		}
 	}
 }
+
+func TestPrivateModbotEnvelope(t *testing.T) {
+	t.Setenv("MAIL_DOMAIN", "workspace.test")
+	m := svc.InboundMail{Owner: "alice", From: "alice@workspace.test", To: "agent+modbot@" + svc.ConfiguredDomain(), Tag: "modbot", Shared: true, MessageID: "<ask@workspace.test>"}
+	facts := map[string]interface{}{"owned": true, "authenticated": true, "machine": false}
+	if !privateModbotMail(m, facts) || acceptedInstruction(m, facts) {
+		t.Fatal("private reply must bypass general agent execution")
+	}
+	for _, field := range []string{"owned", "authenticated", "machine"} {
+		old := facts[field].(bool)
+		facts[field] = !old
+		if privateModbotMail(m, facts) {
+			t.Fatal(field)
+		}
+		facts[field] = old
+	}
+	m.Others = []string{"other@example.test"}
+	if privateModbotMail(m, facts) {
+		t.Fatal("group reply admitted")
+	}
+	m.Others = nil
+	m.To = "agent+different@" + svc.ConfiguredDomain()
+	if privateModbotMail(m, facts) {
+		t.Fatal("wrong destination admitted")
+	}
+}

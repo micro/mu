@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"mu/agent/micro"
+	"mu/agent/modbot"
 	"mu/inbox"
 
 	"mu/internal/api"
@@ -373,6 +374,9 @@ func servePage(w http.ResponseWriter, r *http.Request) {
 		chip = `<div class="conversation-toolbar" hidden><strong></strong></div>`
 	}
 	cfg.Placeholder = "What do you need?"
+	if selAgent == modbot.ID {
+		cfg.Placeholder = "Ask about a notice or the community guidelines"
+	}
 	cfg.StorageNS = "agent-" + accountID + "-" + selAgent
 	cfg.ServerOwned = true
 	cfg.Ask = true
@@ -388,6 +392,14 @@ func servePage(w http.ResponseWriter, r *http.Request) {
 		content += HandoffHTML(r)
 	}
 	content += `<script>window.muSeedAgent(` + app.JSString(selAgent) + `);</script>`
+	if key := r.URL.Query().Get("notice"); key != "" && selAgent == modbot.ID && cfg.ContextID == "" {
+		// An email link may prepare an editable question, never submit it.
+		prefill = ""
+		if v, ok := modbot.AppealReview(key, accountID); ok && v.NoticeStatus == "sent" {
+			draft := "What happened to my " + v.Kind + " (reference " + v.ID + ")?"
+			content += `<script>(function(){var i=document.getElementById('mu-chat-input');if(i&&!i.value){i.value=` + app.JSString(draft) + `;i.dispatchEvent(new Event('input'));}})()</script>`
+		}
+	}
 	if prefill != "" {
 		content += `<script>(function(){var i=document.getElementById('mu-chat-input');if(i&&window.muChatAsk){i.value=` + app.JSString(prefill) + `;window.muChatAsk(i.value);}history.replaceState(window.history.state,'',` + app.JSString(chatBase) + `);})()</script>`
 	}
@@ -605,7 +617,14 @@ func streamNativeSSE(w http.ResponseWriter, accountID, prompt string, opts Query
 			sse(w, map[string]any{"type": "stream_token", "text": text})
 		}
 	}
-	answer, err := queryWithFallback(accountID, prompt, sopts)
+	answer := ""
+	var err error
+	if flow.Agent == modbot.ID && !sopts.Public {
+		answer = privateNoticeAnswer(accountID, threadID, prompt)
+	}
+	if answer == "" {
+		answer, err = queryWithFallback(accountID, prompt, sopts)
+	}
 	if err != nil {
 		if emitted {
 			app.Log("agent", "stream error mid-answer: %v", err)
@@ -829,6 +848,7 @@ func handleQuery(w http.ResponseWriter, r *http.Request) {
 		}
 		nopts.System = namedSystem(ua.Name, ua.SystemPrompt)
 		nopts.Tools = ua.Tools
+		nopts.NoTools = ua.NoTools
 		nopts.Model = ua.Model
 	}
 

@@ -132,6 +132,15 @@ func exercisePublicFixtureLifecycle(t *testing.T) {
 	if err := drain(now, r); err != nil {
 		t.Fatal(err)
 	}
+	if got := PrivateReply(owner, "Why was my post hidden?", ""); !strings.Contains(got, "Which item") || strings.Contains(got, "review=") {
+		t.Fatalf("ambiguous decision: %q", got)
+	}
+	for _, notice := range notices {
+		got := PrivateReply(owner, "I never posted this", noticeMessageID(notice))
+		if !strings.Contains(got, "attribution") || !strings.Contains(got, appealLink(notice.Key)) {
+			t.Fatalf("wrong decision: %q", got)
+		}
+	}
 	for kind, row := range byKind {
 		if !flag.IsHidden(kind, row.ID) {
 			t.Fatalf("%s fixture was not reversibly hidden", kind)
@@ -169,6 +178,12 @@ func exercisePublicFixtureLifecycle(t *testing.T) {
 		message := mail.FindMessageByMessageID(noticeMessageID(notice))
 		if message == nil || message.ToID != owner || !strings.Contains(message.Body, notice.ID) {
 			t.Fatalf("%s %s author notice was not delivered locally: %+v", notice.Kind, notice.Notice, message)
+		}
+		if !strings.Contains(message.Body, "/agent/modbot?new=1") {
+			t.Fatal("missing private chat entry point")
+		}
+		if got := PrivateReply(owner, "Any update?", noticeMessageID(notice)); !strings.Contains(got, "was restored") {
+			t.Fatalf("lost the decision after restoration: %q", got)
 		}
 		if counts[notice.Kind] == nil {
 			counts[notice.Kind] = map[string]int{}
@@ -355,6 +370,22 @@ func TestReviewNeverUsesPrivateOrStaleSource(t *testing.T) {
 		t.Fatalf("hidden notice not durable: %v %+v", err, list)
 	}
 	k := list[0].Key
+	ref := noticeMessageID(list[0])
+	for _, refs := range []string{"", ref, ref + " <followup@example.test>"} {
+		got := PrivateReply(c.Owner, "Why was my post hidden?", refs)
+		if !strings.Contains(got, c.ID) || !strings.Contains(got, appealLink(k)) {
+			t.Fatalf("owner lost notice context: %q", got)
+		}
+	}
+	for _, got := range []string{
+		PrivateReply("different-owner", c.ID, ref),
+		PrivateReply("different-owner", c.ID, ""),
+		PrivateReply(c.Owner, "why?", "<unrelated@example.test>"),
+	} {
+		if strings.Contains(got, k) || strings.Contains(got, c.ID) {
+			t.Fatalf("exposed unrelated decision: %q", got)
+		}
+	}
 	for _, id := range []string{c.Owner, "different-owner"} {
 		auth.SetAccountForTest(&auth.Account{ID: id, Name: id})
 		defer auth.RemoveAccountForTest(id)
@@ -390,6 +421,9 @@ func TestReviewNeverUsesPrivateOrStaleSource(t *testing.T) {
 	AppealHandler(w, request(c.Owner, http.MethodPost, true))
 	if w.Code != http.StatusSeeOther {
 		t.Fatalf("author appeal failed: %d %s", w.Code, w.Body.String())
+	}
+	if got := PrivateReply(c.Owner, "Did you get my appeal?", ref); !strings.Contains(got, "waiting for an operator") || strings.Contains(got, appealLink(k)) {
+		t.Fatalf("pending appeal offered twice: %q", got)
 	}
 	if err := Appeal(k, c.Owner); err != nil {
 		t.Fatalf("appeal was not idempotent: %v", err)
@@ -766,5 +800,71 @@ func TestRecentPublicationPromotesBackfillWithoutReopeningResolved(t *testing.T)
 	_, rows, err = Snapshot()
 	if err != nil || len(rows) != 1 || rows[0].Status != "cleared" {
 		t.Fatalf("unchanged cleared publication was reopened: %+v %v", rows, err)
+	}
+}
+
+func TestBackfillQualityRequiresAnOperator(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	now := time.Now().UTC()
+	if err := edit(func(s *store) bool {
+		for _, status := range []string{"pending", "decision", "notice"} {
+			v := Review{Key: status, ID: status, Kind: "post", Status: status, Owner: "owner", Origin: originBackfill, Created: now}
+			if status != "pending" {
+				v.Verdict = "LOW_QUALITY"
+			}
+			if status == "notice" {
+				v.Notice = noticeHidden
+			}
+			s.Reviews[status] = v
+		}
+		return true
+	}); err != nil {
+		t.Fatal(err)
+	}
+	err := drain(now, runner{
+		current: func(v Review) (event.PublicationContent, bool) {
+			return event.PublicationContent{Kind: v.Kind, ID: v.ID, Owner: v.Owner, Text: "An old article"}, true
+		},
+		canAsk:   func() bool { return true },
+		classify: func(event.PublicationContent) (string, error) { return "LOW_QUALITY", nil },
+		hide: func(event.PublicationContent, string) (bool, string, error) {
+			t.Fatal("automatically hid an old article")
+			return false, "", nil
+		},
+		notify: func(Review) error { t.Fatal("sent a retrospective notice"); return nil },
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, rows, err := Snapshot()
+	if err != nil || len(rows) != 3 {
+		t.Fatalf("reviews: %+v %v", rows, err)
+	}
+	for _, v := range rows {
+		if v.Status != "manual" || v.ID == "notice" && v.NoticeStatus != "suppressed" {
+			t.Errorf("unexpected decision: %+v", v)
+		}
+	}
+	for _, v := range []Review{
+		{Origin: originPublication, Verdict: "LOW_QUALITY"},
+		{Reported: true, Verdict: "LOW_QUALITY"},
+		{Origin: originBackfill, Verdict: "HARMFUL"},
+		{Origin: originBackfill, Verdict: "SPAM"},
+		{Notice: noticeRestored, Verdict: "LOW_QUALITY"},
+	} {
+		if historicalQuality(v) {
+			t.Errorf("incorrectly diverted %+v", v)
+		}
+	}
+}
+
+func TestArticleNoticeIdentifiesSource(t *testing.T) {
+	c := event.PublicationContent{Kind: "post", Title: "An old\narticle", CreatedAt: time.Date(2026, 8, 9, 16, 44, 12, 0, time.UTC)}
+	if got := articleDetails(c); got != "\n\nArticle: \"An old article\"\nCreated: 9 August 2026 16:44 UTC" {
+		t.Fatal(got)
+	}
+	c.Kind = "comment"
+	if articleDetails(c) != "" {
+		t.Fatal("unexpected article metadata")
 	}
 }

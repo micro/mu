@@ -48,6 +48,7 @@ type Review struct {
 	NoticeAttempts int       `json:"notice_attempts,omitempty"`
 	Notice         string    `json:"notice,omitempty"`
 	NoticeID       string    `json:"notice_id,omitempty"`
+	HiddenRef      string    `json:"hidden_ref,omitempty"`
 	NoticeStatus   string    `json:"notice_status,omitempty"`
 	Transition     string    `json:"visibility_transition,omitempty"`
 	Appealed       bool      `json:"appealed,omitempty"`
@@ -373,7 +374,34 @@ func replace(old, r Review) error {
 		return true
 	})
 }
+// Backfilled content has no live submission to respond to. Keep subjective
+// quality decisions for an operator, including interrupted decisions and
+// queued retries from earlier releases. Reports and safety decisions stay live.
+func historicalQuality(r Review) bool {
+	return r.Verdict == "LOW_QUALITY" && r.Origin != originPublication &&
+		!r.Reported && r.Kind != "app" && r.Notice != noticeRestored
+}
+
+func articleDetails(c event.PublicationContent) string {
+	if c.Kind != "post" {
+		return ""
+	}
+	title := strings.Join(strings.Fields(c.Title), " ")
+	if title == "" {
+		title = "Untitled"
+	}
+	details := fmt.Sprintf("\n\nArticle: %q", title)
+	if !c.CreatedAt.IsZero() {
+		details += "\nCreated: " + c.CreatedAt.UTC().Format("2 January 2006 15:04 UTC")
+	}
+	return details
+}
+
 func sendNotice(r Review) error {
+	c, ok := current(r)
+	if !ok {
+		return fmt.Errorf("publication changed before notification")
+	}
 	if _, err := auth.GetAccount(r.Owner); err != nil {
 		return err
 	}
@@ -383,6 +411,8 @@ func sendNotice(r Review) error {
 		subject = "Modbot: public content restored"
 		body = fmt.Sprintf("Your public %s was restored after human review.\n\nReference: %s.", r.Kind, r.ID)
 	}
+	body += articleDetails(c)
+	body += "\n\nReply in your Micro Inbox to ask about this decision, or start a private chat with Modbot.\n" + app.PublicURL() + chatLink(r.Key)
 	// A stable Message-ID per transition makes retry after crash idempotent in
 	// local mail without suppressing the later restoration notice.
 	return mail.DeliverHere(mail.Local{Display: "Modbot", From: "agent+modbot@" + mail.ConfiguredDomain(), To: r.Owner, Subject: subject, Body: body, MessageID: noticeMessageID(r)})
@@ -399,6 +429,10 @@ func noticeMessageID(r Review) string {
 		kind = noticeHidden
 	}
 	return fmt.Sprintf("<modbot.%s.%s@%s>", kind, r.NoticeID, domain)
+}
+
+func chatLink(key string) string {
+	return "/agent/modbot?new=1&notice=" + url.QueryEscape(key)
 }
 
 func appealLink(key string) string {
@@ -541,6 +575,16 @@ func drain(now time.Time, r runner) error {
 			}
 			old = v
 		}
+		if historicalQuality(v) {
+			v.Status = "manual"
+			if v.Notice != "" {
+				v.NoticeStatus = "suppressed"
+			}
+			if err = replace(old, v); err != nil {
+				return err
+			}
+			continue
+		}
 		if v.Status == "decision" && v.Verdict == "OK" {
 			approved := false
 			if r.approve != nil {
@@ -599,6 +643,7 @@ func drain(now time.Time, r runner) error {
 					v.Status = "cleared"
 				} else {
 					v.Status = "hidden"
+					v.HiddenRef = noticeMessageID(v)
 				}
 			}
 			if err = replace(old, v); err != nil {
