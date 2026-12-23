@@ -139,6 +139,8 @@ else {
           minWidth: 360,
           minHeight: 480,
           title: "Micro",
+          backgroundColor: "#faf8f3",
+          ...(process.platform === "darwin" ? { titleBarStyle: "hiddenInset" } : {}),
           autoHideMenuBar: false,
           webPreferences: {
             preload: join(directory, "preload.cjs"),
