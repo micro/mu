@@ -33,3 +33,11 @@ func TestBriefMailTypographyIndependentOfGreetingAndSchedule(t *testing.T) {
 		}
 	}
 }
+
+func TestBriefMailFallbackKeepsImagesDisabled(t *testing.T) {
+	t.Setenv("MU_DOMAIN", "micro.test")
+	m := &Message{Markdown: true, Tag: "brief", FromID: "agent@" + ConfiguredDomain(), Body: "Hello.\n\n![Tracker](https://tracker.invalid/pixel)"}
+	if got := clientBody(m); strings.Contains(got, "<img ") || !strings.Contains(got, "font-size:16px") {
+		t.Fatal(got)
+	}
+}
