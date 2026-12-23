@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Video player | Micro</title>
+<style>
+*{box-sizing:border-box}body{font:16px/1.5 system-ui,sans-serif;margin:0;background:#101010;color:#fafafa}
+main{width:min(100% - 36px,780px);margin:0 auto;padding:6vh 0}
+header,form{display:flex;align-items:center;gap:12px}header{justify-content:space-between;margin-bottom:9vh}
+a{color:inherit;text-underline-offset:4px}h1{font-size:clamp(26px,5vw,40px);letter-spacing:-.04em;margin:0}
+p{color:#bbb;margin:10px 0 24px}input,button,.file{border-radius:9px;font:inherit;padding:12px 16px}
+input{min-width:0;flex:1;border:1px solid #606060;background:#1d1d1d;color:inherit}
+button,.file{cursor:pointer;border:1px solid #ddd;background:#fafafa;color:#111;font-weight:600}
+.file{display:inline-block;border-color:#555;background:#222;color:#fff}small{display:block;color:#bbb;margin:12px 0}
+video{width:100%;max-height:65vh;background:black;border-radius:10px}hr{border:0;border-top:1px solid #353535;margin:30px 0}
+#status{overflow-wrap:anywhere}label:focus-within{outline:2px solid white;outline-offset:4px}
+input[type=file]{position:absolute;width:1px;height:1px;padding:0;opacity:0}
+@media(max-width:480px){form{align-items:stretch;flex-direction:column}header{margin-bottom:6vh}}
+</style>
+<main>
+<header><strong>Micro</strong><a href="/video" id="browse">Browse videos</a></header>
+<video controls playsinline hidden></video>
+<h1>Video player</h1>
+<p>Watch a video without the YouTube sidebar or comments.</p>
+<form>
+<input aria-label="YouTube link" type="url" placeholder="Paste a YouTube link" required autocomplete="off">
+<button>Watch</button>
+</form>
+<small>YouTube may show ads and suggestions inside the player.</small>
+<div id="status" role="status"></div>
+<hr>
+<label class="file">Open a video file<input type="file" accept="video/*"></label>
+<small>Plays on this device. Nothing is uploaded.</small>
+</main>
+<script>
+const statusLine = document.querySelector('#status');
+const video = document.querySelector('video');
+const base = location.protocol === 'file:' ? 'https://micro.mu' : '';
+document.querySelector('#browse').href = base + '/video';
+function videoID(value) {
+  let url;
+  try { url = new URL(value); } catch { return ''; }
+  if (!['https:', 'http:'].includes(url.protocol) || url.username || url.password || url.port) return '';
+  let id = '';
+  if (url.hostname === 'youtu.be') id = url.pathname.slice(1);
+  if (['youtube.com','www.youtube.com','m.youtube.com','music.youtube.com'].includes(url.hostname)) {
+    id = url.pathname === '/watch' ? url.searchParams.get('v') :
+      url.pathname.match(/^\/(?:shorts|embed|live)\/([\w-]+)\/?$/)?.[1];
+  }
+  return id && /^[a-zA-Z0-9_-]{11}$/.test(id) ? id : '';
+}
+document.querySelector('form').onsubmit = event => {
+  event.preventDefault();
+  const id = videoID(event.target.querySelector('input').value.trim());
+  if (!id) {
+    statusLine.textContent = 'Paste a link to a single YouTube video.';
+    return;
+  }
+  location.assign(base + '/video?id=' + id);
+};
+let current;
+document.querySelector('input[type=file]').onchange = event => {
+  const file = event.target.files[0];
+  if (!file) return;
+  if (current) URL.revokeObjectURL(current);
+  current = URL.createObjectURL(file);
+  video.src = current;
+  video.hidden = false;
+  statusLine.textContent = file.name;
+  video.play().catch(() => { if (!video.error) statusLine.textContent = 'Press play to start.'; });
+};
+video.onerror = () => { statusLine.textContent = 'This browser cannot play that file. Try a different video format.'; };
+</script>
+</html>
