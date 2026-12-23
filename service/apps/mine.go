@@ -12,6 +12,19 @@ import (
 	"mu/internal/service"
 )
 
+// Manual HTML authoring and package import remain operator-only.
+func appCreation(admin, mine bool) string {
+	target := "/studio?view=new-app"
+	extra := ""
+	if admin {
+		target = "/apps/new"
+		if mine {
+			extra = app.TextLink("Import app", "/apps/-/install")
+		}
+	}
+	return `<div class="form-actions">` + app.ActionLink(target, "New app") + extra + `</div>`
+}
+
 // MyAppsHandler reads the existing account-owned collection. External packages
 // installed on this account and apps created by Micro are the same app records.
 // Pinning a public app is a shortcut, not ownership.
@@ -32,14 +45,11 @@ func MyAppsHandler(w http.ResponseWriter, r *http.Request) {
 		app.Error(w, r, http.StatusServiceUnavailable, "Your apps could not be loaded. Please try again.")
 		return
 	}
-	actions := ""
-	if acc.Admin {
-		actions = `<div class="form-actions">` + app.ActionLink("/apps/new", "New app") + app.TextLink("Import app", "/apps/-/install") + `</div>`
-	}
+	actions := appCreation(acc.Admin, true)
 	var b strings.Builder
 	b.WriteString(app.PageControls("Apps you own, including imported and generated apps.", app.AppViews("mine"), actions))
 	if len(collection.Items) == 0 {
-		b.WriteString(`<p class="text-muted">No apps yet. Ask Micro to build an app you need.</p>`)
+		b.WriteString(`<p class="text-muted">Your apps will appear here.</p>`)
 	}
 	shortcutIDs, shortcutErr := readHomeShortcuts(acc.ID)
 	pager := app.Paginate(r, len(collection.Items), 25)
