@@ -72,7 +72,7 @@ func TestLandingCanvasBrowser(t *testing.T) {
 						{ID: "story-2", Title: "Researchers share new findings on the night sky", URL: "https://science.example/science", Category: "Tech", PostedAt: time.Now().Add(-2 * time.Hour)},
 						{ID: "story-3", Title: "Community library opens its doors to readers", URL: "https://library.example/library", Category: "World", PostedAt: time.Now().Add(-3 * time.Hour)},
 					}
-					preview := guestStartHTML(home.PublicTiles(apps.Public()), guestNewsHTML(posts), `<article class="preview-entry"><h3><a href="/blog/post?id=fixture">A story worth reading</a></h3><p>See what is new in the workspace today.</p></article>`, "", "", `<article class="preview-entry"><p>A short update from the community.</p></article>`, true)
+					preview := guestStartHTML(home.PublicTiles(apps.Public()), guestNewsHTML(posts), `<article class="preview-entry"><h3><a href="/blog/post?id=fixture">A story worth reading</a></h3><p>See what is new in the workspace today.</p></article>`, "", `<p>Market update</p>`, `<article class="preview-entry"><p>A short update from the community.</p></article>`, true)
 					fmt.Fprint(w, app.ConsoleHTML("Micro · Home", preview, nil))
 					return
 				}
@@ -188,6 +188,8 @@ func TestLandingCanvasBrowser(t *testing.T) {
                 const blog = document.querySelector('#guest-blog');
                 const services = document.querySelector('#guest-services');
                 const tiles = [...services.querySelectorAll('.service-shortcuts > a')];
+                const bounds = services.getBoundingClientRect();
+                const grid = document.querySelector('.guest-start .dashboard-columns').getBoundingClientRect();
                 const rows = tiles.map(tile => tile.getBoundingClientRect().top);
                 const first = news.getBoundingClientRect();
                 const second = apps.getBoundingClientRect();
@@ -197,7 +199,8 @@ func TestLandingCanvasBrowser(t *testing.T) {
                     !!news.querySelector('a[href="/news"]') && !!blog?.querySelector('a[href="/blog"]') &&
                     blog.innerText.includes('A story worth reading') && blog.getBoundingClientRect().top >= first.bottom &&
                     services && services.getBoundingClientRect().top >= blog.getBoundingClientRect().bottom &&
-                    tiles.length === 8 && (innerWidth > 760 || (rows[0] === rows[3] && rows[3] < rows[4] && rows[4] === rows[7])) &&
+                    bounds.top >= grid.bottom && Math.abs(bounds.left-grid.left)<1 && Math.abs(bounds.right-grid.right)<1 &&
+                    tiles.length === 8 && (innerWidth > 760 ? rows.every(y => y === rows[0]) : (rows[0] === rows[3] && rows[3] < rows[4] && rows[4] === rows[7])) &&
                     ['/news','/video','/web','/markets','/social','/islam','/maps'].every(path => services.querySelector('a[href="'+path+'"] .service-icon img')) &&
                     appTiles.length >= 1 && appTiles.length <= 8 && appTiles.some(a=>a.textContent.includes('Shopping List')) &&
                     document.documentElement.scrollWidth <= innerWidth &&
