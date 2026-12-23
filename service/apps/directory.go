@@ -207,10 +207,11 @@ func appDirectory(w http.ResponseWriter, r *http.Request, list []*App, viewer *a
 		}
 	} else {
 		b.WriteString(`<div class="card-grid app-directory-grid">`)
+		price := listingPrice(owner)
 		for _, a := range shown {
 			slug := html.EscapeString(a.Slug)
 			openSlug := html.EscapeString(shareSlug(a.Slug))
-			fmt.Fprintf(&b, `<article class="record-card app-directory-card"><div class="directory-heading app-listing-head"><img src="/apps/%s/icon.svg?v=%d" width="32" height="32" class="directory-icon" alt="">%s</div><h2 class="m-0"><a href="/apps/%s">%s</a></h2>%s<div class="metadata-row">`, slug, a.UpdatedAt.Unix(), ListingLabels(a.visibilityLabel(), a.priceLabel()), openSlug, html.EscapeString(a.Name), appDescription(a.Description))
+			fmt.Fprintf(&b, `<article class="record-card app-directory-card"><div class="directory-heading app-listing-head"><img src="/apps/%s/icon.svg?v=%d" width="32" height="32" class="directory-icon" alt="">%s</div><h2 class="m-0"><a href="/apps/%s">%s</a></h2>%s<div class="metadata-row">`, slug, a.UpdatedAt.Unix(), ListingLabels(a.visibilityLabel(), price(a)), openSlug, html.EscapeString(a.Name), appDescription(a.Description))
 			if a.AuthorID == owner {
 				b.WriteString(`<span>Yours</span>`)
 			} else {

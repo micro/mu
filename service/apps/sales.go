@@ -26,6 +26,42 @@ func (a *App) priceLabel() string {
 	return "Free"
 }
 
+// Server composition supplies the same paid periods as monthly billing.
+var AppBundle func(string) bool
+var AppPlansAvailable func() bool
+
+func (a *App) bundleEligible() bool {
+	return a.ID != "" && a.paid() && catalogueVisible(a) && market.PlatformOwner(a.AuthorID)
+}
+
+func (a *App) bundleAccess(buyer string) bool {
+	return buyer != "" && AppBundle != nil && a.bundleEligible() && AppBundle(buyer)
+}
+
+// Keep the checkout price independent of personalised display labels.
+func listingPrice(buyer string) func(*App) string {
+	checked, included := false, false
+	return func(a *App) string {
+		if !checked && buyer != "" && AppBundle != nil && a.bundleEligible() {
+			included = AppBundle(buyer)
+			checked = true
+		}
+		return a.displayPrice(included)
+	}
+}
+
+func (a *App) displayPrice(included bool) string {
+	if a.bundleEligible() {
+		if included {
+			return "Included in your plan"
+		}
+		if AppPlansAvailable != nil && AppPlansAvailable() {
+			return a.priceLabel() + " or monthly plan"
+		}
+	}
+	return a.priceLabel()
+}
+
 func access(a *App, buyer string) bool {
 	if !a.paid() || buyer == a.AuthorID && buyer != "" {
 		return true
@@ -33,7 +69,7 @@ func access(a *App, buyer string) bool {
 	if buyer == "" || a.ID == "" {
 		return false
 	}
-	if market.Owns(a.ID, a.AuthorID, buyer) {
+	if a.bundleAccess(buyer) || market.Owns(a.ID, a.AuthorID, buyer) {
 		return true
 	}
 	if a.Cents > 0 {
@@ -122,6 +158,9 @@ func paywall(w http.ResponseWriter, r *http.Request, a *App) bool {
 		return true
 	}
 	body := `<section class="record-card"><h2>` + html.EscapeString(a.Name) + `</h2><p>By ` + html.EscapeString(a.Author) + `</p><p>` + html.EscapeString(a.Description) + `</p><p>AI and paid services may use additional credits.</p>`
+	if a.bundleEligible() && AppPlansAvailable != nil && AppPlansAvailable() {
+		body += `<p><a href="/account#subscription">Monthly plans</a> include unlimited use of this app on your devices. A <a href="/groups">group plan</a> covers all its members. You can also buy access separately.</p>`
+	}
 	if a.Price > 0 && a.Cents == 0 {
 		body += `<p>One payment gives you 60 minutes of access. Reopening the app during that hour is free. The pass does not renew automatically.</p>`
 	}
