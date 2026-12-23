@@ -3,7 +3,6 @@
   font-family: -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
   --border-radius: 10px;
   --card-border: #e5e1da;
-  --desktop-depth: 0 1px 2px #392e1b08, 0 5px 18px #392e1b05;
 }
 .web-client .page > header {
   position: sticky;
@@ -41,7 +40,6 @@
 .web-client main :is(.collection-list, .record-card, .record-editor) {
   border: 1px solid var(--card-border);
   border-radius: 15px;
-  box-shadow: var(--desktop-depth);
 }
 .web-client .collection-list .collection-item:last-child { border-bottom: 0; }
 .web-client main :is(button, .btn) { border-radius: 9px; }
@@ -67,7 +65,7 @@
   margin: 0 auto 10px;
   background: center / cover url("./micro.png");
   border-radius: 18px;
-  box-shadow: 0 2px 5px #35281912, 0 9px 24px #35281912;
+  border: 1px solid var(--card-border);
 }
 .web-client section:has(#sign-in) :is(h1, p) { margin: 0; }
 .web-client section:has(#sign-in) h1 { font-size: 26px; line-height: 1.2; }
@@ -82,7 +80,6 @@
   border: 1px solid var(--card-border);
   border-radius: 16px;
   background: white;
-  box-shadow: var(--desktop-depth);
 }
 .web-client #compose .composer:focus-within { border-color: #837d72; }
 @media (prefers-reduced-transparency: reduce) {
