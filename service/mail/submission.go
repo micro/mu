@@ -241,8 +241,8 @@ func (s *submissionSession) Data(r io.Reader) error {
 			var messageID string
 			messageID, err = ReplyOut(s.acc.ID, display, to, subject, plain, html, inReplyTo, references)
 			if err == nil {
-				if e := SendMessage(display, s.acc.ID, to, to, subject, plain,
-					inReplyTo, messageID); e != nil {
+				if e := saveSentReply(display, s.acc.ID, to, to, subject, plain,
+					submittedReply(s.acc.ID, inReplyTo, references), messageID); e != nil {
 					app.Log("mail", "submission: sent to %s but not recorded: %v", to, e)
 				}
 			}

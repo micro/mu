@@ -33,6 +33,7 @@ func mucpOperations() []mucp.Operation {
 	ops := append(agent.MUCPOperations(), home.MUCPOperations()...)
 	ops = append(ops, inbox.MUCPOperations()...)
 	ops = append(ops, contacts.MUCPOperations()...)
+	ops = append(ops, mailSourceOperation())
 	ops = append(ops, contractOperations(chat.Spec, chatpb.File_service_chat_v1_chat_proto.Services().ByName("Chat"))...)
 	ops = append(ops, contractOperations(groups.Spec, grouppb.File_service_groups_v1_groups_proto.Services().ByName("Groups"))...)
 	ops = append(ops, contractOperations(notes.Spec, notespb.File_service_notes_v1_notes_proto.Services().ByName("Notes"))...)
@@ -51,6 +52,8 @@ func serviceDescriptors() []*pb.ServiceDescriptor {
 		d := &pb.ServiceDescriptor{Name: s.Name, Description: s.Description}
 		var direct []mucp.Operation
 		switch s.Name {
+		case "mail":
+			direct = []mucp.Operation{mailSourceOperation()}
 		case "contacts":
 			direct = contacts.MUCPOperations()
 		case "bookmarks":
