@@ -267,7 +267,7 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 						!!title && main.querySelectorAll('h1').length === 1 &&
 						Math.abs(title.getBoundingClientRect().left-main.getBoundingClientRect().left-parseFloat(getComputedStyle(main).paddingLeft)) < 2 &&
 						!!content &&
-						!!footer && [...document.querySelectorAll('footer a')].map(a=>a.getAttribute('href')).join(' ')==='/about /privacy /status'};
+						!!footer && [...document.querySelectorAll('footer a')].map(a=>a.getAttribute('href')).join(' ')==='/about /download /privacy /status'};
 				})()`, &frame)); err != nil || !frame.Valid {
 					t.Fatalf("reference shell on %s at %dpx: %+v (%v)", route, width, frame, err)
 				}

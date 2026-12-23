@@ -99,3 +99,28 @@ func TestDesktopDownloadsOnlyUseExpectedReleaseAssets(t *testing.T) {
 		}
 	}
 }
+
+func TestDownloadDevicePreference(t *testing.T) {
+	release := androidRelease{URL: "https://github.com/micro/mu/releases/download/v3/mu-android.apk", Desktop: map[string]string{
+		"mu-linux-amd64.deb": "https://github.com/micro/mu/releases/download/v3/mu-linux-amd64.deb",
+	}}
+	for _, tc := range []struct{ ua, want string }{
+		{"Linux x86_64", "Linux"},
+		{"Linux x86_64 Android", "Android"},
+		{"Macintosh Mobile", "iPhone and iPad"},
+		{"Macintosh", "Web"},
+		{"Linux arm64", "Web"},
+		{"", "Web"},
+	} {
+		page := downloadPage(tc.ua, release)
+		first, _, ok := strings.Cut(page, "<details")
+		if !ok || !strings.Contains(first, "<h2>"+tc.want+"</h2>") {
+			t.Errorf("%q: wrong primary option %s", tc.ua, first)
+		}
+		for _, target := range []string{"/download/android", "mu-linux-amd64.deb"} {
+			if strings.Count(page, target) != 1 {
+				t.Errorf("%q: expected one link to %s", tc.ua, target)
+			}
+		}
+	}
+}

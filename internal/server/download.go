@@ -131,39 +131,73 @@ func DownloadHandler(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
-	android := `<p>A signed Android download is not available yet. You can use the assistant in your browser.</p>`
-	if !release.Checked {
-		android = `<p>We could not confirm an Android download yet. Please check again shortly, or use the assistant in your browser.</p>`
-	}
-	if release.URL != "" {
-		android = `<div class="section-body"><div class="form-actions">` + app.ActionLink("/download/android", "Download for Android") + `<span class="action-note">` + html.EscapeString(release.Version) + ` · APK</span></div><p>Open the downloaded file and allow installation from your browser when Android asks. Updates are installed from this page over your existing app.</p></div>`
-	}
-	desktopHTML := ""
-	for _, platform := range []struct {
-		name   string
-		assets []struct{ file, label string }
-	}{
-		{"Windows", []struct{ file, label string }{{"mu-windows-x64-setup.exe", "Download for Windows"}}},
-		{"Mac", []struct{ file, label string }{{"mu-macos-arm64.dmg", "Apple silicon"}, {"mu-macos-x64.dmg", "Intel"}}},
-		{"Linux", []struct{ file, label string }{{"mu-linux-amd64.deb", "Download .deb"}, {"mu-linux-x86_64.AppImage", "Download AppImage"}}},
-	} {
-		links := ""
-		for _, asset := range platform.assets {
-			if url := release.Desktop[asset.file]; url != "" {
-				links += app.ActionLink(url, asset.label)
-			}
-		}
-		if links != "" {
-			desktopHTML += `<section class="page-section"><h2>Micro for ` + platform.name + `</h2><div class="form-actions">` + links + `</div></section>`
-		}
-	}
-	body := `<h1>Download</h1><p>Open Micro in your browser, install it on your Home Screen, or download an assistant client.</p>
-<section class="page-section" id="web"><h2>Micro in your browser</h2><p>Use your apps, see what’s coming up and talk to Micro on your phone, tablet or computer.</p><div class="form-actions">` + app.ActionLink("/home", "Open Micro") + `</div></section>
-<section class="page-section" id="android"><h2>Micro for Android</h2><p>A native client for conversations with your agents.</p>` + android + `</section>
-` + desktopHTML + `<section class="page-section" id="iphone"><h2>iPhone and iPad</h2><p>Open <a href="/home">Micro</a> in Safari. To keep Home, Inbox, Agents and Services on your Home Screen, open <a href="/home">Micro Home</a>, tap Share, then Add to Home Screen.</p></section>
-<section class="page-section"><h2>Standalone web client</h2><p>For a focused conversation interface, use <a href="/app/">Micro Web</a>.</p></section><p class="text-muted">For self-hosting and integrations, see <a href="/developers">Developers</a>.</p>`
+	body := downloadPage(r.UserAgent(), release)
 	_, acc := auth.TrySession(r)
 	w.Header().Set("Cache-Control", "private, no-store")
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	fmt.Fprint(w, app.ConsoleHTML("Download", body, acc, "/download"))
+}
+
+// Device hints only change ordering. Every published option stays reachable.
+func downloadPage(userAgent string, release androidRelease) string {
+	type option struct{ name, content string }
+	options := []option{
+		{"Web", app.ActionLink("/home", "Open Micro")},
+		{"iPhone and iPad", `<p>Open <a href="/home">Micro</a> in Safari, tap Share, then Add to Home Screen.</p>`},
+	}
+	if release.URL != "" {
+		options = append(options, option{"Android", app.ActionLink("/download/android", "Download for Android") +
+			`<p class="text-muted">APK · ` + html.EscapeString(release.Version) + `. Open the file to install or update Micro.</p>`})
+	} else if release.Checked {
+		options = append(options, option{"Android", `<p>Installer unavailable. <a href="/home">Use Micro in your browser</a>.</p>`})
+	}
+	for _, platform := range []struct {
+		name   string
+		assets []struct{ file, label string }
+	}{
+		{"Windows", []struct{ file, label string }{{"mu-windows-x64-setup.exe", "Download for Windows (x64)"}}},
+		{"Mac", []struct{ file, label string }{{"mu-macos-arm64.dmg", "Apple silicon"}, {"mu-macos-x64.dmg", "Intel"}}},
+		{"Linux", []struct{ file, label string }{{"mu-linux-amd64.deb", "Debian (x64)"}, {"mu-linux-x86_64.AppImage", "AppImage (x64)"}}},
+	} {
+		var links []string
+		for _, asset := range platform.assets {
+			if url := release.Desktop[asset.file]; url != "" {
+				links = append(links, app.ActionLink(url, asset.label))
+			}
+		}
+		if len(links) > 0 {
+			options = append(options, option{platform.name, strings.Join(links, " ")})
+		}
+	}
+
+	ua := strings.ToLower(userAgent)
+	preferred := "Web"
+	switch {
+	case strings.Contains(ua, "android"):
+		preferred = "Android"
+	case strings.Contains(ua, "iphone"), strings.Contains(ua, "ipad"), strings.Contains(ua, "macintosh") && strings.Contains(ua, "mobile"):
+		preferred = "iPhone and iPad"
+	case strings.Contains(ua, "macintosh"):
+		preferred = "Mac"
+	case strings.Contains(ua, "windows nt"):
+		preferred = "Windows"
+	case strings.Contains(ua, "linux x86_64"):
+		preferred = "Linux"
+	}
+	primary := 0
+	for i, opt := range options {
+		if opt.name == preferred {
+			primary = i
+		}
+	}
+	var other strings.Builder
+	for i, opt := range options {
+		if i != primary {
+			other.WriteString(`<h3>` + opt.name + `</h3>` + opt.content)
+		}
+	}
+	first := options[primary]
+	return `<h1>Download Micro</h1><section class="page-section"><h2>` + first.name + `</h2>` + first.content +
+		`</section><details class="page-section"><summary>Other devices</summary><div class="page-stack">` + other.String() +
+		`</div></details><p class="text-muted"><a href="/app/">Micro Web</a> · <a href="/developers">For developers</a></p>`
 }
