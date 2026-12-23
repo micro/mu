@@ -69,3 +69,9 @@ Set X402_CONTACT_EMAIL only to a public business contact. GET /openapi.json on t
     python3 scripts/marketplace.py openapi.json > drafts.json
 
 The script prepares offline drafts. Review descriptions, origin, examples and prices before submission. Register the origin on Agent402 and x402scan. Check probe methods for each route before submitting to 402 Index, x402dash or x402 Trust. Never enable mutations via GET for a crawler. Choose one job for PayAPI and confirm its payout address. Run a funded canary only after the operator approves the spend. Check the payment response, delivered result and actual index status separately. Agentic Market uses Bazaar discovery after verified payment. PayAI has its own facilitator catalogue. Do not change facilitators solely for indexing.
+
+## XYZ on Micro
+
+With MU_CATALOGUE_DIR unset, the configured https://micro.mu origin uses the bundled XYZ snapshot. Other hosts can select it with MU_CATALOGUE_DIR=builtin:xyz. An explicit directory replaces the bundle. An explicitly empty setting disables it. Refresh from a reviewed XYZ commit using `python3 scripts/xyz-agents.py ../xyz` and review agent/xyz.json before merging. This includes portable definitions and their license. App sync does not update agent instructions.
+
+Search /agents and open a definition to review a one-step workflow. The existing Studio runner quotes, schedules and delivers it under the caller's account. Workflows opens /studio?view=workflows for templates and custom sequences. Work tracks individual tasks and builds.

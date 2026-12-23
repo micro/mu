@@ -39,6 +39,21 @@ func TestGeneratedAppLifecycle(t *testing.T) {
 		Handler(w, r)
 		return w
 	}
+	// The browser polls the build status before reloading the same URL.
+	job := &BuildJob{ID: "lifecycle", Account: owner, State: "complete", App: a}
+	buildMu.Lock()
+	buildJobs[job.ID] = job
+	buildMu.Unlock()
+	defer func() { buildMu.Lock(); delete(buildJobs, job.ID); buildMu.Unlock() }()
+	if status := buildStatus(job); status.URL != "/apps/"+a.Slug {
+		t.Fatal("private build status", status.URL)
+	}
+	if preview := get("/apps/builds/"+job.ID, true); preview.Code != http.StatusSeeOther || preview.Header().Get("Location") != "/apps/"+a.Slug {
+		t.Fatal("build did not open private preview", preview.Code, preview.Header())
+	}
+	if _, err := readBuild(job.ID, "other"); err == nil {
+		t.Fatal("another account could read the build")
+	}
 	const link = "/apps/orbit-puzzle"
 	if get(link, false).Code != 404 || !strings.Contains(get("/apps/"+a.Slug, true).Body.String(), `href="/apps/build-lifecycle/share"`) {
 		t.Fatal("private preview or owner Share")

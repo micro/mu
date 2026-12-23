@@ -355,6 +355,7 @@ func AgentViews(active string) string {
 	return ViewNavigation("Agent views", active, []ViewLink{
 		{Key: "agents", Label: "Agents", URL: "/agents"},
 		{Key: "work", Label: "Work", URL: "/work"},
+		{Key: "workflows", Label: "Workflows", URL: "/studio?view=workflows"},
 		{Key: "scheduled", Label: "Scheduled", URL: "/agents?view=scheduled"},
 	}, false)
 }
