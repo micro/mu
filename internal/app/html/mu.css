@@ -2195,3 +2195,9 @@ details:not(.account-menu):not(.runtime-more):not(.action-menu):not(.collection-
  .guest-start>#guest-services{grid-column:1/-1;width:100%;min-width:0}
  #guest-services .service-shortcuts{width:100%;grid-template-columns:repeat(8,minmax(0,1fr))}
 }
+
+/* Personal shortcuts sit beneath both Home columns, including custom pins. */
+@media(min-width:761px){
+ .home-launcher [data-home-library]>.service-shortcuts{grid-column:1/-1;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(76px,1fr);overflow-x:auto;width:100%}
+ .home-launcher [data-home-library]>.service-shortcuts>a{min-width:0;padding-inline:2px}
+}
