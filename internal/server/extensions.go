@@ -7,12 +7,12 @@ import (
 	"net/http"
 )
 
-const extensionSection = `<section id="extensions" class="page-section">
+const extensionSection = `<section id="extensions" class="page-section section-stack">
 <h2>Extensions</h2>
 <h3>Open in Micro for Chrome</h3>
 <p>Open a YouTube video in the Micro player without the sidebar or comments. YouTube may still show ads inside the player.</p>
 <div class="form-actions"><a class="btn" href="/download/open-in-micro.zip" download>Download for Chrome (ZIP)</a></div>
-<details><summary>How to install</summary>
+<h3>How to install</h3>
 <ol>
 <li>Unzip the download and keep the folder on your computer.</li>
 <li>Enter <code>chrome://extensions</code> in desktop Chrome and enable <strong>Developer mode</strong>.</li>
@@ -20,7 +20,7 @@ const extensionSection = `<section id="extensions" class="page-section">
 <li>Pin <strong>Open in Micro</strong> from the Extensions menu.</li>
 </ol>
 <p>Click the extension on a YouTube video to watch it in the same tab, or right-click a video link and choose <strong>Watch in Micro</strong> to open a new tab. The extension sends only the video ID to micro.mu. Playback starts from the beginning.</p>
-</details></section>`
+</section>`
 
 //go:embed extensions/chrome/manifest.json extensions/chrome/worker.js extensions/chrome/README.txt
 var chromeFiles embed.FS
