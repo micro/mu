@@ -19,7 +19,10 @@ func PrivateReply(owner, question, mailRefs string) string {
 	if err != nil {
 		return "I couldn't check your notices right now. Please try again later."
 	}
+	q := strings.ToLower(question)
+	disputed := strings.Contains(q, "didn't") || strings.Contains(q, "didn’t") || strings.Contains(q, "haven't") || strings.Contains(q, "never posted") || strings.Contains(q, "wasn't me") || strings.Contains(q, "not mine")
 	var choices []string
+	var labels []string
 	var selected []string
 	refs := strings.Fields(mailRefs)
 	explicit := false
@@ -34,7 +37,7 @@ func PrivateReply(owner, question, mailRefs string) string {
 		}
 		match := false
 		for _, ref := range refs {
-			if ref == noticeMessageID(r) {
+			if ref == noticeMessageID(r) || ref == r.HiddenRef {
 				match = true
 			}
 		}
@@ -80,12 +83,22 @@ func PrivateReply(owner, question, mailRefs string) string {
 		default:
 			answer += "\n\nTo appeal, open this link and choose Request human review. No appeal has been submitted yet.\n" + appealLink(r.Key)
 		}
-		answer += articleDetails(c)
+		if disputed && !restored {
+			answer = label + " is linked to this account. That alone doesn't tell me who submitted it. If you don't recognise it, ask an operator to check the attribution." + articleDetails(c)
+			if pending {
+				answer += "\n\nA human review is already pending."
+			} else {
+				answer += "\n\nRequest human review here.\n" + appealLink(r.Key)
+			}
+		} else {
+			answer += articleDetails(c)
+		}
 		if match {
 			selected = append(selected, answer)
 		}
 		if !restored && len(choices) < 4 {
 			choices = append(choices, answer)
+			labels = append(labels, label+articleDetails(c))
 		}
 	}
 	if explicit || len(refs) != 0 {
@@ -100,13 +113,13 @@ func PrivateReply(owner, question, mailRefs string) string {
 	if len(choices) == 1 {
 		return choices[0]
 	}
-	return "Which item do you mean? You can reply with its reference.\n\n" + strings.Join(choices, "\n\n")
+	return "Which item do you mean? You can reply with its reference.\n\n" + strings.Join(labels, "\n\n")
 }
 
 // General policy questions still use the tool-free guidelines agent.
 func AboutNotice(text string) bool {
 	text = strings.ToLower(text)
-	for _, term := range []string{"my ", "me ", "hidden", "hide", "removed", "appeal", "human review", "myself", "notice", "reference", "restore", "taken down", "flagged", "didn't post", "haven't posted"} {
+	for _, term := range []string{"my post", "my comment", "my app", "not mine", "didn’t post", "never posted", "wasn't me", "hidden", "hide", "removed", "appeal", "human review", "myself", "notice", "reference", "restore", "taken down", "flagged", "didn't post", "haven't posted"} {
 		if strings.Contains(text, term) {
 			return true
 		}

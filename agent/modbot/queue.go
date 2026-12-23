@@ -48,6 +48,7 @@ type Review struct {
 	NoticeAttempts int       `json:"notice_attempts,omitempty"`
 	Notice         string    `json:"notice,omitempty"`
 	NoticeID       string    `json:"notice_id,omitempty"`
+	HiddenRef      string    `json:"hidden_ref,omitempty"`
 	NoticeStatus   string    `json:"notice_status,omitempty"`
 	Transition     string    `json:"visibility_transition,omitempty"`
 	Appealed       bool      `json:"appealed,omitempty"`
@@ -411,7 +412,7 @@ func sendNotice(r Review) error {
 		body = fmt.Sprintf("Your public %s was restored after human review.\n\nReference: %s.", r.Kind, r.ID)
 	}
 	body += articleDetails(c)
-	body += "\n\nReply in your Micro Inbox to ask about this decision, or start a private chat with Modbot.\n" + app.PublicURL() + "/agent/modbot?new=1"
+	body += "\n\nReply in your Micro Inbox to ask about this decision, or start a private chat with Modbot.\n" + app.PublicURL() + chatLink(r.Key)
 	// A stable Message-ID per transition makes retry after crash idempotent in
 	// local mail without suppressing the later restoration notice.
 	return mail.DeliverHere(mail.Local{Display: "Modbot", From: "agent+modbot@" + mail.ConfiguredDomain(), To: r.Owner, Subject: subject, Body: body, MessageID: noticeMessageID(r)})
@@ -428,6 +429,10 @@ func noticeMessageID(r Review) string {
 		kind = noticeHidden
 	}
 	return fmt.Sprintf("<modbot.%s.%s@%s>", kind, r.NoticeID, domain)
+}
+
+func chatLink(key string) string {
+	return "/agent/modbot?new=1&notice=" + url.QueryEscape(key)
 }
 
 func appealLink(key string) string {
@@ -638,6 +643,7 @@ func drain(now time.Time, r runner) error {
 					v.Status = "cleared"
 				} else {
 					v.Status = "hidden"
+					v.HiddenRef = noticeMessageID(v)
 				}
 			}
 			if err = replace(old, v); err != nil {

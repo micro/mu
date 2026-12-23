@@ -132,6 +132,15 @@ func exercisePublicFixtureLifecycle(t *testing.T) {
 	if err := drain(now, r); err != nil {
 		t.Fatal(err)
 	}
+	if got := PrivateReply(owner, "Why was my post hidden?", ""); !strings.Contains(got, "Which item") || strings.Contains(got, "review=") {
+		t.Fatalf("ambiguous decision: %q", got)
+	}
+	for _, notice := range notices {
+		got := PrivateReply(owner, "I never posted this", noticeMessageID(notice))
+		if !strings.Contains(got, "attribution") || !strings.Contains(got, appealLink(notice.Key)) {
+			t.Fatalf("wrong decision: %q", got)
+		}
+	}
 	for kind, row := range byKind {
 		if !flag.IsHidden(kind, row.ID) {
 			t.Fatalf("%s fixture was not reversibly hidden", kind)
@@ -172,6 +181,9 @@ func exercisePublicFixtureLifecycle(t *testing.T) {
 		}
 		if !strings.Contains(message.Body, "/agent/modbot?new=1") {
 			t.Fatal("missing private chat entry point")
+		}
+		if got := PrivateReply(owner, "Any update?", noticeMessageID(notice)); !strings.Contains(got, "was restored") {
+			t.Fatalf("lost the decision after restoration: %q", got)
 		}
 		if counts[notice.Kind] == nil {
 			counts[notice.Kind] = map[string]int{}

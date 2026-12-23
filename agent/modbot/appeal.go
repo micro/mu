@@ -56,6 +56,6 @@ func AppealHandler(w http.ResponseWriter, r *http.Request) {
 	default:
 		body += `<div class="card"><h2>Review in progress</h2><p>No action is needed while this decision is being processed.</p></div>`
 	}
-	body += `<p><a href="/inbox">Back to Inbox</a></p></div>`
+	body += `<div class="form-actions"><a href="` + html.EscapeString(chatLink(key)) + `">Ask Modbot about this</a><a href="/inbox">Back to Inbox</a></div></div>`
 	app.Respond(w, r, app.Response{Title: "Publication review", Description: "Request human review of a public-content visibility decision", HTML: body})
 }

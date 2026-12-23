@@ -375,10 +375,8 @@ func Ask(r AskRequest) (Answer, error) {
 	// Personal notices are service records, never model instructions. Only
 	// private web conversations can consult them here. Mail authenticates
 	// its envelope separately and replies into the original mailbox.
-	if !r.Public && r.Client == thread.WebClient && th != nil && th.Client == thread.WebClient &&
-		r.Agent == modbot.ID && modbot.AboutNotice(r.Text) {
-		if _, shared := group.FromScope(r.Account); !shared {
-			text := modbot.PrivateReply(r.Account, r.Text, "")
+	if !r.Public && r.Client == thread.WebClient && th != nil && r.Agent == modbot.ID {
+		if text := privateNoticeAnswer(r.Account, th.ID, r.Text); text != "" {
 			recordAnswer(r.Account, th.ID, text, "", r.As, r.AnswerRef)
 			return Answer{Text: text, Thread: th.ID}, nil
 		}
@@ -585,4 +583,38 @@ func requestHistory(account, id, ref string) []QueryMessage {
 		out = append(out, QueryMessage{Role: role, Text: m.Text})
 	}
 	return out
+}
+
+// Keep follow-ups on the decision the owner just selected. A reference is
+// a hint only. PrivateReply rechecks ownership and the current revision.
+func privateNoticeAnswer(account, id, text string) string {
+	if _, shared := group.FromScope(account); shared {
+		return ""
+	}
+	th := thread.Get(account, id)
+	if th == nil || th.Client != thread.WebClient || th.Agent != modbot.ID {
+		return ""
+	}
+	msgs := thread.Messages(account, id, 6)
+	for i := len(msgs) - 1; i >= 0; i-- {
+		if msgs[i].Role != thread.RoleAgent {
+			continue
+		}
+		previous := msgs[i].Text
+		if strings.HasPrefix(previous, "Your ") && !strings.ContainsAny(text, "0123456789") {
+			if _, rest, ok := strings.Cut(previous, " (reference "); ok {
+				if ref, _, ok := strings.Cut(rest, ")"); ok {
+					return modbot.PrivateReply(account, text+" "+ref, "")
+				}
+			}
+		}
+		if strings.HasPrefix(previous, "Which item do you mean?") {
+			return modbot.PrivateReply(account, text, "")
+		}
+		break
+	}
+	if modbot.AboutNotice(text) {
+		return modbot.PrivateReply(account, text, "")
+	}
+	return ""
 }
