@@ -83,3 +83,63 @@ func TestDollars(t *testing.T) {
 		t.Fatal(n)
 	}
 }
+
+func TestAppBundleAcrossDevices(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	const member = "bundle-subscriber"
+	auth.SetAccountForTest(&auth.Account{ID: member, Approved: true})
+	defer auth.RemoveAccountForTest(member)
+	const creator = "bundle-platform-creator"
+	auth.SetAccountForTest(&auth.Account{ID: creator, Admin: true, Approved: true})
+	defer auth.RemoveAccountForTest(creator)
+	a, err := CreateApp(creator, "Bundle fixture", "bundle-two-devices", "", "", "<p>included-fixture</p>", "", 10, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer DeleteApp(a.Slug)
+	oldBundle, oldCharge := AppBundle, ChargeUse
+	defer func() { AppBundle, ChargeUse = oldBundle, oldCharge }()
+	active := true
+	AppBundle = func(id string) bool { return active && id == member }
+	ChargeUse = func(_, _, _, _ string, _ int, confirm bool) (bool, error) {
+		if confirm || active {
+			t.Fatal("unexpected hourly pass")
+		}
+		return false, errors.New("no pass")
+	}
+	for range 2 {
+		session, err := auth.CreateSession(member)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer auth.EndSession(session.Token)
+		r := httptest.NewRequest("GET", "/apps/"+a.Slug+"?raw=1", nil)
+		r.AddCookie(&http.Cookie{Name: "session", Value: session.Token})
+		w := httptest.NewRecorder()
+		Handler(w, r)
+		if w.Code != 200 || !strings.Contains(w.Body.String(), "included-fixture") {
+			t.Fatalf("device access: %d", w.Code)
+		}
+	}
+	copy := *a
+	copy.Cents, copy.Price = 499, 0
+	if !access(&copy, member) || access(&copy, "") {
+		t.Fatal("monthly access to a one-time listing")
+	}
+	copy.AuthorID = "independent-author"
+	if access(&copy, member) {
+		t.Fatal("independent purchase bypassed")
+	}
+	list := directoryApps([]*App{a, &copy}, member, directoryView{pricing: "included"})
+	if len(list) != 1 || list[0] != a || listingPrice(member)(a) != "Included in your plan" {
+		t.Fatal("included filter or price mismatched access")
+	}
+	copy.AuthorID, copy.Public = auth.OperatorID, false
+	if copy.bundleAccess(member) {
+		t.Fatal("private listing")
+	}
+	active = false
+	if access(a, member) {
+		t.Fatal("access survived expiry")
+	}
+}

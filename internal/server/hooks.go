@@ -676,6 +676,8 @@ func wireHooks() {
 	apps.QuotaCheck = agent.QuotaCheck
 
 	apps.ChargeUse = billing.ChargeAppUse
+	apps.AppBundle = billing.AppBundle
+	apps.AppPlansAvailable = billing.AppPlansAvailable
 	apps.ChargeItem = billing.ChargeAppItem
 
 	// Inline visual cards now come from the capability registry (core), which

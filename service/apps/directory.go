@@ -57,7 +57,7 @@ func directoryApps(list []*App, owner string, v directoryView) []*App {
 			if v.category == "other" && a.IsKids() {
 				continue
 			}
-			if query == "" && v.tag == "" && v.scope != "mine" && a.IsUtility() {
+			if query == "" && v.tag == "" && v.scope != "mine" && v.pricing != "included" && a.IsUtility() {
 				continue
 			}
 		}
@@ -68,6 +68,9 @@ func directoryApps(list []*App, owner string, v directoryView) []*App {
 			continue
 		}
 		if v.tag != "" && !hasTag(a.Tags, v.tag) {
+			continue
+		}
+		if v.pricing == "included" && !a.bundleEligible() {
 			continue
 		}
 		if v.pricing == "free" && (a.paid() || a.offersItems()) || v.pricing == "paid" && !a.paid() && !a.offersItems() {
@@ -197,6 +200,9 @@ func appDirectory(w http.ResponseWriter, r *http.Request, list []*App, viewer *a
 	if owner != "" {
 		shortcutIDs, shortcutErr = readHomeShortcuts(owner)
 	}
+	if v.pricing == "included" {
+		b.WriteString(`<p>Included with a monthly plan · <a href="/apps">All apps</a></p>`)
+	}
 	shown := directoryApps(list, owner, v)
 	fmt.Fprintf(&b, `<p class="text-muted">%d apps</p>`, len(shown))
 	if len(shown) == 0 {
@@ -207,10 +213,11 @@ func appDirectory(w http.ResponseWriter, r *http.Request, list []*App, viewer *a
 		}
 	} else {
 		b.WriteString(`<div class="card-grid app-directory-grid">`)
+		price := listingPrice(owner)
 		for _, a := range shown {
 			slug := html.EscapeString(a.Slug)
 			openSlug := html.EscapeString(shareSlug(a.Slug))
-			fmt.Fprintf(&b, `<article class="record-card app-directory-card"><div class="directory-heading app-listing-head"><img src="/apps/%s/icon.svg?v=%d" width="32" height="32" class="directory-icon" alt="">%s</div><h2 class="m-0"><a href="/apps/%s">%s</a></h2>%s<div class="metadata-row">`, slug, a.UpdatedAt.Unix(), ListingLabels(a.visibilityLabel(), a.priceLabel()), openSlug, html.EscapeString(a.Name), appDescription(a.Description))
+			fmt.Fprintf(&b, `<article class="record-card app-directory-card"><div class="directory-heading app-listing-head"><img src="/apps/%s/icon.svg?v=%d" width="32" height="32" class="directory-icon" alt="">%s</div><h2 class="m-0"><a href="/apps/%s">%s</a></h2>%s<div class="metadata-row">`, slug, a.UpdatedAt.Unix(), ListingLabels(a.visibilityLabel(), price(a)), openSlug, html.EscapeString(a.Name), appDescription(a.Description))
 			if a.AuthorID == owner {
 				b.WriteString(`<span>Yours</span>`)
 			} else {

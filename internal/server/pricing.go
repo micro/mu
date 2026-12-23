@@ -49,6 +49,9 @@ func PricingHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	b.WriteString(`</div></section>` + billing.MonthlyPricingHTML(r) + `</div><p class="text-muted">Monthly plans renew automatically; cancel any time. Choose which scheduled updates to enable.</p>`)
 	b.WriteString(free)
+	if billing.AppPlansAvailable() {
+		b.WriteString(`<section class="plan-section section-stack"><h2>One plan across your devices</h2><p>Starter and Pro include unlimited access to <a href="/apps?pricing=included">public paid apps by Micro</a>. Sign in with your account on each device. For a household, subscribe in <a href="/groups">Groups</a> and invite each person with their own account. Everyone gets the apps and keeps their own data.</p><p>App access lasts through the paid period, even if your credits run out. AI, paid tools, in-app purchases and independent creators’ apps are separate.</p></section>`)
+	}
 	b.WriteString(`<section class="plan-section section-stack"><h2>What do credits buy?</h2>
  <p>Use credits to ask Micro for help, build apps in <a href="/studio">Studio</a> or use paid features inside an app.</p>
  <ul><li>One assistant reply without paid tools costs <strong>` + strconv.Itoa(messageCost) + ` credits</strong>.</li>

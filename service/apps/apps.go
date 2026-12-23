@@ -660,8 +660,9 @@ func handleList(w http.ResponseWriter, r *http.Request) {
 			Public      bool   `json:"public"`
 		}
 		summaries := make([]appSummary, len(list))
+		price := listingPrice(owner)
 		for i, a := range list {
-			summaries[i] = appSummary{Visibility: a.visibilityLabel(), Pricing: a.priceLabel(),
+			summaries[i] = appSummary{Visibility: a.visibilityLabel(), Pricing: price(a),
 				Slug:        a.Slug,
 				Name:        a.Name,
 				Description: a.Description,
@@ -842,9 +843,11 @@ func handleView(w http.ResponseWriter, r *http.Request, slug string) {
 	if len(a.Versions) > 1 {
 		versionInfo = fmt.Sprintf(` · <a href="/apps/%s/versions">v%d</a>`, htmlpkg.EscapeString(a.Slug), a.Versions[len(a.Versions)-1].Number)
 	}
+	_, detailAcc, detailErr := auth.RequireSession(r)
+	included := detailErr == nil && a.bundleAccess(detailAcc.ID)
 	priceInfo := ""
 	if a.paid() {
-		priceInfo = ` · <span class="text-warn semibold">` + a.priceLabel() + `</span>`
+		priceInfo = ` · <span class="text-warn semibold">` + a.displayPrice(included) + `</span>`
 	} else {
 		priceInfo = ` · <span class="text-success">Free</span>`
 	}
@@ -860,7 +863,7 @@ func handleView(w http.ResponseWriter, r *http.Request, slug string) {
 
 	// Action buttons
 	launchLabel := "Launch App"
-	if a.paid() {
+	if a.paid() && !included {
 		launchLabel = "Launch App (" + a.priceLabel() + ")"
 	}
 	// /apps/<slug>, not /apps/<slug>/run. "run" is retired — see embed.go — and
@@ -869,7 +872,6 @@ func handleView(w http.ResponseWriter, r *http.Request, slug string) {
 	// and answers 404. This is the Launch button on an app's own page.
 	sb.WriteString(fmt.Sprintf(`<div class="d-flex gap-2 flex-wrap my-3">
 <a href="/apps/%s" class="btn">%s</a>`, htmlpkg.EscapeString(a.Slug), launchLabel))
-	_, detailAcc, detailErr := auth.RequireSession(r)
 	if detailErr == nil && detailAcc.Admin {
 		sb.WriteString(fmt.Sprintf(`<a href="/apps/%s/fork" class="btn btn-plain">Make a copy</a>`,
 			htmlpkg.EscapeString(a.Slug)))
@@ -1201,7 +1203,7 @@ func handleApp(w http.ResponseWriter, r *http.Request, slug string) {
 			http.NotFound(w, r)
 			return
 		}
-		if a.paid() {
+		if a.paid() && !a.bundleAccess(acc.ID) {
 			app.Error(w, r, http.StatusPaymentRequired, "Open this app to review its price.")
 			return
 		}
