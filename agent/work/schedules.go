@@ -136,7 +136,7 @@ func scheduleHistory(w http.ResponseWriter, r *http.Request, acc *auth.Account, 
 		body += `<p>No runs yet.</p>`
 	}
 	body += pager.Nav("/work?schedule="+url.QueryEscape(id)) + `</section></div>`
-	respond(w, r, app.Response{Title: "Scheduled work", HTML: body})
+	app.Respond(w, r, app.Response{Title: "Scheduled work", HTML: body})
 }
 
 func occurrenceDetail(t *tasks.Task, csrf string) string {

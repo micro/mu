@@ -17,7 +17,10 @@ func scheduledTabs(scheduled bool) string {
 	if scheduled {
 		active = "scheduled"
 	}
-	return app.AgentViews(active)
+	return app.ViewNavigation("Agent views", active, []app.ViewLink{
+		{Key: "agents", Label: "Agents", URL: "/agents"},
+		{Key: "scheduled", Label: "Scheduled", URL: "/agents?view=scheduled"},
+	}, false)
 }
 
 func scheduledHandler(w http.ResponseWriter, r *http.Request) {
