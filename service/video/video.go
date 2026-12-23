@@ -39,6 +39,9 @@ var f embed.FS
 //go:embed watch.html
 var watchPage string
 
+//go:embed player.html
+var playerPage string
+
 var mutex sync.RWMutex
 
 // category to channel mapping
@@ -780,6 +783,11 @@ func LatestVideos(n int) []*Result {
 func Handler(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "private, no-store")
 	r.ParseForm()
+	if r.Method == http.MethodGet && r.URL.Query().Get("view") == "player" && !app.WantsJSON(r) {
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		fmt.Fprint(w, playerPage)
+		return
+	}
 	if action := r.PostForm.Get("feed_action"); r.Method == http.MethodPost && action != "" {
 		saveChannelFollow(w, r, action)
 		return
@@ -1155,5 +1163,5 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 	if len(currentVideos) == 0 && fallback != "" {
 		body = fallback + recentVideos(r)
 	}
-	app.Respond(w, r, app.Response{Title: "Video", Description: "Search for videos", HTML: body})
+	app.Respond(w, r, app.Response{Title: "Video", Description: "Search for videos", HTML: `<p><a href="/video?view=player">Paste a YouTube link or open a video file</a></p>` + body})
 }

@@ -23,7 +23,7 @@ func VideoPlayer(id string, autoplay bool, playerID ...string) string {
 	if !videoID.MatchString(id) {
 		return `<p class="text-muted">Invalid video ID.</p>`
 	}
-	u := "https://www.youtube.com/embed/" + id + "?enablejsapi=1&playsinline=1"
+	u := "https://www.youtube.com/embed/" + id + "?enablejsapi=1&playsinline=1&rel=0"
 	if autoplay {
 		u += "&autoplay=1"
 	}

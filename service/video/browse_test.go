@@ -25,3 +25,15 @@ func TestWatchHasAudioControls(t *testing.T) {
 		}
 	}
 }
+
+func TestPlayerStartsWithoutFeedOrEmbed(t *testing.T) {
+	w := httptest.NewRecorder()
+	Handler(w, httptest.NewRequest("GET", "https://micro.mu/video?view=player", nil))
+	body := w.Body.String()
+	if w.Code != 200 || !strings.Contains(body, "YouTube link") || !strings.Contains(body, "video controls") || strings.Contains(body, "<iframe") || strings.Contains(body, "video-grid") {
+		t.Fatal("expected standalone player")
+	}
+	if !strings.Contains(embedVideo("abcdefghijk"), "rel=0") {
+		t.Fatal("limit related videos to the selected channel")
+	}
+}
