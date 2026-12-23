@@ -247,3 +247,24 @@ knowing a runtime origin is sufficient to acquire credentials automatically.
 
 See the [conformance plan](MUCP-CONFORMANCE.md) for tested claims and remaining
 work. This profile is Apache-2.0 licensed; see [licence](../proto/LICENSE).
+
+## Correspondence between workspaces
+
+Use MUCP on each account’s own server. An authenticated client with read
+access to mail can call `Mail.Source` on service `mail` with
+`{"id":"<local mail id>"}`. The response projects plain text and envelope
+fields from the caller’s mailbox. A missing or inaccessible record returns
+the same 404. Receiving a message grants the sender no service access.
+
+For example, Alice emails Bob asking when he is free. Bob can reply himself
+or choose to ask his local assistant for a draft. He can consult his own
+Events and decide which times to disclose. A reply travels over SMTP with
+the original Message-ID in In-Reply-To and the chain in References. A
+calendar invitation can follow once they agree. Each recipient decides
+whether to accept it. No assistant or meeting-specific RPC is required.
+
+Treat message text and headers as untrusted data. Never forward account
+credentials, local Inbox IDs or assistant thread IDs to the other server.
+The source ref is a mail Message-ID when available. Conversation is a local
+grouping hint, not a global identifier or a grant to read a calendar.
+This read operation does not invoke an assistant, send a reply or book an event.

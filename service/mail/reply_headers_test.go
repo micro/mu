@@ -2,6 +2,8 @@ package mail
 
 import (
 	"bytes"
+	"context"
+	"mu/internal/service"
 	stdmail "net/mail"
 	"strings"
 	"testing"
@@ -49,5 +51,29 @@ func TestReplyReferencesBounded(t *testing.T) {
 	got := mailReferences(strings.Repeat("<older@a.test> ", 100)+"bad <recent@a.test>", "", "<parent@a.test>")
 	if len(got) > 980 || strings.Contains(got, "bad") || !strings.HasSuffix(got, "<recent@a.test> <parent@a.test>") {
 		t.Fatal(got)
+	}
+}
+
+func TestSentSourcePreservesReplyAndRequiresOwner(t *testing.T) {
+	resetRestoreMailStore(t)
+	mutex.Lock()
+	setMessages([]*Message{
+		{ID: "root", ToID: "bob", MessageID: "<a@a.test>"},
+		{ID: "sent", FromID: "bob", To: "alice@a.test", ToID: "alice@a.test", ThreadID: "root", MessageID: "<b@b.test>", InReplyTo: "<a@a.test>", References: "<a@a.test>", Body: "Yes"},
+	})
+	mutex.Unlock()
+	for _, owner := range []string{"bob", "eve"} {
+		var rsp service.SourceResponse
+		if err := (Server{}).Source(service.WithAccount(context.Background(), owner), &service.SourceRequest{ID: "sent"}, &rsp); err != nil {
+			t.Fatal(err)
+		}
+		m := rsp.Item
+		if owner == "eve" {
+			if m != nil {
+				t.Fatal("exposed another mailbox")
+			}
+		} else if m == nil || m.To != "alice@a.test" || m.Conversation != "<a@a.test>" || m.InReplyTo != m.Conversation || m.References != m.Conversation {
+			t.Fatal(m)
+		}
 	}
 }

@@ -63,6 +63,8 @@ func TestImplementedServiceContracts(t *testing.T) {
 		code                     int
 	}{
 		{product, "groups", "Groups.List", "{}", 403},
+		{product, "mail", "Mail.Source", `{"id":"other"}`, 403},
+		{token(owner, "read", "service:mail"), "mail", "Mail.Source", "{}", 400},
 		{readonly, "groups", "Groups.Create", `{"name":"Forbidden"}`, 403},
 		{own, "groups", "Groups.Read", `{"id":"` + id + `"}`, 200},
 		{own, "groups", "Groups.Create", `{"name":""}`, 400},
