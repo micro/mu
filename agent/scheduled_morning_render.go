@@ -31,6 +31,8 @@ type morningFeed struct {
 	post, image, video morningCard
 }
 
+const morningOverviewLimit = 256
+
 func loadMorningFeed(owner string) morningFeed {
 	var feed morningFeed
 	base := origin.Self()
@@ -70,22 +72,36 @@ func morningOverview(c BriefContent, worldNews bool) string {
 		}
 		return s
 	}
+	add := func(s string) bool {
+		s = sentence(s)
+		if s == "" || len([]rune(strings.Join(append(parts, s), " "))) > morningOverviewLimit {
+			return false
+		}
+		parts = append(parts, s)
+		return true
+	}
 	for _, item := range c.Day {
-		if text := sentence(item.Text); text != "" {
-			parts = append(parts, "Upcoming: "+text)
+		if text := strings.TrimSpace(item.Text); text != "" && add("Upcoming: "+text) {
 			break
 		}
 	}
 	if worldNews {
-		count := 0
 		for _, item := range c.Headlines {
 			title, detail := strings.TrimSpace(item.Title), strings.TrimSpace(item.Text)
 			if title == "" || detail == "" {
 				continue
 			}
-			parts = append(parts, sentence(title)+" "+sentence(detail))
-			count++
-			if count == 2 {
+			if !add(sentence(title) + " " + sentence(detail)) {
+				add(title)
+			}
+			if len(parts) >= 2 {
+				break
+			}
+		}
+	}
+	if len(parts) < 2 {
+		for _, item := range c.Markets {
+			if item.Title != "" && item.Text != "" && add(item.Title+": "+item.Text) {
 				break
 			}
 		}
@@ -146,7 +162,7 @@ func renderMorningBrief(c BriefContent, name string, e *events.Event, now time.T
 			b.WriteString(fallback + "\n")
 		}
 	}
-	if strings.TrimSpace(c.Overview) == "" {
+	if strings.TrimSpace(c.Overview) == "" || len([]rune(strings.Join(strings.Fields(c.Overview), " "))) > morningOverviewLimit {
 		c.Overview = morningOverview(c, BriefWorldNews(e))
 	}
 	if strings.TrimSpace(c.Overview) != "" || (plan && len(c.Priorities) > 0 && strings.TrimSpace(c.Priorities[0].Text) != "") {

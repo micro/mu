@@ -48,6 +48,7 @@ func TestMorningBriefProviderWeatherAndRecovery(t *testing.T) {
 	if line != "London — Cloudy, with a low of 4°C and a high of 9°C." || briefForecast(&weather.WeatherForecast{DailyItems: days}, now.AddDate(0, 0, 1), "London") != "" {
 		t.Fatal(line)
 	}
+
 	facts := BriefContent{Weather: []BriefItem{{Text: line}}, Day: []BriefItem{{Text: "09:00 Breakfast"}}}
 	for _, raw := range []string{`{"overview":"Today.","weather":"Invented"}`, `{"day":`} {
 		c, err := parseBriefContent(raw, nil)
@@ -63,6 +64,24 @@ func TestMorningBriefProviderWeatherAndRecovery(t *testing.T) {
 			!strings.Contains(got, "## Upcoming") || !strings.Contains(got, "Breakfast") {
 			t.Fatal("fallback lost the substantive overview", got)
 		}
+	}
+}
+
+func TestMorningBriefReplacesOverlongModelOverview(t *testing.T) {
+	facts := BriefContent{Day: []BriefItem{{Text: "09:00 Breakfast"}}}
+	content := BriefContent{Overview: strings.Repeat("Long unrelated sentence. ", 20)}
+	got, err := resolveMorningBrief(context.Background(), content, nil, facts, "")
+	if err != nil || got.Overview != "Upcoming: 09:00 Breakfast." {
+		t.Fatalf("got %+v, %v", got, err)
+	}
+	got, err = resolveMorningBrief(context.Background(), content, nil, BriefContent{}, "")
+	if err != nil || got.Overview != "" {
+		t.Fatalf("overlong overview without fallback: %+v, %v", got, err)
+	}
+	content.Overview = "A short, complete summary."
+	got, err = resolveMorningBrief(context.Background(), content, nil, BriefContent{}, "")
+	if err != nil || got.Overview != content.Overview {
+		t.Fatalf("short overview lost: %+v, %v", got, err)
 	}
 }
 

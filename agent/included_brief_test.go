@@ -1,6 +1,20 @@
 package agent
 
-import "testing"
+import (
+	"strings"
+	"testing"
+)
+
+func TestBriefFactsIncludeMarketQuotes(t *testing.T) {
+	quote := BriefItem{Title: "BTC", Text: "$77775.94 (+1.79%)"}
+	got := briefFactsWithMarkets("Calendar facts", []BriefItem{quote})
+	if !strings.Contains(got, "Calendar facts") || !strings.Contains(got, "Market quotes") || !strings.Contains(got, quote.Title+": "+quote.Text) {
+		t.Fatal(got)
+	}
+	if got := briefFactsWithMarkets("Calendar facts", nil); got != "Calendar facts" {
+		t.Fatal(got)
+	}
+}
 
 func TestBriefStructuredResponse(t *testing.T) {
 	for _, bad := range []string{"Good morning!", "null", "{}", `{"day":"a paragraph"}`, `{"day":[]} trailing`} {
