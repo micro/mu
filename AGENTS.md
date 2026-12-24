@@ -1,5 +1,7 @@
 # Micro
 
+> **Agent workflow:** Before changing code, read [docs/AGENT_WORKFLOW.md](docs/AGENT_WORKFLOW.md). It defines the required context-first investigation, shared UX and `app.Module` rules, implementation discipline, verification, and safety boundaries. Copilot also receives repository-wide instructions from `.github/copilot-instructions.md`.
+
 **Mu is a personal AI workspace built on Go Micro.** The open source runtime hosts this space: its apps, agents, services,
 accounts and persistent threads. Micro is its general-purpose agent; Android and
 the standalone web app are clients. Home is the workspace for using what is created in Studio. Inbox receives correspondence, invitations and mixed chat history; Agents owns execution and agent-specific conversations; Apps is where people use and discover apps; Services are the building blocks accessible through the Services destination. Go Micro provides the agent harness and service framework.
