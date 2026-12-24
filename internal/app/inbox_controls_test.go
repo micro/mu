@@ -11,8 +11,35 @@ func TestInboxControlsKeepMailActionsSeparateFromChats(t *testing.T) {
 		if !strings.Contains(got, want) {
 			t.Fatalf("Inbox controls missing %s", want)
 		}
+
 	}
 	if strings.Contains(got, `href="/chats/new"`) {
 		t.Fatal("Inbox controls duplicate the Chats navigation action")
+	}
+}
+
+func TestInboxSearchUsesSharedAccessiblePrivateSearch(t *testing.T) {
+	for _, tc := range []struct {
+		filter, action, label string
+	}{
+		{"", "/inbox", "Search your inbox"},
+		{"unread", "/inbox?filter=unread", "Search your inbox"},
+		{"junk", "/inbox?view=junk", "Search junk mail"},
+	} {
+		got := InboxControls("/inbox", tc.filter, `a"<b`, `c"`, "/mail")
+		for _, want := range []string{
+			`action="` + tc.action + `" method="POST"`,
+			`name="_csrf" value="c&#34;"`,
+			`aria-label="` + tc.label + `"`,
+			`value="a&#34;&lt;b" autocomplete="off"`,
+			`class="ib-search-clear" href="` + tc.action + `"`,
+		} {
+			if !strings.Contains(got, want) {
+				t.Errorf("filter %q: missing %s in %s", tc.filter, want, got)
+			}
+		}
+	}
+	if strings.Contains(InboxControls("/inbox", "", "", "csrf", "/mail"), `ib-search-clear`) {
+		t.Fatal("empty search must not show Clear")
 	}
 }

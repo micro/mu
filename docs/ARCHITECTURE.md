@@ -192,6 +192,55 @@ primary actions, warm-neutral borders and flat controls. Reserve saturated colou
 status, data visualisations and app content; no decorative page tint or
 elevated navigation. Maintain keyboard focus and touch targets.
 
+#### Interaction ownership and UX audit
+
+The current shell and its route wiring remain authoritative while the
+[module-driven composition](PRODUCT_ARCHITECTURE.md#module-driven-composition-target-not-current-behavior)
+migration is pending: `app.Module` and package declarations do not yet exist.
+When introduced, modules declare identity, routes, views and placement; they do
+not implement their own shell or grant permissions. Domain packages own their
+records, actions and views. `internal/app` owns shared navigation, page controls,
+search, list and form presentation; Agent owns the conversation and composer.
+Reuse these implementations with explicit context rather than forking them for
+Home, Studio or apps. The same applies to dialogs, menus and loading, empty and
+error states: extend an existing shared implementation when it fits, rather than
+creating a second interaction for the same job.
+
+The current code review found two material gaps:
+
+- Inbox had a separate search renderer without the persistent accessible name
+  provided by the shared search bar. Private search remains a CSRF-protected
+  POST, with filter-preserving Clear and no search terms in the URL.
+- Home embeds Agent's composer and can open a selected owned thread, but it
+  does not provide the cross-page persistent, dismissible assistant described
+  in [#2532](https://github.com/micro/mu/issues/2532). That requires a separate
+  lifecycle and interaction design; do not describe the existing prompt as
+  implementing it. The module migration is also still outstanding.
+
+Use the following journey checks when changing shared controls:
+
+| Journey | Canonical path and interaction |
+|---|---|
+| Home and Ask Micro | Home is a launcher; its prompt uses Agent's composer. Resume an owned conversation through its existing thread identity. |
+| Inbox and conversations | Inbox lists messages and chats; Agent owns the chat composer. Search is labelled and private; detail actions stay with the record. |
+| Apps | Explore or My apps opens an app on its own page; pinning is a separate shortcut action and does not share state. |
+| Studio | Create and manage apps, agents and workflows in Studio; use Apps for the resulting app. |
+| Work | Follow delegated work and outcomes at `/work`, returning to the originating conversation when available. |
+| Services and account | Services exposes capabilities under their own permissions; Account and Profile retain their own settings and identity. |
+
+Reference patterns are principles, not visual templates: Apple's
+[alert guidance](https://developer.apple.com/design/human-interface-guidelines/alerts)
+reserves confirmations for consequential actions; Gmail's
+[archive](https://support.google.com/mail/answer/6576?hl=en) keeps mail
+findable without cluttering the inbox; ChatGPT distinguishes
+[archiving from irreversible deletion](https://help.openai.com/en/articles/8809935-deleting-and-archiving-chats-in-chatgpt);
+Claude places [rename and delete in a conversation menu](https://support.claude.com/en/articles/8230524-delete-or-rename-a-conversation).
+Do not assume these products have identical recovery semantics. These references
+were reviewed through indexed documentation, not a live comparative interface
+audit. A complete fresh-account journey audit and mobile/desktop screenshots
+across all destinations remain follow-up work; targeted browser tests do not
+establish that every journey is complete.
+
 ### Website and runtime boundary
 
 `heymicro.org` is the public product website; `micro.mu` is a working

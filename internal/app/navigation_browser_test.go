@@ -67,6 +67,10 @@ func TestResponsiveRuntimeNavigation(t *testing.T) {
 				title = "Apps"
 				body = `<h1>Apps</h1>` + AppViews("explore")
 			}
+			if r.URL.Path == "/inbox" {
+				title = "Inbox"
+				body = `<h1>Inbox</h1>` + InboxControls("/inbox", "unread", "example", "csrf", "/mail?view=settings")
+			}
 			if r.URL.Path == "/agent" && r.URL.Query().Get("view") == "chats" {
 				title = "Chats"
 				body = `<h1>Chats</h1><p>Choose a conversation.</p>`
@@ -120,6 +124,14 @@ func TestResponsiveRuntimeNavigation(t *testing.T) {
 			t.Fatalf("navigation layout at %d", width)
 		}
 		capture(fmt.Sprintf("runtime-home-%d", width))
+		if err := chromedp.Run(ctx, chromedp.Navigate(server.URL+"/inbox"),
+			chromedp.Evaluate(`(()=>{const input=document.querySelector('.search-bar input[type=search]'),form=input.form,clear=form.querySelector('.ib-search-clear');return input.getAttribute('aria-label')==='Search your inbox' && input.value==='example' && form.method==='post' && clear.getAttribute('href')==='/inbox?filter=unread' && document.documentElement.scrollWidth<=innerWidth && form.getBoundingClientRect().right<=innerWidth})()`, &valid)); err != nil || !valid {
+			t.Fatalf("Inbox search at %d: %v", width, err)
+		}
+		capture(fmt.Sprintf("runtime-inbox-search-%d", width))
+		if err := chromedp.Run(ctx, chromedp.Navigate(server.URL+"/home")); err != nil {
+			t.Fatal(err)
+		}
 		if width <= 700 {
 			if err := chromedp.Run(ctx, chromedp.Click(".runtime-more summary", chromedp.ByQuery), chromedp.WaitVisible(`.runtime-more-links a[href="/services"]`, chromedp.ByQuery)); err != nil {
 				t.Fatal(err)

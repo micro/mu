@@ -48,6 +48,10 @@ func CSRFField(token string) string {
 // wants to be. A search over public content is a different question and keeps
 // its GET — see the allowlist in TestNothingPrivateTravelsInAURL.
 func SearchBar(action, placeholder, query, csrf string) string {
+	return searchBar(action, placeholder, query, csrf, false)
+}
+
+func searchBar(action, placeholder, query, csrf string, clear bool) string {
 	var b strings.Builder
 	b.WriteString(`<form class="search-bar" action="`)
 	b.WriteString(html.EscapeString(action))
@@ -57,7 +61,15 @@ func SearchBar(action, placeholder, query, csrf string) string {
 	b.WriteString(html.EscapeString(placeholder))
 	b.WriteString(`" value="`)
 	b.WriteString(html.EscapeString(query))
-	b.WriteString(`"><button type="submit">Search</button></form>`)
+	b.WriteString(`"`)
+	if clear {
+		b.WriteString(` autocomplete="off"`)
+	}
+	b.WriteString(`><button type="submit">Search</button>`)
+	if clear && query != "" {
+		b.WriteString(`<a class="ib-search-clear" href="` + html.EscapeString(action) + `">Clear</a>`)
+	}
+	b.WriteString(`</form>`)
 	return b.String()
 }
 
