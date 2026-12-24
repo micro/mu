@@ -30,6 +30,7 @@ func TestRootPanelAndQueuedSubmission(t *testing.T) {
 	replies.jobs = map[string]pendingReply{}
 	replies.active = map[string]string{}
 	old := thread.Open(owner, thread.WebClient, "older")
+	thread.Visit(owner, old.ID)
 	thread.Add(thread.Message{Account: owner, Thread: old.ID, Role: thread.RolePerson, Text: "old private chat"})
 	panel := func() *httptest.ResponseRecorder {
 		r := httptest.NewRequest(http.MethodGet, "/agent?view=root", nil)
@@ -44,6 +45,14 @@ func TestRootPanelAndQueuedSubmission(t *testing.T) {
 		!strings.Contains(w.Body.String(), `data-thread="`+root.ID+`"`) ||
 		strings.Contains(w.Body.String(), "old private chat") || root.ID == old.ID {
 		t.Fatal("opening the panel did not resolve an independent root conversation")
+	}
+	if recent := RecentConversation(owner, ""); recent == nil || recent.ID != old.ID {
+		t.Fatal("root conversation displaced the latest ordinary chat")
+	}
+	for _, chat := range chatThreads(owner, "", false) {
+		if chat.ID == root.ID {
+			t.Fatal("root conversation appeared in ordinary chat selection")
+		}
 	}
 	id, err := queuePrompt(owner, root.ID, "first message", "root-message-0001", "", "", ClientContext{})
 	if err != nil {

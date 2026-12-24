@@ -1,7 +1,7 @@
 package agent
 
 import (
-	"fmt"
+	htmltemplate "html/template"
 	"mu/internal/app"
 	"mu/internal/auth"
 	"mu/internal/thread"
@@ -9,6 +9,8 @@ import (
 	"net/url"
 	"strings"
 )
+
+var rootPanelTemplate = htmltemplate.Must(htmltemplate.New("root-panel").Parse(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content"><meta name="referrer" content="no-referrer"><base target="_top"><title>Ask Micro</title><link rel="stylesheet" href="/mu.css"><script defer src="/mu.js"></script></head><body class="command-page root-conversation"><div class="page"><main>{{.}}</main></div></body></html>`))
 
 func rootPanelHandler(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodGet {
@@ -31,5 +33,7 @@ func rootPanelHandler(w http.ResponseWriter, r *http.Request) {
 	body := consoleBody(acc.ID, "", session, "Micro", "", initial, "", state, Path(acc.ID, ""), auth.CSRFToken(r))
 	body = strings.Replace(body, app.ConversationActivity("/agent?view=activity-status&thread="+url.QueryEscape(session)), "", 1)
 	body = strings.Replace(body, `<form id="command-form"`, `<form id="command-form" data-root="true"`, 1)
-	fmt.Fprint(w, `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content"><meta name="referrer" content="no-referrer"><base target="_top"><title>Ask Micro</title><link rel="stylesheet" href="/mu.css"><script defer src="/mu.js"></script></head><body class="command-page root-conversation"><div class="page"><main>`+body+`</main></div></body></html>`)
+	if err := rootPanelTemplate.Execute(w, htmltemplate.HTML(body)); err != nil {
+		app.Log("agent", "rendering root conversation panel: %v", err)
+	}
 }

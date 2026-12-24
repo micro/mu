@@ -370,7 +370,7 @@ if (typeof document !== "undefined") {
  const input=document.querySelector('#command-input');
  if(!form||!input)return;
  const guestKey='micro-message-draft',ttl=24*60*60*1000;
- const home=!!document.querySelector('[data-home-workspace]'),thread=form.dataset.thread||'';
+ const home=!!document.querySelector('[data-home-workspace]'),thread=home?'':form.dataset.thread||'';
  let key='micro-message-draft:'+JSON.stringify([form.dataset.account,thread||form.dataset.agent||'']);
  function read(k){try{const d=JSON.parse(sessionStorage.getItem(k)||'null');if(d&&typeof d.text==='string'&&d.text.length<=8000&&Number.isFinite(d.at)&&Date.now()-d.at>=0&&Date.now()-d.at<ttl)return d.text;sessionStorage.removeItem(k);}catch{}return '';}
  function save(){try{if(input.value)sessionStorage.setItem(key,JSON.stringify({text:input.value,at:Date.now()}));else sessionStorage.removeItem(key);return true;}catch{return false;}}
@@ -520,6 +520,12 @@ async function assistant(command,answer,version){
 function byline(name){const row=document.createElement('div');row.className='ib-from metadata-row';const who=document.createElement('span');who.className='ib-who-l';who.textContent=name;const at=document.createElement('time');at.className='ib-at';const now=new Date();at.dateTime=now.toISOString();at.title=now.toLocaleString();at.textContent=now.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});row.append(who,at);return row;}
 async function run(command){
  if(busy||navigating||!command.trim())return;busy=true;send.disabled=true;status.textContent='';input.value='';
+ if(home&&thread){
+  viewVersion++;thread='';form.dataset.thread='';receipt=null;
+  log.replaceChildren();conversation.querySelector('.assistant-thread-title')?.remove();
+  conversation.querySelector('[data-conversation-activity]')?.remove();
+  const open=home.querySelector('[data-home-open-chat]');if(open)open.hidden=true;
+ }
  const version=viewVersion,first=!conversation.classList.contains('is-active');sizeInput();
  if(first){conversation.classList.add('is-active');if(!document.querySelector('[data-home-workspace]')&&document.querySelector('[data-home-overview]')){document.querySelectorAll('[data-home-overview]').forEach(el=>el.remove());document.querySelector('#page-title')?.remove();document.body.classList.replace('document-page','command-page');document.title='Micro';}}
  const question=document.createElement('section');question.className='turn';const q=document.createElement('div');q.className='request';
