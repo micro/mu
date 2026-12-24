@@ -580,14 +580,14 @@ func RenderBriefMail(v, base string) string {
 		body = styleBrief(string(RenderMail([]byte(v), base)))
 	}
 	return strings.NewReplacer(
-		`<div class="morning-brief" style="`, `<div class="morning-brief" style="font-family:Arial,sans-serif;font-size:16px;line-height:1.55;max-width:620px;overflow-wrap:anywhere;`,
-		`<h2`, `<h2 style="font-size:20px;line-height:1.35;font-weight:700;margin:24px 0 8px;padding:0;border:0"`,
-		`<h3`, `<h3 style="font-size:15px;line-height:1.45;font-weight:600;margin:14px 0 4px;padding:0;border:0"`,
+		`<div class="morning-brief" style="`, `<div class="morning-brief" style="font-family:Arial,sans-serif;font-size:14px;line-height:1.55;max-width:620px;overflow-wrap:anywhere;`,
+		`<h2`, `<h2 style="font-size:17.5px;line-height:1.35;font-weight:700;margin:24px 0 8px;padding:0;border:0"`,
+		`<h3`, `<h3 style="font-size:13.3px;line-height:1.45;font-weight:600;margin:14px 0 4px;padding:0;border:0"`,
 		`<a `, `<a style="color:inherit;font-size:inherit;text-decoration:none;font-weight:600" `,
 		`<blockquote>`, `<blockquote style="margin:8px 0;padding:0;border:0">`,
-		`<p>`, `<p style="font-size:16px;line-height:1.55;margin:8px 0">`,
+		`<p>`, `<p style="font-size:14px;line-height:1.55;margin:8px 0">`,
 		`<ul>`, `<ul style="margin:6px 0;padding-left:20px">`,
-		`<li>`, `<li style="font-size:16px;line-height:1.55;margin-bottom:6px">`).Replace(body)
+		`<li>`, `<li style="font-size:14px;line-height:1.55;margin-bottom:6px">`).Replace(body)
 }
 
 func RenderTemplate(title string, desc, text string) string {

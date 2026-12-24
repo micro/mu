@@ -94,6 +94,11 @@ func cacheArrival(e event.Record, m *service.SourceMessage, flush bool) error {
 		from = ""
 	}
 	thread.Add(thread.Message{Account: e.Account, Thread: th.ID, Role: thread.RolePerson, Text: text, Ref: ref, From: from, To: m.To, At: m.At, Source: &source, SourceHTML: m.HTML})
+	if e.Service == "mail" && from != "" {
+		if name, ok := m.Facts["from_name"].(string); ok && strings.TrimSpace(name) != "" {
+			thread.Join(e.Account, th.ID, thread.Party{Kind: thread.RolePerson, Key: from, Name: strings.TrimSpace(name)})
+		}
+	}
 	if flush {
 		return thread.Flush()
 	}
