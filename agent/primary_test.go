@@ -91,6 +91,12 @@ func TestPrimaryPanelAndQueuedSubmission(t *testing.T) {
 	if w.Code != http.StatusOK || !strings.Contains(w.Body.String(), `data-thread="`+id+`"`) || !strings.Contains(w.Body.String(), "first message") || strings.Contains(w.Body.String(), "old private chat") {
 		t.Fatal("panel failed to resume its dedicated primary conversation")
 	}
+	thread.Add(thread.Message{Account: owner, Thread: id, Role: thread.RolePerson, Text: `<img src=x onerror=alert(1)>`})
+	thread.Add(thread.Message{Account: owner, Thread: id, Role: thread.RoleAgent, Text: `<script>alert(2)</script>`})
+	w = panel()
+	if strings.Contains(w.Body.String(), `<img src=x onerror=alert(1)>`) || strings.Contains(w.Body.String(), `<script>alert(2)</script>`) || !strings.Contains(w.Body.String(), `&lt;img`) {
+		t.Fatal("primary transcript rendered untrusted text as HTML")
+	}
 	if w.Header().Get("Cache-Control") != "private, no-store" {
 		t.Fatal("primary panel is cacheable")
 	}
