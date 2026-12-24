@@ -376,10 +376,11 @@ func resolveMorningBrief(ctx context.Context, content BriefContent, err error, f
 		}
 		// A usable JSON response is not necessarily a usable briefing.
 		// Preserve a substantive model overview; otherwise use the supplied facts.
-		if len(strings.Fields(content.Overview)) < 8 {
+		overlong := len([]rune(strings.Join(strings.Fields(content.Overview), " "))) > morningOverviewLimit
+		if len(strings.Fields(content.Overview)) < 8 || overlong {
 			facts := fallback
 			facts.Headlines = groundedBriefHeadlines(nil, fallback.Headlines)
-			if overview := morningOverview(facts, true); overview != "" {
+			if overview := morningOverview(facts, true); overview != "" || overlong {
 				content.Overview = overview
 			}
 		}

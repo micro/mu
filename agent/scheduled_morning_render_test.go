@@ -194,6 +194,7 @@ func TestMorningOverviewFallsBackToGroundedFacts(t *testing.T) {
 		Day:       []BriefItem{{Text: "09:00 Breakfast"}},
 		Headlines: []BriefItem{{Title: "Rail service resumes", Text: "Repairs finished overnight.", URL: "https://example.com/rail"}},
 	}
+
 	got := renderMorningBrief(content, "", &events.Event{Zone: "UTC"}, time.Now(), "", false)
 	if !strings.Contains(got, "## Brief\n\nUpcoming: 09:00 Breakfast. Rail service resumes. Repairs finished overnight.") {
 		t.Fatal(got)
@@ -202,5 +203,31 @@ func TestMorningOverviewFallsBackToGroundedFacts(t *testing.T) {
 	got = renderMorningBrief(content, "", &events.Event{Zone: "UTC", WorldNews: &off}, time.Now(), "", false)
 	if strings.Contains(got, "Rail service resumes") || !strings.Contains(got, "## Brief") {
 		t.Fatal("news preference not respected", got)
+	}
+}
+
+func TestMorningOverviewStaysConciseWithoutClipping(t *testing.T) {
+	long := strings.Repeat("Unrelated detail. ", 30)
+	content := BriefContent{
+		Overview: long,
+		Day:      []BriefItem{{Text: "09:00 Breakfast"}},
+		Headlines: []BriefItem{
+			{Title: "Rail service resumes", Text: strings.Repeat("Very long context. ", 30)},
+			{Title: "Another story", Text: "Extra context."},
+		},
+		Markets: []BriefItem{{Title: "BTC", Text: "$100 (+2%)"}},
+	}
+	got := renderMorningBrief(content, "", &events.Event{Zone: "UTC"}, time.Now(), "", false)
+	overview := strings.SplitN(strings.SplitN(got, "## Brief\n\n", 2)[1], "\n", 2)[0]
+	if overview != "Upcoming: 09:00 Breakfast. Rail service resumes." || len([]rune(overview)) > morningOverviewLimit {
+		t.Fatal(overview)
+	}
+	if strings.Contains(overview, "…") || strings.Contains(overview, "Unrelated") {
+		t.Fatal("overview was clipped instead of replaced", overview)
+	}
+
+	content = BriefContent{Markets: []BriefItem{{Title: "BTC", Text: "$100 (+2%)"}}}
+	if got := morningOverview(content, false); got != "BTC: $100 (+2%)." {
+		t.Fatal(got)
 	}
 }
