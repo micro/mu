@@ -211,17 +211,18 @@ The current code review found two material gaps:
 - Inbox had a separate search renderer without the persistent accessible name
   provided by the shared search bar. Private search remains a CSRF-protected
   POST, with filter-preserving Clear and no search terms in the URL.
-- Home embeds Agent's composer and can open a selected owned thread, but it
-  does not provide the cross-page persistent, dismissible assistant described
-  in [#2532](https://github.com/micro/mu/issues/2532). That requires a separate
-  lifecycle and interaction design; do not describe the existing prompt as
-  implementing it. The module migration is also still outstanding.
+- Ask Micro opens Agent's queued composer in a dismissible shell panel. Its
+  dedicated account-scoped thread is created on first submission, not selected
+  from existing chats. Draft and scroll state are tab-local; a queued response
+  survives dismissal and navigation. Checkpoints, automatic cross-thread
+  retrieval and linked branches remain outstanding in
+  [#2532](https://github.com/micro/mu/issues/2532), as does module migration.
 
 Use the following journey checks when changing shared controls:
 
 | Journey | Canonical path and interaction |
 |---|---|
-| Home and Ask Micro | Home is a launcher; its prompt uses Agent's composer. Resume an owned conversation through its existing thread identity. |
+| Home and Ask Micro | Home and the shell open the same primary conversation through Agent's composer and the existing thread identity. |
 | Inbox and conversations | Inbox lists messages and chats; Agent owns the chat composer. Search is labelled and private; detail actions stay with the record. |
 | Apps | Explore or My apps opens an app on its own page; pinning is a separate shortcut action and does not share state. |
 | Studio | Create and manage apps, agents and workflows in Studio; use Apps for the resulting app. |

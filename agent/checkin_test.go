@@ -103,7 +103,8 @@ func TestImportedCheckinRemainsHistorical(t *testing.T) {
 	r.AddCookie(&http.Cookie{Name: "session", Value: session.Token})
 	page := httptest.NewRecorder()
 	inbox.Handler(page, r)
-	if page.Code != http.StatusOK || !strings.Contains(page.Body.String(), "How was your day?") || strings.Contains(page.Body.String(), "Ask Micro") || strings.Contains(page.Body.String(), ">Reply<") {
+	body := strings.SplitN(page.Body.String(), "</main>", 2)[0]
+	if page.Code != http.StatusOK || !strings.Contains(body, "How was your day?") || strings.Contains(body, "Ask Micro") || strings.Contains(body, ">Reply<") {
 		t.Fatalf("historical inbox page = %d: %s", page.Code, page.Body.String())
 	}
 }

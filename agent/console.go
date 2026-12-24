@@ -50,6 +50,10 @@ func consoleHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	view := consoleView(r)
+	if view == "primary" {
+		primaryPanelHandler(w, r)
+		return
+	}
 	if view == "new-chat" {
 		newChatHandler(w, r)
 		return

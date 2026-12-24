@@ -688,7 +688,8 @@ cost; rate limits stop bots.
 
 ## UI composition
 
-The signed-in front door is Home. Its prompt calls Agent directly, while
+The signed-in front door is Home. Ask Micro opens the shared dismissible shell
+panel for the account's dedicated primary Agent conversation, while
 service pages and small apps remain independently usable. Share navigation,
 renderers and controls across the product; keep one stylesheet and one browser
 script. Preserve backend APIs, protocols, account isolation, CSRF checks,

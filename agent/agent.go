@@ -690,7 +690,8 @@ func handleQuery(w http.ResponseWriter, r *http.Request) {
 		Model      string        `json:"model"`
 		Agent      string        `json:"agent"` // optional: user-defined agent id to answer as
 		MessageID  string        `json:"message_id"`
-		ContextID  string        `json:"context_id"`  // optional: prior flow to continue from
+		ContextID  string        `json:"context_id"` // optional: prior flow to continue from
+		Primary    bool          `json:"primary"`
 		StreamText bool          `json:"stream_text"` // opt-in answer deltas, followed by the final response
 		History    []struct {
 			Prompt string `json:"prompt"`
@@ -769,7 +770,7 @@ func handleQuery(w http.ResponseWriter, r *http.Request) {
 			app.RespondError(w, http.StatusForbidden, "This form could not be verified. Reopen the page and try again.")
 			return
 		}
-		id, err := queuePrompt(accountID, threadID, req.Prompt, req.MessageID, req.Agent, attachment, req.Context)
+		id, err := queuePrompt(accountID, threadID, req.Prompt, req.MessageID, req.Agent, attachment, req.Context, req.Primary)
 		if err != nil {
 			app.RespondError(w, http.StatusBadRequest, err.Error())
 			return
@@ -783,6 +784,10 @@ func handleQuery(w http.ResponseWriter, r *http.Request) {
 			title = th.Subject
 		}
 		app.RespondJSON(w, map[string]any{"thread": id, "title": title})
+		return
+	}
+	if req.Primary {
+		app.RespondError(w, http.StatusBadRequest, "Primary conversation requires a queued request")
 		return
 	}
 

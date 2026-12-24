@@ -87,9 +87,9 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 			app.NotFound(w, r, "Conversation not found")
 			return
 		}
-		prompt := agent.HomePrompt(acc.ID, conversation, auth.CSRFToken(r))
-		if conversation == nil && quota.Charging() && !acc.Admin && !acc.Agent && quota.Available(acc.ID) < quota.OperationCost(quota.OpAgentRun) {
-			prompt = `<p>Choose a plan or add credit to talk to Micro.</p><div class="form-actions"><a href="/pricing">Choose a plan</a><a href="/account/topup">Add credit</a></div>`
+		prompt := `<button type="button" class="ask-home-trigger" data-ask-open>Ask Micro</button>`
+		if conversation != nil {
+			prompt = agent.HomePrompt(acc.ID, conversation, auth.CSRFToken(r))
 		}
 		now := account.LocalNow(acc.ID)
 		header := `<div class="home-date"><time datetime="` + now.Format("2006-01-02") + `">` + now.Format("Monday, 2 January") + `</time><span id="home-weather">` + weatherLine(acc.ID) + `</span></div>`
