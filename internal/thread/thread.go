@@ -75,6 +75,9 @@ const (
 // whatever it says without interpreting it.
 type Thread struct {
 	Saved bool `json:"saved,omitempty"`
+	// Root identifies the account's continuing web conversation. It is
+	// independent of which conversation was most recently visited.
+	Root bool `json:"root,omitempty"`
 	// Imported marks a transcript restored from an account archive. Its
 	// provider identifiers remain useful provenance, but must not reconnect
 	// the history to new live traffic.
@@ -355,6 +358,56 @@ func OpenAt(account, client, key string, at time.Time) *Thread {
 	ownUnlocked(t)
 	save()
 	return t
+}
+
+// Root returns the account's continuing web conversation, creating it once
+// when needed. The store lock makes first access safe across concurrent opens.
+func Root(account string) *Thread {
+	ensure()
+	if account == "" {
+		return nil
+	}
+	mu.Lock()
+	defer mu.Unlock()
+
+	var root *Thread
+	dirtyRoot := false
+	for _, t := range owned[account] {
+		if !t.Root {
+			continue
+		}
+		if t.Imported || t.Client != WebClient || t.Agent != "" || t.Canonical != "" {
+			t.Root = false
+			dirtyRoot = true
+			continue
+		}
+		if root == nil {
+			root = t
+			continue
+		}
+		if t.ID < root.ID {
+			root.Root = false
+			root = t
+			dirtyRoot = true
+		} else {
+			t.Root = false
+			dirtyRoot = true
+		}
+	}
+	if root != nil {
+		if dirtyRoot {
+			save()
+		}
+		return root
+	}
+
+	now := time.Now().UTC()
+	root = &Thread{ID: newID(), Account: account, Client: WebClient, Key: "root",
+		Root: true, Started: now, Updated: now}
+	threads[root.ID] = root
+	ownUnlocked(root)
+	save()
+	return root
 }
 
 // Find returns an existing conversation, or nil.
