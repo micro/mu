@@ -97,6 +97,113 @@ string substitution in this repository. Preserve optional in-product Codex
 provider support and ChatGPT-facing client/MUCP integrations; they are product
 interfaces, not development-agent dependencies.
 
+## Self-managed engineering: implementation map
+
+This discovery for [#2522](https://github.com/micro/mu/issues/2522) supports
+the staged programme [#2521](https://github.com/micro/mu/issues/2521) and
+reconciles it with [#2519](https://github.com/micro/mu/issues/2519) and
+[#2520](https://github.com/micro/mu/pull/2520). It describes a proposed
+control plane, not an implemented autonomous agent.
+
+### Current capabilities and gaps
+
+| Need | Existing owner and evidence | Smallest missing capability |
+| --- | --- | --- |
+| Durable work and operator view | `service/tasks/run.go` records attempts; `agent/work/public.go` exposes submit, get, list and explicit retry; `agent/work/` presents `/work`. `agent/exec/events.go` reserves execution receipts. | Associate a Work item and attempts with an installation, repository, issue, assignment, PR and evidence; expose engineering state and blockers without a second task store. |
+| Agents and execution | `agent/native.go` filters services and enforces scope at dispatch; `agent/exec/` consumes work. | A narrowly authorised engineering action policy and GitHub adapter; ordinary agent tool grants are not authority to change a repository. |
+| Apps and Studio | `service/apps/` owns app records, permissions and lifecycle; `studio/workflows.go` authors and runs workflows using `agent/workflows.go`. | Neither Apps nor Studio is a GitHub executor. Reuse Work for engineering runs; do not make a parallel app, workflow engine or catalogue. |
+| Scheduling and delivery | `service/events/` owns schedules; `agent/schedule/system.go` validates system schedule identity and occurrence. `internal/event/durable.go` provides recoverable commits and at-least-once consumers. | Authenticate external GitHub arrivals and map delivery IDs to durable, deduplicated facts. Use explicit schedules only for bounded maintenance; do not start a permanent agent loop. |
+| Model providers and costs | `internal/model/micro.go`, `providers.go` and `preferred.go` already support AtlasCloud and other providers; `usage.go` and `meter.go` provide usage/metering primitives. `quota.json` and `x402/billing/` govern existing product charges. | Verify provider usage and balance availability; attribute calls and estimates to engineering runs and enforce atomic task/daily budgets, concurrency and a kill switch. Existing product credits and provider telemetry are not these hard limits. |
+| GitHub and Copilot | `.github/workflows/cla.yml` and `.github/scripts/cla.py` process PR/comment events for the separate CLA check; `internal/server/download.go` reads public release metadata. | No runtime issue/PR integration, GitHub webhook receiver or Copilot assignment implementation was found. Implement a narrowly scoped adapter and verify GitHub's supported assignment API and installation permissions; an `@copilot` comment is not an assignment. |
+| Audit and recovery | Work attempts/steps and execution receipts survive runs; `service/tasks/recovery.go` blocks interrupted work rather than replaying it. `internal/event/durable.go` checkpoints after handling, with possible redelivery. | Correlate external delivery, actor, authorization, intent, attempt, outcome and GitHub evidence in a durable operator-visible action history. Existing receipts are deduplication aids, not a complete engineering audit trail. |
+
+### Minimal Phase 1 flow
+
+```text
+GitHub event or authorised operator action
+  -> authenticate source, installation/repository and actor; apply opt-in policy
+  -> persist minimal event + delivery identity; deduplicate
+  -> create/update owned Work item linked to issue
+  -> record bounded plan, acceptance criteria and stop conditions
+  -> reserve assignment intent -> supported GitHub Copilot assignment
+  -> authenticated PR/check/review events -> reconcile GitHub state into Work
+  -> operator sees links, status, blockers and evidence; human decides next action
+```
+
+GitHub remains authoritative for issues, assignments, PRs, reviews and CI;
+Micro owns the correlated work, policy decisions and audit. Track check and
+review evidence against the current PR head, not an earlier commit. The
+assignment adapter must resolve ambiguous outcomes by reading GitHub before any
+retry; an event delivery ID alone cannot make a remote side effect atomic.
+When model budgets are unavailable, use an operator-supplied plan rather than
+silently starting unbounded paid inference.
+
+### Boundaries, lifecycle and failure handling
+
+- **Admission and tenancy:** An event is untrusted input, not an instruction or
+  an authorization grant. Verify the webhook signature over the raw body before
+  parsing, enforce size limits, bind installation and repository IDs to an
+  explicitly configured owner, and check eligible event types, actor and
+  operator-approved policy. A public issue author cannot grant execution.
+  Separate each owner's installations, credentials, Work and audit; reject
+  unknown, revoked or cross-tenant installations. Explicit operator actions
+  require their own authenticated, authorised and CSRF-protected entrypoint.
+- **Credentials and external text:** Use installation-scoped, least-privilege
+  GitHub credentials held server-side; never pass them to model prompts, app
+  sandboxes, issue bodies, URLs or logs. Store webhook secrets separately and
+  rotate/revoke them through an operator-controlled path. Treat issue text,
+  PR diffs, logs and model output as untrusted data; do not give them authority
+  to expand grants, exfiltrate private context or trigger extra actions.
+  Sending any private data to GitHub or a model provider needs explicit
+  recipient/action authorization, not merely read access.
+- **State and retention:** Store identifiers, timestamps, policy decisions,
+  state transitions, intent/outcome, bounded error details and links to
+  authoritative GitHub evidence; avoid storing raw payloads, secrets, private
+  repository contents or full CI logs in the event/audit record. Work retains
+  its existing owner-scoped lifecycle. Define retention, deletion and revocation
+  handling for the new correlation and audit records before deployment; never
+  silently delete GitHub's source records. Preserve enough evidence to resolve
+  an uncertain remote action without repeating it.
+- **Duplicates, failures and cancellation:** Deduplicate webhook deliveries and
+  logical transitions durably, reserve before external actions, and tolerate
+  out-of-order events by reconciling current GitHub state. A bad signature,
+  missing grant, exhausted budget or disabled switch fails closed. On timeout,
+  crash, rate limit, missing PR or inaccessible installation, show blocked or
+  uncertain state and require reconciliation; use bounded retries only when
+  safe. Cancellation prevents new actions and requests remote cancellation only
+  where supported; it must not claim an already dispatched action was undone.
+  Existing Work retry explicitly warns that side effects may repeat.
+- **Self-modification:** A compromised issue, dependency, generated change or
+  CI job could alter the control plane, leak production data or weaken its own
+  gates. Copilot runs on GitHub, not in the live Micro process; do not give
+  engineering runs production filesystem, customer data or deployment secrets.
+  Keep repository writes narrowly scoped and separate from credentials,
+  payments, destructive operations, merges, releases and production
+  deployment/restarts. Those consequential actions remain human-approved; a PR
+  and passing CI alone do not authorize deployment.
+
+### Dependency order and non-goals
+
+1. In [#2523](https://github.com/micro/mu/issues/2523), establish installation
+   ownership, authenticated admission, action authorization and durable
+   deduplication/audit before enabling assignment. Extend Work and verify the
+   supported Copilot assignment flow, then reconcile PR, current-head CI and
+   review events. Test two owners, replay, reordered deliveries, revoked
+   grants, ambiguous assignment, crash recovery and cancellation end to end.
+2. In [#2524](https://github.com/micro/mu/issues/2524), build on the existing
+   provider abstraction to add attributable usage and hard budget reservation
+   before paid planning or review. Test concurrent exhaustion, absent usage,
+   failures and the kill switch; do not infer provider balance from credits.
+3. In [#2525](https://github.com/micro/mu/issues/2525), establish explicit
+   capability separation and isolated execution before Micro itself runs
+   repository code or self-modifies. Bound filesystem, network, CPU, memory
+   and time; keep production credentials and other tenants outside the sandbox.
+
+This discovery introduces no automation, new orchestration framework, automatic
+merge/release/deployment, unrestricted self-modification, recurring polling
+agent, new paid spend or replacement for Copilot. Optional Codex and ChatGPT
+product integrations remain unchanged.
+
 ## Dependency-ordered implementation checklist
 
 1. **Pin the route contract before refactoring.** Inventory canonical paths,
