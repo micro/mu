@@ -32,12 +32,15 @@ Delegated work stays reachable from its conversation and Work history.
 ## Assistance within the space
 
 Micro is the built-in assistant. Ask Micro opens a dismissible panel across the
-signed-in shell, using one dedicated primary conversation per account. The
-first submitted message creates it; opening the panel does not create a thread
-or call a model. Existing chats remain separate in Inbox. Draft and scroll
-position are kept in the current browser tab; queued replies continue after
-dismissal or navigation. Expand the panel for more room. Apps and service pages
-remain independently useful: opening one never sends its contents to a model.
+signed-in shell, using one stable root conversation per account. The thread
+store resolves or creates the root when the panel opens; this performs no model
+work. Its identity survives reloads and devices. Existing chats remain separate
+and accessible in Inbox; imported history never becomes the root. The panel
+uses the existing queued composer, and its thread ID is passed as ordinary
+conversation context. Draft and scroll position are kept in the current browser
+tab; queued replies continue after dismissal or navigation. Expand the panel
+for more room. Apps and service pages remain independently useful: opening one
+never sends its contents to a model.
 
 The transcript is durable, but rolling checkpoints, automatic cross-thread
 retrieval and linked conversation branches remain future work.

@@ -65,9 +65,9 @@ dd{margin:0 0 12px;overflow-wrap:anywhere}
 .ask-panel-header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 12px;border-bottom:1px solid var(--border)}
 .ask-panel-header>div{display:flex;gap:8px}
 .ask-panel iframe{display:block;width:100%;flex:1;min-height:0;border:0}
-.primary-conversation .page{width:100%;margin:0}
-.primary-conversation main:has(.assistant-workspace){width:100%;padding:12px;box-sizing:border-box}
-.primary-conversation .assistant-toolbar{display:none}
+.root-conversation .page{width:100%;margin:0}
+.root-conversation main:has(.assistant-workspace){width:100%;padding:12px;box-sizing:border-box}
+.root-conversation .assistant-toolbar{display:none}
 @media(max-width:700px){
  .ask-panel{inset:8px 8px calc(8px + env(safe-area-inset-bottom));width:auto;height:auto}
  .ask-panel.is-expanded{inset:0}

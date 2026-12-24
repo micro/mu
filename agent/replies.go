@@ -333,31 +333,12 @@ func replyStatus(accountID, threadID string) string {
 // and conversation, even when the acceptance response was lost.
 var promptMu sync.Mutex
 
-func queuePrompt(account, id, text, ref, agent, attachment string, context ClientContext, primary ...bool) (string, error) {
+func queuePrompt(account, id, text, ref, agent, attachment string, context ClientContext) (string, error) {
 	if len(ref) < 16 || len(ref) > 128 || strings.TrimSpace(text) == "" || len([]rune(text)) > 8000 {
 		return "", fmt.Errorf("a message identifier and up to 8,000 characters are required")
 	}
 	promptMu.Lock()
 	defer promptMu.Unlock()
-	if len(primary) > 0 && primary[0] {
-		if agent != "" || attachment != "" {
-			return "", fmt.Errorf("invalid primary conversation")
-		}
-		current := primaryConversation(account)
-		if id != "" && (current == nil || current.ID != id) {
-			return "", fmt.Errorf("invalid primary conversation")
-		}
-		if current == nil {
-			if reason, ok := affordable(account); !ok {
-				return "", fmt.Errorf("%s", reason)
-			}
-			current = openPrimaryConversation(account)
-			if current == nil {
-				return "", fmt.Errorf("invalid account")
-			}
-		}
-		id = current.ID
-	}
 	if id == "" {
 		sum := sha256.Sum256([]byte(ref))
 		key := "prompt:" + hex.EncodeToString(sum[:])

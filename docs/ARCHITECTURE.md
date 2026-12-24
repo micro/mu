@@ -222,7 +222,7 @@ Use the following journey checks when changing shared controls:
 
 | Journey | Canonical path and interaction |
 |---|---|
-| Home and Ask Micro | Home and the shell open the same primary conversation through Agent's composer and the existing thread identity. |
+| Home and Ask Micro | The shell resolves the account's stable root conversation in `internal/thread`; the panel submits its existing thread ID through Agent's queued composer. This does not adopt or merge another chat. |
 | Inbox and conversations | Inbox lists messages and chats; Agent owns the chat composer. Search is labelled and private; detail actions stay with the record. |
 | Apps | Explore or My apps opens an app on its own page; pinning is a separate shortcut action and does not share state. |
 | Studio | Create and manage apps, agents and workflows in Studio; use Apps for the resulting app. |

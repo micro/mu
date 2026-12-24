@@ -19,13 +19,13 @@ import (
 	"mu/internal/thread"
 )
 
-func TestPrimaryPanelBrowser(t *testing.T) {
+func TestRootPanelBrowser(t *testing.T) {
 	chrome := os.Getenv("CHROME_PATH")
 	if testing.Short() || chrome == "" {
 		t.Skip("requires Chrome")
 	}
 	t.Setenv("HOME", t.TempDir())
-	const owner = "primary_browser_owner"
+	const owner = "root_browser_owner"
 	auth.SetAccountForTest(&auth.Account{ID: owner, Approved: true, Admin: true})
 	defer auth.RemoveAccountForTest(owner)
 	session, err := auth.CreateSession(owner)
@@ -39,7 +39,7 @@ func TestPrimaryPanelBrowser(t *testing.T) {
 	replies.once.Do(func() {})
 	replies.jobs = map[string]pendingReply{}
 	replies.active = map[string]string{}
-	th := openPrimaryConversation(owner)
+	th := thread.Root(owner)
 	for i := 0; i < 30; i++ {
 		role := thread.RolePerson
 		if i%2 == 1 {
@@ -90,7 +90,7 @@ func TestPrimaryPanelBrowser(t *testing.T) {
 			if err := chromedp.Run(ctx, chromedp.CaptureScreenshot(&image)); err != nil {
 				t.Fatal(err)
 			}
-			if err := os.WriteFile(filepath.Join(dir, fmt.Sprintf("primary-%d.png", width)), image, 0600); err != nil {
+			if err := os.WriteFile(filepath.Join(dir, fmt.Sprintf("root-%d.png", width)), image, 0600); err != nil {
 				t.Fatal(err)
 			}
 		}
@@ -156,6 +156,6 @@ func TestPrimaryPanelBrowser(t *testing.T) {
 		t.Fatal(err)
 	}
 	if ownerThread != th.ID || !Pending(owner, th.ID) {
-		t.Fatal("queued work or primary identity was lost")
+		t.Fatal("queued work or root identity was lost")
 	}
 }
