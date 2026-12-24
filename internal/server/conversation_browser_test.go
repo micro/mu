@@ -126,10 +126,10 @@ func TestConversationSurfacesBrowser(t *testing.T) {
 		if err := chromedp.Run(ctx, chromedp.Evaluate(`(()=>{const bar=document.querySelector('.ib-toolbar'),mail=document.querySelector('.ib-mail-byline'),article=document.querySelector('.morning-brief'),h2=article.querySelector('h2'),h3=article.querySelector('h3'),items=bar.querySelector('.ib-toolbar-actions');return mail.querySelectorAll('time').length===1&&!mail.querySelector('details').open&&!document.querySelector('.ib-started')&&parseFloat(getComputedStyle(h2).fontSize)>parseFloat(getComputedStyle(h3).fontSize)&&Math.abs(bar.getBoundingClientRect().height-items.getBoundingClientRect().height)<4&&document.documentElement.scrollWidth<=innerWidth+1})()`, &compact)); err != nil || !compact {
 			t.Fatalf("width %d: brief hierarchy or inbox metadata/toolbar regressed: %v", width, err)
 		}
-		if err := chromedp.Run(ctx, chromedp.Evaluate(`(()=>{const d=document.querySelector('.ib-address-details'),s=d.querySelector('summary');return s.textContent==='to Asim'&&document.querySelector('.ib-who-l').textContent==='Micro'&&getComputedStyle(s,'::before').content.includes('▸')})()`, &compact)); err != nil || !compact {
+		if err := chromedp.Run(ctx, chromedp.Evaluate(`(()=>{const d=document.querySelector('.ib-address-details'),s=d.querySelector('summary');return s.textContent==='to Asim'&&document.querySelector('.ib-who-l').textContent==='Micro'&&getComputedStyle(s,'::before').content.includes('+')})()`, &compact)); err != nil || !compact {
 			t.Fatalf("width %d: collapsed address details: %v", width, err)
 		}
-		if err := chromedp.Run(ctx, chromedp.Click(".ib-address-details summary", chromedp.ByQuery), chromedp.Evaluate(`(()=>{const d=document.querySelector('.ib-address-details');return d.open&&d.innerText.includes('agent@')&&d.innerText.includes('+brief@')&&getComputedStyle(d.querySelector('summary'),'::before').content.includes('▾')})()`, &compact)); err != nil || !compact {
+		if err := chromedp.Run(ctx, chromedp.Click(".ib-address-details summary", chromedp.ByQuery), chromedp.Evaluate(`(()=>{const d=document.querySelector('.ib-address-details');return d.open&&d.innerText.includes('agent@')&&d.innerText.includes('+brief@')&&getComputedStyle(d.querySelector('summary'),'::before').content.includes('−')})()`, &compact)); err != nil || !compact {
 			t.Fatalf("width %d: expanded address details: %v", width, err)
 		}
 		capture(fmt.Sprintf("inbox-brief-addresses-%d", width))

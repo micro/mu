@@ -610,8 +610,8 @@ form:not(.form-action)>:is(button,.btn)+p{margin-top:10px}
 .action-menu :is(button,.btn){margin:0}
 summary{cursor:pointer;list-style:none;display:flex;align-items:baseline;gap:8px}
 summary::-webkit-details-marker{display:none}
-summary::before{content:'▸';display:inline-block;flex:none;width:1em;font-weight:var(--font-weight-medium)}
-details[open]>summary::before{content:'▾'}
+summary::before{content:'+';display:inline-block;flex:none;width:1em;font-weight:var(--font-weight-medium)}
+details[open]>summary::before{content:'−'}
 details>summary+*{margin-top:12px}
 /* Native details contents do not participate in the outer flex gap. */
 details.record-card{display:block;padding-block:12px}
