@@ -512,7 +512,7 @@ func messageBlock(accountID string, t *thread.Thread, m thread.Message, subject 
 		rendered = mail.Rendered(&mail.Message{Body: m.Text, FromID: m.From})
 	}
 	if rendered != "" {
-		return `<div class="ib-msg card page-stack ib-person">` + mailByline(who, m) +
+		return `<div class="ib-msg card page-stack ib-person">` + mailByline(accountID, who, m) +
 			`<div class="ib-body">` + rendered + `</div></div>`
 	}
 	// What they wrote, and — folded away — the part of it that is this
@@ -522,7 +522,7 @@ func messageBlock(accountID string, t *thread.Thread, m thread.Message, subject 
 	// renderer above and come out with working links, and what a person wrote
 	// came out as text — so the same URL in the same conversation was clickable
 	// on one line and not on the next. See app.Linkify for the ordering.
-	return `<div class="ib-msg card page-stack ib-person">` + mailByline(who, m) +
+	return `<div class="ib-msg card page-stack ib-person">` + mailByline(accountID, who, m) +
 		`<div class="ib-body ib-typed">` + app.Linkify(html.EscapeString(body)) + `</div>` +
 		quotedBlock(quote) + `</div>`
 }
@@ -603,8 +603,8 @@ func runTools(workflow string) string {
 
 // mailByline shows the sender and one timestamp, with full addresses on
 // demand. Keep the recipient visible so aliases and mailbox identity are clear.
-func mailByline(who string, m thread.Message) string {
-	return `<div class="ib-mail-byline">` + fromLine(who, m.At) + addressLine(m) + `</div>`
+func mailByline(accountID, who string, m thread.Message) string {
+	return `<div class="ib-mail-byline">` + fromLine(who, m.At) + addressLine(accountID, m) + `</div>`
 }
 
 // addressLine is who a message was from and who it was sent to, in full.
@@ -621,7 +621,7 @@ func mailByline(who string, m thread.Message) string {
 //
 // Empty for anything with neither, which is every message you wrote yourself —
 // "From: you, To: nobody" is furniture on your own words.
-func addressLine(m thread.Message) string {
+func addressLine(accountID string, m thread.Message) string {
 	from := strings.TrimSpace(m.From)
 	to := strings.TrimSpace(m.To)
 	if from == "" && to == "" {
@@ -636,7 +636,13 @@ func addressLine(m thread.Message) string {
 	}
 	label := "Message details"
 	if to != "" {
-		label = "to " + to
+		name := to
+		if ownAddress(accountID, to) || (strings.EqualFold(mail.LocalRecipient(to), accountID) && strings.HasSuffix(strings.ToLower(to), "@"+strings.ToLower(mail.ConfiguredDomain()))) {
+			if acc, err := auth.GetAccount(accountID); err == nil && strings.TrimSpace(acc.Name) != "" {
+				name = strings.TrimSpace(acc.Name)
+			}
+		}
+		label = "to " + name
 	}
 	return `<details class="ib-address-details"><summary>` + html.EscapeString(label) + `</summary><div class="ib-addrs text-muted">` +
 		strings.Join(parts, "") + `</div></details>`

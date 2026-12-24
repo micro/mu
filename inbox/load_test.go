@@ -1,6 +1,7 @@
 package inbox
 
 import (
+	"mu/internal/auth"
 	"mu/internal/event"
 	"mu/internal/service"
 	"mu/internal/thread"
@@ -19,6 +20,7 @@ func TestProjectionReplaysWithoutDuplicatesOrReadStateReset(t *testing.T) {
 	if err := cacheArrival(e, m, true); err != nil {
 		t.Fatal(err)
 	}
+
 	th := thread.ByRef("owner", "message-id")
 	if th == nil {
 		t.Fatal("missing thread")
@@ -45,6 +47,32 @@ func TestProjectionReplaysWithoutDuplicatesOrReadStateReset(t *testing.T) {
 		t.Fatal("deleted HTML retained")
 	}
 }
+func TestMailProjectionPreservesDisplayNames(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	t.Setenv("MAIL_DOMAIN", "micro.test")
+	const owner = "mail_names_owner"
+	auth.SetAccountForTest(&auth.Account{ID: owner, Name: "Asim & Co"})
+	defer auth.RemoveAccountForTest(owner)
+	e := event.Record{Service: "mail", Account: owner, Resource: "named-source"}
+	m := &service.SourceMessage{Ref: "named-ref", Conversation: "named-conversation", Text: "Good morning", From: "agent@micro.test", To: owner + "+brief@micro.test", Facts: map[string]interface{}{"from_name": "Micro"}}
+	if err := cacheArrival(e, m, true); err != nil {
+		t.Fatal(err)
+	}
+	th := thread.ByRef(owner, m.Ref)
+	got := messageBlock(owner, th, thread.Messages(owner, th.ID, 0)[0], "")
+	for _, want := range []string{`>Micro</`, `<summary>to Asim &amp; Co</summary>`, `agent@micro.test`, owner + `+brief@micro.test`} {
+		if !strings.Contains(got, want) {
+			t.Errorf("missing %q in %s", want, got)
+		}
+	}
+	for _, to := range []string{"someone@else.test", owner + "+brief@else.test"} {
+		got := addressLine(owner, thread.Message{To: to})
+		if !strings.Contains(got, "<summary>to "+to+"</summary>") {
+			t.Errorf("unexpected recipient label: %s", got)
+		}
+	}
+}
+
 func TestOutgoingChatIsReadAndHistoricalArrivalKeepsTime(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
 	at := time.Now().Add(-24 * time.Hour)

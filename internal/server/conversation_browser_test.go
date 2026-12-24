@@ -28,7 +28,7 @@ func TestConversationSurfacesBrowser(t *testing.T) {
 		t.Skip("requires Chrome")
 	}
 	const owner = "conversation_ui_fixture"
-	auth.SetAccountForTest(&auth.Account{ID: owner, Approved: true, Admin: true})
+	auth.SetAccountForTest(&auth.Account{ID: owner, Name: "Asim", Approved: true, Admin: true})
 	defer auth.RemoveAccountForTest(owner)
 	session, err := auth.CreateSession(owner)
 	if err != nil {
@@ -50,6 +50,7 @@ func TestConversationSurfacesBrowser(t *testing.T) {
 	thread.Name(owner, briefMail.ID, "Morning brief")
 	briefText := "Good morning.\n\nIt’s Monday.\n\n## Brief\n\nRail services have resumed after repairs.\n\n## Upcoming\n\n- Breakfast\n\n## Headlines\n\n### Rail services resume\n\nRepairs finished overnight."
 	thread.Add(thread.Message{Account: owner, Thread: briefMail.ID, From: "agent@" + mail.ConfiguredDomain(), To: owner + "+brief@" + mail.ConfiguredDomain(), Role: thread.RolePerson, Text: briefText, Source: &thread.Source{Service: "mail", ID: "ui-brief-source"}, SourceHTML: app.RenderString(briefText)})
+	thread.Join(owner, briefMail.ID, thread.Party{Kind: thread.RolePerson, Key: "agent@" + mail.ConfiguredDomain(), Name: "Micro"})
 	chat := thread.Open(owner, thread.WebClient, "ui-chat")
 	thread.Name(owner, chat.ID, "Planning Saturday")
 	thread.Add(thread.Message{Account: owner, Thread: chat.ID, Role: thread.RolePerson, Text: "Help me plan a day out by train."})
@@ -125,6 +126,13 @@ func TestConversationSurfacesBrowser(t *testing.T) {
 		if err := chromedp.Run(ctx, chromedp.Evaluate(`(()=>{const bar=document.querySelector('.ib-toolbar'),mail=document.querySelector('.ib-mail-byline'),article=document.querySelector('.morning-brief'),h2=article.querySelector('h2'),h3=article.querySelector('h3'),items=bar.querySelector('.ib-toolbar-actions');return mail.querySelectorAll('time').length===1&&!mail.querySelector('details').open&&!document.querySelector('.ib-started')&&parseFloat(getComputedStyle(h2).fontSize)>parseFloat(getComputedStyle(h3).fontSize)&&Math.abs(bar.getBoundingClientRect().height-items.getBoundingClientRect().height)<4&&document.documentElement.scrollWidth<=innerWidth+1})()`, &compact)); err != nil || !compact {
 			t.Fatalf("width %d: brief hierarchy or inbox metadata/toolbar regressed: %v", width, err)
 		}
+		if err := chromedp.Run(ctx, chromedp.Evaluate(`(()=>{const d=document.querySelector('.ib-address-details'),s=d.querySelector('summary');return s.textContent==='to Asim'&&document.querySelector('.ib-who-l').textContent==='Micro'&&getComputedStyle(s,'::before').content.includes('+')})()`, &compact)); err != nil || !compact {
+			t.Fatalf("width %d: collapsed address details: %v", width, err)
+		}
+		if err := chromedp.Run(ctx, chromedp.Click(".ib-address-details summary", chromedp.ByQuery), chromedp.Evaluate(`(()=>{const d=document.querySelector('.ib-address-details');return d.open&&d.innerText.includes('agent@')&&d.innerText.includes('+brief@')&&getComputedStyle(d.querySelector('summary'),'::before').content.includes('−')})()`, &compact)); err != nil || !compact {
+			t.Fatalf("width %d: expanded address details: %v", width, err)
+		}
+		capture(fmt.Sprintf("inbox-brief-addresses-%d", width))
 		if err := chromedp.Run(ctx, chromedp.Navigate(srv.URL+"/inbox?id="+chat.ID), chromedp.WaitVisible(".assistant-transcript", chromedp.ByQuery), chromedp.Evaluate(`document.querySelectorAll('.ib-pager a').length>0 && [...document.querySelectorAll('.ib-pager a')].every(a=>a.pathname==='/inbox') && [...document.querySelectorAll('.ib-reply a')].some(a=>a.textContent==='Open chat') && location.pathname==='/inbox' && !document.querySelector('.ib-compose')`, &compact)); err != nil || !compact {
 			t.Fatalf("width %d: assistant preview must keep Inbox controls: %v", width, err)
 		}

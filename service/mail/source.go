@@ -37,6 +37,7 @@ func (Server) Source(ctx context.Context, req *service.SourceRequest, rsp *servi
 		conv = m.ThreadID
 	}
 	rsp.Item = &service.SourceMessage{ID: m.ID, Ref: m.MessageID, Conversation: conv, Subject: m.Subject, Text: text, HTML: rendered, From: m.FromID, To: deliveredTo(owner, m.Tag), At: m.CreatedAt}
+	rsp.Item.Facts = map[string]interface{}{"from_name": m.From}
 	rsp.Item.InReplyTo, rsp.Item.References = m.InReplyTo, m.References
 	if m.ToID != owner && m.To != "" {
 		rsp.Item.To = m.To
