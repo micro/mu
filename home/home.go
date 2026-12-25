@@ -17,6 +17,7 @@ import (
 	"mu/inbox"
 	"mu/internal/app"
 	"mu/internal/auth"
+	"mu/internal/thread"
 	"mu/internal/quota"
 	"mu/service/apps"
 	"mu/service/blog"
@@ -82,15 +83,19 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if view == "overview" && r.URL.Query().Get("view") != "overview" && !app.WantsJSON(r) {
-		conversation := agent.HomeConversation(acc.ID, r.URL.Query().Get("ask"))
-		if r.URL.Query().Get("ask") != "" && conversation == nil {
-			app.NotFound(w, r, "Conversation not found")
-			return
+		ask := r.URL.Query().Get("ask")
+		var conversation *thread.Thread
+		if ask != "" {
+			conversation = agent.HomeConversation(acc.ID, ask)
+			if conversation == nil {
+				app.NotFound(w, r, "Conversation not found")
+				return
+			}
+		} else {
+			// Home is the continuing Micro conversation, not a one-question launcher.
+			conversation = agent.RecentConversation(acc.ID, "")
 		}
-		prompt := `<button type="button" class="ask-home-trigger" data-ask-open>Ask Micro</button>`
-		if conversation != nil {
-			prompt = agent.HomePrompt(acc.ID, conversation, auth.CSRFToken(r))
-		}
+		prompt := agent.HomePrompt(acc.ID, conversation, auth.CSRFToken(r))
 		now := account.LocalNow(acc.ID)
 		header := `<div class="home-date"><time datetime="` + now.Format("2006-01-02") + `">` + now.Format("Monday, 2 January") + `</time><span id="home-weather">` + weatherLine(acc.ID) + `</span></div>`
 		app.Respond(w, r, app.Response{Title: "Home", HTML: app.PageControls("", tabs("overview"), header) + workspace(acc.ID, prompt+`<span class="home-links"><a href="/search">Search workspace</a><a href="/inbox?view=chats">All chats</a></span>`)})
