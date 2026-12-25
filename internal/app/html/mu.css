@@ -57,21 +57,11 @@ dd{margin:0 0 12px;overflow-wrap:anywhere}
 .command-page header{flex-shrink:0}
 .command-page main{flex:1;min-height:0;padding:24px 0 0;display:flex;flex-direction:column;align-items:stretch}
 .conversation{display:flex;flex-direction:column;flex:1;min-width:0;min-height:0}
-.ask-trigger{grid-column:1;justify-self:start}
-.ask-home-trigger{width:100%;text-align:left}
-.ask-panel{position:fixed;z-index:100;right:var(--page-gutter);bottom:20px;width:min(460px,calc(100vw - 32px));height:min(680px,calc(100dvh - 40px));display:flex;flex-direction:column;background:var(--surface-raised);border:1px solid var(--border);border-radius:12px;overflow:hidden}
-.ask-panel[hidden]{display:none}
-.ask-panel.is-expanded{inset:12px;width:auto;height:auto}
-.ask-panel-header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 12px;border-bottom:1px solid var(--border)}
-.ask-panel-header>div{display:flex;gap:8px}
-.ask-panel iframe{display:block;width:100%;flex:1;min-height:0;border:0}
-.root-conversation .page{width:100%;margin:0}
-.root-conversation main:has(.assistant-workspace){width:100%;padding:12px;box-sizing:border-box}
-.root-conversation .assistant-toolbar{display:none}
-@media(max-width:700px){
- .ask-panel{inset:8px 8px calc(8px + env(safe-area-inset-bottom));width:auto;height:auto}
- .ask-panel.is-expanded{inset:0}
-}
+.ask-trigger{grid-column:1;justify-self:start;display:inline-flex;align-items:center;min-height:36px;padding:4px 8px;color:inherit;text-decoration:none;font-weight:var(--font-weight-medium)}
+.ask-trigger:hover{text-decoration:none;background:var(--bg-secondary,#f4f4f4);border-radius:8px}
+.home-chat-heading{font-size:.95rem;font-weight:var(--font-weight-medium);margin:0 0 12px}
+.home-launcher [data-home-prompt],.home-launcher [data-home-prompt] .assistant-workspace,.home-launcher [data-home-prompt] .conversation{width:100%;max-width:none;min-width:0;margin-inline:0}
+.home-launcher [data-home-prompt] #responses{max-height:none;overflow:visible}
 .prompt-panel{flex-shrink:0;width:100%;min-width:0;margin-block:auto;position:relative;z-index:2;background:transparent}
 .prompt-welcome{text-align:center;margin:0}
 .prompt-welcome h1{font-size:28px;line-height:1.2;margin:0 0 6px}
@@ -1856,11 +1846,8 @@ a.traffic-row:focus-visible{outline:2px solid var(--text-primary);outline-offset
 .home-launcher [data-home-prompt] .assistant-toolbar{display:none}
 .home-launcher [data-home-prompt] .assistant-workspace{min-height:0}
 .home-launcher [data-home-prompt] .prompt-panel{margin:0}
-.home-launcher [data-home-prompt] #responses{max-height:45dvh;overflow:auto;overscroll-behavior-y:contain}
+.home-launcher [data-home-prompt] #responses{max-height:none;overflow:visible;overscroll-behavior:auto}
 /* The quick answer is a single card; the composer is a separate control. */
-.home-answer-card{order:1;background:var(--surface-raised);border-radius:var(--border-radius);box-shadow:var(--surface-shadow);margin-block-end:var(--space-4);min-width:0}
-.home-answer-card:has(#responses:empty){display:none}
-.home-launcher [data-home-prompt] .home-answer-card #responses{background:transparent;box-shadow:none;border-radius:0}
 .home-launcher [data-home-prompt] #responses>.turn:last-child{min-height:0}
 .home-launcher [data-home-prompt] #responses>.turn{padding-block:12px}
 .home-launcher [data-home-prompt] #responses>.turn:first-child{padding-top:0}
