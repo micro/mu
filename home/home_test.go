@@ -58,7 +58,7 @@ func TestHomeOverviewIsPrivateAndDoesNotRepeatDailyBrief(t *testing.T) {
 				strings.Contains(body, "<h2>Ask Micro</h2>") || !strings.Contains(body, `href="/inbox?view=chats">All chats</a>`) {
 				t.Fatal("missing accessible Home composer or chat history link, or redundant prompt heading")
 			}
-			for _, want := range []string{`data-root="true"`, `aria-label="Open @Micro conversation"`, `aria-label="Main navigation"`} {
+			for _, want := range []string{`data-home-root="true"`, `aria-label="Open @Micro conversation"`, `aria-label="Main navigation"`} {
 				if !strings.Contains(body, want) {
 					t.Fatalf("missing %q", want)
 				}
