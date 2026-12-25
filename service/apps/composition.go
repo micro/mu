@@ -40,9 +40,9 @@ func connectionFields(c buildConnections) string {
 	if c.Services != "" || c.Method != "" || c.Agent {
 		b.WriteString(" open")
 	}
-	b.WriteString(`><summary>Services and Ask Micro (optional)</summary><div class="page-stack">`)
+	b.WriteString(`><summary>Services and Ask Micro (optional)</summary><div class="page-stack"><p class="text-muted">You can generate an app without connecting anything.</p>`)
 	if choices := buildServices(); len(choices) > 0 {
-		b.WriteString(`<p>Choose services for live public data. Skip this if your app works on its own.</p><label class="check-label" hidden><input type="checkbox" data-all-services> Select all services</label><div class="app-services">`)
+		b.WriteString(`<p>Choose services for live public data.</p><label class="check-label" hidden><input type="checkbox" data-all-services> Select all services</label><div class="choices">`)
 		for _, s := range choices {
 			checked := ""
 			if legacy == s.Name || strings.Contains(","+c.Services+",", ","+s.Name+",") {
@@ -52,7 +52,7 @@ func connectionFields(c buildConnections) string {
 		}
 		b.WriteString(`</div>`)
 	}
-	b.WriteString(`<div><label class="check-label"><input type="checkbox" name="app_agent" value="micro"`)
+	b.WriteString(`<div class="form-group"><label class="check-label"><input type="checkbox" name="app_agent" value="micro"`)
 	if c.Agent {
 		b.WriteString(" checked")
 	}

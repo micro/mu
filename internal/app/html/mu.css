@@ -1771,12 +1771,6 @@ a.traffic-row:focus-visible{outline:2px solid var(--text-primary);outline-offset
 .app-home-bar{justify-content:space-between;padding:6px 16px;border-bottom:1px solid var(--border);background:var(--surface);flex-shrink:0}
 .app-home-bar>.record-title{flex:1 1 0;text-align:center}
 .app-home-bar button[name=shortcut]{display:inline-block}
-.app-connections summary{cursor:pointer;padding-block:var(--space-2)}
-.app-connections .page-stack{padding-top:var(--space-3);gap:var(--space-3)}
-.app-connections .check-label{min-height:44px;cursor:pointer;overflow-wrap:anywhere}
-.app-connections .check-label[hidden]{display:none}
-.app-connections .text-muted{margin:0}
-.app-services{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(10rem,100%),1fr));column-gap:var(--space-3);max-height:16rem;overflow:auto;border-block:1px solid var(--border)}
 .app-sharing [role=status]:empty{display:none}
 .app-sharing{width:100%;max-width:var(--form-width);overflow-wrap:anywhere}
 .app-sharing fieldset{margin:0;padding:0;border:0;min-width:0}
