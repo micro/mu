@@ -154,21 +154,7 @@ func pinControl(r *http.Request, name string, pinned bool) string {
 		`</button></form>`
 }
 
-// serviceGrid is the person's lens: one tile per service you can open.
-//
-// A grid rather than the list this replaced in the sidebar. Twenty tiles are
-// scanned in a look; twenty list rows are read one at a time, and stop being
-// read.
-//
-// Headless services are not here. They were briefly, on the argument that a
-// service with no page is still something this instance runs — but a tile you
-// cannot open, in a lens whose promise is "what you can open", is not proof of
-// anything. Index had no icon either, because a service with no page never
-// needed one, and it linked to /mcp, which is not what a tile that looks like
-// the others should do. They are in the Tools lens, where index_search is a
-// thing an agent can actually call.
-//
-// Each entry carries a pin for Home; the directory shows everything available.
+// serviceGrid lists services alphabetically by display name, including the Apps entry.
 func serviceGrid(r *http.Request) string {
 
 	query := strings.TrimSpace(r.URL.Query().Get("q"))
@@ -176,54 +162,39 @@ func serviceGrid(r *http.Request) string {
 	b.WriteString(`<form class="search-bar" data-service-filter method="GET" action="/services"><input type="search" name="q" aria-label="Find a service" placeholder="Find a service" value="` + html.EscapeString(query) + `"><button type="submit">Search</button></form>`)
 	count := 0
 	b.WriteString(`<div class="directory-list service-directory">`)
-	// Keep every registered service visible; group by purpose, not implementation.
-	specs := service.Nav()
-	for _, section := range []string{"Personal tools", "Information", "Integrations"} {
-		groupHidden := " hidden"
-		for _, s := range specs {
-			if serviceSection(s.Name) == section && strings.Contains(strings.ToLower(s.Name+" "+s.NavLabel()+" "+s.Description), strings.ToLower(query)) {
-				groupHidden = ""
-				break
-			}
+	filter := strings.ToLower(query)
+	for _, s := range service.Nav() {
+		search := strings.ToLower(s.Name + " " + s.NavLabel() + " " + s.Description)
+		hidden := ""
+		if query != "" && !strings.Contains(search, filter) {
+			hidden = " hidden"
+		} else {
+			count++
 		}
-		b.WriteString(`<section class="record-card section-stack" data-service-group` + groupHidden + `><h2>` + section + `</h2>`)
-		for _, s := range specs {
-			if serviceSection(s.Name) != section {
-				continue
-			}
-			search := strings.ToLower(s.Name + " " + s.NavLabel() + " " + s.Description)
-			hidden := ""
-			if query != "" && !strings.Contains(search, strings.ToLower(query)) {
-				hidden = " hidden"
-			} else {
-				count++
-			}
-			b.WriteString(`<div class="directory-row directory-card" data-service-search="` + html.EscapeString(search) + `"` + hidden + `>`)
-			destination := s.Page
-			if destination == "" {
-				destination = "/services/" + url.PathEscape(s.Name)
-			}
-			open := `<a class="directory-content" href="` + html.EscapeString(destination) + `">`
-			close := `</a>`
-			b.WriteString(open)
-			b.WriteString(app.ServiceIcon(s) + `<span class="directory-heading">` + html.EscapeString(s.NavLabel()) + `</span>`)
-			b.WriteString(`<span class="directory-description">` + html.EscapeString(s.Description) + `</span>`)
+		b.WriteString(`<div class="directory-row directory-card" data-service-search="` + html.EscapeString(search) + `"` + hidden + `>`)
+		destination := s.Page
+		if destination == "" {
+			destination = "/services/" + url.PathEscape(s.Name)
+		}
+		open := `<a class="directory-content" href="` + html.EscapeString(destination) + `">`
+		close := `</a>`
+		b.WriteString(open)
+		b.WriteString(app.ServiceIcon(s) + `<span class="directory-heading">` + html.EscapeString(s.NavLabel()) + `</span>`)
+		b.WriteString(`<span class="directory-description">` + html.EscapeString(s.Description) + `</span>`)
 
-			b.WriteString(close)
-			if _, acc := auth.TrySession(r); acc != nil {
-				pinned := false
-				for _, name := range acc.PinnedServices() {
-					if name == s.Name {
-						pinned = true
-						break
-					}
+		b.WriteString(close)
+		if _, acc := auth.TrySession(r); acc != nil {
+			pinned := false
+			for _, name := range acc.PinnedServices() {
+				if name == s.Name {
+					pinned = true
+					break
 				}
-				b.WriteString(pinControl(r, s.Name, pinned))
 			}
-
-			b.WriteString(`</div>`)
+			b.WriteString(pinControl(r, s.Name, pinned))
 		}
-		b.WriteString(`</section>`)
+
+		b.WriteString(`</div>`)
 	}
 	b.WriteString(`</div>`)
 	hidden := " hidden"
@@ -232,17 +203,6 @@ func serviceGrid(r *http.Request) string {
 	}
 	b.WriteString(`<p class="text-muted" data-service-empty role="status"` + hidden + `>No matching services.</p>`)
 	return b.String()
-}
-
-func serviceSection(name string) string {
-	switch name {
-	case "alerts", "apps", "archive", "bookmarks", "chat", "contacts", "docs", "events", "files", "forms", "groups", "mail", "notes", "notify", "recall", "tasks", "users":
-		return "Personal tools"
-	case "blog", "flights", "food", "hazards", "islam", "maps", "markets", "news", "places", "prayer", "routes", "transit", "video", "weather", "web":
-		return "Information"
-	default:
-		return "Integrations"
-	}
 }
 
 // groupAnchor is a service label as a URL fragment, so the count on a service

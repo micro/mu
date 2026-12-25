@@ -2132,7 +2132,6 @@ if (typeof document !== 'undefined') {
         card.hidden = !card.dataset.serviceSearch.includes(query);
         if (!card.hidden) count++;
       });
-      document.querySelectorAll('[data-service-group]').forEach(group => { group.hidden = !group.querySelector('[data-service-search]:not([hidden])'); });
       if (empty) empty.hidden = count !== 0;
     };
     input.addEventListener('input', filter);
