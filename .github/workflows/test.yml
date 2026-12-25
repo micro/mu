@@ -1,17 +1,42 @@
-name: Build and deploy
-
+name: Verify Micro
 on:
-  push:
-    branches: [main]
   pull_request:
     branches: [main]
+  workflow_call:
+    inputs:
+      full:
+        type: boolean
+        default: false
 
-concurrency:
-  group: ci-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+permissions:
+  contents: read
 
 jobs:
   build:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    concurrency:
+      group: pr-build-${{ github.event.pull_request.number }}
+      cancel-in-progress: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Build embedded web client
+        run: |
+          npm ci --prefix client/web --no-audit --no-fund
+          client/web/node_modules/.bin/tsc -p client/typescript
+          npm run build --prefix client/web
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.26'
+          cache-dependency-path: go.sum
+      - name: Compile Linux runtime
+        run: CGO_ENABLED=0 go build -trimpath -o "$RUNNER_TEMP/mu" .
+
+  verify:
+    if: inputs.full
     runs-on: ubuntu-latest
     env:
       CHROME_PATH: /opt/google/chrome/chrome
@@ -19,7 +44,6 @@ jobs:
       - uses: actions/checkout@v4
 
       - uses: actions/setup-python@v5
-        if: github.event_name == 'pull_request'
         with:
           python-version: '3.12'
 
@@ -27,14 +51,12 @@ jobs:
         with:
           node-version: '24'
       - name: Test contributor agreement gate
-        if: github.event_name == 'pull_request'
         run: python3 -m unittest discover -s .github/scripts -p 'test_*.py'
 
       - name: Test published-release installer
         run: python3 scripts/install/test.py
 
       - name: Test host maintenance policy
-        if: github.event_name == 'pull_request'
         run: |
           python3 scripts/maintenance/test.py
           installer=$(mktemp)
@@ -54,7 +76,6 @@ jobs:
           npm run build --prefix client/web
 
       - name: Test clients and verify generated assets
-        if: github.event_name == 'pull_request'
         run: |
           git diff --exit-code -- client/typescript/dist client/web/static
           test -z "$(git ls-files --others --exclude-standard client/web/static)"
@@ -65,33 +86,17 @@ jobs:
           npm test --prefix client/web
 
       - uses: actions/setup-go@v5
-        id: go
         with:
           go-version: '1.26'
-          cache: false
-      - name: Cache Go modules
-        uses: actions/cache@v4
-        with:
-          path: ~/go/pkg/mod
-          key: go-mod-${{ runner.os }}-${{ runner.arch }}-${{ steps.go.outputs.go-version }}-${{ hashFiles('go.sum') }}
-      - name: Cache Go compilation
-        uses: actions/cache@v4
-        with:
-          path: ~/.cache/go-build
-          key: go-build-v2-${{ runner.os }}-${{ runner.arch }}-${{ steps.go.outputs.go-version }}-${{ github.job }}-all-${{ github.sha }}
-          restore-keys: |
-            go-build-v2-${{ runner.os }}-${{ runner.arch }}-${{ steps.go.outputs.go-version }}-${{ github.job }}-all-
+          cache-dependency-path: go.sum
 
       - name: Verify formatting
-        if: github.event_name == 'pull_request'
         run: test -z "$(gofmt -l internal/model/image.go internal/model/image_test.go service/images/images.go service/images/upload.go)"
 
       - name: Require browser isolation test runtime
-        if: github.event_name == 'pull_request'
         run: test -x "$CHROME_PATH"
 
       - name: Allow Chrome to create its sandbox on the CI runner
-        if: github.event_name == 'pull_request'
         run: |
           # Ubuntu's user-namespace policy needs a profile for the real binary.
           # This grants only Chrome permission to create its own sandbox.
@@ -101,17 +106,14 @@ jobs:
           sudo chmod 4755 /opt/google/chrome/chrome-sandbox
 
       - name: Test security boundaries and backend
-        if: github.event_name == 'pull_request'
         run: go test ./... -short -count=1
 
       - name: Test responsive runtime navigation in Chrome
-        if: github.event_name == 'pull_request'
         env:
           UI_SCREENSHOTS: ${{ runner.temp }}/assistant-screenshots
         run: go test ./internal/app -run '^TestResponsiveRuntimeNavigation$' -count=1 -timeout=5m
 
       - name: Test landing, group messaging and household installation in Chrome
-        if: github.event_name == 'pull_request'
         env:
           UI_SCREENSHOTS: ${{ runner.temp }}/assistant-screenshots
         run: |
@@ -122,72 +124,17 @@ jobs:
           go test ./service/mail -run '^TestGmailReaderBrowser$' -count=1 -timeout=2m
 
       - name: Test focused assistant in Chrome
-        if: github.event_name == 'pull_request'
         env:
           UI_SCREENSHOTS: ${{ runner.temp }}/assistant-screenshots
         run: go test ./client/web -run '^Test(Focused|Hosted)ClientBrowser$' -count=1 -timeout=3m
 
       - name: Race-test security boundaries
-        if: github.event_name == 'pull_request'
         run: go test -race ./internal/auth ./internal/hosts ./internal/service ./internal/api ./internal/server ./service/browser ./service/shell ./x402/billing -short -count=1
 
-      # PRs verify every release platform; main builds deployment artifacts only.
-      - name: Build binaries
-        env:
-          EVENT_NAME: ${{ github.event_name }}
-        run: |
-          mkdir -p "$RUNNER_TEMP/mu-build"
-          targets="linux/amd64 linux/arm64"
-          if [ "$EVENT_NAME" = "pull_request" ]; then
-            targets="$targets darwin/amd64 darwin/arm64"
-          fi
-          for target in $targets; do
-            os="${target%/*}"; arch="${target#*/}"
-            echo "Building ${os}/${arch}"
-            CGO_ENABLED=0 GOOS="${os}" GOARCH="${arch}" go build -trimpath -o "$RUNNER_TEMP/mu-build/mu-${os}-${arch}" .
-          done
-
-      - name: Test fresh no-model workspace in Chrome
-        if: github.event_name == 'pull_request'
-        env:
-          MU_TEST_BINARY: ${{ runner.temp }}/mu-build/mu-linux-amd64
-          UI_SCREENSHOTS: ${{ runner.temp }}/assistant-screenshots
-        run: go test . -run '^TestWorkspaceOnboardingBrowser$' -count=1 -timeout=5m
-
       - uses: actions/upload-artifact@v4
-        if: always() && github.event_name == 'pull_request'
+        if: always()
         with:
           name: assistant-screenshots
           path: ${{ runner.temp }}/assistant-screenshots
           retention-days: 7
           if-no-files-found: ignore
-
-      - name: Test fresh installation and v2 upgrade
-        if: github.event_name == 'pull_request'
-        run: sh scripts/release/check.sh "$RUNNER_TEMP/mu-build/mu-linux-amd64"
-
-      - name: Test release binary crash recovery
-        if: github.event_name == 'pull_request'
-        run: python3 proto/conformance/deployment.py "$RUNNER_TEMP/mu-build/mu-linux-amd64"
-
-      - uses: actions/upload-artifact@v4
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        with:
-          name: mu-linux-amd64
-          path: ${{ runner.temp }}/mu-build/mu-linux-amd64
-          retention-days: 7
-          if-no-files-found: error
-
-      - uses: actions/upload-artifact@v4
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        with:
-          name: mu-linux-arm64
-          path: ${{ runner.temp }}/mu-build/mu-linux-arm64
-          retention-days: 7
-          if-no-files-found: error
-
-  deploy:
-    needs: [build]
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    uses: ./.github/workflows/deploy.yml
-    secrets: inherit

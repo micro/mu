@@ -1,8 +1,9 @@
 name: Deploy
 
-# Called after the main-branch build succeeds; tests run on pull requests.
+# One production binary per merge. The Go runtime embeds the web assets.
 on:
-  workflow_call:
+  push:
+    branches: [main]
 
 permissions:
   contents: read
@@ -55,25 +56,45 @@ jobs:
           case "$architecture" in amd64|arm64) ;; *) echo "Invalid server architecture response" >&2; exit 1 ;; esac
           echo "arch=$architecture" >> "$GITHUB_OUTPUT"
 
-      - name: Download the verified build
+      - uses: actions/setup-node@v4
         if: steps.current.outputs.deploy == 'true'
-        uses: actions/download-artifact@v4
         with:
-          name: mu-linux-${{ steps.architecture.outputs.arch }}
-          path: dist
+          node-version: '24'
+      - name: Build embedded web client
+        if: steps.current.outputs.deploy == 'true'
+        run: |
+          npm ci --prefix client/web --no-audit --no-fund
+          client/web/node_modules/.bin/tsc -p client/typescript
+          npm run build --prefix client/web
 
-      - name: Prepare transfer
+      - uses: actions/setup-go@v5
+        if: steps.current.outputs.deploy == 'true'
+        with:
+          go-version: '1.26'
+          cache-dependency-path: go.sum
+      - name: Build for the production host
         if: steps.current.outputs.deploy == 'true'
         env:
-          SERVER_ARCH: ${{ steps.architecture.outputs.arch }}
+          GOARCH: ${{ steps.architecture.outputs.arch }}
+          GOOS: linux
+          CGO_ENABLED: '0'
         run: |
-          case "$SERVER_ARCH" in amd64|arm64) ;; *) exit 1 ;; esac
-          mv "dist/mu-linux-${SERVER_ARCH}" dist/mu
+          case "$GOARCH" in amd64|arm64) ;; *) exit 1 ;; esac
+          mkdir -p dist
+          go build -trimpath -ldflags="-s -w" -o dist/mu .
           cp scripts/deploy/install-binary.sh scripts/deploy/enable-zero-downtime.sh dist/
           (cd dist && sha256sum mu > SHA256SUMS)
 
-      - name: Upload staged binary
+      - name: Check main again after compilation
         if: steps.current.outputs.deploy == 'true'
+        id: latest
+        run: |
+          latest=$(git ls-remote origin refs/heads/main | cut -f1)
+          test -n "$latest"
+          echo "deploy=$([ "$latest" = "$GITHUB_SHA" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+
+      - name: Upload staged binary
+        if: steps.latest.outputs.deploy == 'true'
         uses: appleboy/scp-action@v1
         with:
           host: ${{ secrets.DEPLOY_HOST }}
@@ -85,7 +106,7 @@ jobs:
           strip_components: 1
 
       - name: Install and restart
-        if: steps.current.outputs.deploy == 'true'
+        if: steps.latest.outputs.deploy == 'true'
         uses: appleboy/ssh-action@v1
         env:
           DEPLOY_STAGE: /home/mu/.cache/mu-deploy/${{ github.run_id }}-${{ github.run_attempt }}

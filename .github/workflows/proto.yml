@@ -2,9 +2,7 @@ name: Protocol contracts
 on:
   pull_request:
     paths: ['docs/MUCP*.md', 'proto/**', 'service/**', 'internal/**', '.github/workflows/proto.yml']
-  push:
-    branches: [main]
-    paths: ['docs/MUCP*.md', 'proto/**', 'service/**', 'internal/**', '.github/workflows/proto.yml']
+  workflow_call:
 permissions:
   contents: read
 jobs:
