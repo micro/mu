@@ -185,11 +185,11 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 					ContextID string `json:"context_id"`
 					MessageID string `json:"message_id"`
 				}
-				if json.NewDecoder(r.Body).Decode(&req) != nil || req.Prompt == "" || req.ContextID != "" || req.MessageID == "" {
-					http.Error(w, "Expected independent quick ask", http.StatusBadRequest)
+				if json.NewDecoder(r.Body).Decode(&req) != nil || req.Prompt == "" || req.ContextID != thread.Root(owner).ID || req.MessageID == "" {
+					http.Error(w, "Expected the Home root conversation", http.StatusBadRequest)
 					return
 				}
-				t := thread.Open(owner, thread.WebClient, req.MessageID)
+				t := thread.Root(owner)
 				thread.Name(owner, t.ID, req.Prompt)
 				thread.Add(thread.Message{Account: owner, Thread: t.ID, Role: thread.RolePerson, Text: req.Prompt})
 				w.Header().Set("Content-Type", "application/json")
@@ -644,7 +644,12 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 	if err := chromedp.Run(ctx,
 		emulation.SetDeviceMetricsOverride(390, 900, 1, true),
 		chromedp.Navigate(srv.URL+"/home"),
-		chromedp.SendKeys("#command-input", "First quick question", chromedp.ByQuery),
+		chromedp.SendKeys("#command-input", "First quick", chromedp.ByQuery),
+		chromedp.Navigate(srv.URL+"/home?ask="+chat.ID),
+		chromedp.Poll(`document.querySelector('#command-input').value===''`, nil),
+		chromedp.Navigate(srv.URL+"/home"),
+		chromedp.Poll(`document.querySelector('#command-input').value==='First quick'`, nil),
+		chromedp.SendKeys("#command-input", " question", chromedp.ByQuery),
 		chromedp.Click("#send", chromedp.ByQuery),
 		chromedp.Poll(`!!new URLSearchParams(location.search).get('ask')`, nil),
 		chromedp.Evaluate(`new URLSearchParams(location.search).get('ask')`, &first),
