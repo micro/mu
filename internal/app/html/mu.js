@@ -413,7 +413,7 @@ function remember(title){
   if(!heading){heading=document.createElement('h1');heading.className='assistant-thread-title';log.before(heading);}
   heading.replaceChildren();const titleButton=document.createElement('button');titleButton.type='button';titleButton.dataset.editThread='';titleButton.title='Rename thread';titleButton.textContent=title||'Thread';heading.append(titleButton);
  }
- if(!root){let activity=conversation.querySelector('[data-conversation-activity]');if(!activity){activity=document.createElement('div');activity.setAttribute('aria-live','polite');anchor.before(activity);}activity.dataset.conversationActivity='/agent?view=activity-status&thread='+encodeURIComponent(thread);}
+ if(!root){let activity=conversation.querySelector('[data-conversation-activity]');if(!activity){activity=document.createElement('div');activity.setAttribute('aria-live','polite');log.before(activity);}activity.dataset.conversationActivity='/agent?view=activity-status&thread='+encodeURIComponent(thread);}
   document.dispatchEvent(new CustomEvent('mu:recent-thread',{detail:{url:(form.dataset.path||'/agent/micro')+'?session='+encodeURIComponent(thread),title:title||'Thread'}}));
   document.dispatchEvent(new Event('mu:conversation'));
 
