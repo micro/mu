@@ -134,7 +134,7 @@ func TestActivityFlowOwnershipAndGrouping(t *testing.T) {
 	capture("home", home.Handler, "/home")
 	// Home previews the owner’s incoming correspondence; Inbox remains the full reader.
 	homePage := request(home.Handler, "/home", session.Token)
-	if homePage.Code != http.StatusOK || !strings.Contains(homePage.Body.String(), "data-home-workspace") || !strings.Contains(homePage.Body.String(), "Ask Micro") {
+	if homePage.Code != http.StatusOK || !strings.Contains(homePage.Body.String(), "data-home-workspace") || !strings.Contains(homePage.Body.String(), "data-home-prompt") {
 		t.Fatal("Home lost its app workspace or assistant prompt")
 	}
 	for _, obsolete := range []string{`id="home-inbox"`, `id="home-scheduled-card"`, "Foreign secret"} {
