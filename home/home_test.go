@@ -200,10 +200,8 @@ func TestQuickAskRestoresOnlyOwnedMicroConversation(t *testing.T) {
 		Handler(w, r)
 		return w
 	}
-	chat := thread.Open(owner, thread.WebClient, "quick-ask")
-	thread.SetAgent(owner, chat.ID, agent.DefaultPlatformAgent)
+	chat := thread.Root(owner)
 	thread.Add(thread.Message{Account: owner, Thread: chat.ID, Role: thread.RolePerson, Text: "Plan a rail trip"})
-	thread.MarkSeen(owner, chat.ID)
 	active := "/home?ask=" + chat.ID
 	w := request(active)
 	body := w.Body.String()
@@ -219,7 +217,7 @@ func TestQuickAskRestoresOnlyOwnedMicroConversation(t *testing.T) {
 	}
 	w = request("/home")
 	if w.Code != 200 || !strings.Contains(w.Body.String(), "Plan a rail trip") || !strings.Contains(w.Body.String(), `data-thread="`+chat.ID+`"`) {
-		t.Fatal("plain Home should resume the ongoing Micro conversation")
+		t.Fatal("plain Home should resume the stable root Micro conversation")
 	}
 	foreign := thread.Open("home-quick-foreign", thread.WebClient, "foreign")
 	mail := thread.Open(owner, "mail", "private-mail")
