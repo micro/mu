@@ -217,8 +217,8 @@ func TestQuickAskRestoresOnlyOwnedMicroConversation(t *testing.T) {
 		t.Fatal("completed answer did not survive reload or retain markdown")
 	}
 	w = request("/home")
-	if w.Code != 200 || !strings.Contains(w.Body.String(), `data-ask-open`) || strings.Contains(w.Body.String(), "Plan a rail trip") {
-		t.Fatal("plain Home should open the primary panel, not an existing chat")
+	if w.Code != 200 || !strings.Contains(w.Body.String(), `data-root="true"`) || !strings.Contains(w.Body.String(), "@Micro") || strings.Contains(w.Body.String(), "Plan a rail trip") {
+		t.Fatal("plain Home should render the persistent @Micro conversation, not an unrelated chat")
 	}
 	foreign := thread.Open("home-quick-foreign", thread.WebClient, "foreign")
 	mail := thread.Open(owner, "mail", "private-mail")
