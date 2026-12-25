@@ -154,3 +154,31 @@ func TestTruncatedStudioBuild(t *testing.T) {
 		t.Fatalf("bad terminal status: %+v", j)
 	}
 }
+
+func TestStudioSceneAndSource(t *testing.T) {
+	game := buildPrompt(&BuildJob{Prompt: "A 3D racing game"})
+	utility := buildPrompt(&BuildJob{Prompt: "A tip calculator"})
+	if game.MaxTokens <= utility.MaxTokens || !strings.Contains(game.System, "simultaneous input") || strings.Contains(utility.System, "compact widget") {
+		t.Fatal("incorrect build profile")
+	}
+	a := deviceFixture(t)
+	a.HTML = strings.Repeat("🌍", 2050)
+	snapshotVersion(a, "first")
+	var page SourceResponse
+	req := SourceRequest{Slug: a.Slug}
+	if (Server{}).Source(context.Background(), &req, &page) == nil {
+		t.Fatal("unowned source returned")
+	}
+	ctx := service.WithAccount(context.Background(), a.AuthorID)
+	if err := (Server{}).Source(ctx, &req, &page); err != nil || page.Next != 2048 {
+		t.Fatal(err, page.Next)
+	}
+	req.Offset, req.Version = page.Next, page.Version
+	if err := (Server{}).Source(ctx, &req, &page); err != nil || page.Next != 0 || page.HTML != "🌍🌍" {
+		t.Fatal("page boundary", err)
+	}
+	snapshotVersion(a, "changed")
+	if (Server{}).Source(ctx, &req, &page) == nil {
+		t.Fatal("mixed revisions")
+	}
+}

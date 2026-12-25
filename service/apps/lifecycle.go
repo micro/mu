@@ -113,3 +113,38 @@ func restoreVersion(owner, slug string, number, current int) (int, error) {
 	}
 	return 0, fmt.Errorf("version not found")
 }
+
+// Source reads by Unicode code point so a page boundary cannot split a character.
+type SourceRequest struct {
+	Slug    string `json:"slug" required:"true"`
+	Offset  int    `json:"offset,omitempty"`
+	Version int    `json:"version,omitempty"`
+}
+type SourceResponse struct {
+	HTML    string `json:"html"`
+	Version int    `json:"version"`
+	Next    int    `json:"next"`
+}
+
+func (Server) Source(ctx context.Context, r *SourceRequest, out *SourceResponse) error {
+	mutex.RLock()
+	defer mutex.RUnlock()
+	a := apps[r.Slug]
+	if a == nil || a.AuthorID == "" || a.AuthorID != service.AccountFrom(ctx) {
+		return fmt.Errorf("app not found")
+	}
+	version := latestVersion(a)
+	if r.Version != 0 && version != r.Version {
+		return fmt.Errorf("app changed, start again at offset zero")
+	}
+	source := []rune(a.RenderHTML())
+	if r.Offset < 0 || r.Offset > len(source) {
+		return fmt.Errorf("invalid source offset")
+	}
+	end := min(r.Offset+2048, len(source))
+	*out = SourceResponse{Version: version, HTML: string(source[r.Offset:end])}
+	if end < len(source) {
+		out.Next = end
+	}
+	return nil
+}
