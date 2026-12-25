@@ -1856,7 +1856,7 @@ a.traffic-row:focus-visible{outline:2px solid var(--text-primary);outline-offset
 .home-launcher [data-home-prompt] .assistant-toolbar{display:none}
 .home-launcher [data-home-prompt] .assistant-workspace{min-height:0}
 .home-launcher [data-home-prompt] .prompt-panel{margin:0}
-.home-launcher [data-home-prompt] #responses{max-height:45dvh;overflow:auto;overscroll-behavior-y:contain}
+.home-launcher [data-home-prompt] #responses{max-height:none;overflow:visible;overscroll-behavior-y:contain}
 /* The quick answer is a single card; the composer is a separate control. */
 .home-answer-card{order:1;background:var(--surface-raised);border-radius:var(--border-radius);box-shadow:var(--surface-shadow);margin-block-end:var(--space-4);min-width:0}
 .home-answer-card:has(#responses:empty){display:none}
@@ -1867,7 +1867,7 @@ a.traffic-row:focus-visible{outline:2px solid var(--text-primary);outline-offset
 .home-launcher [data-home-prompt] #responses>.turn:last-child{padding-bottom:0}
 .home-launcher [data-home-prompt] .request{margin-bottom:0}
 .home-launcher [data-home-prompt] .turn .ib-from{margin-bottom:6px}
-.home-launcher [data-home-prompt] .assistant-thread-title{display:none}
+.home-launcher [data-home-prompt] .assistant-thread-title{display:block;margin:0 0 12px;font-size:1rem;font-weight:var(--font-weight-medium)}
 .home-links{margin-top:8px;display:flex;flex-wrap:wrap;gap:4px 16px;max-width:100%}
 .page-controls:has(.home-date)+.home-launcher{margin-top:12px}
 .signed-in .page-controls .home-date{margin:0}
@@ -2210,3 +2210,4 @@ details:not(.account-menu):not(.runtime-more):not(.action-menu):not(.collection-
  .guest-start>#guest-services{grid-column:1/-1;width:100%;min-width:0}
  #guest-services .service-shortcuts{width:100%;grid-template-columns:repeat(8,minmax(0,1fr))}
 }
+\n/* @Micro is the Home conversation, not a quick-ask card. */\n.home-launcher{width:100%;max-width:none;min-width:0}\n.home-launcher [data-home-prompt],.home-launcher [data-home-prompt] .assistant-workspace,.home-launcher [data-home-prompt] .conversation{width:100%;max-width:none;min-width:0}\n.home-launcher [data-home-prompt] .home-answer-card{width:100%}\n
