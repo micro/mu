@@ -92,8 +92,8 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 				return
 			}
 		} else {
-			// Home is the continuing Micro conversation, not a one-question launcher.
-			conversation = agent.RecentConversation(acc.ID, "")
+			// Home uses the account's stable root thread, not whichever chat was opened last.
+			conversation = thread.Root(acc.ID)
 		}
 		prompt := agent.HomePrompt(acc.ID, conversation, auth.CSRFToken(r))
 		now := account.LocalNow(acc.ID)
