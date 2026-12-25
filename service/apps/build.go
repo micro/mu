@@ -82,7 +82,7 @@ func (rf refinement) run() (written, int, error) {
 
 func (rf refinement) runWith(ask func(string, *model.Prompt) (string, error)) (written, int, error) {
 	question := rf.first
-	tokens := buildTokens
+	profile, tokens := generationProfile(rf.describes)
 
 	var last []string
 	for attempt := 1; attempt <= buildAttempts; attempt++ {
@@ -90,7 +90,7 @@ func (rf refinement) runWith(ask func(string, *model.Prompt) (string, error)) (w
 			rf.progress(fmt.Sprintf("Editing your app · Attempt %d of %d", attempt, buildAttempts))
 		}
 		raw, err := ask(rf.author, &model.Prompt{
-			System:    rf.system,
+			System:    rf.system + profile,
 			Question:  question,
 			Caller:    rf.caller,
 			MaxTokens: tokens,
@@ -103,7 +103,7 @@ func (rf refinement) runWith(ask func(string, *model.Prompt) (string, error)) (w
 		if rf.progress != nil {
 			rf.progress(fmt.Sprintf("Checking the changes · Attempt %d of %d", attempt, buildAttempts))
 		}
-		problems := buildProblems(out.HTML, rf.author)
+		problems := candidateProblems(out.HTML, rf.author, rf.describes)
 		if len(problems) == 0 {
 			return out, attempt, nil
 		}
@@ -267,7 +267,7 @@ var (
 // buildSystem is what the model is told. It carries the API surface, because
 // an app that invents mu.calendar() is one TestHTML will reject and a fault the
 // prompt could have prevented.
-const buildSystem = flag.SafetyPolicy + "\n\n" + `You write small, self-contained web apps. Each one is a private, single-page micro app embedded in a conversation that does one thing well. Do not build a website, landing page, navigation shell, marketplace or multi-page application. Keep the primary interaction immediately visible in a compact widget.
+const buildSystem = flag.SafetyPolicy + "\n\n" + `Build a complete, private web application for the requested task. It opens in a dedicated responsive frame. Choose the layout and complexity the task requires. Keep utilities concise. Give games, editors and visual experiences the space and depth they need. Support distinct views in a single document when useful. Start with the primary activity.
 
 Answer with the metadata line, then the document, and nothing else — no prose, no explanation, no markdown fences:
 

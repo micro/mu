@@ -269,6 +269,7 @@ var Spec = service.Spec{
 		"Showcase":    {Doc: "This week’s free public app submissions, ranked by upvotes.", AppPermission: "View the public app showcase."},
 		"Submit":      {Doc: "Submit a free public Micro app you own by slug or an external HTTPS app URL in slug. Up to three submissions per day, resetting at midnight UTC.", Needs: service.Account, Writes: true, AppPermission: "Submit a free public Micro app or HTTPS link to this week’s Showcase."},
 		"Upvote":      {Doc: "Upvote an app in this week’s showcase or remove your vote.", Needs: service.Account, Writes: true, AppPermission: "Change your vote on one app in this week’s Showcase."},
+		"Source":      {Needs: service.Account, Doc: "Read a bounded piece of an owned app source when Read is too large. Pass next as offset and the returned version until next is zero."},
 		"Versions":    {Needs: service.Caller, Doc: "List saved versions of your app, oldest first. Use the last number as current when restoring"},
 		"Restore":     {Writes: true, Needs: service.Caller, Doc: "Restore a saved version of your app immediately, including public copies. Confirm the change with the owner first. Disables automatic catalogue updates"},
 		"Diagnostics": {Needs: service.Caller, Doc: "Recent errors reported by your own browser for this app version. Locations refer to the rendered frame. Empty results do not prove the app works"},

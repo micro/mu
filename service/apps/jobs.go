@@ -263,7 +263,7 @@ func runNextBuild() {
 			return
 		}
 	}
-	problems := buildProblems(j.Candidate.HTML, j.Account)
+	problems := candidateProblems(j.Candidate.HTML, j.Account, j.Prompt)
 	if len(problems) > 0 {
 		repairBuild(&j, problems)
 		checkpointBuild(&j)
@@ -301,7 +301,8 @@ func repairBuild(j *BuildJob, problems []string) {
 }
 
 func buildPrompt(j *BuildJob) *model.Prompt {
-	p := &model.Prompt{System: buildSystem, Question: j.Question, Caller: "app-build", MaxTokens: buildTokens}
+	profile, budget := generationProfile(j.Prompt)
+	p := &model.Prompt{System: buildSystem + profile, Question: j.Question, Caller: "app-build", MaxTokens: budget}
 	extra, _ := j.Connections.instructions()
 	p.System += extra
 	if j.Error == retryEmpty {
