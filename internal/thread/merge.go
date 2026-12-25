@@ -32,6 +32,9 @@ func Merge(account, sourceID, targetID string, copiedRefs map[string]bool, norma
 	if source.Imported || target.Imported {
 		return fmt.Errorf("imported conversations are historical")
 	}
+	if source.Root || target.Root {
+		return fmt.Errorf("root conversations cannot be merged")
+	}
 	if source.ID == target.ID {
 		return nil
 	}

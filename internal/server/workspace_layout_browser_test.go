@@ -287,13 +287,35 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 			if route == "/home" || route == "/home?ask="+chat.ID {
 				var compact bool
 				if err := chromedp.Run(ctx, chromedp.Evaluate(`(() => {
-					const search=document.querySelector('.home-links a[href="/search"]').getBoundingClientRect();
-					const chats=document.querySelector('.home-links a[href="/inbox?view=chats"]').getBoundingClientRect();
-					const input=document.querySelector('[data-home-prompt] .composer').getBoundingClientRect();
+					const searchEl=document.querySelector('.home-links a[href="/search"]');
+					const chatsEl=document.querySelector('.home-links a[href="/inbox?view=chats"]');
+					const inputEl=document.querySelector('[data-home-prompt] .composer, [data-home-prompt] [data-ask-open]');
+					if(!searchEl || !chatsEl || !inputEl) return false;
+					const search=searchEl.getBoundingClientRect(), chats=chatsEl.getBoundingClientRect(), input=inputEl.getBoundingClientRect();
 					const gap=search.top-input.bottom;
-					return Math.abs(chats.top-search.top)<2 && gap>=4 && gap<=24 && input.left>=0 && input.right<=innerWidth;
+					return Math.abs(chats.top-search.top)<2 && gap>=4 && gap<=24 && input.width>0 && input.height>0 && input.left>=0 && input.right<=innerWidth;
 				})()`, &compact)); err != nil || !compact {
-					t.Fatalf("Home links and composer must stay together at %dpx: %v", width, err)
+					t.Fatalf("Home links and Ask Micro control must stay together on %s at %dpx: %v", route, width, err)
+				}
+			}
+			if route == "/home" {
+				var panelReady bool
+				if err := chromedp.Run(ctx,
+					chromedp.Click("[data-home-prompt] [data-ask-open]", chromedp.ByQuery),
+					chromedp.Poll(`!!document.querySelector('[data-ask-frame]').contentDocument?.querySelector('#command-form')`, &panelReady),
+					chromedp.Evaluate(`(() => {
+						const panel=document.querySelector('[data-ask-panel]'), frame=panel.querySelector('iframe');
+						const composer=frame.contentDocument.querySelector('.composer');
+						if(panel.hidden || !composer) return false;
+						const p=panel.getBoundingClientRect(), f=frame.getBoundingClientRect(), c=composer.getBoundingClientRect();
+						return p.left>=0 && p.right<=innerWidth && p.top>=0 && p.bottom<=innerHeight &&
+							c.width>0 && c.height>0 && c.left>=0 && c.right<=f.width+1 && c.top>=0 && c.bottom<=f.height+1;
+					})()`, &panelReady),
+				); err != nil || !panelReady {
+					t.Fatalf("Home Ask Micro panel and composer must fit at %dpx: %v", width, err)
+				}
+				if err := chromedp.Run(ctx, chromedp.Click("[data-ask-close]", chromedp.ByQuery)); err != nil {
+					t.Fatal(err)
 				}
 			}
 			if route == "/home?ask="+chat.ID {
@@ -625,13 +647,13 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 	}
 	capture("workspace-1280-compact-home")
 
-	// An accepted quick question is addressable and survives a reload while
+	// A legacy Home conversation remains addressable and survives a reload while
 	// pending. A subsequent question replaces its preview but creates another
 	// saved conversation; only Continue in chat takes you into the same thread.
 	var first, second string
 	if err := chromedp.Run(ctx,
 		emulation.SetDeviceMetricsOverride(390, 900, 1, true),
-		chromedp.Navigate(srv.URL+"/home"),
+		chromedp.Navigate(srv.URL+"/home?ask="+chat.ID),
 		chromedp.SendKeys("#command-input", "First quick question", chromedp.ByQuery),
 		chromedp.Click("#send", chromedp.ByQuery),
 		chromedp.WaitVisible("[data-home-open-chat]", chromedp.ByQuery),
@@ -682,10 +704,14 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 		if err := chromedp.Run(ctx,
 			emulation.SetDeviceMetricsOverride(width, 900, 1, width < 600),
 			chromedp.Navigate(srv.URL+"/home"),
-			chromedp.WaitVisible("[data-agent-unavailable]", chromedp.ByQuery),
-			chromedp.Evaluate(`!document.querySelector('#command-form') && document.documentElement.scrollWidth <= innerWidth + 1 && !!document.querySelector('[data-agent-unavailable] a[href="/admin/config"]')`, &valid),
+			chromedp.Click("[data-home-prompt] [data-ask-open]", chromedp.ByQuery),
+			chromedp.Poll(`!!document.querySelector('[data-ask-frame]').contentDocument?.querySelector('[data-agent-unavailable]')`, &valid),
+			chromedp.Evaluate(`(() => {const panel=document.querySelector('[data-ask-panel]'), doc=panel.querySelector('iframe').contentDocument; return !panel.hidden && !doc.querySelector('#command-form') && document.documentElement.scrollWidth <= innerWidth + 1 && !!doc.querySelector('[data-agent-unavailable] a[href="/admin/config"]')})()`, &valid),
 		); err != nil || !valid {
 			t.Fatalf("no-model Home state at %dpx: %t (%v)", width, valid, err)
+		}
+		if err := chromedp.Run(ctx, chromedp.Click("[data-ask-close]", chromedp.ByQuery)); err != nil {
+			t.Fatal(err)
 		}
 	}
 }

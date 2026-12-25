@@ -31,10 +31,19 @@ Delegated work stays reachable from its conversation and Work history.
 
 ## Assistance within the space
 
-Micro is the built-in assistant. Ask Micro calls the existing agent layer; it
-does not replace Home or require every activity to become a conversation. Apps
-and service pages remain independently useful. Reading mail or opening a learning
-activity must not silently send its contents to a model.
+Micro is the built-in assistant. Ask Micro opens a dismissible panel across the
+signed-in shell, using one stable root conversation per account. The thread
+store resolves or creates the root when the panel opens; this performs no model
+work. Its identity survives reloads and devices. Existing chats remain separate
+and accessible in Inbox; imported history never becomes the root. The panel
+uses the existing queued composer, and its thread ID is passed as ordinary
+conversation context. Draft and scroll position are kept in the current browser
+tab; queued replies continue after dismissal or navigation. Expand the panel
+for more room. Apps and service pages remain independently useful: opening one
+never sends its contents to a model.
+
+The transcript is durable, but rolling checkpoints, automatic cross-thread
+retrieval and linked conversation branches remain future work.
 
 Use shared cards, lists, forms and navigation. Render cached previews; do not add
 provider calls or polling to fill Home. Preserve account boundaries, direct links

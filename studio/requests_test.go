@@ -43,8 +43,13 @@ func TestNativeRequestsWithoutCatalogue(t *testing.T) {
 		return w
 	}
 	get := do("GET", requestsURL, "requester", nil, false)
-	if get.Code != 200 || !strings.Contains(get.Body.String(), `name="title"`) || strings.Contains(get.Body.String(), "<iframe") {
-		t.Fatal("native board unavailable")
+	_, afterMain, hasMain := strings.Cut(get.Body.String(), "<main>")
+	main, _, hasEnd := strings.Cut(afterMain, "</main>")
+	if get.Code != 200 || !hasMain || !hasEnd || !strings.Contains(main, `name="title"`) || strings.Contains(main, "<iframe") {
+		t.Fatalf("native board unavailable: status %d", get.Code)
+	}
+	if !strings.Contains(get.Body.String(), `<iframe data-ask-frame`) {
+		t.Fatal("shared Ask Micro panel missing")
 	}
 	guest := do("GET", requestsURL, "", nil, false)
 	if guest.Code != 200 || strings.Contains(guest.Body.String(), `name="title"`) {

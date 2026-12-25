@@ -330,6 +330,40 @@ async function apiCall(url, options = {}) {
 
 if (typeof document !== "undefined") {
 
+(()=>{'use strict';
+ const panel=document.querySelector('[data-ask-panel]');
+ if(!panel)return;
+ const frame=panel.querySelector('[data-ask-frame]'),closeButton=panel.querySelector('[data-ask-close]'),expand=panel.querySelector('[data-ask-expand]');
+ const key='micro-ask-panel:'+JSON.stringify(panel.dataset.owner);
+ let opener=null;
+ function save(open){try{sessionStorage.setItem(key,JSON.stringify({open,expanded:panel.classList.contains('is-expanded')}));}catch{}}
+ function notify(visible){if(frame.contentWindow)frame.contentWindow.postMessage({type:'mu-root-visibility',visible},location.origin);}
+ function open(rememberHistory){
+  if(!panel.hidden)return;
+  opener=document.activeElement;panel.hidden=false;
+  if(!frame.getAttribute('src'))frame.src='/agent?view=root';
+  else notify(true);
+  if(rememberHistory)history.pushState({...history.state,muAskPanel:true},'',location.href);
+  save(true);closeButton.focus();
+ }
+ function close(back){
+  if(panel.hidden)return;
+  notify(false);panel.hidden=true;save(false);
+  if(back&&history.state?.muAskPanel)history.back();
+  else if(history.state?.muAskPanel)history.replaceState({...history.state,muAskPanel:false},'',location.href);
+  if(opener?.isConnected)opener.focus();
+ }
+ frame.addEventListener('load',()=>notify(!panel.hidden));
+ document.querySelectorAll('[data-ask-open]').forEach(button=>button.addEventListener('click',()=>open(true)));
+ closeButton.addEventListener('click',()=>close(true));
+ expand.addEventListener('click',()=>{const expanded=panel.classList.toggle('is-expanded');expand.setAttribute('aria-pressed',String(expanded));expand.textContent=expanded?'Restore':'Expand';expand.setAttribute('aria-label',(expanded?'Restore':'Expand')+' Ask Micro');save(true);});
+ document.addEventListener('click',e=>{if(!panel.hidden&&!panel.contains(e.target)&&!e.target.closest('[data-ask-open]'))close(!e.target.closest('a[href]'));});
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!panel.hidden){e.preventDefault();close(true);}});
+ window.addEventListener('popstate',()=>{if(history.state?.muAskPanel)open(false);else if(!panel.hidden)close(false);});
+ window.addEventListener('message',e=>{if(e.origin===location.origin&&e.source===frame.contentWindow&&e.data?.type==='mu-root-close')close(true);});
+ try{const state=JSON.parse(sessionStorage.getItem(key)||'null');if(state?.expanded){panel.classList.add('is-expanded');expand.setAttribute('aria-pressed','true');expand.textContent='Restore';expand.setAttribute('aria-label','Restore Ask Micro');}if(state?.open)open(false);}catch{}
+})();
+
 // Drafts stay in this tab, scoped to the account and conversation, until accepted.
 (()=>{'use strict';
  const form=document.querySelector('#command-form');
@@ -369,6 +403,18 @@ if(window.visualViewport){
 const form=document.querySelector('#command-form'),input=document.querySelector('#command-input'),log=document.querySelector('#responses'),send=document.querySelector('#send'),status=document.querySelector('#status');
 if(!form)return;
 const conversation=form.closest('.conversation');
+const root=form.dataset.root==='true';
+let panelVisible=true;
+let resumePanel=null;
+if(root){
+ window.addEventListener('message',e=>{if(e.origin===location.origin&&e.source===window.parent&&e.data?.type==='mu-root-visibility'){panelVisible=e.data.visible===true;if(panelVisible&&resumePanel){resumePanel();resumePanel=null;}}});
+ window.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();window.parent.postMessage({type:'mu-root-close'},location.origin);}});
+ const scrollKey='micro-root-scroll:'+JSON.stringify(form.dataset.account);
+ let restored=false;
+ const saveScroll=()=>{if(restored)try{sessionStorage.setItem(scrollKey,String(log.scrollTop));}catch{}};
+ log.addEventListener('scroll',saveScroll);window.addEventListener('pagehide',saveScroll);
+ requestAnimationFrame(()=>{let saved=null;try{saved=sessionStorage.getItem(scrollKey);}catch{}if(saved!==null)log.scrollTop=Number(saved)||0;else anchorQuestion();restored=true;form.dataset.scrollReady='true';});
+}
 
 function sizeInput(){input.style.height='auto';input.style.height=Math.min(input.scrollHeight,160)+'px';}
 input.addEventListener('input',sizeInput);sizeInput();
@@ -376,7 +422,7 @@ function anchorQuestion(){
  const questions=log.querySelectorAll('.request'),question=questions[questions.length-1];
  log.scrollTo({top:question?log.scrollTop+question.getBoundingClientRect().top-log.getBoundingClientRect().top-log.clientTop:0,behavior:'instant'});
 }
-if(conversation.classList.contains('is-active'))requestAnimationFrame(anchorQuestion);
+if(!root&&conversation.classList.contains('is-active'))requestAnimationFrame(anchorQuestion);
 const home=document.querySelector('[data-home-workspace]');
 let busy=false,thread=form.dataset.thread||'';
 let viewVersion=0,navigationVersion=0,navigating=false,submission=null,currentURL=location.pathname+location.search;
@@ -385,18 +431,20 @@ function remember(title){
  if(!thread)return;
  form.dataset.thread=thread;
  const chatURL=(form.dataset.path||'/')+'?session='+encodeURIComponent(thread);
- if(home){
+ if(root){
+  // The panel has its own document; never change the underlying page URL.
+ }else if(home){
   history.replaceState(null,'','/home?ask='+encodeURIComponent(thread));
   const open=home.querySelector('[data-home-open-chat]');if(open){open.href=chatURL;open.hidden=false;}input.placeholder='Ask a new question';
  }else history.replaceState(null,'',chatURL);
  currentURL=location.pathname+location.search;
  const savedForm=conversation.querySelector('[data-save-conversation]');if(savedForm){savedForm.elements.id.value=thread;savedForm.elements.return.value=currentURL;savedForm.hidden=false;}
- document.querySelectorAll('.runtime-navigation a').forEach(a=>{if(a.getAttribute('href')===(document.querySelector('[data-home-workspace]')?'/home':'/agents'))a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});
+ if(!root)document.querySelectorAll('.runtime-navigation a').forEach(a=>{if(a.getAttribute('href')===(document.querySelector('[data-home-workspace]')?'/home':'/agents'))a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});
  const anchor=home?log.closest('.home-answer-card')||log:log;
  let heading=conversation.querySelector('.assistant-thread-title');
  if(!heading){heading=document.createElement('h1');heading.className='assistant-thread-title';anchor.before(heading);}
  heading.replaceChildren();const titleButton=document.createElement('button');titleButton.type='button';titleButton.dataset.editThread='';titleButton.title='Rename thread';titleButton.textContent=title||'Thread';heading.append(titleButton);
- let activity=conversation.querySelector('[data-conversation-activity]');if(!activity){activity=document.createElement('div');activity.setAttribute('aria-live','polite');anchor.before(activity);}activity.dataset.conversationActivity='/agent?view=activity-status&thread='+encodeURIComponent(thread);
+ if(!root){let activity=conversation.querySelector('[data-conversation-activity]');if(!activity){activity=document.createElement('div');activity.setAttribute('aria-live','polite');anchor.before(activity);}activity.dataset.conversationActivity='/agent?view=activity-status&thread='+encodeURIComponent(thread);}
   document.dispatchEvent(new CustomEvent('mu:recent-thread',{detail:{url:(form.dataset.path||'/agent/micro')+'?session='+encodeURIComponent(thread),title:title||'Thread'}}));
   document.dispatchEvent(new Event('mu:conversation'));
 
@@ -427,8 +475,10 @@ function savedReceipt(key){try{const r=JSON.parse(sessionStorage.getItem(key)||'
 async function waitForAnswer(answer,messageID,version=viewVersion,targetThread=thread){
  const started=Date.now();let failures=0;
  while(version===viewVersion){
+  if(!panelVisible)await new Promise(resolve=>{resumePanel=resolve;});
+  if(version!==viewVersion)return;
   let result=null;
-  if(!document.hidden&&navigator.onLine){
+  if(panelVisible&&!document.hidden&&navigator.onLine){
    let response;
    try{
     response=await fetch('/agent/pending?thread='+encodeURIComponent(targetThread)+(messageID?'&message='+encodeURIComponent(messageID):''),{credentials:'same-origin',cache:'no-store',headers:{Accept:'application/json'},signal:AbortSignal.timeout(15000)});
@@ -470,8 +520,6 @@ async function assistant(command,answer,version){
 function byline(name){const row=document.createElement('div');row.className='ib-from metadata-row';const who=document.createElement('span');who.className='ib-who-l';who.textContent=name;const at=document.createElement('time');at.className='ib-at';const now=new Date();at.dateTime=now.toISOString();at.title=now.toLocaleString();at.textContent=now.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});row.append(who,at);return row;}
 async function run(command){
  if(busy||navigating||!command.trim())return;busy=true;send.disabled=true;status.textContent='';input.value='';
- // Home is a quick ask: every new question starts a new saved thread.
- // Use Open chat for follow-ups in the previous conversation.
  if(home&&thread){
   viewVersion++;thread='';form.dataset.thread='';receipt=null;
   log.replaceChildren();conversation.querySelector('.assistant-thread-title')?.remove();
@@ -502,7 +550,7 @@ resumePending();
 // interactive widgets, selection, or the draft being composed.
 let deliveryPolling=false;
 async function checkDeliveries(){
- if(deliveryPolling||busy||navigating||!thread||document.hidden||!navigator.onLine)return;
+ if(deliveryPolling||busy||navigating||!thread||!panelVisible||document.hidden||!navigator.onLine)return;
  const activity=conversation.querySelector('[data-conversation-activity]'),expected=JSON.parse(activity?.dataset.deliveries||'[]');
  const observed=new Set(Array.from(log.querySelectorAll('[data-delivery-id]')).map(n=>n.dataset.deliveryId));
  if(!log.querySelector("[data-build-id]")&&activity?.dataset.workPending!=='true'&&!expected.some(id=>!observed.has(id)))return;
@@ -523,9 +571,11 @@ async function checkDeliveries(){
   return 5000;
  }finally{deliveryPolling=false;}
 }
-const updateDeliveries=muPoll(checkDeliveries,5000);
-document.addEventListener('mu:activity',updateDeliveries);
-document.addEventListener('mu:conversation',updateDeliveries);
+if(!root){
+ const updateDeliveries=muPoll(checkDeliveries,5000);
+ document.addEventListener('mu:activity',updateDeliveries);
+ document.addEventListener('mu:conversation',updateDeliveries);
+}
 async function navigateThread(url,push=true){
  const navigation=++navigationVersion;
  navigating=true;send.disabled=true;
@@ -2515,7 +2565,7 @@ window.addEventListener('pagehide', () => { currentRoomId=null; if(roomWs){const
 
 // One live work projection for personal chats, Inbox and shared rooms.
 (function(){
- if(typeof document === 'undefined')return;
+ if(typeof document === 'undefined'||document.body?.classList?.contains('root-conversation'))return;
  const inFlight=new WeakSet();
  async function refresh(root){
   if(inFlight.has(root)||document.hidden||!navigator.onLine)return;

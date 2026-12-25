@@ -175,6 +175,7 @@ func normalizePrivateRestoreLocked(owner string, imported []ExportThread) ([]Exp
 		restored.ID = mapping[source.ID]
 		restored.Account = owner
 		restored.Imported = true
+		restored.Root = false
 		// Held is a live delivery gate, not transcript history. Carrying it to
 		// another server would expose provider actions for an archived sender.
 		restored.Held = false

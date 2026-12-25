@@ -159,6 +159,18 @@ def main(candidate, previous=None):
             assert '/login' not in response.url, 'Unexpected sign-in redirect: ' + path
             return raw if html else json.loads(raw)
 
+    def check_no_model_home():
+        home = request('/home', html=True)
+        assert 'data-home-workspace' in home and 'data-ask-open' in home
+        assert 'data-ask-panel' in home and 'data-ask-frame' in home
+        assert 'id="command-form"' not in home
+        panel = request('/agent?view=root', html=True)
+        assert 'data-agent-unavailable' in panel
+        assert 'No model is configured, so the agent cannot answer yet.' in panel
+        assert 'Home, Inbox, apps and services still work without one.' in panel
+        assert 'id="command-form"' not in panel
+        assert 'href="/admin/config"' in panel
+
     def call(endpoint, body):
         headers = {'Authorization': 'Bearer ' + token, 'Micro-Protocol': 'mucp/1',
                    'Micro-Service': 'assistant', 'Micro-Endpoint': endpoint,
@@ -200,10 +212,7 @@ def main(candidate, previous=None):
             if previous is None:
                 for path in ('/home', '/inbox', '/apps', '/services'):
                     request(path, html=True)
-                home = request('/home', html=True)
-                assert 'No model is configured, so the agent cannot answer yet.' in home
-                assert 'Home, Inbox, apps and services still work without one.' in home
-                assert 'id="command-form"' not in home
+                check_no_model_home()
             request('/apps/new', html=True)
             request('/apps/new', {'name': 'Upgrade fixture', 'slug': 'upgrade-fixture', 'html': '<h1>Saved fixture</h1>', 'public': False})
             value = [{'id': 'saved-playlist', 'videos': ['test-video']}]
@@ -273,10 +282,7 @@ def main(candidate, previous=None):
             request('/login', {'id': username, 'secret': password}, form=True, html=True)
             for path in ('/home', '/inbox', '/agent', '/apps', '/services', '/apps/upgrade-fixture'):
                 request(path, html=True)
-            home = request('/home', html=True)
-            assert 'No model is configured, so the agent cannot answer yet.' in home
-            assert 'Home, Inbox, apps and services still work without one.' in home
-            assert 'id="command-form"' not in home
+            check_no_model_home()
             assert request('/apps/upgrade-fixture/sdk/store', {'op': 'get', 'key': 'playlists'})['result'] == value
             if previous is None:
                 restored_file = service_call('files', 'get', {'id': file_id})

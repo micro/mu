@@ -58,7 +58,7 @@ func TestHomeOverviewIsPrivateAndDoesNotRepeatDailyBrief(t *testing.T) {
 				strings.Contains(body, "<h2>Ask Micro</h2>") || !strings.Contains(body, `href="/inbox?view=chats">All chats</a>`) {
 				t.Fatal("missing accessible Home composer or chat history link, or redundant prompt heading")
 			}
-			for _, want := range []string{`data-path="/agent/micro"`, `aria-label="Main navigation"`} {
+			for _, want := range []string{`data-ask-open`, `aria-label="Main navigation"`} {
 				if !strings.Contains(body, want) {
 					t.Fatalf("missing %q", want)
 				}
@@ -217,8 +217,8 @@ func TestQuickAskRestoresOnlyOwnedMicroConversation(t *testing.T) {
 		t.Fatal("completed answer did not survive reload or retain markdown")
 	}
 	w = request("/home")
-	if w.Code != 200 || !strings.Contains(w.Body.String(), `data-thread=""`) || strings.Contains(w.Body.String(), "Plan a rail trip") {
-		t.Fatal("plain Home should be an empty quick ask")
+	if w.Code != 200 || !strings.Contains(w.Body.String(), `data-ask-open`) || strings.Contains(w.Body.String(), "Plan a rail trip") {
+		t.Fatal("plain Home should open the primary panel, not an existing chat")
 	}
 	foreign := thread.Open("home-quick-foreign", thread.WebClient, "foreign")
 	mail := thread.Open(owner, "mail", "private-mail")

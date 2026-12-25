@@ -50,6 +50,10 @@ func consoleHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	view := consoleView(r)
+	if view == "root" {
+		rootPanelHandler(w, r)
+		return
+	}
 	if view == "new-chat" {
 		newChatHandler(w, r)
 		return
@@ -350,7 +354,7 @@ func RecentConversation(owner, selected string) *thread.Thread {
 		if id == DefaultPlatformAgent {
 			id = ""
 		}
-		if th.Imported || th.Client != thread.WebClient || id != selected || (th.Visited.IsZero() && th.Seen.IsZero()) {
+		if th.Root || th.Imported || th.Client != thread.WebClient || id != selected || (th.Visited.IsZero() && th.Seen.IsZero()) {
 			continue
 		}
 		// Legacy threads have read state only until their first new visit.

@@ -453,7 +453,7 @@ const railShown = 40
 func chatThreads(accountID, agentID string, named bool) []thread.Thread {
 	var out []thread.Thread
 	for _, t := range thread.List(accountID, 0) {
-		if t.Imported || thread.Arrived(t) {
+		if t.Root || t.Imported || thread.Arrived(t) {
 			continue
 		}
 		if named && t.Agent != agentID {
@@ -785,7 +785,6 @@ func handleQuery(w http.ResponseWriter, r *http.Request) {
 		app.RespondJSON(w, map[string]any{"thread": id, "title": title})
 		return
 	}
-
 	var conversationHistory []*Flow
 	if threadID != "" {
 		conversationHistory = pastTurns(accountID, threadID, historyTurns)

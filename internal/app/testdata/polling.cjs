@@ -15,7 +15,7 @@ function harness() {
     window: {addEventListener: on, removeEventListener: off}, navigator: {onLine: true},
     setTimeout(fn, delay) { const id = ++serial; timers.set(id, {fn, at: now + delay}); return id; },
     clearTimeout: id => timers.delete(id), Event: class { constructor(type) { this.type = type; } },
-    AbortSignal, console, Date: {now: () => now},
+    AbortSignal, console, Date: {now: () => now}, panelVisible: true, resumePanel: null,
   };
   vm.createContext(context); vm.runInContext(scheduler, context);
   async function settle() { for (let i = 0; i < 30; i++) await Promise.resolve(); }
