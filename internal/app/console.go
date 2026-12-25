@@ -88,7 +88,6 @@ func shellHTML(title, body string, acc *auth.Account, returnTo ...string) string
 	}
 	brandPath := "/"
 	recent := ""
-	assistant := ""
 	askTrigger := ""
 	if acc != nil {
 		recent = RecentContext(acc.ID)
