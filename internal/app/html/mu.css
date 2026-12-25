@@ -2201,4 +2201,8 @@ details:not(.account-menu):not(.runtime-more):not(.action-menu):not(.collection-
  .guest-start>#guest-services{grid-column:1/-1;width:100%;min-width:0}
  #guest-services .service-shortcuts{width:100%;grid-template-columns:repeat(8,minmax(0,1fr))}
 }
-\n/* @Micro is the Home conversation, not a quick-ask card. */\n.home-launcher{width:100%;max-width:none;min-width:0}\n.home-launcher [data-home-prompt],.home-launcher [data-home-prompt] .assistant-workspace,.home-launcher [data-home-prompt] .conversation{width:100%;max-width:none;min-width:0}\n.home-launcher [data-home-prompt] .home-answer-card{width:100%}\n
+
+/* @Micro is the Home conversation, not a quick-ask card. */
+.home-launcher{width:100%;max-width:none;min-width:0}
+.home-launcher [data-home-prompt],.home-launcher [data-home-prompt] .assistant-workspace,.home-launcher [data-home-prompt] .conversation{width:100%;max-width:none;min-width:0}
+.home-launcher [data-home-prompt] .home-answer-card{width:100%}
