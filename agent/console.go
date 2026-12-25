@@ -253,14 +253,13 @@ func HomeConversation(owner, id string) *thread.Thread {
 	return t
 }
 
-// HomePrompt embeds the same request-driven composer and saved conversation
-// on Home. Execution remains in Agent; the quick ask is not a separate inbox.
 // HomeRootConversation returns the one durable conversation shown on Home.
 func HomeRootConversation(owner string) *thread.Thread {
 	root := thread.Root(owner)
 	return HomeConversation(owner, root.ID)
 }
 
+// HomePrompt renders the root conversation directly in the Home workspace.
 func HomePrompt(owner string, t *thread.Thread, csrf string) string {
 	session, initial, state, placeholder := "", "", "conversation", "Message @Micro…"
 	if t != nil {
