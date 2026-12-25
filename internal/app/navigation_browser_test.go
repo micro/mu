@@ -176,6 +176,17 @@ func TestResponsiveRuntimeNavigation(t *testing.T) {
 			t.Fatalf("navigation covers composer at %d", width)
 		}
 		capture(fmt.Sprintf("runtime-chat-%d", width))
+		if err := chromedp.Run(ctx, chromedp.Evaluate(`(()=>{
+          const input=document.querySelector('#command-input');
+          input.focus();input.value='long line\n'.repeat(80);input.dispatchEvent(new Event('input'));
+          const full=input.clientHeight;
+          document.body.style.setProperty('--workspace-height','340px');
+          const compact=input.clientHeight;
+          document.body.style.removeProperty('--workspace-height');
+          return full>170 && compact===170 && input.scrollHeight>compact && input.clientHeight===full;
+        })()`, &valid)); err != nil || !valid {
+			t.Fatalf("composer must follow visible height at %d: %v", width, err)
+		}
 		if err := chromedp.Run(ctx,
 			chromedp.Evaluate(`(()=>{const input=document.querySelector('#command-input');input.value='';input.dispatchEvent(new Event('input',{bubbles:true}))})()`, nil),
 			chromedp.SendKeys("#command-input", "First line"+kb.Enter+"Second line"),

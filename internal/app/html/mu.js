@@ -421,6 +421,22 @@ if(window.visualViewport){
 }
 })();
 
+// CSS caps the box at half the visible viewport. Measure again after wrapping
+// changes, including when a hidden conversation frame becomes visible.
+function fitComposer(input){
+ const resize=()=>{
+  if(!input.clientWidth)return;
+  input.style.height='auto';
+  input.style.height=input.scrollHeight+'px';
+ };
+ input.addEventListener('input',resize);
+ window.addEventListener('resize',resize);
+ window.visualViewport?.addEventListener('resize',resize);
+ input.addEventListener('focus',resize);
+ resize();
+ return resize;
+}
+
 // Command surface
 (()=>{'use strict';
 const form=document.querySelector('#command-form'),input=document.querySelector('#command-input'),log=document.querySelector('#responses'),send=document.querySelector('#send'),status=document.querySelector('#status');
@@ -439,8 +455,7 @@ if(root){
  requestAnimationFrame(()=>{let saved=null;try{saved=sessionStorage.getItem(scrollKey);}catch{}if(saved!==null)log.scrollTop=Number(saved)||0;else anchorQuestion();restored=true;form.dataset.scrollReady='true';});
 }
 
-function sizeInput(){input.style.height='auto';input.style.height=Math.min(input.scrollHeight,160)+'px';}
-input.addEventListener('input',sizeInput);sizeInput();
+const sizeInput=fitComposer(input);
 function anchorQuestion(){
  const questions=log.querySelectorAll('.request'),question=questions[questions.length-1];
  log.scrollTo({top:question?log.scrollTop+question.getBoundingClientRect().top-log.getBoundingClientRect().top-log.clientTop:0,behavior:'instant'});
@@ -2233,7 +2248,7 @@ if (typeof document !== "undefined") {
 (()=>{'use strict';
  const form=document.querySelector('[data-demo-form]');if(!form)return;
  const input=form.querySelector('textarea'),button=form.querySelector('button'),log=document.querySelector('[data-demo-responses]'),status=document.querySelector('[data-demo-status]');
- const resize=()=>{input.style.height='auto';input.style.height=Math.min(input.scrollHeight,160)+'px';};input.addEventListener('input',resize);resize();
+ const resize=fitComposer(input);
  const history=[];let busy=false;
  input.addEventListener('keydown',event=>{
   if(event.key==='Enter'&&(event.ctrlKey||event.metaKey)&&!event.shiftKey&&!event.altKey&&!event.isComposing&&event.keyCode!==229){event.preventDefault();if(!busy)form.requestSubmit();}

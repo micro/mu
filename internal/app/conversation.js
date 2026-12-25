@@ -61,10 +61,11 @@ function toBottom(force,smooth){
     conv.scrollTo({top:conv.scrollHeight,behavior:smooth?'smooth':'auto'});
   });
 }
-function fitConv(){var v=window.visualViewport;document.documentElement.style.setProperty('--visible-height',(v?v.height:window.innerHeight)+'px');}
+function fitConv(){var v=window.visualViewport;document.documentElement.style.setProperty('--visible-height',(v?v.height:window.innerHeight)+'px');fitInput();}
 if(!form)return;
 input.addEventListener('keydown',function(e){if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)&&!e.shiftKey&&!e.altKey&&!e.isComposing&&e.keyCode!==229){e.preventDefault();form.requestSubmit();}});
-input.addEventListener('input',function(){input.style.height='auto';input.style.height=Math.min(input.scrollHeight,140)+'px';});
+function fitInput(){input.style.height='auto';input.style.height=input.scrollHeight+'px';}
+input.addEventListener('input',fitInput);
 var NS=config.storageNS;
 var PERSIST=!!NS;
 var CKEY='mu_chat_conv:'+NS;
