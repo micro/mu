@@ -1,0 +1,23 @@
+name: Deploy Studio app
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: studio-production
+  cancel-in-progress: false
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: node build.mjs
+      - run: node build.mjs --deploy
+        env:
+          MU_URL: ${{ vars.MU_URL }}
+          MU_APP: ${{ vars.MU_APP }}
+          MU_TOKEN: ${{ secrets.MU_TOKEN }}
