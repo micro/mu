@@ -1,7 +1,6 @@
 package home
 
 import (
-	"mu/agent"
 	"mu/internal/auth"
 	"mu/internal/thread"
 	"mu/service/apps"
@@ -54,11 +53,11 @@ func TestHomeOverviewIsPrivateAndDoesNotRepeatDailyBrief(t *testing.T) {
 					t.Fatalf("launcher contains dashboard: %s", gone)
 				}
 			}
-			if !strings.Contains(body, `aria-label="Ask Micro"`) || !strings.Contains(body, "data-home-prompt") ||
-				strings.Contains(body, "<h2>Ask Micro</h2>") || !strings.Contains(body, `href="/inbox?view=chats">All chats</a>`) {
+			if !strings.Contains(body, `aria-label="Micro conversation"`) || !strings.Contains(body, "data-home-prompt") ||
+				!strings.Contains(body, "@Micro") || strings.Contains(body, "Ask Micro") || !strings.Contains(body, `href="/inbox?view=chats">All chats</a>`) {
 				t.Fatal("missing accessible Home composer or chat history link, or redundant prompt heading")
 			}
-			for _, want := range []string{`data-ask-open`, `aria-label="Main navigation"`} {
+			for _, want := range []string{`href="/home#command-input"`, `@Micro</a>`, `aria-label="Main navigation"`} {
 				if !strings.Contains(body, want) {
 					t.Fatalf("missing %q", want)
 				}
@@ -200,13 +199,12 @@ func TestQuickAskRestoresOnlyOwnedMicroConversation(t *testing.T) {
 		Handler(w, r)
 		return w
 	}
-	chat := thread.Open(owner, thread.WebClient, "quick-ask")
-	thread.SetAgent(owner, chat.ID, agent.DefaultPlatformAgent)
+	chat := thread.Root(owner)
 	thread.Add(thread.Message{Account: owner, Thread: chat.ID, Role: thread.RolePerson, Text: "Plan a rail trip"})
 	active := "/home?ask=" + chat.ID
 	w := request(active)
 	body := w.Body.String()
-	for _, expected := range []string{`data-home-workspace`, `data-thread="` + chat.ID + `"`, `data-pending="true"`, `Plan a rail trip`, `href="/inbox?view=chats"`, `href="/agent/micro?session=` + chat.ID + `"`, `Continue in chat`, `Ask a new question`} {
+	for _, expected := range []string{`data-home-workspace`, `data-thread="` + chat.ID + `"`, `data-pending="true"`, `Plan a rail trip`, `href="/inbox?view=chats"`, `@Micro`, `placeholder="Message Micro"`} {
 		if w.Code != 200 || !strings.Contains(body, expected) {
 			t.Fatalf("missing %s on resumed Home (%d)", expected, w.Code)
 		}
@@ -217,8 +215,8 @@ func TestQuickAskRestoresOnlyOwnedMicroConversation(t *testing.T) {
 		t.Fatal("completed answer did not survive reload or retain markdown")
 	}
 	w = request("/home")
-	if w.Code != 200 || !strings.Contains(w.Body.String(), `data-ask-open`) || strings.Contains(w.Body.String(), "Plan a rail trip") {
-		t.Fatal("plain Home should open the primary panel, not an existing chat")
+	if w.Code != 200 || !strings.Contains(w.Body.String(), "Plan a rail trip") || !strings.Contains(w.Body.String(), `data-thread="`+chat.ID+`"`) {
+		t.Fatal("plain Home should resume the stable root Micro conversation")
 	}
 	foreign := thread.Open("home-quick-foreign", thread.WebClient, "foreign")
 	mail := thread.Open(owner, "mail", "private-mail")
