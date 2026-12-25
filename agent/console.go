@@ -255,28 +255,25 @@ func HomeConversation(owner, id string) *thread.Thread {
 
 // HomePrompt embeds the same request-driven composer and saved conversation
 // on Home. Execution remains in Agent; the quick ask is not a separate inbox.
+// HomeRootConversation returns the one durable conversation shown on Home.
+func HomeRootConversation(owner string) *thread.Thread {
+	root := thread.Root(owner)
+	return HomeConversation(owner, root.ID)
+}
+
 func HomePrompt(owner string, t *thread.Thread, csrf string) string {
-	session, initial, heading, state, placeholder := "", "", "", "conversation", "Ask a question"
+	session, initial, state, placeholder := "", "", "conversation", "Message @Micro…"
 	if t != nil {
 		session = t.ID
 		thread.Visit(owner, session)
 		initial = conversationTurns(owner, "", session)
-		heading = `<h1 class="assistant-thread-title"><button type="button" data-edit-thread title="Rename thread">` + html.EscapeString(t.Subject) + `</button></h1>`
 		state += " is-active"
-		placeholder = "Ask a new question"
 	}
-	hidden := " hidden"
-	if session != "" {
-		hidden = ""
-	}
-	open := Path(owner, "") + "?session=" + url.QueryEscape(session)
-	link := `<a class="home-continue-chat" data-home-open-chat href="` + html.EscapeString(open) + `"` + hidden + `>Continue in chat</a>`
-	body := strings.Replace(consoleBody(owner, "", session, "Micro", "", initial, heading, state, Path(owner, ""), csrf), `placeholder="What do you need?"`, `placeholder="`+placeholder+`"`, 1)
+	body := consoleBody(owner, "", session, "Micro", "", initial, `<h1 class="assistant-thread-title">@Micro</h1>`, state, Path(owner, ""), csrf)
+	body = strings.Replace(body, `id="command-form"`, `id="command-form" data-root="true"`, 1)
+	body = strings.Replace(body, `placeholder="What do you need?"`, `placeholder="`+placeholder+`"`, 1)
 	body = strings.Replace(body, `<div id="responses"`, `<div class="home-answer-card"><div id="responses"`, 1)
-	// Close the answer card before either the composer or its no-model state.
-	// Match the stable class prefix so optional state attributes cannot put the
-	// prompt back inside the empty answer card (which Home deliberately hides).
-	body = strings.Replace(body, `<div class="prompt-panel"`, link+`</div><div class="prompt-panel"`, 1)
+	body = strings.Replace(body, `<div class="prompt-panel"`, `</div><div class="prompt-panel"`, 1)
 	return body
 }
 
