@@ -330,7 +330,41 @@ async function apiCall(url, options = {}) {
 
 if (typeof document !== "undefined") {
 
-// Micro has one canonical conversation on Home; the shell header links to it.
+(()=>{
+ const dialog=document.querySelector('dialog[data-ask-panel]');
+ if(!dialog)return;
+ const frame=dialog.querySelector('[data-ask-frame]');
+ let opener;
+ function notify(){
+   frame.contentWindow?.postMessage({type:'mu-root-visibility',visible:dialog.open},location.origin);
+ }
+ function focusComposer(){
+   if(dialog.open)frame.contentDocument?.querySelector('#command-input')?.focus({preventScroll:true});
+ }
+ function open(trigger){
+   if(dialog.open)return;
+   opener=trigger;
+   dialog.hidden=false;
+   dialog.showModal();
+   if(!frame.hasAttribute('src'))frame.src='/agent?view=root';
+   else {notify();focusComposer();}
+ }
+ function close(){
+   if(!dialog.open)return;
+   dialog.close();
+   dialog.hidden=true;
+   notify();
+   opener?.focus({preventScroll:true});
+ }
+ frame.addEventListener('load',()=>{notify();focusComposer();});
+ document.querySelectorAll('[data-ask-open]').forEach(trigger=>trigger.addEventListener('click',()=>open(trigger)));
+ dialog.querySelector('[data-ask-close]').addEventListener('click',close);
+ dialog.addEventListener('cancel',event=>{event.preventDefault();close();});
+ dialog.addEventListener('click',event=>{if(event.target===dialog)close();});
+ window.addEventListener('message',event=>{
+   if(event.origin===location.origin&&event.source===frame.contentWindow&&event.data?.type==='mu-root-close')close();
+ });
+})();
 
 // Drafts stay in this tab, scoped to the account and conversation, until accepted.
 (()=>{'use strict';
@@ -342,7 +376,7 @@ if (typeof document !== "undefined") {
  let key='micro-message-draft:'+JSON.stringify([form.dataset.account,thread||form.dataset.agent||'']);
  function read(k){try{const d=JSON.parse(sessionStorage.getItem(k)||'null');if(d&&typeof d.text==='string'&&d.text.length<=8000&&Number.isFinite(d.at)&&Date.now()-d.at>=0&&Date.now()-d.at<ttl)return d.text;sessionStorage.removeItem(k);}catch{}return '';}
  function save(){try{if(input.value)sessionStorage.setItem(key,JSON.stringify({text:input.value,at:Date.now()}));else sessionStorage.removeItem(key);return true;}catch{return false;}}
- const draft=read(key)||(!thread?read(guestKey):'');
+ const draft=read(key)||((!thread||form.dataset.root==='true')?read(guestKey):'');
  if(draft&&!input.value){input.value=draft;save();document.querySelector('#status').textContent='Your message is ready to send.';try{sessionStorage.removeItem(guestKey);}catch{}}
  input.addEventListener('input',save);
  if(form){
@@ -408,7 +442,7 @@ function remember(title){
  currentURL=location.pathname+location.search;
  const savedForm=conversation.querySelector('[data-save-conversation]');if(savedForm){savedForm.elements.id.value=thread;savedForm.elements.return.value=currentURL;savedForm.hidden=false;}
  if(!root)document.querySelectorAll('.runtime-navigation a').forEach(a=>{if(a.getAttribute('href')===(document.querySelector('[data-home-workspace]')?'/home':'/agents'))a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});
- if(!home){
+ if(!home&&!root){
   let heading=conversation.querySelector('.assistant-thread-title');
   if(!heading){heading=document.createElement('h1');heading.className='assistant-thread-title';log.before(heading);}
   heading.replaceChildren();const titleButton=document.createElement('button');titleButton.type='button';titleButton.dataset.editThread='';titleButton.title='Rename thread';titleButton.textContent=title||'Thread';heading.append(titleButton);
@@ -2864,7 +2898,7 @@ if(typeof document!=='undefined')document.querySelector('[data-app-copy-link]')?
 // Explicit dictation for Home. Never starts automatically or sends a prompt.
 (()=>{
  if(typeof document==='undefined')return;
- const root=document.querySelector('[data-home-prompt]'),API=window.SpeechRecognition||window.webkitSpeechRecognition;
+ const root=document.querySelector('[data-home-prompt],.root-conversation'),API=window.SpeechRecognition||window.webkitSpeechRecognition;
  if(!root||!API)return;
  const input=root.querySelector('textarea'),form=root.querySelector('form'),send=root.querySelector('button[type="submit"]');if(!input||!form||!send)return;
  const button=document.createElement('button');button.type='button';button.className='dictation-button';button.setAttribute('aria-label','Dictate to Micro');button.setAttribute('aria-pressed','false');button.title='Dictate to Micro';button.innerHTML='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3M8 22h8"/></svg>';send.before(button);

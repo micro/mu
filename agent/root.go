@@ -10,7 +10,13 @@ import (
 	"strings"
 )
 
-var rootPanelTemplate = htmltemplate.Must(htmltemplate.New("root-panel").Parse(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content"><meta name="referrer" content="no-referrer"><base target="_top"><title>Ask Micro</title><link rel="stylesheet" href="/mu.css"><script defer src="/mu.js"></script></head><body class="command-page root-conversation"><div class="page"><main>{{.}}</main></div></body></html>`))
+var rootPanelTemplate = htmltemplate.Must(htmltemplate.New("root-panel").Parse(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content"><meta name="referrer" content="no-referrer"><base target="_top"><title>@micro</title><link rel="stylesheet" href="/mu.css"><script defer src="/mu.js"></script><style>
+body.root-conversation .page,body.root-conversation main:has(.assistant-workspace){width:100%;max-width:none;margin:0}
+body.root-conversation main:has(.assistant-workspace){padding:12px 12px max(12px,env(safe-area-inset-bottom))}
+.root-conversation .assistant-workspace>.conversation,.root-conversation .prompt-panel{width:100%;max-width:none}
+.root-conversation #responses{background:transparent;box-shadow:none;border:0;padding:0 0 12px}
+.root-conversation #responses>.turn:last-child{min-height:0}
+</style></head><body class="command-page root-conversation"><div class="page"><main>{{.}}</main></div></body></html>`))
 
 func rootPanelHandler(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodGet {
@@ -33,6 +39,7 @@ func rootPanelHandler(w http.ResponseWriter, r *http.Request) {
 	body := consoleBody(acc.ID, "", session, "Micro", "", initial, "", state, Path(acc.ID, ""), auth.CSRFToken(r))
 	body = strings.Replace(body, app.ConversationActivity("/agent?view=activity-status&thread="+url.QueryEscape(session)), "", 1)
 	body = strings.Replace(body, `<form id="command-form"`, `<form id="command-form" data-root="true"`, 1)
+	body = strings.Replace(body, `placeholder="What do you need?"`, `placeholder="Message Micro"`, 1)
 	if err := rootPanelTemplate.Execute(w, htmltemplate.HTML(body)); err != nil {
 		app.Log("agent", "rendering root conversation panel: %v", err)
 	}

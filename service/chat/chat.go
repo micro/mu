@@ -47,7 +47,7 @@ var Template = `
 <form class="form form-inline" id="chat-form">
 <input id="topic" name="topic" type="hidden">
 <textarea id="prompt" name="prompt" rows="1" aria-label="Message" placeholder="Say something" autocomplete="off"></textarea>
-<button>Send</button>
+<button type="submit" disabled>Send</button>
 </form></div></div>`
 
 // DirectRoomOpened is wired by the server to the inbox read projection.
