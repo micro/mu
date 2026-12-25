@@ -37,7 +37,7 @@ The same dock remains on Home, Inbox, Agents, Apps and Services. Apps and servic
 
 ## Home
 
-Date and weather provide context. Ask Micro opens the shared assistant panel and resolves the account's stable root conversation through the thread store. Upcoming uses local events and the cached calendar snapshot; Inbox previews incoming conversations; Recent provides return links across apps, services, agents and threads. Apps have individual icons and centred names. The shell never generates content or adds polling to fill a widget. Empty states tell the truth.
+Date and weather provide context. Home keeps chat history out of the overview. Message Micro and the @micro header button open the same conversation over the current page. Close it to return to the page. The dialog uses the account’s stable root thread and fills the phone screen. Upcoming uses local events and the cached calendar snapshot; Inbox previews incoming conversations; Recent provides return links across apps, services, agents and threads. Apps have individual icons and centred names. The shell never generates content or adds polling to fill a widget. Empty states tell the truth.
 
 ## Visual system
 

@@ -16,6 +16,8 @@ import (
 
 // workspace shows the account's app shortcuts, including starter apps before
 // the first customisation. Recent is an independent history.
+const microLauncher = `<button type="button" class="ask-home-trigger" data-ask-open aria-haspopup="dialog">Message Micro<span aria-hidden="true">↑</span></button>`
+
 func workspace(owner, prompt string) string {
 	var saved apps.CollectionResponse
 	err := (apps.Server{}).Collection(service.WithAccount(context.Background(), owner), &apps.CollectionRequest{}, &saved)
@@ -67,7 +69,8 @@ func workspace(owner, prompt string) string {
  .home-launcher [data-home-library]>.service-shortcuts{grid-column:1/-1;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(76px,1fr);overflow-x:auto;width:100%}
  .home-launcher [data-home-library]>.service-shortcuts>a{min-width:0;padding-inline:2px}
 }
-</style><div data-home-workspace data-owner="` + html.EscapeString(owner) + `" class="home-launcher"><section aria-label="Ask Micro" data-home-prompt><div data-home-prompt-slot>` + prompt + `</div></section>` + `<div data-home-library><div class="home-launcher-main">` + appsCard + recentCard + `</div>` + homeWidgets(owner) + pinnedAppsForOwner(owner) + `</div></div>`
+.home-launcher .ask-home-trigger{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border:1px solid var(--border);border-radius:24px;background:var(--surface-raised);color:var(--text-muted,#555);font-weight:400}
+</style><div data-home-workspace data-owner="` + html.EscapeString(owner) + `" class="home-launcher"><section aria-label="Micro conversation" data-home-prompt><div data-home-prompt-slot>` + prompt + `</div></section>` + `<div data-home-library><div class="home-launcher-main">` + appsCard + recentCard + `</div>` + homeWidgets(owner) + pinnedAppsForOwner(owner) + `</div></div>`
 }
 
 // Home previews read local messages and cached calendar data only.

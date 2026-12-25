@@ -185,11 +185,11 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 					ContextID string `json:"context_id"`
 					MessageID string `json:"message_id"`
 				}
-				if json.NewDecoder(r.Body).Decode(&req) != nil || req.Prompt == "" || req.ContextID != "" || req.MessageID == "" {
-					http.Error(w, "Expected independent quick ask", http.StatusBadRequest)
+				if json.NewDecoder(r.Body).Decode(&req) != nil || req.Prompt == "" || req.ContextID != thread.Root(owner).ID || req.MessageID == "" {
+					http.Error(w, "Expected the Home root conversation", http.StatusBadRequest)
 					return
 				}
-				t := thread.Open(owner, thread.WebClient, req.MessageID)
+				t := thread.Root(owner)
 				thread.Name(owner, t.ID, req.Prompt)
 				thread.Add(thread.Message{Account: owner, Thread: t.ID, Role: thread.RolePerson, Text: req.Prompt})
 				w.Header().Set("Content-Type", "application/json")
@@ -234,7 +234,7 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 	}
 	for _, width := range []int64{320, 390, 768, 1440} {
 		var referenceWidth int
-		for _, route := range []string{"/@" + owner, "/apps", "/apps?view=mine", "/apps/new", "/home", "/home?ask=" + chat.ID, "/home?view=kids", "/studio", "/studio?view=new-app", "/studio?view=builds", "/studio?view=sales", "/studio?view=agents", "/studio?view=workflows", "/studio?view=workflows&mode=new", "/studio?view=workflows&mode=updates&new=1", workflowRoute, workflowRoute + "&mode=edit", "/studio?view=requests", "/studio?view=requests&request=" + request.ID, build.URL, "/home?view=feed&edit=1", "/account", "/account/clients", "/account/tokens", "/api", "/tools", "/about", "/services", "/agents", "/inbox", "/inbox?view=chats", "/chats", "/chats/new", "/inbox?view=junk", "/inbox?id=" + eventSourceThread, "/mail", "/mail?view=settings", "/events?view=settings", "/docs", "/files", "/agent/micro?new=1", "/admin/x402", "/admin/config#x402", "/admin/log?tab=x402", "/admin/activity?surface=x402", "/admin/traffic"} {
+		for _, route := range []string{"/@" + owner, "/apps", "/apps?view=mine", "/apps/new", "/home", "/home?view=kids", "/studio", "/studio?view=new-app", "/studio?view=builds", "/studio?view=sales", "/studio?view=agents", "/studio?view=workflows", "/studio?view=workflows&mode=new", "/studio?view=workflows&mode=updates&new=1", workflowRoute, workflowRoute + "&mode=edit", "/studio?view=requests", "/studio?view=requests&request=" + request.ID, build.URL, "/home?view=feed&edit=1", "/account", "/account/clients", "/account/tokens", "/api", "/tools", "/about", "/services", "/agents", "/inbox", "/inbox?view=chats", "/chats", "/chats/new", "/inbox?view=junk", "/inbox?id=" + eventSourceThread, "/mail", "/mail?view=settings", "/events?view=settings", "/docs", "/files", "/agent/micro?new=1", "/admin/x402", "/admin/config#x402", "/admin/log?tab=x402", "/admin/activity?surface=x402", "/admin/traffic"} {
 			if err := chromedp.Run(ctx, emulation.SetDeviceMetricsOverride(width, 900, 1, width < 600), chromedp.Navigate(srv.URL+route), chromedp.WaitVisible("main", chromedp.ByQuery)); err != nil {
 				t.Fatal(err)
 			}
@@ -284,7 +284,7 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 					t.Fatalf("shared neutral tabs on %s at %dpx: %v", route, width, err)
 				}
 			}
-			if route == "/home" || route == "/home?ask="+chat.ID {
+			if route == "/home" {
 				var compact bool
 				if err := chromedp.Run(ctx, chromedp.Evaluate(`(() => {
 					const searchEl=document.querySelector('.home-links a[href="/search"]');
@@ -306,27 +306,16 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 					chromedp.Evaluate(`(() => {
 						const panel=document.querySelector('[data-ask-panel]'), frame=panel.querySelector('iframe');
 						const composer=frame.contentDocument.querySelector('.composer');
-						if(panel.hidden || !composer) return false;
+						if(!panel.open || !composer || panel.querySelector("[data-ask-expand]")) return false;
 						const p=panel.getBoundingClientRect(), f=frame.getBoundingClientRect(), c=composer.getBoundingClientRect();
 						return p.left>=0 && p.right<=innerWidth && p.top>=0 && p.bottom<=innerHeight &&
-							c.width>0 && c.height>0 && c.left>=0 && c.right<=f.width+1 && c.top>=0 && c.bottom<=f.height+1;
+							(innerWidth>700 || (p.width>=innerWidth-1 && c.width>=innerWidth-26)) && c.width>0 && c.height>0 && c.left>=0 && c.right<=f.width+1 && c.top>=0 && c.bottom<=f.height+1;
 					})()`, &panelReady),
 				); err != nil || !panelReady {
 					t.Fatalf("Home Ask Micro panel and composer must fit at %dpx: %v", width, err)
 				}
 				if err := chromedp.Run(ctx, chromedp.Click("[data-ask-close]", chromedp.ByQuery)); err != nil {
 					t.Fatal(err)
-				}
-			}
-			if route == "/home?ask="+chat.ID {
-				var ok bool
-				if err := chromedp.Run(ctx, chromedp.Evaluate(`(() => {
-					const log=document.querySelector('#responses'), c=document.querySelector('.composer');
-					return log.textContent.includes('Help me plan') && c.getBoundingClientRect().top-log.getBoundingClientRect().bottom>=12 &&
-						!!document.querySelector('.home-links a[href="/inbox?view=chats"]') &&
-						!document.querySelector('[data-home-open-chat]').hidden && !!document.querySelector('#home-apps');
-				})()`, &ok)); err != nil || !ok {
-					t.Fatalf("Home quick ask layout at %dpx: %t (%v)", width, ok, err)
 				}
 			}
 			if route == "/agents" {
@@ -647,50 +636,46 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 	}
 	capture("workspace-1280-compact-home")
 
-	// A legacy Home conversation remains addressable and survives a reload while
-	// pending. A subsequent question replaces its preview but creates another
-	// saved conversation; only Continue in chat takes you into the same thread.
-	var first, second string
+	// Submit through the real dialog and reopen from another page while pending.
+	const ready = `!!document.querySelector('[data-ask-frame]').contentDocument?.querySelector('#command-form')`
+	const submit = `(text=>{
+		const doc=document.querySelector('[data-ask-frame]').contentDocument;
+		const form=doc.querySelector('#command-form'), input=doc.querySelector('#command-input');
+		window.accepted=false;
+		form.addEventListener('message-accepted',()=>window.accepted=true,{once:true});
+		input.value=text;
+		input.dispatchEvent(new Event('input'));
+		form.requestSubmit();
+	})`
 	if err := chromedp.Run(ctx,
 		emulation.SetDeviceMetricsOverride(390, 900, 1, true),
-		chromedp.Navigate(srv.URL+"/home?ask="+chat.ID),
-		chromedp.SendKeys("#command-input", "First quick question", chromedp.ByQuery),
-		chromedp.Click("#send", chromedp.ByQuery),
-		chromedp.WaitVisible("[data-home-open-chat]", chromedp.ByQuery),
-		chromedp.Evaluate(`new URLSearchParams(location.search).get('ask')`, &first),
-		chromedp.Reload(),
-		chromedp.WaitVisible("#responses .answer", chromedp.ByQuery),
-	); err != nil || first == "" {
-		t.Fatalf("pending Home question did not survive reload: %v", err)
+		chromedp.Navigate(srv.URL+"/home"),
+		chromedp.Click("[data-home-prompt] [data-ask-open]", chromedp.ByQuery),
+		chromedp.Poll(ready, nil),
+		chromedp.Evaluate(submit+`('First quick question')`, nil),
+		chromedp.Poll(`window.accepted===true`, nil),
+		chromedp.Click("[data-ask-close]", chromedp.ByQuery),
+		chromedp.Navigate(srv.URL+"/apps"),
+		chromedp.Click(".ask-trigger", chromedp.ByQuery),
+		chromedp.Poll(ready, nil),
+		chromedp.Poll(`(()=>{const d=document.querySelector('[data-ask-frame]').contentDocument;return location.pathname==='/apps' && d.querySelector('#responses').textContent.includes('First quick question') && d.querySelector('#send').disabled})()`, nil),
+	); err != nil {
+		t.Fatalf("pending conversation lost across pages: %v", err)
 	}
-	if got := thread.Get(owner, first); got == nil {
-		t.Fatal("first chat missing")
-	}
-	var resumed bool
-	if err := chromedp.Run(ctx, chromedp.Evaluate(`document.querySelector('#responses').textContent.includes('First quick question') && document.querySelector('#send').disabled`, &resumed)); err != nil || !resumed {
-		t.Fatalf("pending Home question not restored: %t %v", resumed, err)
-	}
-	thread.Add(thread.Message{Account: owner, Thread: first, Role: thread.RoleAgent, Text: "**First answer**"})
+	thread.Add(thread.Message{Account: owner, Thread: thread.Root(owner).ID, Role: thread.RoleAgent, Text: "**First answer**"})
 	if err := chromedp.Run(ctx,
-		chromedp.WaitVisible("#responses strong", chromedp.ByQuery),
-		chromedp.WaitEnabled("#send", chromedp.ByQuery),
-		chromedp.SendKeys("#command-input", "Second quick question", chromedp.ByQuery),
-		chromedp.Click("#send", chromedp.ByQuery),
-		chromedp.WaitVisible("[data-home-open-chat]", chromedp.ByQuery),
-		chromedp.Evaluate(`new URLSearchParams(location.search).get('ask')`, &second),
-	); err != nil || second == "" || first == second {
-		t.Fatalf("second Home question did not start fresh: first %s, second %s, %v", first, second, err)
-	}
-	var clean bool
-	if err := chromedp.Run(ctx, chromedp.Evaluate(`!document.querySelector('#responses').textContent.includes('First quick question') && document.querySelector('#responses').textContent.includes('Second quick question')`, &clean)); err != nil || !clean {
-		t.Fatalf("Home carried over an old answer: %t %v", clean, err)
-	}
-	if err := chromedp.Run(ctx, chromedp.Click("[data-home-open-chat]", chromedp.ByQuery), chromedp.WaitVisible(".assistant-toolbar", chromedp.ByQuery)); err != nil {
-		t.Fatal(err)
-	}
-	var location string
-	if err := chromedp.Run(ctx, chromedp.Location(&location)); err != nil || !strings.HasSuffix(location, "/agent/micro?session="+second) {
-		t.Fatalf("Continue in chat did not open full conversation: %s %v", location, err)
+		chromedp.Poll(`(()=>{const d=document.querySelector('[data-ask-frame]').contentDocument;return !!d.querySelector('#responses strong') && !d.querySelector('#send').disabled})()`, nil),
+		chromedp.Evaluate(submit+`('Second quick question')`, nil),
+		chromedp.Poll(`window.accepted===true`, nil),
+		chromedp.Click("[data-ask-close]", chromedp.ByQuery),
+		chromedp.Poll(`location.pathname==='/apps' && !document.querySelector('[data-ask-panel]').open`, nil),
+		chromedp.Navigate(srv.URL+"/home"),
+		chromedp.Poll(`!document.querySelector('[data-ask-frame]').hasAttribute('src') && !document.body.textContent.includes('First quick question')`, nil),
+		chromedp.Click(".ask-trigger", chromedp.ByQuery),
+		chromedp.Poll(ready, nil),
+		chromedp.Poll(`['First quick question','First answer','Second quick question'].every(s=>document.querySelector('[data-ask-frame]').contentDocument.querySelector('#responses').textContent.includes(s))`, nil),
+	); err != nil {
+		t.Fatalf("Micro dialog lost conversation history: %v", err)
 	}
 
 	// A fresh no-model install keeps the same responsive Home shell but does

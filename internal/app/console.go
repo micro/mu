@@ -92,8 +92,13 @@ func shellHTML(title, body string, acc *auth.Account, returnTo ...string) string
 	askTrigger := ""
 	if acc != nil {
 		recent = RecentContext(acc.ID)
-		askTrigger = `<button type="button" class="ask-trigger" data-ask-open>Ask Micro</button>`
-		assistant = `<section class="ask-panel" data-ask-panel data-owner="` + html.EscapeString(acc.ID) + `" aria-label="Ask Micro" hidden><div class="ask-panel-header"><strong>Ask Micro</strong><div><button type="button" data-ask-expand aria-label="Expand Ask Micro" aria-pressed="false">Expand</button><button type="button" data-ask-close aria-label="Close Ask Micro">Close</button></div></div><iframe data-ask-frame title="Ask Micro conversation"></iframe></section>`
+		askTrigger = `<button type="button" class="ask-trigger" data-ask-open aria-haspopup="dialog" aria-label="Open Micro conversation">@micro</button>`
+		assistant = `<style>
+dialog.ask-panel{padding:0;margin:auto;inset:0;width:min(760px,94vw);height:min(800px,90dvh);max-width:100%;max-height:100%;box-sizing:border-box;color:inherit}
+dialog.ask-panel::backdrop{background:rgb(0 0 0 / 25%)}
+html:has(dialog.ask-panel[open]){overflow:hidden}
+@media(max-width:700px){dialog.ask-panel{width:100%;height:100dvh;border:0;border-radius:0}}
+</style><dialog class="ask-panel" data-ask-panel aria-labelledby="micro-title" hidden><div class="ask-panel-header"><strong id="micro-title">@micro</strong><button type="button" data-ask-close aria-label="Close conversation">Close</button></div><iframe data-ask-frame title="Micro conversation"></iframe></dialog>`
 	}
 	return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content, viewport-fit=cover"><meta name="apple-mobile-web-app-title" content="Micro"><meta name="application-name" content="Micro"><link rel="manifest" href="/manifest.webmanifest"><meta name="referrer" content="no-referrer"><title>` + html.EscapeString(title) + `</title><link rel="icon" href="/favicon.ico"><link rel="stylesheet" href="/mu.css?v=` + stylesVersion + `"><script defer src="/mu.js?v=` + scriptsVersion + `"></script><link rel="apple-touch-icon" href="/icon-192.png"><meta name="theme-color" content="#ffffff"></head><body class="` + pageClass + `">` + recent + navigation + `<div class="page"><header>` + askTrigger + `<a href="` + brandPath + `" class="brand" aria-label="Micro home">Mu</a><nav class="desktop-navigation" aria-label="Navigation">` + links + `</nav></header><main>` + body + `</main></div>` + assistant + footer + `</body></html>`
 }
