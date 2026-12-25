@@ -666,9 +666,18 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 	); err != nil {
 		t.Fatalf("pending conversation lost across pages: %v", err)
 	}
+	var readable bool
 	thread.Add(thread.Message{Account: owner, Thread: thread.Root(owner).ID, Role: thread.RoleAgent, Text: "**First answer**"})
 	if err := chromedp.Run(ctx,
 		chromedp.Poll(`(()=>{const d=document.querySelector('[data-ask-frame]').contentDocument;return !!d.querySelector('#responses strong') && !d.querySelector('#send').disabled})()`, nil),
+		chromedp.Evaluate(`(() => {
+			const d=document.querySelector('[data-ask-frame]').contentDocument;
+			const style=selector=>d.defaultView.getComputedStyle(d.querySelector(selector));
+			const reply=style('.answer .message-body');
+			return reply.fontSize==='16px' && reply.lineHeight==='26px' &&
+				style('.request .message-body').fontSize==='16px' &&
+				style('.composer textarea').fontSize==='16px' && style('.turn .ib-at').fontSize==='13px';
+		})()`, &readable),
 		chromedp.Evaluate(submit+`('Second quick question')`, nil),
 		chromedp.Poll(`window.accepted===true`, nil),
 		chromedp.Click("[data-ask-close]", chromedp.ByQuery),
@@ -680,6 +689,9 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 		chromedp.Poll(`['First quick question','First answer','Second quick question'].every(s=>document.querySelector('[data-ask-frame]').contentDocument.querySelector('#responses').textContent.includes(s))`, nil),
 	); err != nil {
 		t.Fatalf("Micro dialog lost conversation history: %v", err)
+	}
+	if !readable {
+		t.Fatal("reopened chat must preserve reading size, line height and metadata scale")
 	}
 
 	// A fresh no-model install keeps the same responsive Home shell but does
