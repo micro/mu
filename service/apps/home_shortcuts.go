@@ -104,15 +104,15 @@ func homeShortcutApp(slug, account string) (App, bool) {
 	return App{}, false
 }
 
-func appNavigation(r *http.Request, slug, account, title, actions string) string {
-	navigation := `<nav class="section-actions app-home-bar" aria-label="App navigation"><a href="/apps">Apps</a><span class="record-title truncate" role="heading" aria-level="1">` + html.EscapeString(title) + `</span>` + actions
+func appNavigation(r *http.Request, slug, account, title, edit, actions string) string {
+	navigation := `<nav class="section-actions app-home-bar" aria-label="App navigation"><div><a href="/apps">Apps</a>` + edit + `</div><span class="record-title truncate" role="heading" aria-level="1">` + html.EscapeString(title) + `</span><div>` + actions
 	a, ok := homeShortcutApp(slug, account)
 	if !ok {
-		return navigation + `</nav>`
+		return navigation + `</div></nav>`
 	}
 	ids, err := readHomeShortcuts(account)
 	if err != nil {
-		return navigation + `</nav>`
+		return navigation + `</div></nav>`
 	}
 	action, label, suffix := "add", "Pin", " to Home"
 	if slices.Contains(ids, a.ID) {
@@ -120,7 +120,7 @@ func appNavigation(r *http.Request, slug, account, title, actions string) string
 	}
 	return navigation + `<form method="POST" action="/apps/` +
 		html.EscapeString(a.Slug) + `/home">` + app.CSRFField(auth.CSRFToken(r)) +
-		`<button type="submit" class="btn btn-quiet" name="shortcut" value="` + action + `" aria-label="` + label + suffix + `">` + label + `<span>` + suffix + `</span></button></form></nav>`
+		`<button type="submit" name="shortcut" value="` + action + `" aria-label="` + label + suffix + `">` + label + `</button></form></div></nav>`
 }
 
 // shortcutControl is rendered beside Open on app listings. The normal form

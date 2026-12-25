@@ -40,8 +40,8 @@ func deviceControls(a *App) string {
 	if !deviceEligible(a) {
 		return ""
 	}
-	return deviceInstall(a) + `<button class="btn btn-quiet" type="button" id="device-install" hidden>Install</button>` +
-		`<button class="btn btn-quiet" type="button" id="device-share">Share</button>`
+	return deviceInstall(a) + `<button type="button" id="device-install" hidden>Install</button>` +
+		`<button type="button" id="device-share">Share</button>`
 }
 
 func deviceAsset(w http.ResponseWriter, r *http.Request, slug, asset string) {

@@ -1276,21 +1276,21 @@ func handleApp(w http.ResponseWriter, r *http.Request, slug string) {
 		head = `<meta name="mu-widget-size" content="` + widgetSize(a.RenderHTML()) + `">`
 	}
 	if !widget {
-		actions := deviceControls(a)
+		edit, actions := "", deviceControls(a)
 		if deviceEligible(a) {
 			head = deviceHead(a)
 		} else if owner != "" && owner == a.AuthorID {
-			actions = `<a class="btn btn-quiet" href="/apps/` + htmlpkg.EscapeString(slug) + `/share">Share</a>`
+			actions = `<a href="/apps/` + htmlpkg.EscapeString(slug) + `/share">Share</a>`
 		} else if a.Public || a.Unlisted {
 			head = `<link rel="canonical" href="/apps/` + htmlpkg.EscapeString(shareSlug(slug)) + `">`
-			actions = `<button class="btn btn-quiet" type="button" id="device-share">Share</button>`
+			actions = `<button type="button" id="device-share">Share</button>`
 		}
 		// Owners can edit their own apps directly, including paid apps. Managed
 		// XYZ installations are maintained in the catalogue, not here.
 		if owner != "" && owner == a.AuthorID && !isManagedXYZ(a) {
-			actions = `<a class="btn btn-quiet" href="/apps/` + htmlpkg.EscapeString(slug) + `/edit">Edit</a>` + actions
+			edit = `<a href="/apps/` + htmlpkg.EscapeString(slug) + `/edit">Edit</a>`
 		}
-		control = appNavigation(r, slug, owner, a.Name, actions)
+		control = appNavigation(r, slug, owner, a.Name, edit, actions)
 	}
 	if owner != "" {
 		auth.SetCSRFCookie(w, r)

@@ -72,7 +72,8 @@ func TestAppSharingBrowser(t *testing.T) {
     document.querySelector('install').hidden=true;
     document.querySelector('#device-install').hidden=false;
     const bar=document.querySelector('.app-home-bar');
-    return !!bar.querySelector('a[href$="/edit"]') && bar.offsetHeight<65 && bar.scrollWidth<=innerWidth && bar.querySelector('.record-title').offsetWidth>30 &&
+    const title=bar.querySelector('.record-title').getBoundingClientRect();
+    return Math.abs(title.left+title.width/2-innerWidth/2)<1 && !!bar.querySelector('a[href$="/edit"]') && bar.offsetHeight<65 && bar.scrollWidth<=innerWidth && bar.querySelector('.record-title').offsetWidth>30 &&
       [...bar.querySelectorAll('a,button')].every(el=>el.offsetWidth>0 && el.getBoundingClientRect().right<=innerWidth)
   })()`, &ok))
 		if err != nil || !ok {
