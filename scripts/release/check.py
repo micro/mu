@@ -161,13 +161,15 @@ def main(candidate, previous=None):
 
     def check_no_model_home():
         home = request('/home', html=True)
-        assert 'data-home-workspace' in home and 'data-home-prompt' in home
-        assert 'data-ask-panel' not in home and 'data-ask-frame' not in home
+        assert 'data-home-workspace' in home and 'data-ask-open' in home
+        assert 'data-ask-panel' in home and 'data-ask-frame' in home
         assert 'id="command-form"' not in home
-        assert 'data-agent-unavailable' in home
-        assert 'No model is configured, so the agent cannot answer yet.' in home
-        assert 'Home, Inbox, apps and services still work without one.' in home
-        assert 'href="/admin/config"' in home
+        panel = request('/agent?view=root', html=True)
+        assert 'data-agent-unavailable' in panel
+        assert 'No model is configured, so the agent cannot answer yet.' in panel
+        assert 'Home, Inbox, apps and services still work without one.' in panel
+        assert 'id="command-form"' not in panel
+        assert 'href="/admin/config"' in panel
 
     def call(endpoint, body):
         headers = {'Authorization': 'Bearer ' + token, 'Micro-Protocol': 'mucp/1',

@@ -54,10 +54,10 @@ func TestHomeOverviewIsPrivateAndDoesNotRepeatDailyBrief(t *testing.T) {
 				}
 			}
 			if !strings.Contains(body, `aria-label="Micro conversation"`) || !strings.Contains(body, "data-home-prompt") ||
-				!strings.Contains(body, "@Micro") || strings.Contains(body, "Ask Micro") || !strings.Contains(body, `href="/inbox?view=chats">All chats</a>`) {
+				!strings.Contains(body, "@micro") || strings.Contains(body, "Ask Micro") || !strings.Contains(body, `href="/inbox?view=chats">All chats</a>`) {
 				t.Fatal("missing accessible Home composer or chat history link, or redundant prompt heading")
 			}
-			for _, want := range []string{`href="/home#command-input"`, `@Micro</a>`, `aria-label="Main navigation"`} {
+			for _, want := range []string{`data-ask-open`, `@micro</button>`, `aria-label="Main navigation"`} {
 				if !strings.Contains(body, want) {
 					t.Fatalf("missing %q", want)
 				}
@@ -201,22 +201,15 @@ func TestQuickAskRestoresOnlyOwnedMicroConversation(t *testing.T) {
 	}
 	chat := thread.Root(owner)
 	thread.Add(thread.Message{Account: owner, Thread: chat.ID, Role: thread.RolePerson, Text: "Plan a rail trip"})
-	active := "/home?ask=" + chat.ID
-	w := request(active)
-	body := w.Body.String()
-	for _, expected := range []string{`data-home-workspace`, `data-thread="` + chat.ID + `"`, `data-pending="true"`, `Plan a rail trip`, `href="/inbox?view=chats"`, `@Micro`, `placeholder="Message Micro"`} {
-		if w.Code != 200 || !strings.Contains(body, expected) {
-			t.Fatalf("missing %s on resumed Home (%d)", expected, w.Code)
-		}
-	}
-	thread.Add(thread.Message{Account: owner, Thread: chat.ID, Role: thread.RoleAgent, Text: "**Train times**"})
-	w = request(active)
-	if w.Code != 200 || !strings.Contains(w.Body.String(), `data-pending="false"`) || !strings.Contains(w.Body.String(), "<strong>Train times</strong>") {
-		t.Fatal("completed answer did not survive reload or retain markdown")
+	w := request("/home?ask=" + chat.ID)
+	if w.Code != http.StatusSeeOther || !strings.HasSuffix(w.Header().Get("Location"), "?session="+chat.ID) {
+		t.Fatal("legacy conversation link did not resolve to its chat")
 	}
 	w = request("/home")
-	if w.Code != 200 || !strings.Contains(w.Body.String(), "Plan a rail trip") || !strings.Contains(w.Body.String(), `data-thread="`+chat.ID+`"`) {
-		t.Fatal("plain Home should resume the stable root Micro conversation")
+	body := w.Body.String()
+	if w.Code != 200 || strings.Contains(body, "Plan a rail trip") || strings.Contains(body, `id="command-form"`) ||
+		strings.Contains(body, "data-ask-expand") || !strings.Contains(body, `data-ask-frame`) || !strings.Contains(body, `data-ask-open`) {
+		t.Fatal("Home must keep the transcript inside the on-demand dialog")
 	}
 	foreign := thread.Open("home-quick-foreign", thread.WebClient, "foreign")
 	mail := thread.Open(owner, "mail", "private-mail")

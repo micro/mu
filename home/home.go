@@ -6,6 +6,7 @@ import (
 	"html"
 	"mu/internal/service"
 	"net/http"
+	"net/url"
 	"slices"
 	"sort"
 	"strings"
@@ -18,7 +19,6 @@ import (
 	"mu/internal/app"
 	"mu/internal/auth"
 	"mu/internal/quota"
-	"mu/internal/thread"
 	"mu/service/apps"
 	"mu/service/blog"
 	"mu/service/events"
@@ -83,19 +83,16 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if view == "overview" && r.URL.Query().Get("view") != "overview" && !app.WantsJSON(r) {
-		ask := r.URL.Query().Get("ask")
-		var conversation *thread.Thread
-		if ask != "" {
-			conversation = agent.HomeConversation(acc.ID, ask)
+		if ask := r.URL.Query().Get("ask"); ask != "" {
+			conversation := agent.HomeConversation(acc.ID, ask)
 			if conversation == nil {
 				app.NotFound(w, r, "Conversation not found")
 				return
 			}
-		} else {
-			// Home uses the account's stable root thread, not whichever chat was opened last.
-			conversation = thread.Root(acc.ID)
+			http.Redirect(w, r, agent.Path(acc.ID, "")+"?session="+url.QueryEscape(conversation.ID), http.StatusSeeOther)
+			return
 		}
-		prompt := agent.HomePrompt(acc.ID, conversation, auth.CSRFToken(r))
+		prompt := microLauncher
 		now := account.LocalNow(acc.ID)
 		header := `<div class="home-date"><time datetime="` + now.Format("2006-01-02") + `">` + now.Format("Monday, 2 January") + `</time><span id="home-weather">` + weatherLine(acc.ID) + `</span></div>`
 		app.Respond(w, r, app.Response{Title: "Home", HTML: app.PageControls("", tabs("overview"), header) + workspace(acc.ID, prompt+`<span class="home-links"><a href="/search">Search workspace</a><a href="/inbox?view=chats">All chats</a></span>`)})
@@ -124,7 +121,7 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 		if quota.Charging() && !acc.Admin && !acc.Agent && quota.Available(acc.ID) < quota.OperationCost(quota.OpAgentRun) {
 			body += `<section class="record-card"><h2>Activate your assistant</h2><p>Choose a monthly plan or add prepaid credits for personal chat and tools.</p><div class="form-actions"><a class="btn" href="/pricing">Choose a plan</a><a href="/account/topup">Add credit</a></div></section>`
 		} else {
-			body += workspace(acc.ID, agent.Prompt(acc.ID))
+			body += workspace(acc.ID, microLauncher)
 		}
 	}
 	body += `</div><div data-home-overview id="home-overview-content" data-source="` + html.EscapeString(source) + `" data-pending="` + fmt.Sprint(pending) + `">` + content + `</div>`
