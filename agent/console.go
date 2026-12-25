@@ -259,7 +259,8 @@ func HomeRootConversation(owner string) *thread.Thread {
 	return HomeConversation(owner, root.ID)
 }
 
-// HomePrompt renders the root conversation directly in the Home workspace.
+// HomePrompt renders the durable root conversation directly in the Home workspace.
+// The homeRoot marker keeps the @Micro identity without enabling iframe controls.
 func HomePrompt(owner string, t *thread.Thread, csrf string) string {
 	session, initial, state, placeholder := "", "", "conversation", "Message @Micro…"
 	if t != nil {
