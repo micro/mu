@@ -321,7 +321,9 @@ func replyStatus(accountID, threadID string) string {
 		case "queued":
 			return "Queued. Your chat is saved."
 		case "running":
-			return "Working. Your chat is saved."
+			// The conversation already shows the submitted message and live response.
+			// Do not repeat a generic working/saved notice for every message.
+			return ""
 		case "interrupted", "finishing":
 			return "Saving the outcome."
 		}
