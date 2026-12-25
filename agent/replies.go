@@ -310,6 +310,22 @@ func markReply(job pendingReply, state string) {
 	}
 }
 
+// replyPending is machine-readable delivery state. Keep it independent of
+// replyStatus, which is reserved for notices that actually need to be shown.
+func replyPending(accountID, threadID string) bool {
+	replies.Lock()
+	defer replies.Unlock()
+	for _, j := range replies.jobs {
+		if j.Account == accountID && j.Thread == threadID {
+			switch j.State {
+			case "queued", "running", "interrupted", "finishing":
+				return true
+			}
+		}
+	}
+	return false
+}
+
 func replyStatus(accountID, threadID string) string {
 	replies.Lock()
 	defer replies.Unlock()
@@ -317,14 +333,7 @@ func replyStatus(accountID, threadID string) string {
 		if j.Account != accountID || j.Thread != threadID {
 			continue
 		}
-		switch j.State {
-		case "queued":
-			return "Queued. Your chat is saved."
-		case "running":
-			// The conversation already shows the submitted message and live response.
-			// Do not repeat a generic working/saved notice for every message.
-			return ""
-		case "interrupted", "finishing":
+		if j.State == "interrupted" || j.State == "finishing" {
 			return "Saving the outcome."
 		}
 	}
