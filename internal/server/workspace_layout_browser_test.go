@@ -503,7 +503,7 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 			}
 			if route == "/apps?view=mine" || route == "/apps/new" {
 				var consistent bool
-				expr := `!!document.querySelector('main nav[aria-label="App views"] a[href="/apps?view=mine"][aria-current="page"]') && !!document.querySelector('main a[href="/apps/new"]') && document.querySelectorAll('main .app-directory-card img.directory-icon').length===11 && !document.querySelector('main a[href="/apps/layout-kids-drawing"]') && !document.querySelector('main a[href="/apps/-/catalog"]')`
+				expr := `!!document.querySelector('main nav[aria-label="App views"] a[href="/apps?view=mine"][aria-current="page"]') && !!document.querySelector('main a[href="/apps/generate"]') && document.querySelectorAll('main .app-directory-card img.directory-icon').length===11 && !document.querySelector('main a[href="/apps/layout-kids-drawing"]') && !document.querySelector('main a[href="/apps/-/catalog"]')`
 				if route == "/apps/new" {
 					expr = `!!document.querySelector('main a[href="/apps?view=mine"]') && !!document.querySelector('main #new-app-code') && !document.querySelector('main a[href^="/studio"]')`
 				}
