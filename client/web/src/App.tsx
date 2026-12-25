@@ -195,8 +195,21 @@ function Client({
   useEffect(() => {
     const input = promptInput.current;
     if (!input) return;
-    input.style.height = "auto";
-    input.style.height = Math.min(input.scrollHeight, 160) + "px";
+    const viewport = window.visualViewport;
+    const resize = () => {
+      const height = viewport?.height ?? window.innerHeight;
+      document.body.style.setProperty("--workspace-height", height + "px");
+      input.style.height = "auto";
+      input.style.height = input.scrollHeight + "px";
+    };
+    resize();
+    viewport?.addEventListener("resize", resize);
+    window.addEventListener("resize", resize);
+    return () => {
+      viewport?.removeEventListener("resize", resize);
+      window.removeEventListener("resize", resize);
+      document.body.style.removeProperty("--workspace-height");
+    };
   }, [prompt, view]);
   useEffect(() => {
     document.body.classList.add(
