@@ -33,7 +33,6 @@ func rootPanelHandler(w http.ResponseWriter, r *http.Request) {
 	body := consoleBody(acc.ID, "", session, "Micro", "", initial, "", state, Path(acc.ID, ""), auth.CSRFToken(r))
 	body = strings.Replace(body, app.ConversationActivity("/agent?view=activity-status&thread="+url.QueryEscape(session)), "", 1)
 	body = strings.Replace(body, `<form id="command-form"`, `<form id="command-form" data-root="true"`, 1)
-	body = strings.Replace(body, `placeholder="What do you need?"`, `placeholder="Message Micro"`, 1)
 	if err := rootPanelTemplate.Execute(w, htmltemplate.HTML(body)); err != nil {
 		app.Log("agent", "rendering root conversation panel: %v", err)
 	}

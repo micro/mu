@@ -81,7 +81,7 @@ dd{margin:0 0 12px;overflow-wrap:anywhere}
 .conversation.is-active .prompt-welcome{display:none}
 .command-page #responses{flex:1;min-height:0;overflow-y:auto;overscroll-behavior-y:contain;padding-bottom:16px}
 .command-page #command-form{margin:0;padding:16px 0 8px;background:transparent}
-.composer,.search-bar{display:flex;align-items:center;gap:8px;min-width:0;padding:8px;border:1px solid var(--button-border);box-shadow:var(--button-shadow);border-radius:10px;background:var(--surface-raised)}
+.composer,.search-bar{display:flex;align-items:center;gap:8px;min-width:0;padding:var(--space-1);border:1px solid var(--button-border);box-shadow:var(--button-shadow);border-radius:10px;background:var(--surface-raised)}
 :is(.composer,.search-bar)>:is(input,textarea){border:0;background:transparent}
 :is(.composer,.search-bar)>button{margin:0;border-radius:4px}
 .composer:has(textarea){align-items:flex-end}
@@ -952,7 +952,7 @@ body.signed-in:has(.room-layout,.conversation-layout)>footer{display:none}
 .assistant-thread-title{font-size:1rem;font-weight:var(--font-weight-medium);margin:0 0 12px;flex-shrink:0;overflow-wrap:anywhere}
 .assistant-workspace .conversation.is-active .prompt-panel{margin:0 auto;order:2;padding-bottom:env(safe-area-inset-bottom)}
 .assistant-workspace #responses{order:1}
-.assistant-workspace .composer textarea{flex:1;min-width:0;width:0;min-height:var(--control-height);max-height:160px;resize:none;overflow-y:auto;box-sizing:border-box;margin:0;padding:5px 10px;border:0;background:transparent;font:inherit;font-size:16px;line-height:22px}
+.assistant-workspace .composer textarea{flex:1;min-width:0;width:0;min-height:var(--control-height);max-height:160px;resize:none;overflow-y:auto;box-sizing:border-box;margin:0;padding:calc((var(--control-height) - 22px)/2) 10px;border:0;background:transparent;font:inherit;font-size:16px;line-height:22px}
 .assistant-workspace #status{min-height:1.4em;margin:4px 0 0;font-size:var(--meta-size);color:#777}
 
 .command-page:has(.assistant-workspace){height:100svh;height:var(--workspace-height,100dvh);min-height:0;display:flex;flex-direction:column;overflow:hidden}
@@ -1692,7 +1692,7 @@ button.link-button:hover{background:transparent;color:#555}
 @media(min-width:901px){.directory-list.tools-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 
 .public-demo{width:100%;margin-top:20px;text-align:center}
-.public-demo textarea{flex:1;min-width:0;min-height:var(--control-height);max-height:160px;margin:0;padding:5px 8px;border:0;background:transparent;resize:none;box-sizing:border-box;font:inherit;font-size:16px;line-height:1.5}
+.public-demo textarea{flex:1;min-width:0;min-height:var(--control-height);max-height:160px;margin:0;padding:calc((var(--control-height) - 24px)/2) 8px;border:0;background:transparent;resize:none;box-sizing:border-box;font:inherit;font-size:16px;line-height:1.5}
 .public-demo .demo-caption{text-align:center;font-size:.8rem;color:var(--text-muted);margin:8px 0 0}
 .public-demo .turn{padding:16px 0;border-bottom:1px solid var(--border)}
 .public-demo .request{font-weight:500;margin-bottom:8px;white-space:pre-wrap;overflow-wrap:anywhere}
@@ -2235,6 +2235,8 @@ body.root-conversation main:has(.assistant-workspace){padding:var(--space-3)}
 }
 @media(max-width:700px),(pointer:coarse){
  :root{--control-height:44px}
+ input:not([type=checkbox],[type=radio],[type=range],[type=color],[type=file],[type=hidden],[type=image]),select{min-height:var(--control-height)}
+ textarea[rows="1"]{padding-block:calc((var(--control-height) - 1lh - 2px)/2)}
  .view-tabs>a,.view-filters>a,.check-label,.form-check,.app-connections>summary{min-height:44px;display:inline-flex;align-items:center}
  .form :is(input,textarea,select):not([type=checkbox],[type=radio]){font-size:16px}
  .choices{row-gap:var(--space-1)}
