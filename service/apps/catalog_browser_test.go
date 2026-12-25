@@ -92,6 +92,22 @@ func TestCatalogBrowser(t *testing.T) {
 	if installed == nil || installed.AuthorID != owner || installed.Public {
 		t.Fatal("browser installation failed ownership/privacy check")
 	}
+	for _, width := range []int64{320, 390, 1440} {
+		var centred bool
+		if err := chromedp.Run(ctx,
+			emulation.SetDeviceMetricsOverride(width, 900, 1, width < 600),
+			chromedp.Evaluate(`(() => {
+				const bar=document.querySelector('.app-home-bar');
+				const title=bar.querySelector('.record-title').getBoundingClientRect();
+				const left=bar.firstElementChild.getBoundingClientRect(), right=bar.lastElementChild.getBoundingClientRect();
+				return Math.abs(title.left+title.width/2-innerWidth/2)<1 && title.width>30 &&
+					left.right<=title.left+1 && right.left>=title.right-1 && bar.scrollWidth<=innerWidth &&
+					[...bar.querySelectorAll('a,button')].every(el=>el.offsetHeight>=44);
+			})()`, &centred),
+		); err != nil || !centred {
+			t.Fatalf("installed app header at %dpx: centred=%t, error=%v", width, centred, err)
+		}
+	}
 }
 
 func TestCatalogBrowserDevice(t *testing.T) {
