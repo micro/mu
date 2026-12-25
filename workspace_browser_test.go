@@ -147,18 +147,13 @@ func TestWorkspaceOnboardingBrowser(t *testing.T) {
 		chromedp.SendKeys("input[name=password]", password, chromedp.ByQuery),
 		chromedp.Click("form[action='/setup'] button[type=submit]", chromedp.ByQuery),
 		chromedp.WaitVisible("[data-home-workspace]", chromedp.ByQuery),
-		chromedp.Poll(`location.pathname === '/home' && !!document.querySelector('[data-home-workspace] [data-ask-open]') && !document.querySelector('#command-form')`, nil, chromedp.WithPollingTimeout(5*time.Second)))
+		chromedp.Poll(`location.pathname === '/home' && !!document.querySelector('[data-home-workspace] [data-agent-unavailable]') && !document.querySelector('#command-form')`, nil, chromedp.WithPollingTimeout(5*time.Second)))
 	screenshot("home-mobile")
 	run("inspect unavailable assistant",
-		chromedp.Click("[data-home-workspace] [data-ask-open]", chromedp.ByQuery),
 		chromedp.Poll(`(() => {
-			const panel = document.querySelector('[data-ask-panel]');
-			const doc = panel?.querySelector('[data-ask-frame]')?.contentDocument;
-			const notice = doc?.querySelector('[data-agent-unavailable]');
-			return !!panel && !panel.hidden && !!notice && notice.innerText.includes('No model is configured') &&
-				!doc.querySelector('#command-form') && !!notice.querySelector('a[href="/admin/config"]');
-		})()`, nil, chromedp.WithPollingTimeout(5*time.Second)),
-		chromedp.Click("[data-ask-close]", chromedp.ByQuery))
+			const notice = document.querySelector('[data-home-prompt] [data-agent-unavailable]');
+			return notice?.innerText.includes('No model is configured') && !!notice.querySelector('a[href="/admin/config"]');
+		})()`, nil, chromedp.WithPollingTimeout(5*time.Second)))
 	for _, entry := range []struct{ url, path, label string }{
 		{"/inbox", "/inbox", "Inbox"}, {"/agents", "/agents", "Agents"}, {"/apps", "/apps", "Apps"},
 	} {

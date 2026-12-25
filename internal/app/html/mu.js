@@ -338,18 +338,18 @@ if (typeof document !== "undefined") {
  const input=document.querySelector('#command-input');
  if(!form||!input)return;
  const guestKey='micro-message-draft',ttl=24*60*60*1000;
- const home=!!document.querySelector('[data-home-workspace]'),thread=home?'':form.dataset.thread||'';
+ const home=!!document.querySelector('[data-home-workspace]'),thread=form.dataset.thread||'';
  let key='micro-message-draft:'+JSON.stringify([form.dataset.account,thread||form.dataset.agent||'']);
  function read(k){try{const d=JSON.parse(sessionStorage.getItem(k)||'null');if(d&&typeof d.text==='string'&&d.text.length<=8000&&Number.isFinite(d.at)&&Date.now()-d.at>=0&&Date.now()-d.at<ttl)return d.text;sessionStorage.removeItem(k);}catch{}return '';}
  function save(){try{if(input.value)sessionStorage.setItem(key,JSON.stringify({text:input.value,at:Date.now()}));else sessionStorage.removeItem(key);return true;}catch{return false;}}
- const draft=read(key)||(!thread?read(guestKey):'');
+ const draft=read(key)||((!thread||(home&&!new URLSearchParams(location.search).has('ask')))?read(guestKey):'');
  if(draft&&!input.value){input.value=draft;save();document.querySelector('#status').textContent='Your message is ready to send.';try{sessionStorage.removeItem(guestKey);}catch{}}
  input.addEventListener('input',save);
  if(form){
   form.addEventListener('submit',()=>{if(!document.querySelector('#send').disabled)save();});
   form.addEventListener('thread-leaving',save);
   form.addEventListener('thread-changed',event=>{key='micro-message-draft:'+JSON.stringify([form.dataset.account,event.detail.thread||form.dataset.agent||'']);input.value=read(key);});
-  form.addEventListener('message-accepted',()=>{try{sessionStorage.removeItem(key);}catch{}key='micro-message-draft:'+JSON.stringify([form.dataset.account,(home?'':form.dataset.thread)||form.dataset.agent||'']);if(input.value)save();});
+  form.addEventListener('message-accepted',()=>{try{sessionStorage.removeItem(key);}catch{}key='micro-message-draft:'+JSON.stringify([form.dataset.account,form.dataset.thread||form.dataset.agent||'']);if(input.value)save();});
  }
 })();
 

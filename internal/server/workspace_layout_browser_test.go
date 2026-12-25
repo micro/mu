@@ -289,7 +289,7 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 				if err := chromedp.Run(ctx, chromedp.Evaluate(`(() => {
 					const searchEl=document.querySelector('.home-links a[href="/search"]');
 					const chatsEl=document.querySelector('.home-links a[href="/inbox?view=chats"]');
-					const inputEl=document.querySelector('[data-home-prompt] .composer, [data-home-prompt] [data-ask-open]');
+					const inputEl=document.querySelector('[data-home-prompt] .composer');
 					if(!searchEl || !chatsEl || !inputEl) return false;
 					const search=searchEl.getBoundingClientRect(), chats=chatsEl.getBoundingClientRect(), input=inputEl.getBoundingClientRect();
 					const gap=search.top-input.bottom;
@@ -299,23 +299,15 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 				}
 			}
 			if route == "/home" {
-				var panelReady bool
-				if err := chromedp.Run(ctx,
-					chromedp.Click("[data-home-prompt] [data-ask-open]", chromedp.ByQuery),
-					chromedp.Poll(`!!document.querySelector('[data-ask-frame]').contentDocument?.querySelector('#command-form')`, &panelReady),
-					chromedp.Evaluate(`(() => {
-						const panel=document.querySelector('[data-ask-panel]'), frame=panel.querySelector('iframe');
-						const composer=frame.contentDocument.querySelector('.composer');
-						if(panel.hidden || !composer) return false;
-						const p=panel.getBoundingClientRect(), f=frame.getBoundingClientRect(), c=composer.getBoundingClientRect();
-						return p.left>=0 && p.right<=innerWidth && p.top>=0 && p.bottom<=innerHeight &&
-							c.width>0 && c.height>0 && c.left>=0 && c.right<=f.width+1 && c.top>=0 && c.bottom<=f.height+1;
-					})()`, &panelReady),
-				); err != nil || !panelReady {
-					t.Fatalf("Home Ask Micro panel and composer must fit at %dpx: %v", width, err)
-				}
-				if err := chromedp.Run(ctx, chromedp.Click("[data-ask-close]", chromedp.ByQuery)); err != nil {
-					t.Fatal(err)
+				var fits bool
+				if err := chromedp.Run(ctx, chromedp.Evaluate(`(() => {
+					const prompt=document.querySelector('[data-home-prompt]');
+					const form=prompt.querySelector('#command-form');
+					return !!form.dataset.thread && !document.querySelector('[data-ask-panel]') &&
+						!!document.querySelector('header a[href="/home#command-input"]') &&
+						Math.abs(prompt.clientWidth-form.offsetWidth)<=2;
+				})()`, &fits)); err != nil || !fits {
+					t.Fatalf("Home composer must use the available width at %dpx: %v", width, err)
 				}
 			}
 			if route == "/home?ask="+chat.ID {
@@ -324,7 +316,7 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 					const log=document.querySelector('#responses'), c=document.querySelector('.composer');
 					return log.textContent.includes('Help me plan') && c.getBoundingClientRect().top-log.getBoundingClientRect().bottom>=12 &&
 						!!document.querySelector('.home-links a[href="/inbox?view=chats"]') &&
-						!document.querySelector('[data-home-open-chat]').hidden && !!document.querySelector('#home-apps');
+						!document.querySelector('[data-home-open-chat]') && !!document.querySelector('#home-apps');
 				})()`, &ok)); err != nil || !ok {
 					t.Fatalf("Home quick ask layout at %dpx: %t (%v)", width, ok, err)
 				}
@@ -647,16 +639,14 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 	}
 	capture("workspace-1280-compact-home")
 
-	// A legacy Home conversation remains addressable and survives a reload while
-	// pending. A subsequent question replaces its preview but creates another
-	// saved conversation; only Continue in chat takes you into the same thread.
+	// Home resumes pending work and keeps follow-ups in the same root thread.
 	var first, second string
 	if err := chromedp.Run(ctx,
 		emulation.SetDeviceMetricsOverride(390, 900, 1, true),
-		chromedp.Navigate(srv.URL+"/home?ask="+chat.ID),
+		chromedp.Navigate(srv.URL+"/home"),
 		chromedp.SendKeys("#command-input", "First quick question", chromedp.ByQuery),
 		chromedp.Click("#send", chromedp.ByQuery),
-		chromedp.WaitVisible("[data-home-open-chat]", chromedp.ByQuery),
+		chromedp.Poll(`!!new URLSearchParams(location.search).get('ask')`, nil),
 		chromedp.Evaluate(`new URLSearchParams(location.search).get('ask')`, &first),
 		chromedp.Reload(),
 		chromedp.WaitVisible("#responses .answer", chromedp.ByQuery),
@@ -674,23 +664,20 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 	if err := chromedp.Run(ctx,
 		chromedp.WaitVisible("#responses strong", chromedp.ByQuery),
 		chromedp.WaitEnabled("#send", chromedp.ByQuery),
+		chromedp.Evaluate(`document.querySelector('#command-form').addEventListener('message-accepted',()=>window.secondAccepted=true,{once:true})`, nil),
 		chromedp.SendKeys("#command-input", "Second quick question", chromedp.ByQuery),
 		chromedp.Click("#send", chromedp.ByQuery),
-		chromedp.WaitVisible("[data-home-open-chat]", chromedp.ByQuery),
+		chromedp.Poll(`window.secondAccepted===true && document.querySelector('#responses').textContent.includes('Second quick question')`, nil),
 		chromedp.Evaluate(`new URLSearchParams(location.search).get('ask')`, &second),
-	); err != nil || second == "" || first == second {
-		t.Fatalf("second Home question did not start fresh: first %s, second %s, %v", first, second, err)
+	); err != nil || first != thread.Root(owner).ID || second != first {
+		t.Fatalf("Home switched threads: first %s, second %s, %v", first, second, err)
 	}
-	var clean bool
-	if err := chromedp.Run(ctx, chromedp.Evaluate(`!document.querySelector('#responses').textContent.includes('First quick question') && document.querySelector('#responses').textContent.includes('Second quick question')`, &clean)); err != nil || !clean {
-		t.Fatalf("Home carried over an old answer: %t %v", clean, err)
-	}
-	if err := chromedp.Run(ctx, chromedp.Click("[data-home-open-chat]", chromedp.ByQuery), chromedp.WaitVisible(".assistant-toolbar", chromedp.ByQuery)); err != nil {
-		t.Fatal(err)
-	}
-	var location string
-	if err := chromedp.Run(ctx, chromedp.Location(&location)); err != nil || !strings.HasSuffix(location, "/agent/micro?session="+second) {
-		t.Fatalf("Continue in chat did not open full conversation: %s %v", location, err)
+	var retained bool
+	if err := chromedp.Run(ctx,
+		chromedp.Navigate(srv.URL+"/home"),
+		chromedp.Poll(`['First quick question','First answer','Second quick question'].every(s=>document.querySelector('#responses').textContent.includes(s))`, &retained),
+	); err != nil || !retained {
+		t.Fatalf("Home lost conversation history: %v", err)
 	}
 
 	// A fresh no-model install keeps the same responsive Home shell but does
@@ -704,14 +691,9 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 		if err := chromedp.Run(ctx,
 			emulation.SetDeviceMetricsOverride(width, 900, 1, width < 600),
 			chromedp.Navigate(srv.URL+"/home"),
-			chromedp.Click("[data-home-prompt] [data-ask-open]", chromedp.ByQuery),
-			chromedp.Poll(`!!document.querySelector('[data-ask-frame]').contentDocument?.querySelector('[data-agent-unavailable]')`, &valid),
-			chromedp.Evaluate(`(() => {const panel=document.querySelector('[data-ask-panel]'), doc=panel.querySelector('iframe').contentDocument; return !panel.hidden && !doc.querySelector('#command-form') && document.documentElement.scrollWidth <= innerWidth + 1 && !!doc.querySelector('[data-agent-unavailable] a[href="/admin/config"]')})()`, &valid),
+			chromedp.Evaluate(`!document.querySelector('#command-form') && document.documentElement.scrollWidth <= innerWidth + 1 && !!document.querySelector('[data-home-prompt] [data-agent-unavailable] a[href="/admin/config"]')`, &valid),
 		); err != nil || !valid {
 			t.Fatalf("no-model Home state at %dpx: %t (%v)", width, valid, err)
-		}
-		if err := chromedp.Run(ctx, chromedp.Click("[data-ask-close]", chromedp.ByQuery)); err != nil {
-			t.Fatal(err)
 		}
 	}
 }

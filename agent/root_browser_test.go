@@ -6,7 +6,6 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
-	"path/filepath"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -19,7 +18,7 @@ import (
 	"mu/internal/thread"
 )
 
-func TestRootPanelBrowser(t *testing.T) {
+func TestHomeRootBrowser(t *testing.T) {
 	chrome := os.Getenv("CHROME_PATH")
 	if testing.Short() || chrome == "" {
 		t.Skip("requires Chrome")
@@ -58,8 +57,15 @@ func TestRootPanelBrowser(t *testing.T) {
 			PendingHandler(w, r)
 		case "/mu.css", "/mu.js":
 			app.Serve().ServeHTTP(w, r)
+		case "/home":
+			active := th
+			if id := r.URL.Query().Get("ask"); id != "" {
+				active = HomeConversation(owner, id)
+			}
+			body := `<div class="home-launcher" data-home-workspace><section data-home-prompt>` + HomePrompt(owner, active, "") + `</section></div>`
+			fmt.Fprint(w, app.ConsoleHTML("Home", body, &auth.Account{ID: owner}, r.URL.RequestURI()))
 		default:
-			fmt.Fprint(w, app.ConsoleHTML("Workspace", `<h1>Workspace</h1><button data-ask-open>Ask Micro</button>`, &auth.Account{ID: owner}, r.URL.RequestURI()))
+			fmt.Fprint(w, app.ConsoleHTML("Workspace", "<h1>Workspace</h1>", &auth.Account{ID: owner}, r.URL.RequestURI()))
 		}
 	}))
 	defer server.Close()
@@ -71,91 +77,42 @@ func TestRootPanelBrowser(t *testing.T) {
 	defer timeout()
 	var ok bool
 	var ownerThread string
-	frameReady := `document.querySelector('[data-ask-frame]').contentDocument?.querySelector('#command-form')?.dataset.scrollReady==='true'`
+	other := thread.Open(owner, thread.WebClient, "other")
 	for _, width := range []int64{390, 1440} {
 		if err := chromedp.Run(ctx,
-			emulation.SetDeviceMetricsOverride(width, 800, 1, width < 700),
-			chromedp.Navigate(server.URL+"/home"),
-			chromedp.Click("main [data-ask-open]", chromedp.ByQuery),
-			chromedp.Poll(frameReady, &ok),
-			chromedp.Evaluate(`(()=>{const p=document.querySelector('[data-ask-panel]').getBoundingClientRect();return p.left>=0&&p.right<=innerWidth&&p.top>=0&&p.bottom<=innerHeight})()`, &ok),
-		); err != nil || !ok {
-			t.Fatalf("panel layout %d: %v", width, err)
-		}
-		if dir := os.Getenv("UI_SCREENSHOTS"); dir != "" {
-			if err := os.MkdirAll(dir, 0700); err != nil {
-				t.Fatal(err)
-			}
-			var image []byte
-			if err := chromedp.Run(ctx, chromedp.CaptureScreenshot(&image)); err != nil {
-				t.Fatal(err)
-			}
-			if err := os.WriteFile(filepath.Join(dir, fmt.Sprintf("root-%d.png", width)), image, 0600); err != nil {
-				t.Fatal(err)
-			}
-		}
-		if err := chromedp.Run(ctx,
-			chromedp.Evaluate(`(()=>{const d=document.querySelector('[data-ask-frame]').contentDocument,i=d.querySelector('#command-input'),log=d.querySelector('#responses');i.value='unsent draft';i.dispatchEvent(new Event('input',{bubbles:true}));log.scrollTop=100;})()`, nil),
-			chromedp.Click("[data-ask-expand]", chromedp.ByQuery),
-			chromedp.Evaluate(`document.querySelector('[data-ask-panel]').classList.contains('is-expanded')`, &ok),
-		); err != nil || !ok {
-			t.Fatalf("panel expansion at %d: %v", width, err)
-		}
-		if err := chromedp.Run(ctx,
-			chromedp.Click("[data-ask-expand]", chromedp.ByQuery),
-			chromedp.Click("[data-ask-close]", chromedp.ByQuery),
-			chromedp.Click(".ask-trigger", chromedp.ByQuery),
-			chromedp.Evaluate(`(()=>{const d=document.querySelector('[data-ask-frame]').contentDocument;return d.querySelector('#command-input').value==='unsent draft'&&d.querySelector('#responses').scrollTop===100})()`, &ok),
-		); err != nil || !ok {
-			t.Fatalf("dismissal lost state at %d: %v", width, err)
-		}
-		if err := chromedp.Run(ctx,
+			emulation.SetDeviceMetricsOverride(width, 900, 1, width < 600),
 			chromedp.Navigate(server.URL+"/apps"),
-			chromedp.Poll(frameReady, &ok),
-			chromedp.Poll(`(()=>{const d=document.querySelector('[data-ask-frame]').contentDocument;return d.querySelector('#command-input').value==='unsent draft'&&d.querySelector('#responses').scrollTop===100})()`, &ok),
-		); err != nil || !ok {
-			t.Fatalf("navigation lost state at %d: %v", width, err)
-		}
-		if err := chromedp.Run(ctx, chromedp.Click("[data-ask-close]", chromedp.ByQuery)); err != nil {
-			t.Fatal(err)
+			chromedp.Click(".ask-trigger", chromedp.ByQuery),
+			chromedp.WaitVisible("#command-input", chromedp.ByQuery),
+			chromedp.Evaluate(`document.querySelector('#command-form').dataset.thread`, &ownerThread),
+			chromedp.Poll(`document.querySelector('#responses').scrollTop>0`, &ok),
+			chromedp.Evaluate(`(()=>{const i=document.querySelector('#command-input');i.value='unsent draft';i.dispatchEvent(new Event('input'))})()`, nil),
+			chromedp.Navigate(server.URL+"/home?ask="+other.ID),
+			chromedp.Poll(`document.querySelector('#command-input').value===''`, &ok),
+			chromedp.Navigate(server.URL+"/home"),
+			chromedp.Poll(`document.querySelector('#command-input').value==='unsent draft'`, &ok),
+		); err != nil || ownerThread != th.ID {
+			t.Fatalf("Home thread or draft lost at %dpx: %v", width, err)
 		}
 	}
 	if err := chromedp.Run(ctx,
-		chromedp.Navigate(server.URL+"/studio"),
-		chromedp.Click(".ask-trigger", chromedp.ByQuery),
-		chromedp.Poll(frameReady, &ok),
-		chromedp.Evaluate(`(()=>{const d=document.querySelector('[data-ask-frame]').contentDocument,i=d.querySelector('#command-input');i.value='queued question';i.dispatchEvent(new Event('input',{bubbles:true}));d.querySelector('#command-form').requestSubmit()})()`, nil),
-		chromedp.Poll(`Array.from(document.querySelector('[data-ask-frame]').contentDocument.querySelectorAll('.answer .message-body')).some(n=>n.textContent.includes('Queued.'))`, &ok),
-	); err != nil {
-		var details string
-		_ = chromedp.Run(ctx, chromedp.Evaluate(`(()=>{const d=document.querySelector('[data-ask-frame]').contentDocument;return d.querySelector('#status').textContent+' / '+d.querySelector('#responses').textContent.slice(-500)})()`, &details))
-		t.Fatalf("%v: %s", err, details)
-	}
-	if err := chromedp.Run(ctx,
+		chromedp.Evaluate(`document.querySelector('#command-form').addEventListener('message-accepted',()=>window.accepted=true,{once:true})`, nil),
+		chromedp.Click("#send", chromedp.ByQuery),
+		chromedp.Poll(`window.accepted===true`, &ok),
 		chromedp.Navigate(server.URL+"/work"),
-		chromedp.Poll(frameReady, &ok),
-		chromedp.Poll(`(()=>{const d=document.querySelector('[data-ask-frame]').contentDocument;return d.querySelector('#responses').textContent.includes('queued question')&&d.querySelector('#send').disabled})()`, &ok),
 	); err != nil {
-		t.Fatalf("navigation interrupted queued response: %v", err)
-	}
-	if err := chromedp.Run(ctx, chromedp.Click("[data-ask-close]", chromedp.ByQuery)); err != nil {
 		t.Fatal(err)
 	}
 	time.Sleep(time.Second)
 	before := polls.Load()
 	time.Sleep(4 * time.Second)
 	if polls.Load() != before {
-		t.Fatal("dismissed panel continued polling")
+		t.Fatal("polling continued away from Home")
 	}
 	if err := chromedp.Run(ctx,
-		chromedp.Navigate(server.URL+"/apps"),
 		chromedp.Click(".ask-trigger", chromedp.ByQuery),
-		chromedp.Poll(frameReady, &ok),
-		chromedp.Evaluate(`document.querySelector('[data-ask-frame]').contentDocument.querySelector('#command-form').dataset.thread`, &ownerThread),
-	); err != nil {
-		t.Fatal(err)
-	}
-	if ownerThread != th.ID || !Pending(owner, th.ID) {
-		t.Fatal("queued work or root identity was lost")
+		chromedp.Poll(`document.querySelector('#responses').textContent.includes('unsent draft') && document.querySelector('#send').disabled`, &ok),
+	); err != nil || !Pending(owner, th.ID) {
+		t.Fatalf("queued work lost: %v", err)
 	}
 }
