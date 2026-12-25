@@ -399,7 +399,7 @@ func Cards() []Spec {
 			out = append(out, s)
 		}
 	}
-	sort.Slice(out, func(i, j int) bool { return out[i].NavLabel() < out[j].NavLabel() })
+	sort.Slice(out, func(i, j int) bool { return strings.ToLower(out[i].NavLabel()) < strings.ToLower(out[j].NavLabel()) })
 	return out
 }
 
@@ -452,7 +452,7 @@ func Nav() []Spec {
 	for _, s := range Specs() {
 		out = append(out, s)
 	}
-	sort.Slice(out, func(i, j int) bool { return out[i].NavLabel() < out[j].NavLabel() })
+	sort.Slice(out, func(i, j int) bool { return strings.ToLower(out[i].NavLabel()) < strings.ToLower(out[j].NavLabel()) })
 	return out
 }
 

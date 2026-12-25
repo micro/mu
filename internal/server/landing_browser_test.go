@@ -119,7 +119,7 @@ func TestLandingCanvasBrowser(t *testing.T) {
 	ctx, cancel := context.WithTimeout(browserCtx, 30*time.Second)
 	defer cancel()
 
-	// Public navigation must remain distinguishable from the paper-white canvas,
+	// Public navigation must remain distinguishable from the white canvas,
 	// including when the current tab changes, without scrolling sideways.
 	const publicTabContrast = `(() => {
 		const nav = document.querySelector('.public-app-hub > .view-tabs');
@@ -277,7 +277,7 @@ func TestLandingCanvasBrowser(t *testing.T) {
                         intro.getBoundingClientRect().bottom < cards[0].getBoundingClientRect().top;
                 })()`, nil),
 				chromedp.Poll(`!document.querySelector('.public-app-hub > .view-tabs a[aria-current="page"]')`, nil),
-				chromedp.Poll(`getComputedStyle(document.body).backgroundColor === 'rgb(250, 248, 243)' && getComputedStyle(document.querySelector('.record-card')).backgroundColor === 'rgb(255, 255, 255)' && document.documentElement.scrollWidth <= innerWidth`, nil),
+				chromedp.Poll(`getComputedStyle(document.body).backgroundColor === 'rgb(255, 255, 255)' && getComputedStyle(document.querySelector('.record-card')).backgroundColor === 'rgb(255, 255, 255)' && document.documentElement.scrollWidth <= innerWidth`, nil),
 				chromedp.Click(`footer a[href="/about"]`, chromedp.ByQuery),
 				chromedp.WaitVisible(`main a[href="/install"]`, chromedp.ByQuery),
 				chromedp.WaitVisible(`main a[href="/developers"]`, chromedp.ByQuery),
