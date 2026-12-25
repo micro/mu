@@ -1,4 +1,4 @@
-:root{color-scheme:light;font:14px/1.5 system-ui,-apple-system,sans-serif;background:var(--page-bg);color:#171717;--page-bg:#faf8f3;--bg:#fff;--bg-secondary:#f3f0e9;--surface-raised:#fff;--text-muted:#66635d;--font-weight-medium:500;--card-border:#e3ded5;--border-radius:6px;--reading-size:16px;--reading-leading:1.625;--meta-size:13px;--space-2:8px;--space-4:16px;--space-6:24px;--space-1:4px;--space-3:12px;--space-8:32px;--control-gap:var(--space-2);--field-gap:var(--space-3);--control-height:32px;--control-padding:5px 10px;--button-bg:#fff;--button-hover:var(--bg-secondary);--button-border:#d6d0c6;--button-text:#171717;--control-focus:#262626;--surface-shadow:none;--button-shadow:none}
+:root{color-scheme:light;font:14px/1.5 system-ui,-apple-system,sans-serif;background:var(--page-bg);color:#171717;--page-bg:#faf8f3;--bg:#fff;--bg-secondary:#f3f0e9;--surface-raised:#fff;--text-muted:#66635d;--font-weight-medium:500;--card-border:#e3ded5;--border-radius:6px;--reading-size:16px;--reading-leading:1.625;--meta-size:13px;--space-2:8px;--space-4:16px;--space-6:24px;--space-1:4px;--space-3:12px;--space-8:32px;--control-gap:var(--space-2);--field-gap:var(--space-3);--control-height:32px;--button-height:28px;--button-padding:3px 10px;--control-padding:5px 10px;--button-bg:#fff;--button-hover:var(--bg-secondary);--button-border:#d6d0c6;--button-text:#171717;--control-focus:#262626;--surface-shadow:none;--button-shadow:none}
 
 *{box-sizing:border-box}
 body{margin:0;min-height:100svh;min-height:100dvh;display:flex;flex-direction:column}
@@ -7,7 +7,7 @@ a:hover{color:#555;text-decoration:none}
 a:has(>.title){text-decoration:none}
 :is(.prose,.reader-content,.answer,.ib-body) a{font-weight:var(--font-weight-medium);text-decoration:none}
 button,input,textarea,select{font:inherit;color:inherit}
-button,.btn,.oauth-btn{font-weight:400;display:inline-flex;justify-content:center;align-items:center;gap:8px;padding:var(--control-padding);min-height:var(--control-height);line-height:20px;border:1px solid var(--button-border);box-shadow:var(--button-shadow);border-radius:6px;background:var(--button-bg);color:var(--button-text);text-decoration:none;cursor:pointer;width:auto}
+button,.btn,.oauth-btn{font-weight:400;display:inline-flex;justify-content:center;align-items:center;gap:8px;padding:var(--button-padding);min-height:var(--button-height);line-height:20px;border:1px solid var(--button-border);box-shadow:var(--button-shadow);border-radius:6px;background:var(--button-bg);color:var(--button-text);text-decoration:none;cursor:pointer;width:auto}
 button:hover,.btn:hover,.oauth-btn:hover,.mini-btn:hover,.btn-sm:hover,.btn-secondary:hover{background:var(--button-hover);color:var(--button-text)}
 /* Action links retain button styling in every interaction state. */
 a:is(.btn,.oauth-btn,.mini-btn,.btn-sm,.btn-secondary,.pill,.category,.head,.rc-chip,.news-topic):is(:hover,:focus-visible){text-decoration:none}
@@ -89,7 +89,7 @@ dd{margin:0 0 12px;overflow-wrap:anywhere}
 :is(.composer,.search-bar):has(>:is(input,textarea):focus-visible){border-color:var(--control-focus)}
 :is(.composer,.search-bar)>:is(input,textarea):focus{outline:none;box-shadow:none}
 .composer input{display:block;flex:1;width:100%;height:var(--control-height);resize:none;min-height:var(--control-height);max-height:var(--control-height);line-height:20px;padding:var(--control-padding);appearance:none;overflow-y:auto;box-shadow:none;border-radius:6px}
-.composer button{min-height:var(--control-height)}
+.composer button{align-self:center}
 #status{font-size:var(--meta-size);color:#666;min-height:20px;margin:6px 0 0}
 #responses:empty{display:none}
 .turn{padding:16px 0;overflow-wrap:anywhere;scroll-margin-top:110px}
@@ -570,7 +570,7 @@ input:is([type=checkbox],[type=radio]):focus-visible{outline:2px solid var(--con
 /* Keep forms close to their actions without shrinking wide workspaces. */
 .document-page main>.form:not(:has(textarea)),.document-page .page-col>.form:not(:has(textarea)){width:100%;max-width:var(--form-width)}
 .document-page main>.search-bar{width:100%}
-.mini-btn,.btn-sm,.btn-secondary{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:0;box-shadow:var(--button-shadow);border-radius:6px;background:var(--button-bg);color:var(--button-text);padding:var(--control-padding);min-height:var(--control-height);text-decoration:none;font-size:inherit;line-height:20px}
+.mini-btn,.btn-sm,.btn-secondary{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:0;box-shadow:var(--button-shadow);border-radius:6px;background:var(--button-bg);color:var(--button-text);padding:var(--button-padding);min-height:var(--button-height);text-decoration:none;font-size:inherit;line-height:20px}
 .btn-quiet,.btn-plain{background:transparent;color:var(--button-text)}
 .btn-quiet:hover,.btn-plain:hover{background:var(--button-hover);color:var(--button-text)}
 .danger,.btn-danger{color:#962323;background:#fff;border-color:#b77474}
@@ -625,7 +625,7 @@ img[width="16"],img[width="20"],img[width="24"],.stream-icon{object-fit:contain}
 .form-row>.field:not(select),.form-inline>.field:not(select){flex:1 1 180px;margin:0}
 .form-row>.field-wide:not(select),.form-inline>.field-wide:not(select){flex:2 1 280px}
 .form-row>select,.form-inline>select{flex:0 1 auto;width:auto;max-width:100%}
-.form-row>button,.form-inline>button,.search-bar>button{flex:0 0 auto;align-self:flex-end;min-height:var(--control-height)}
+.form-row>button,.form-inline>button,.search-bar>button{flex:0 0 auto;align-self:flex-end;min-height:var(--button-height)}
 form:not(.form-action)>:is(button,.btn)+p{margin-top:10px}
 :is(.form-actions,.section-actions,.action-grid,.reading-actions) form{margin:0}
 .reading-actions:empty{display:none}
@@ -1561,7 +1561,7 @@ body:not(.signed-in) .desktop-navigation{flex-wrap:wrap}
 .view-tabs{gap:0 12px;border-bottom:1px solid var(--border);margin:0 0 var(--space-4)}
 .view-tabs>a{border-bottom:2px solid transparent;margin-bottom:-1px;padding-inline:4px;color:var(--text-secondary)}
 .view-tabs>a[aria-current="page"]{border-bottom-color:var(--text-primary);color:var(--text-primary);font-weight:600}
-.view-filters>a,.pill-link{border:1px solid var(--border);border-radius:5px;min-height:36px;padding:5px 10px;line-height:24px;font-size:inherit;background:transparent}
+.view-filters>a,.pill-link{border:1px solid var(--border);border-radius:5px;min-height:var(--button-height);padding:var(--button-padding);line-height:20px;font-size:inherit;background:transparent}
 .view-filters>a[aria-current="page"],.pill-link[aria-current="page"]{background:var(--surface);border-color:var(--text-secondary);font-weight:var(--font-weight-medium)}
 .view-tabs>a:hover{color:var(--text-primary);text-decoration:none}
 .view-filters>a:hover{background:var(--surface);text-decoration:none}
@@ -1853,7 +1853,8 @@ a.traffic-row:focus-visible{outline:2px solid var(--text-primary);outline-offset
 
 .app-directory-sort{display:flex;align-items:end;gap:8px;flex-wrap:wrap}
 .app-directory-sort .field-label{min-width:160px;margin:0}
-.app-directory-form :is(select,button,.btn){margin-block:0;min-height:var(--control-height)}
+.app-directory-form :is(select,button,.btn){margin-block:0}
+.app-directory-form select{min-height:var(--control-height)}
 .app-directory-form select{width:100%}
 .app-directory-form>.collection-head{width:100%}
 @media(max-width:600px){.app-directory-sort{width:100%}.app-directory-sort .field-label{flex:1}.app-directory-toolbar>.form-actions{width:100%}}
@@ -2234,10 +2235,10 @@ body.root-conversation main:has(.assistant-workspace){padding:var(--space-3)}
  .view-filters>a{padding-inline:var(--space-1)}
 }
 @media(max-width:700px),(pointer:coarse){
- :root{--control-height:44px}
+ :root{--control-height:44px;--button-height:34px}
  input:not([type=checkbox],[type=radio],[type=range],[type=color],[type=file],[type=hidden],[type=image]),select{min-height:var(--control-height)}
  textarea[rows="1"]{padding-block:calc((var(--control-height) - 1lh - 2px)/2)}
- .view-tabs>a,.view-filters>a,.check-label,.form-check,.app-connections>summary{min-height:44px;display:inline-flex;align-items:center}
+ .view-tabs>a,.check-label,.form-check,.app-connections>summary{min-height:44px;display:inline-flex;align-items:center}
  .form :is(input,textarea,select):not([type=checkbox],[type=radio]){font-size:16px}
  .choices{row-gap:var(--space-1)}
 }
