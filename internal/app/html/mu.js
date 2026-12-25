@@ -330,39 +330,7 @@ async function apiCall(url, options = {}) {
 
 if (typeof document !== "undefined") {
 
-(()=>{'use strict';
- const panel=document.querySelector('[data-ask-panel]');
- if(!panel)return;
- const frame=panel.querySelector('[data-ask-frame]'),closeButton=panel.querySelector('[data-ask-close]'),expand=panel.querySelector('[data-ask-expand]');
- const key='micro-ask-panel:'+JSON.stringify(panel.dataset.owner);
- let opener=null;
- function save(open){try{sessionStorage.setItem(key,JSON.stringify({open,expanded:panel.classList.contains('is-expanded')}));}catch{}}
- function notify(visible){if(frame.contentWindow)frame.contentWindow.postMessage({type:'mu-root-visibility',visible},location.origin);}
- function open(rememberHistory){
-  if(!panel.hidden)return;
-  opener=document.activeElement;panel.hidden=false;
-  if(!frame.getAttribute('src'))frame.src='/agent?view=root';
-  else notify(true);
-  if(rememberHistory)history.pushState({...history.state,muAskPanel:true},'',location.href);
-  save(true);closeButton.focus();
- }
- function close(back){
-  if(panel.hidden)return;
-  notify(false);panel.hidden=true;save(false);
-  if(back&&history.state?.muAskPanel)history.back();
-  else if(history.state?.muAskPanel)history.replaceState({...history.state,muAskPanel:false},'',location.href);
-  if(opener?.isConnected)opener.focus();
- }
- frame.addEventListener('load',()=>notify(!panel.hidden));
- document.querySelectorAll('[data-ask-open]').forEach(button=>button.addEventListener('click',()=>open(true)));
- closeButton.addEventListener('click',()=>close(true));
- expand.addEventListener('click',()=>{const expanded=panel.classList.toggle('is-expanded');expand.setAttribute('aria-pressed',String(expanded));expand.textContent=expanded?'Restore':'Expand';expand.setAttribute('aria-label',(expanded?'Restore':'Expand')+' Ask Micro');save(true);});
- document.addEventListener('click',e=>{if(!panel.hidden&&!panel.contains(e.target)&&!e.target.closest('[data-ask-open]'))close(!e.target.closest('a[href]'));});
- document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!panel.hidden){e.preventDefault();close(true);}});
- window.addEventListener('popstate',()=>{if(history.state?.muAskPanel)open(false);else if(!panel.hidden)close(false);});
- window.addEventListener('message',e=>{if(e.origin===location.origin&&e.source===frame.contentWindow&&e.data?.type==='mu-root-close')close(true);});
- try{const state=JSON.parse(sessionStorage.getItem(key)||'null');if(state?.expanded){panel.classList.add('is-expanded');expand.setAttribute('aria-pressed','true');expand.textContent='Restore';expand.setAttribute('aria-label','Restore Ask Micro');}if(state?.open)open(false);}catch{}
-})();
+
 
 // Drafts stay in this tab, scoped to the account and conversation, until accepted.
 (()=>{'use strict';
