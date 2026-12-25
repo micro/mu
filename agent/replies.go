@@ -35,6 +35,10 @@ type pendingReply struct {
 
 const repliesFile = "agent_replies.json"
 
+// Wake idle workers only after a new message is durable. The timer also
+// recovers outstanding jobs after restart or a failed persistence attempt.
+var replyReady = make(chan struct{}, 4)
+
 var replies = struct {
 	sync.Mutex
 	once   sync.Once
@@ -69,11 +73,14 @@ func loadReplies() {
 			return
 		}
 		// Keep one execution per account, with capacity for other people to work.
-		for i := 0; i < 4; i++ {
+		for i := 0; i < cap(replyReady); i++ {
 			go func() {
 				for {
 					runReply()
-					time.Sleep(time.Second)
+					select {
+					case <-replyReady:
+					case <-time.After(time.Second):
+					}
 				}
 			}()
 		}
@@ -198,7 +205,14 @@ func submitReply(accountID, threadID, text, ref string, context ClientContext) e
 		return err
 	}
 	// The worker cannot start until the message is visible and flushed.
-	return persistReplyMessage(j)
+	if err := persistReplyMessage(j); err != nil {
+		return err
+	}
+	select {
+	case replyReady <- struct{}{}:
+	default:
+	}
+	return nil
 }
 
 func runReply() {
