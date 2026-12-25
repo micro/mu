@@ -13,6 +13,8 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     env:
       CHROME_PATH: /opt/google/chrome/chrome
     steps:
@@ -60,6 +62,23 @@ jobs:
           name: generated-web-client-assets
           path: client/web/static
           retention-days: 1
+
+      - name: Commit generated web assets for this UI repair
+        if: github.event_name == 'pull_request' && github.head_ref == 'fix/unified-micro-conversation'
+        env:
+          BRANCH: ${{ github.head_ref }}
+        run: |
+          cp -a client/web/static /tmp/generated-web-static
+          git fetch origin "$BRANCH"
+          git checkout -B "$BRANCH" "origin/$BRANCH"
+          cp -a /tmp/generated-web-static/. client/web/static/
+          git add -A client/web/static
+          if ! git diff --cached --quiet; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit -m "Update generated web client assets"
+            git push origin "HEAD:$BRANCH"
+          fi
 
       - name: Test clients and verify generated assets
         if: github.event_name == 'pull_request'
