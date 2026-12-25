@@ -334,6 +334,19 @@ if (typeof document !== "undefined") {
  const dialog=document.querySelector('dialog[data-ask-panel]');
  if(!dialog)return;
  const frame=dialog.querySelector('[data-ask-frame]');
+ const header=document.querySelector('body>.page>header');
+ const nav=document.querySelector('.runtime-navigation');
+ const triggers=document.querySelectorAll('[data-ask-open]');
+ const phone=matchMedia('(max-width:700px)');
+ function fit(){
+   if(!dialog.open)return;
+   dialog.style.setProperty('--chat-top',(header?.offsetHeight||0)+'px');
+   dialog.style.setProperty('--chat-bottom',(phone.matches&&nav?nav.offsetHeight:0)+'px');
+ }
+ const observer=new ResizeObserver(fit);
+ if(header)observer.observe(header);
+ if(nav)observer.observe(nav);
+ phone.addEventListener('change',fit);
  let opener;
  function notify(){
    frame.contentWindow?.postMessage({type:'mu-root-visibility',visible:dialog.open},location.origin);
@@ -345,22 +358,30 @@ if (typeof document !== "undefined") {
    if(dialog.open)return;
    opener=trigger;
    dialog.hidden=false;
-   dialog.showModal();
+   dialog.show();
+   fit();
+   triggers.forEach(el=>el.setAttribute('aria-expanded','true'));
    if(!frame.hasAttribute('src'))frame.src='/agent?view=root';
    else {notify();focusComposer();}
  }
- function close(){
+ function close(restore=true){
    if(!dialog.open)return;
+   triggers.forEach(el=>el.setAttribute('aria-expanded','false'));
    dialog.close();
    dialog.hidden=true;
    notify();
-   opener?.focus({preventScroll:true});
+   if(restore)opener?.focus({preventScroll:true});
  }
  frame.addEventListener('load',()=>{notify();focusComposer();});
- document.querySelectorAll('[data-ask-open]').forEach(trigger=>trigger.addEventListener('click',()=>open(trigger)));
+ triggers.forEach(trigger=>trigger.addEventListener('click',()=>dialog.open?close():open(trigger)));
  dialog.querySelector('[data-ask-close]').addEventListener('click',close);
  dialog.addEventListener('cancel',event=>{event.preventDefault();close();});
- dialog.addEventListener('click',event=>{if(event.target===dialog)close();});
+ document.addEventListener('keydown',event=>{
+   if(dialog.open&&event.key==='Escape'){event.preventDefault();close();}
+ });
+ document.addEventListener('click',event=>{
+   if(dialog.open&&!dialog.contains(event.target)&&!event.target.closest('[data-ask-open]'))close(false);
+ });
  window.addEventListener('message',event=>{
    if(event.origin===location.origin&&event.source===frame.contentWindow&&event.data?.type==='mu-root-close')close();
  });

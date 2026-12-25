@@ -15,6 +15,19 @@ import (
 	"time"
 )
 
+func publicationNotice(a *App, admin bool) string {
+	status := a.visibilityLabel()
+	message := "This app is hidden from public view."
+	if status == "Pending review" {
+		message = "This server uses Modbot to review public apps. A server administrator can also approve this version. Until approval, only you can preview it."
+	}
+	links := `<a href="/apps/` + html.EscapeString(a.Slug) + `">Preview app</a>`
+	if admin {
+		links += `<a href="/admin/flagged?reference=` + url.QueryEscape(a.Slug) + `">Review in Modbot</a>`
+	}
+	return `<section class="record-card section-body"><strong>` + html.EscapeString(status) + `</strong><p>` + message + `</p><div class="form-actions">` + links + `</div></section>`
+}
+
 // handleShare is an owner-only website setting, not an account grant.
 func handleShare(w http.ResponseWriter, r *http.Request, slug string) {
 	w.Header().Set("Cache-Control", "private, no-store")
@@ -92,7 +105,7 @@ func handleShare(w http.ResponseWriter, r *http.Request, slug string) {
 	}
 	body := `<div class="page-stack app-sharing">`
 	if visibility == "public" && !catalogueVisible(a) {
-		body += `<section class="record-card"><p><strong>` + html.EscapeString(a.visibilityLabel()) + `</strong> · Your app is not publicly listed or accessible until this revision is approved.</p><a href="/apps/` + html.EscapeString(slug) + `">Preview app</a></section>`
+		body += publicationNotice(a, acc.Admin)
 	} else if visibility != "private" {
 		body += `<section class="record-card"><div class="form-actions"><a data-app-share-link href="/apps/` + html.EscapeString(shareSlug(slug)) + `">Open shared app</a><button type="button" data-app-copy-link>Copy link</button></div><p data-app-share-status role="status"></p></section>`
 	}
@@ -100,7 +113,7 @@ func handleShare(w http.ResponseWriter, r *http.Request, slug string) {
 	publicDescription := "Listed in Apps and your public collection."
 	if model.ModerationEnabled() && !curatedPublication(a) {
 		publicAction = "Submit for review"
-		publicDescription = "Submit for review before appearing in Apps and your public collection."
+		publicDescription = "Modbot or a server administrator must approve this version before it appears in Apps and your public collection."
 	}
 	body += `<form method="POST" class="form record-editor">` + app.CSRFField(auth.CSRFToken(r)) + `<fieldset><legend>Who can use this app?</legend>`
 	for _, o := range [][3]string{
