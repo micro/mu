@@ -37,7 +37,7 @@ The same dock remains on Home, Inbox, Agents, Apps and Services. Apps and servic
 
 ## Home
 
-Date and weather provide context. Home is the continuing @Micro conversation, backed by the account's most recently visited personal Micro web thread. The header's @Micro link returns to this same conversation; it does not open a second panel or iframe. Each new message continues the current thread until the person deliberately starts another chat. The transcript and composer use the full available Home width on phones and larger screens. Upcoming uses local events and the cached calendar snapshot; Inbox previews incoming conversations; Recent provides return links across apps, services, agents and threads. Apps have individual icons and centred names. The shell never generates content or adds polling to fill a widget. Empty states tell the truth.
+Date and weather provide context. Home is the continuing @Micro conversation, backed by the account's stable root Micro web thread. The header's @Micro link returns to this same conversation; it does not open a second panel or iframe. Each new message continues the current thread until the person deliberately starts another chat. The transcript and composer use the full available Home width on phones and larger screens. Upcoming uses local events and the cached calendar snapshot; Inbox previews incoming conversations; Recent provides return links across apps, services, agents and threads. Apps have individual icons and centred names. The shell never generates content or adds polling to fill a widget. Empty states tell the truth.
 
 ## Visual system
 
