@@ -53,14 +53,6 @@ jobs:
           client/web/node_modules/.bin/tsc -p client/typescript
           npm run build --prefix client/web
 
-      - name: Capture generated standalone client assets (temporary)
-        if: github.event_name == 'pull_request'
-        uses: actions/upload-artifact@v4
-        with:
-          name: generated-web-client
-          path: client/web/static
-          retention-days: 1
-
       - name: Test clients and verify generated assets
         if: github.event_name == 'pull_request'
         run: |
