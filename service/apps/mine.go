@@ -14,13 +14,10 @@ import (
 
 // Manual HTML authoring and package import remain operator-only.
 func appCreation(admin, mine bool) string {
-	target := "/studio?view=new-app"
+	target := "/apps/generate"
 	extra := ""
-	if admin {
-		target = "/apps/new"
-		if mine {
-			extra = app.TextLink("Import app", "/apps/-/install")
-		}
+	if admin && mine {
+		extra = app.TextLink("Import app", "/apps/-/install")
 	}
 	return `<div class="form-actions">` + app.ActionLink(target, "New app") + extra + `</div>`
 }

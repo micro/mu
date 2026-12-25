@@ -67,7 +67,7 @@ func handleShare(w http.ResponseWriter, r *http.Request, slug string) {
 			}
 			cents, credits = price, 0
 			if (cents != a.Cents || !a.Public && visibility == "public") && !market.Ready(r.Context(), acc.ID) {
-				app.Error(w, r, 400, "Set up Stripe payouts in Studio → Sales before selling an app.")
+				app.Error(w, r, 400, "Set up Stripe payouts in Studio → Publish before selling an app.")
 				return
 			}
 		default:
@@ -96,8 +96,10 @@ func handleShare(w http.ResponseWriter, r *http.Request, slug string) {
 	} else if visibility != "private" {
 		body += `<section class="record-card"><div class="form-actions"><a data-app-share-link href="/apps/` + html.EscapeString(shareSlug(slug)) + `">Open shared app</a><button type="button" data-app-copy-link>Copy link</button></div><p data-app-share-status role="status"></p></section>`
 	}
+	publicAction := "Publish app"
 	publicDescription := "Listed in Apps and your public collection."
 	if model.ModerationEnabled() && !curatedPublication(a) {
+		publicAction = "Submit for review"
 		publicDescription = "Submit for review before appearing in Apps and your public collection."
 	}
 	body += `<form method="POST" class="form record-editor">` + app.CSRFField(auth.CSRFToken(r)) + `<fieldset><legend>Who can use this app?</legend>`
@@ -112,7 +114,7 @@ func handleShare(w http.ResponseWriter, r *http.Request, slug string) {
 		}
 		body += fmt.Sprintf(`<label><input type="radio" name="visibility" value="%s"%s><span><strong>%s</strong><span class="text-muted">%s</span></span></label>`, o[0], checked, o[1], o[2])
 	}
-	body += `</fieldset>` + pricingFields(a) + `<div class="form-actions"><button>Save settings</button><a href="/studio?view=sales">Back to Publish</a></div></form>`
+	body += `</fieldset>` + pricingFields(a) + `<div class="form-actions"><button type="submit" data-current="` + visibility + `" data-public-action="` + publicAction + `">Save changes</button><a href="/studio?view=sales">Back to Publish</a></div></form>`
 	if originalApp(a) {
 		items := "/apps/" + url.PathEscape(slug) + "/items"
 		body += `<section class="record-card"><h2>In-app pricing</h2>`

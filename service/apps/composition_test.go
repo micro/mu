@@ -19,8 +19,15 @@ func TestBuildConnections(t *testing.T) {
 			t.Fatal(want)
 		}
 	}
-	if !strings.Contains(connectionFields(c), "selected>apps.Showcase") {
+	if !strings.Contains(connectionFields(c), `value="apps" checked`) {
 		t.Fatal("missing retry choice")
+	}
+	selected := buildConnections{Services: "apps"}
+	if schema, err := selected.instructions(); err != nil || !strings.Contains(schema, `"showcase"(`) || strings.Contains(schema, `"submit"(`) {
+		t.Fatal("expected only public reads", err)
+	}
+	if _, err := (buildConnections{Services: "apps,unknown-service"}).instructions(); err == nil {
+		t.Fatal("accepted an unavailable service")
 	}
 	for _, name := range []string{"apps.Submit", "apps.Delete", "no-such.Read"} {
 		c.Method = name
