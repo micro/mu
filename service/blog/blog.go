@@ -1051,6 +1051,7 @@ func CreatePostRecord(title, content, author, authorID, tags string, private boo
 	event.Announce("blog", "New post: "+saved.Title, "/blog/post?id="+saved.ID, owner)
 	if !private {
 		event.PublicationChanged("post", saved.ID, saved.AuthorID, revision)
+		announceArticle(saved)
 	}
 
 	return &saved, nil
