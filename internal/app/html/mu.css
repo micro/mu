@@ -27,6 +27,7 @@ header>.desktop-navigation{grid-column:3;justify-self:end}
 .voice-controls{padding-top:var(--space-2)}
 .voice-status{height:3em;line-height:1.5;overflow-y:auto;margin:var(--space-1) 0 0;color:var(--text-muted);font-size:.8rem}
 main{width:min(100% - 40px,760px);margin:0 auto;padding:24px 0 40px}
+.signed-in:has(.home-launcher) main{width:calc(100% - 2*var(--page-gutter));max-width:none}
 footer{display:flex;justify-content:center;flex-wrap:wrap;gap:20px;padding:28px 20px max(36px,env(safe-area-inset-bottom));flex-shrink:0;color:#666;font-size:.8rem}
 footer a{text-decoration:none}
 
@@ -1858,11 +1859,7 @@ a.traffic-row:focus-visible{outline:2px solid var(--text-primary);outline-offset
 .home-links{margin-top:8px;display:flex;flex-wrap:wrap;gap:4px 16px;max-width:100%}
 .page-controls:has(.home-date)+.home-launcher{margin-top:12px}
 .signed-in .page-controls .home-date{margin:0}
-.home-links a,.home-continue-chat{font-size:.875rem;color:#262626;text-decoration:underline;text-underline-offset:3px}
-.home-continue-chat{display:block;width:fit-content;margin-inline:auto var(--space-4);margin-block:0 var(--space-3)}
-/* Home is already identified by the selected navigation. Preserve its semantic
-   title without consuming another line above the date and quick question. */
-.home-continue-chat[hidden]{display:none}
+.home-links a{font-size:.875rem;color:#262626;text-decoration:underline;text-underline-offset:3px}
 
 
 
