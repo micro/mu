@@ -317,7 +317,7 @@ func TestWorkspaceOnboardingBrowser(t *testing.T) {
 		chromedp.WaitVisible("a[href='/admin/users']", chromedp.ByQuery),
 		chromedp.Click("a[href='/admin/users']", chromedp.ByQuery),
 		chromedp.WaitVisible("details:has(a[href='/@workspace_member']) summary", chromedp.ByQuery),
-		chromedp.Click("details:has(a[href='/@workspace_member']) summary .btn", chromedp.ByQuery),
+		chromedp.Click("details:has(a[href='/@workspace_member']) summary .user-identity", chromedp.ByQuery),
 		chromedp.WaitVisible("form:has(input[name=user_id][value=workspace_member]):has(input[name=action][value=approve]) button", chromedp.ByQuery))
 	screenshot("admin-member-approval")
 	run("approve the member explicitly", chromedp.Click("form:has(input[name=user_id][value=workspace_member]):has(input[name=action][value=approve]) button", chromedp.ByQuery),

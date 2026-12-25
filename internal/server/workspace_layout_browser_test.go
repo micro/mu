@@ -35,6 +35,7 @@ import (
 	"mu/service/images"
 	"mu/service/mail"
 	"mu/service/news"
+	"mu/service/search"
 	"mu/studio"
 	host402 "mu/x402"
 	"mu/x402/payment"
@@ -128,6 +129,10 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 		w, done := app.TimeRequest(w, r)
 		defer done()
 		switch r.URL.Path {
+		case "/admin/users":
+			admin.UsersHandler(w, r)
+		case "/search":
+			search.Handler(w, r)
 		case "/admin/x402":
 			admin.X402Handler(w, r)
 		case "/admin/config":
@@ -234,7 +239,7 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 	}
 	for _, width := range []int64{320, 390, 768, 1440} {
 		var referenceWidth int
-		for _, route := range []string{"/@" + owner, "/apps", "/apps?view=mine", "/apps/new", "/home", "/home?view=kids", "/studio", "/studio?view=new-app", "/studio?view=builds", "/studio?view=sales", "/studio?view=sales&tab=payments", "/studio?view=agents", "/studio?view=workflows", "/studio?view=workflows&mode=new", "/studio?view=workflows&mode=updates&new=1", workflowRoute, workflowRoute + "&mode=edit", "/studio?view=requests", "/studio?view=requests&request=" + request.ID, build.URL, "/home?view=feed&edit=1", "/account", "/account/clients", "/account/tokens", "/api", "/tools", "/about", "/services", "/agents", "/inbox", "/inbox?view=chats", "/chats", "/chats/new", "/inbox?view=junk", "/inbox?id=" + eventSourceThread, "/mail", "/mail?view=settings", "/events?view=settings", "/docs", "/files", "/agent/micro?new=1", "/admin/x402", "/admin/config#x402", "/admin/log?tab=x402", "/admin/activity?surface=x402", "/admin/traffic"} {
+		for _, route := range []string{"/@" + owner, "/apps", "/apps?view=mine", "/apps/new", "/home", "/home?view=kids", "/studio", "/studio?view=new-app", "/studio?view=builds", "/studio?view=sales", "/studio?view=sales&tab=payments", "/studio?view=agents", "/studio?view=workflows", "/studio?view=workflows&mode=new", "/studio?view=workflows&mode=updates&new=1", workflowRoute, workflowRoute + "&mode=edit", "/studio?view=requests", "/studio?view=requests&request=" + request.ID, build.URL, "/home?view=feed&edit=1", "/account", "/account/clients", "/account/tokens", "/api", "/tools", "/about", "/services", "/agents", "/inbox", "/inbox?view=chats", "/chats", "/chats/new", "/inbox?view=junk", "/inbox?id=" + eventSourceThread, "/mail", "/mail?view=settings", "/events?view=settings", "/docs", "/files", "/agent/micro?new=1", "/admin/users", "/search", "/admin/x402", "/admin/config#x402", "/admin/log?tab=x402", "/admin/activity?surface=x402", "/admin/traffic"} {
 			if err := chromedp.Run(ctx, emulation.SetDeviceMetricsOverride(width, 900, 1, width < 600), chromedp.Navigate(srv.URL+route), chromedp.WaitVisible("main", chromedp.ByQuery)); err != nil {
 				t.Fatal(err)
 			}
@@ -249,6 +254,18 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 				}
 			}
 			check()
+			if route == "/admin/users" || route == "/search" {
+				var fits bool
+				if err := chromedp.Run(ctx, chromedp.Evaluate(`(()=>{const form=document.querySelector('.filtered-search');if(!form)return false;const bar=form.querySelector('.search-bar'),input=bar.querySelector('input[type=search]');return input.clientWidth>=140 && !bar.querySelector('select') && !!form.querySelector('select') && bar.scrollWidth<=bar.clientWidth+1})()`, &fits)); err != nil || !fits {
+					t.Fatalf("search layout %s at %d: %v", route, width, err)
+				}
+				if route == "/admin/users" {
+					if err := chromedp.Run(ctx, chromedp.Click("[data-user-record] summary", chromedp.ByQuery), chromedp.WaitVisible(".user-credit", chromedp.ByQuery)); err != nil {
+						t.Fatal(err)
+					}
+					check()
+				}
+			}
 			if route == "/account/clients" || route == "/account/tokens" || route == "/api" || route == "/tools" || route == "/about" {
 				var frame struct {
 					Width int
@@ -381,7 +398,7 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 			}
 			if route == "/studio" || route == "/studio?view=new-app" || route == "/studio?view=apps" || route == "/studio?view=builds" || strings.HasPrefix(route, "/studio?view=sales") {
 				var ok bool
-				expr := `(()=>{const main=document.querySelector('main');return [...main.querySelectorAll('nav[aria-label="Studio views"] a')].map(a=>a.textContent).join(' ')==='Apps Agents Workflows Requests' && !!main.querySelector('nav[aria-label="Studio views"] a[href="/studio?view=apps"][aria-current="page"]') && (location.search.startsWith('?view=sales')?[...main.querySelectorAll('nav[aria-label="Publish settings"] a')].map(a=>a.textContent).join('|')==='Share settings|Payments' && main.textContent.includes('Sales and payouts')===location.search.includes('tab=payments'):!!main.querySelector('a[href="/studio?view=sales"]') && main.querySelector('a[href="/studio?view=sales"]').textContent==='Publish')})()`
+				expr := `(()=>{const main=document.querySelector('main');return [...main.querySelectorAll('nav[aria-label="Studio views"] a')].map(a=>a.textContent).join(' ')==='Apps Agents Workflows Requests' && !!main.querySelector('nav[aria-label="Studio views"] a[href="/studio?view=apps"][aria-current="page"]') && (location.search.startsWith('?view=sales')?[...main.querySelectorAll('nav[aria-label="Publish settings"] a')].map(a=>a.textContent).join('|')==='Settings|Payments' && main.textContent.includes('Sales and payouts')===location.search.includes('tab=payments'):!!main.querySelector('a[href="/studio?view=sales"]') && main.querySelector('a[href="/studio?view=sales"]').textContent==='Publish')})()`
 				if err := chromedp.Run(ctx, chromedp.Evaluate(expr, &ok)); err != nil || !ok {
 					t.Fatalf("Studio app management on %s at %dpx: %v", route, width, err)
 				}

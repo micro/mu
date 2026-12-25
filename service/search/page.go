@@ -58,7 +58,7 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var b strings.Builder
-	b.WriteString(`<form class="search-bar" method="POST" action="/search">` + app.CSRFField(auth.CSRFToken(r)) + `<input type="search" name="q" aria-label="Search workspace" placeholder="Search your workspace" value="` + html.EscapeString(req.Query) + `" maxlength="256" autofocus><select name="kind" aria-label="Search in"><option value="">Everything</option>`)
+	b.WriteString(`<form class="filtered-search" role="search" method="POST" action="/search">` + app.CSRFField(auth.CSRFToken(r)) + `<div class="search-bar"><input type="search" name="q" aria-label="Search workspace" placeholder="Search workspace" value="` + html.EscapeString(req.Query) + `" maxlength="256" autofocus><button type="submit">Search</button></div><label class="filter-control">Search in<select name="kind"><option value="">Everything</option>`)
 	for _, k := range kinds {
 		selected := ""
 		if k.key == req.Kind {
@@ -66,7 +66,7 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 		}
 		b.WriteString(`<option value="` + k.key + `"` + selected + `>` + html.EscapeString(k.label) + `</option>`)
 	}
-	b.WriteString(`</select><button type="submit">Search</button></form><p><a href="/web">Search the web</a></p>`)
+	b.WriteString(`</select></label></form><a href="/web">Search the web</a>`)
 	if req.Query != "" && len(rsp.Results) == 0 {
 		b.WriteString(`<p class="text-muted">No matching records.</p>`)
 	}
