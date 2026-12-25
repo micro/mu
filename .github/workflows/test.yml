@@ -53,6 +53,14 @@ jobs:
           client/web/node_modules/.bin/tsc -p client/typescript
           npm run build --prefix client/web
 
+      - name: Export generated web client assets for this UI repair
+        if: github.event_name == 'pull_request' && github.head_ref == 'fix/unified-micro-conversation'
+        uses: actions/upload-artifact@v4
+        with:
+          name: generated-web-client-assets
+          path: client/web/static
+          retention-days: 1
+
       - name: Test clients and verify generated assets
         if: github.event_name == 'pull_request'
         run: |
