@@ -10,7 +10,7 @@ func TestNoToolsSystemDoesNotDemandTools(t *testing.T) {
 	if strings.Contains(s, "Use the available tools") || strings.Contains(s, "use the events Create") {
 		t.Fatal(s)
 	}
-	if !strings.Contains(s, "Source material was collected") {
+	if !strings.Contains(s, "Use only the conversation and any supplied material") || !strings.Contains(s, "Write from supplied sources.") {
 		t.Fatal(s)
 	}
 }
