@@ -175,7 +175,7 @@ func itemEditor(w http.ResponseWriter, r *http.Request, slug string) {
 			b.WriteString(`<p>Display result.text with textContent. Keep paid text out of your app HTML.</p>`)
 		}
 	}
-	app.Respond(w, r, app.Response{Title: "Paid items", HTML: app.EditorPage(base+"/share", "Back to Publish", b.String()+"</section>")})
+	app.Respond(w, r, app.Response{Title: "Paid items", HTML: app.EditorPage(base+"/share?tab=payments", "Back to Payments", b.String()+"</section>")})
 }
 func attrIf(ok bool, value string) string {
 	if ok {

@@ -84,7 +84,7 @@ func TestAppSharingBrowser(t *testing.T) {
 			chromedp.WaitVisible("[data-app-copy-link]", chromedp.ByQuery),
 			chromedp.Evaluate(`(()=>{
     document.querySelector('[data-app-share-status]').textContent='https://example.org/apps/'+'a'.repeat(100);
-    return document.documentElement.scrollWidth<=innerWidth && document.querySelectorAll('input[name=visibility]').length===3 &&
+    return document.documentElement.scrollWidth<=innerWidth && !document.querySelector('[name=pricing]') && document.querySelectorAll('input[name=visibility]').length===3 &&
       document.querySelector('input[name=visibility]:checked').value==='public'
   })()`, &ok))
 		if err != nil || !ok {
@@ -105,7 +105,7 @@ func TestAppPricingBrowser(t *testing.T) {
 	}
 	for _, width := range []int64{360, 1280} {
 		var ok bool
-		err := chromedp.Run(ctx, emulation.SetDeviceMetricsOverride(width, 800, 1, false), chromedp.Navigate(base+"/share"), chromedp.WaitVisible("input[value=once]", chromedp.ByQuery), chromedp.Evaluate(`(()=>{
+		err := chromedp.Run(ctx, emulation.SetDeviceMetricsOverride(width, 800, 1, false), chromedp.Navigate(base+"/share"), chromedp.Click(`a[href$="?tab=payments"]`, chromedp.ByQuery), chromedp.WaitVisible("input[value=once]", chromedp.ByQuery), chromedp.Evaluate(`(()=>{
 const form=document.querySelector('.app-sharing form');
 form.querySelector('[value=once]').click();
 const field=form.elements.usd;
@@ -124,7 +124,7 @@ func TestInAppPricingBrowser(t *testing.T) {
 		var selected string
 		if err := chromedp.Run(ctx,
 			emulation.SetDeviceMetricsOverride(360, 800, 1, true),
-			chromedp.Navigate(base+"/share"),
+			chromedp.Navigate(base+"/share"), chromedp.Click(`a[href$="?tab=payments"]`, chromedp.ByQuery),
 			chromedp.Click(`a[href$="/items?mode=`+mode+`"]`, chromedp.ByQuery),
 			chromedp.WaitVisible(`select[name="mode"]`, chromedp.ByQuery),
 			chromedp.Evaluate(`document.querySelector('select[name="mode"]').value`, &selected),

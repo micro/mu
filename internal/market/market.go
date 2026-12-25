@@ -136,7 +136,7 @@ func Connect(ctx context.Context, owner, base string) (string, error) {
 		}
 		id = a.ID
 	}
-	back := base + "/studio?view=sales"
+	back := base + "/studio?view=sales&tab=payments"
 	var link struct{ URL string }
 	e = Stripe(ctx, "POST", "account_links", url.Values{"account": {id}, "type": {"account_onboarding"}, "return_url": {back}, "refresh_url": {back}}, "", "", &link)
 	return link.URL, e
