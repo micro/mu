@@ -256,7 +256,7 @@ func HomeConversation(owner, id string) *thread.Thread {
 // HomePrompt embeds the same request-driven composer and saved conversation
 // on Home. Execution remains in Agent; the quick ask is not a separate inbox.
 func HomePrompt(owner string, t *thread.Thread, csrf string) string {
-	session, initial, state, placeholder := "", "", "conversation", "What would you like to work on?"
+	session, initial, state, placeholder := "", "", "conversation", "Message Micro"
 	if t != nil {
 		session = t.ID
 		thread.Visit(owner, session)
@@ -266,7 +266,8 @@ func HomePrompt(owner string, t *thread.Thread, csrf string) string {
 	}
 	// Home is the canonical, ongoing Micro conversation. It deliberately has
 	// no separate thread-title or "continue in chat" transition.
-	return consoleBody(owner, "", session, "Micro", "", initial, "", state, Path(owner, ""), csrf)
+	body := consoleBody(owner, "", session, "Micro", "", initial, "", state, Path(owner, ""), csrf)
+	return strings.Replace(body, `placeholder="What do you need?"`, `placeholder="`+placeholder+`"`, 1)
 }
 
 // Prompt is the empty Home composer.
