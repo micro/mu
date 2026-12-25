@@ -99,7 +99,7 @@ func TestLibraryRequiresAccountAndKeepsNotesPrivate(t *testing.T) {
 		{"note", []string{"/notes", "/notes?new=1"}},
 		{"document", []string{"/docs", "/docs?new=1"}},
 		{"file", []string{"/files", "/files?import=1"}},
-		{"app", []string{"/apps/new", "/apps?view=mine"}},
+		{"app", []string{"/apps/generate", "/apps?view=mine"}},
 	} {
 		r := httptest.NewRequest("GET", "/home/library?type="+tc.filter, nil)
 		r.AddCookie(&http.Cookie{Name: "session", Value: sess.Token})

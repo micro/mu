@@ -2692,11 +2692,34 @@ if(typeof document!=='undefined')document.addEventListener('click',event=>{
  dialog.append(title,description,close);document.body.append(dialog);dialog.addEventListener('close',()=>{dialog.remove();button.focus();},{once:true});dialog.showModal();
 });
 
+(function appServices(){
+ if(typeof document==='undefined')return;
+ document.querySelectorAll('[data-all-services]').forEach(all=>{
+   const group=all.closest('details');
+   const services=[...group.querySelectorAll('[name=app_service]')];
+   function update(){
+     const count=services.filter(box=>box.checked).length;
+     all.checked=count===services.length;
+     all.indeterminate=count>0&&count<services.length;
+   }
+   all.closest('label').hidden=false;
+   all.addEventListener('change',()=>services.forEach(box=>box.checked=all.checked));
+   group.addEventListener('change',update);
+   update();
+ });
+})();
+
 (function publishingPrice(){
  if(typeof document==='undefined')return;
  const form=document.querySelector('.app-sharing form');
  if(!form)return;
  function update(){
+   const button=form.querySelector('[data-public-action]');
+   const visibility=form.querySelector('[name=visibility]:checked')?.value;
+   if(button){
+     const actions={private:'Make private',unlisted:'Share by link',public:button.dataset.publicAction};
+     button.textContent=visibility===button.dataset.current?'Save changes':actions[visibility]||'Save changes';
+   }
    const choice=form.querySelector('[name=pricing]:checked')?.value;
    form.querySelectorAll('[data-price-option]').forEach(el=>el.hidden=el.dataset.priceOption!==choice);
    const price=form.elements.usd,estimate=form.querySelector('[data-estimate]');

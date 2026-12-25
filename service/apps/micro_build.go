@@ -4,6 +4,7 @@ import (
 	"fmt"
 	htmlpkg "html"
 	"net/http"
+	"sort"
 	"strings"
 	"time"
 
@@ -120,7 +121,9 @@ func handleMicroGenerate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	c := buildConnections{Method: r.PostFormValue("app_method"), Agent: r.PostFormValue("app_agent") == "micro"}
+	services := r.PostForm["app_service"]
+	sort.Strings(services)
+	c := buildConnections{Services: strings.Join(services, ","), Method: r.PostFormValue("app_method"), Agent: r.PostFormValue("app_agent") == "micro"}
 	j, err := submitConnectedBuild(description, acc.ID, r.PostFormValue("request_key"), c)
 	if err != nil {
 		app.Error(w, r, http.StatusBadRequest, err.Error())

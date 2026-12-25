@@ -10,42 +10,80 @@ import (
 
 // Build choices guide generation. Only the sandbox grants runtime access.
 type buildConnections struct {
-	Method string `json:"method,omitempty"`
-	Agent  bool   `json:"agent,omitempty"`
+	Services string `json:"services,omitempty"`
+	Method   string `json:"method,omitempty"`
+	Agent    bool   `json:"agent,omitempty"`
 }
 
-func connectionOptions() []string {
-	var choices []string
+func buildServices() []service.Spec {
+	var choices []service.Spec
 	for _, s := range service.Specs() {
-		for m := range s.Endpoints {
+		reads := make(map[string]service.Endpoint)
+		for m, ep := range s.Endpoints {
 			if publicServiceRead(s.Name, m) {
-				choices = append(choices, s.Name+"."+m)
+				reads[m] = ep
 			}
 		}
+		if len(reads) > 0 {
+			s.Endpoints = reads
+			choices = append(choices, s)
+		}
 	}
-	sort.Strings(choices)
+	sort.Slice(choices, func(i, j int) bool { return choices[i].Name < choices[j].Name })
 	return choices
 }
+
 func connectionFields(c buildConnections) string {
 	var b strings.Builder
-	b.WriteString(`<details><summary>Connect a service or agent</summary><p>Choose a public read operation for the app. You can also let people ask Micro about what they see.</p><label>Service<select name="app_method"><option value="">No service selected</option>`)
-	for _, name := range connectionOptions() {
-		selected := ""
-		if c.Method == name {
-			selected = " selected"
-		}
-		fmt.Fprintf(&b, `<option%s>%s</option>`, selected, html.EscapeString(name))
+	legacy, _, _ := strings.Cut(c.Method, ".")
+	b.WriteString(`<details class="app-connections"`)
+	if c.Services != "" || c.Method != "" || c.Agent {
+		b.WriteString(" open")
 	}
-	b.WriteString(`</select></label><label class="check-label"><input type="checkbox" name="app_agent" value="micro"`)
+	b.WriteString(`><summary>Services and Ask Micro (optional)</summary><div class="page-stack">`)
+	if choices := buildServices(); len(choices) > 0 {
+		b.WriteString(`<p>Choose services for live public data. Skip this if your app works on its own.</p><label class="check-label" hidden><input type="checkbox" data-all-services> Select all services</label><div class="app-services">`)
+		for _, s := range choices {
+			checked := ""
+			if legacy == s.Name || strings.Contains(","+c.Services+",", ","+s.Name+",") {
+				checked = " checked"
+			}
+			fmt.Fprintf(&b, `<label class="check-label"><input type="checkbox" name="app_service" value="%[1]s"%[2]s> %[1]s</label>`, html.EscapeString(s.Name), checked)
+		}
+		b.WriteString(`</div>`)
+	}
+	b.WriteString(`<div><label class="check-label"><input type="checkbox" name="app_agent" value="micro"`)
 	if c.Agent {
 		b.WriteString(" checked")
 	}
-	b.WriteString(`> Include Ask Micro</label><p class="text-muted">Agent requests require approval and may use credits. Publishing the app does not share your account.</p></details>`)
+	b.WriteString(`> Add an Ask Micro button to the app</label><p class="text-muted">People can ask questions about what they see in the app. They review each request before sending it and may spend credits.</p></div></div></details>`)
 	return b.String()
 }
+
 func (c buildConnections) instructions() (string, error) {
 	var b strings.Builder
-	if c.Method != "" {
+	if c.Services != "" {
+		names := strings.Split(c.Services, ",")
+		var selected []service.Spec
+		for _, s := range buildServices() {
+			if len(selected) < len(names) && names[len(selected)] == s.Name {
+				selected = append(selected, s)
+			}
+		}
+		if len(selected) != len(names) || c.Method != "" {
+			return "", fmt.Errorf("choose available public services")
+		}
+		b.WriteString("\nUse await mu.service(serviceName, methodName, args) only for relevant public reads. Handle unavailable data. Schema for reference only:\n")
+		for _, s := range selected {
+			var methods []string
+			for m := range s.Endpoints {
+				methods = append(methods, m)
+			}
+			sort.Strings(methods)
+			fmt.Fprintf(&b, "Use exact method names for %s: %s\n", s.Name, strings.Join(methods, ", "))
+		}
+		b.WriteString(service.TypeScriptSDK(selected))
+	} else if c.Method != "" {
 		name, m, ok := strings.Cut(c.Method, ".")
 		s, exists := service.SpecFor(name)
 		ep, found := s.Endpoints[m]
