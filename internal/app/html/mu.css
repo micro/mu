@@ -62,7 +62,7 @@ dd{margin:0 0 12px;overflow-wrap:anywhere}
 .ask-trigger:hover{text-decoration:none;background:var(--bg-secondary,#f4f4f4);border-radius:8px}
 .home-chat-heading{font-size:.95rem;font-weight:var(--font-weight-medium);margin:0 0 12px}
 .home-launcher [data-home-prompt],.home-launcher [data-home-prompt] .assistant-workspace,.home-launcher [data-home-prompt] .conversation{width:100%;max-width:none;min-width:0;margin-inline:0}
-.home-launcher [data-home-prompt] #responses{max-height:none;overflow:visible}
+.home-launcher [data-home-prompt] #responses{max-height:none;overflow:visible;background:transparent;box-shadow:none;border:0;border-radius:0;padding:0}
 .prompt-panel{flex-shrink:0;width:100%;min-width:0;margin-block:auto;position:relative;z-index:2;background:transparent}
 .prompt-welcome{text-align:center;margin:0}
 .prompt-welcome h1{font-size:28px;line-height:1.2;margin:0 0 6px}
@@ -1848,7 +1848,7 @@ a.traffic-row:focus-visible{outline:2px solid var(--text-primary);outline-offset
 .home-launcher [data-home-prompt] .assistant-workspace{min-height:0}
 .home-launcher [data-home-prompt] .prompt-panel{margin:0}
 .home-launcher [data-home-prompt] #responses{max-height:none;overflow:visible;overscroll-behavior:auto}
-/* The quick answer is a single card; the composer is a separate control. */
+/* The Home transcript and composer are one continuous conversation. */
 .home-launcher [data-home-prompt] #responses>.turn:last-child{min-height:0}
 .home-launcher [data-home-prompt] #responses>.turn{padding-block:12px}
 .home-launcher [data-home-prompt] #responses>.turn:first-child{padding-top:0}
