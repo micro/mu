@@ -67,7 +67,7 @@ func workspace(owner, prompt string) string {
  .home-launcher [data-home-library]>.service-shortcuts{grid-column:1/-1;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(76px,1fr);overflow-x:auto;width:100%}
  .home-launcher [data-home-library]>.service-shortcuts>a{min-width:0;padding-inline:2px}
 }
-</style><div data-home-workspace data-owner="` + html.EscapeString(owner) + `" class="home-launcher"><section aria-label="Ask Micro" data-home-prompt><div data-home-prompt-slot>` + prompt + `</div></section>` + `<div data-home-library><div class="home-launcher-main">` + appsCard + recentCard + `</div>` + homeWidgets(owner) + pinnedAppsForOwner(owner) + `</div></div>`
+</style><div data-home-workspace data-owner="` + html.EscapeString(owner) + `" class="home-launcher"><section aria-label="Micro conversation" data-home-prompt><div class="home-chat-heading">@Micro</div><div data-home-prompt-slot>` + prompt + `</div></section>` + `<div data-home-library><div class="home-launcher-main">` + appsCard + recentCard + `</div>` + homeWidgets(owner) + pinnedAppsForOwner(owner) + `</div></div>`
 }
 
 // Home previews read local messages and cached calendar data only.
