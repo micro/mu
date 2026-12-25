@@ -235,7 +235,7 @@ func assistantThread(owner string, q *pb.ReadThreadRequest) (*pb.ReadThreadRespo
 		}
 		return all[i].At.Before(all[j].At)
 	})
-	out := &pb.ReadThreadResponse{Thread: assistantThreadInfo(*t), Pending: replyStatus(owner, t.ID) != ""}
+	out := &pb.ReadThreadResponse{Thread: assistantThreadInfo(*t), Pending: replyPending(owner, t.ID)}
 	for _, m := range all {
 		if m.Role != thread.RoleAgent && m.Role != thread.RolePerson {
 			continue
