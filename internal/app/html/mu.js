@@ -330,39 +330,7 @@ async function apiCall(url, options = {}) {
 
 if (typeof document !== "undefined") {
 
-(()=>{'use strict';
- const panel=document.querySelector('[data-ask-panel]');
- if(!panel)return;
- const frame=panel.querySelector('[data-ask-frame]'),closeButton=panel.querySelector('[data-ask-close]'),expand=panel.querySelector('[data-ask-expand]');
- const key='micro-ask-panel:'+JSON.stringify(panel.dataset.owner);
- let opener=null;
- function save(open){try{sessionStorage.setItem(key,JSON.stringify({open,expanded:panel.classList.contains('is-expanded')}));}catch{}}
- function notify(visible){if(frame.contentWindow)frame.contentWindow.postMessage({type:'mu-root-visibility',visible},location.origin);}
- function open(rememberHistory){
-  if(!panel.hidden)return;
-  opener=document.activeElement;panel.hidden=false;
-  if(!frame.getAttribute('src'))frame.src='/agent?view=root';
-  else notify(true);
-  if(rememberHistory)history.pushState({...history.state,muAskPanel:true},'',location.href);
-  save(true);closeButton.focus();
- }
- function close(back){
-  if(panel.hidden)return;
-  notify(false);panel.hidden=true;save(false);
-  if(back&&history.state?.muAskPanel)history.back();
-  else if(history.state?.muAskPanel)history.replaceState({...history.state,muAskPanel:false},'',location.href);
-  if(opener?.isConnected)opener.focus();
- }
- frame.addEventListener('load',()=>notify(!panel.hidden));
- document.querySelectorAll('[data-ask-open]').forEach(button=>button.addEventListener('click',()=>open(true)));
- closeButton.addEventListener('click',()=>close(true));
- expand.addEventListener('click',()=>{const expanded=panel.classList.toggle('is-expanded');expand.setAttribute('aria-pressed',String(expanded));expand.textContent=expanded?'Restore':'Expand';expand.setAttribute('aria-label',(expanded?'Restore':'Expand')+' Ask Micro');save(true);});
- document.addEventListener('click',e=>{if(!panel.hidden&&!panel.contains(e.target)&&!e.target.closest('[data-ask-open]'))close(!e.target.closest('a[href]'));});
- document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!panel.hidden){e.preventDefault();close(true);}});
- window.addEventListener('popstate',()=>{if(history.state?.muAskPanel)open(false);else if(!panel.hidden)close(false);});
- window.addEventListener('message',e=>{if(e.origin===location.origin&&e.source===frame.contentWindow&&e.data?.type==='mu-root-close')close(true);});
- try{const state=JSON.parse(sessionStorage.getItem(key)||'null');if(state?.expanded){panel.classList.add('is-expanded');expand.setAttribute('aria-pressed','true');expand.textContent='Restore';expand.setAttribute('aria-label','Restore Ask Micro');}if(state?.open)open(false);}catch{}
-})();
+// Micro has one canonical conversation on Home; the shell header links to it.
 
 // Drafts stay in this tab, scoped to the account and conversation, until accepted.
 (()=>{'use strict';
@@ -435,15 +403,16 @@ function remember(title){
   // The panel has its own document; never change the underlying page URL.
  }else if(home){
   history.replaceState(null,'','/home?ask='+encodeURIComponent(thread));
-  const open=home.querySelector('[data-home-open-chat]');if(open){open.href=chatURL;open.hidden=false;}input.placeholder='Ask a new question';
+  input.placeholder='Message Micro';
  }else history.replaceState(null,'',chatURL);
  currentURL=location.pathname+location.search;
  const savedForm=conversation.querySelector('[data-save-conversation]');if(savedForm){savedForm.elements.id.value=thread;savedForm.elements.return.value=currentURL;savedForm.hidden=false;}
  if(!root)document.querySelectorAll('.runtime-navigation a').forEach(a=>{if(a.getAttribute('href')===(document.querySelector('[data-home-workspace]')?'/home':'/agents'))a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});
- const anchor=home?log.closest('.home-answer-card')||log:log;
- let heading=conversation.querySelector('.assistant-thread-title');
- if(!heading){heading=document.createElement('h1');heading.className='assistant-thread-title';anchor.before(heading);}
- heading.replaceChildren();const titleButton=document.createElement('button');titleButton.type='button';titleButton.dataset.editThread='';titleButton.title='Rename thread';titleButton.textContent=title||'Thread';heading.append(titleButton);
+ if(!home){
+  let heading=conversation.querySelector('.assistant-thread-title');
+  if(!heading){heading=document.createElement('h1');heading.className='assistant-thread-title';log.before(heading);}
+  heading.replaceChildren();const titleButton=document.createElement('button');titleButton.type='button';titleButton.dataset.editThread='';titleButton.title='Rename thread';titleButton.textContent=title||'Thread';heading.append(titleButton);
+ }
  if(!root){let activity=conversation.querySelector('[data-conversation-activity]');if(!activity){activity=document.createElement('div');activity.setAttribute('aria-live','polite');anchor.before(activity);}activity.dataset.conversationActivity='/agent?view=activity-status&thread='+encodeURIComponent(thread);}
   document.dispatchEvent(new CustomEvent('mu:recent-thread',{detail:{url:(form.dataset.path||'/agent/micro')+'?session='+encodeURIComponent(thread),title:title||'Thread'}}));
   document.dispatchEvent(new Event('mu:conversation'));
@@ -520,12 +489,7 @@ async function assistant(command,answer,version){
 function byline(name){const row=document.createElement('div');row.className='ib-from metadata-row';const who=document.createElement('span');who.className='ib-who-l';who.textContent=name;const at=document.createElement('time');at.className='ib-at';const now=new Date();at.dateTime=now.toISOString();at.title=now.toLocaleString();at.textContent=now.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});row.append(who,at);return row;}
 async function run(command){
  if(busy||navigating||!command.trim())return;busy=true;send.disabled=true;status.textContent='';input.value='';
- if(home&&thread){
-  viewVersion++;thread='';form.dataset.thread='';receipt=null;
-  log.replaceChildren();conversation.querySelector('.assistant-thread-title')?.remove();
-  conversation.querySelector('[data-conversation-activity]')?.remove();
-  const open=home.querySelector('[data-home-open-chat]');if(open)open.hidden=true;
- }
+ // Home keeps using the same thread for each turn.
  const version=viewVersion,first=!conversation.classList.contains('is-active');sizeInput();
  if(first){conversation.classList.add('is-active');if(!document.querySelector('[data-home-workspace]')&&document.querySelector('[data-home-overview]')){document.querySelectorAll('[data-home-overview]').forEach(el=>el.remove());document.querySelector('#page-title')?.remove();document.body.classList.replace('document-page','command-page');document.title='Micro';}}
  const question=document.createElement('section');question.className='turn';const q=document.createElement('div');q.className='request';
