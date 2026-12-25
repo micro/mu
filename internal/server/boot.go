@@ -21,6 +21,7 @@ import (
 	"mu/service/bookmarks"
 	"mu/service/browser"
 	"mu/service/chat"
+	"mu/service/code"
 	"mu/service/contacts"
 	"mu/service/docs"
 	"mu/service/events"
@@ -112,6 +113,7 @@ func boot() {
 	startupStep("search.Load", search.Load)
 	startupStep("browser.Load", browser.Load)
 	startupStep("shell.Load", shell.Load)
+	startupStep("code.Load", code.Load)
 
 	// And the SSH door onto it, when an operator has named a port. Off
 	// otherwise — see service/sandbox/ssh.go for why the port is a decision

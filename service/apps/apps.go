@@ -490,6 +490,8 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 		handleSDK(w, r)
 	case path == "/sdk.css":
 		handleStaticFile(w, "static/sdk.css", "text/css")
+	case path == "/"+slug+"/project.zip":
+		projectDownload(w, r, slug)
 	case path == "/"+slug+"/diagnostics":
 		handleDiagnostic(w, r, slug)
 	case path == "/"+slug+"/items":
@@ -986,6 +988,9 @@ func handleVersions(w http.ResponseWriter, r *http.Request, slug string) {
 	var sb strings.Builder
 	sb.WriteString(fmt.Sprintf(`<p><a href="/apps/%s">%s</a></p>`, htmlpkg.EscapeString(a.Slug), htmlpkg.EscapeString(a.Name)))
 	sb.WriteString(`<h2 class="mb-4">Version History</h2>`)
+	if isAuthor && a.Installation == nil && a.Spec == nil && !a.Official {
+		sb.WriteString(`<p><a href="/apps/` + htmlpkg.EscapeString(slug) + `/project.zip">Download project</a> · Source files and Git deployment instructions</p>`)
+	}
 
 	if len(a.Versions) == 0 {
 		sb.WriteString(`<p class="text-muted">No version history yet.</p>`)

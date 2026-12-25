@@ -25,6 +25,7 @@ import (
 	"strings"
 	"sync"
 	"sync/atomic"
+	"time"
 
 	"go-micro.dev/v6/broker"
 	"go-micro.dev/v6/client"
@@ -266,6 +267,11 @@ func Call(ctx context.Context, svcName, endpoint string, req, rsp any) error {
 	// retry a paid submission after a lost response.
 	if svcName == "apps" && strings.EqualFold(methodName(endpoint), "Build") {
 		opts = append(opts, client.WithRetries(0))
+	}
+	// The shell owns the command deadline. Leave time to return its exit
+	// status and never replay a timed-out checkout or commit.
+	if svcName == "shell" || svcName == "code" {
+		opts = append(opts, client.WithRetries(0), client.WithRequestTimeout(10*time.Minute))
 	}
 	ctx, release := operatorCall(ctx, svcName+"."+methodName(endpoint))
 	defer release()
