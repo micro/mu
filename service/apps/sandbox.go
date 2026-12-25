@@ -719,6 +719,23 @@ func jsString(s string) string {
 	return string(b)
 }
 
+// Reserve equal space on both sides, even when only one side has actions.
+const appBarStyle = `<style>
+nav.app-home-bar{--side:7rem;display:grid;grid-template-columns:var(--side) minmax(0,1fr) var(--side);gap:0;padding:0 8px}
+.app-home-bar>div{display:flex;align-items:center;gap:4px;min-width:0}
+.app-home-bar>div:last-child{justify-content:flex-end}
+.app-home-bar .record-title{min-width:0;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.app-home-bar div :is(a,button){display:inline-flex;align-items:center;justify-content:center;font-size:14px;font-weight:400;line-height:1.2;min-height:44px;min-width:0;padding:0 5px;margin:0;background:transparent;color:inherit;box-shadow:none;border:0;border-radius:0;text-decoration:none;cursor:pointer}
+.app-home-bar div :is(a,button):hover{text-decoration:underline}
+nav.app-home-bar:has(#device-install:not([hidden]),install:not([hidden])){--side:10rem}
+@media(max-width:480px){
+ nav.app-home-bar{--side:94px;padding-inline:4px}
+ nav.app-home-bar:has(#device-install:not([hidden]),install:not([hidden])){--side:136px}
+ .app-home-bar>div{gap:0}
+ .app-home-bar div :is(a,button){font-size:13px;padding-inline:4px}
+}
+</style>`
+
 // sandboxPage wraps an app in the frame that isolates it.
 func sandboxPage(slug, title, owner, homeControl, head string) string {
 	var b strings.Builder
@@ -741,6 +758,9 @@ func sandboxPage(slug, title, owner, homeControl, head string) string {
 	b.WriteString(`<link rel="stylesheet" href="/mu.css">`)
 
 	b.WriteString(`</head><body class="app-frame-page">`)
+	if homeControl != "" {
+		b.WriteString(appBarStyle)
+	}
 	b.WriteString(homeControl)
 	b.WriteString(`<div id="app-agent-access" class="access-notice section-actions" hidden><span>App permissions allowed for this page.</span><button id="app-agent-revoke" class="btn btn-quiet" type="button">Revoke access</button></div>`)
 	b.WriteString(`<section id="app-permission" class="app-permission" role="region" aria-labelledby="app-permission-title" hidden><h2 id="app-permission-title"></h2><p id="app-permission-body"></p><label hidden id="showcase-field">App link or Micro slug<input id="showcase-entry" placeholder="https://example.com/my-app" maxlength="512" autocomplete="off" autocapitalize="none" spellcheck="false" style="display:block;width:100%;box-sizing:border-box;margin:8px 0"></label><p id="showcase-error" role="alert" hidden></p><details id="app-permission-details"><summary>Request details</summary><pre id="app-permission-detail"></pre></details><div class="form-actions"><button id="app-permission-allow" type="button">Allow request</button><button id="app-permission-cancel" type="button">Cancel</button></div></section>`)
