@@ -131,6 +131,14 @@ func ActorHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	w.Header().Set("Content-Type", "application/activity+json")
+	if federating(acc.ID) {
+		key, err := actorKey(acc.ID, actorID)
+		if err != nil {
+			http.Error(w, "key unavailable", 503)
+			return
+		}
+		actor["publicKey"] = key
+	}
 	json.NewEncoder(w).Encode(actor)
 }
 
@@ -165,7 +173,7 @@ func OutboxHandler(w http.ResponseWriter, r *http.Request) {
 	// Build ordered items
 	items := make([]map[string]interface{}, 0, len(publicPosts))
 	for _, post := range publicPosts {
-		items = append(items, postToObject(base, acc, post))
+		items = append(items, creation(postToObject(base, acc, post)))
 	}
 
 	collection := map[string]interface{}{
@@ -180,7 +188,7 @@ func OutboxHandler(w http.ResponseWriter, r *http.Request) {
 	json.NewEncoder(w).Encode(collection)
 }
 
-// PostObjectHandler serves a single blog post as an ActivityPub Note object.
+// PostObjectHandler serves a single blog post as an ActivityPub object.
 func PostObjectHandler(w http.ResponseWriter, r *http.Request) {
 	id := r.URL.Query().Get("id")
 	if id == "" {
@@ -217,22 +225,7 @@ func PostObjectHandler(w http.ResponseWriter, r *http.Request) {
 	json.NewEncoder(w).Encode(obj)
 }
 
-// InboxHandler accepts incoming ActivityPub messages (minimal stub).
-// A full implementation would handle Follow, Undo, Create, etc.
-func InboxHandler(w http.ResponseWriter, r *http.Request) {
-	if r.Method != "POST" {
-		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
-		return
-	}
-
-	app.Log("activitypub", "Received inbox message from %s", r.RemoteAddr)
-
-	// Accept the message but don't process it yet.
-	// A full implementation would verify HTTP signatures and handle activities.
-	w.WriteHeader(http.StatusAccepted)
-}
-
-// postToObject converts a blog post to an ActivityPub Note object.
+// postToObject converts a blog post to an ActivityPub object.
 func postToObject(base string, acc *auth.Account, post *Post) map[string]interface{} {
 	content := post.Content
 
@@ -251,6 +244,7 @@ func postToObject(base string, acc *auth.Account, post *Post) map[string]interfa
 	}
 
 	if post.Title != "" {
+		obj["type"] = "Article"
 		obj["name"] = post.Title
 	}
 
