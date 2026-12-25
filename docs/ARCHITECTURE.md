@@ -187,8 +187,8 @@ already present in the local or global navigation unless the link provides a
 contextual return path or a distinct journey. Keep detail actions local to the
 record and use the common editor return and form actions.
 
-The shell uses a warm paper-white canvas, white content surfaces, black text and
-primary actions, warm-neutral borders and flat controls. Reserve saturated colour for meaningful
+The shell uses a neutral white canvas, white content surfaces, black text and
+primary actions, grey borders and flat controls. Reserve saturated colour for meaningful
 status, data visualisations and app content; no decorative page tint or
 elevated navigation. Maintain keyboard focus and touch targets.
 
@@ -241,6 +241,26 @@ were reviewed through indexed documentation, not a live comparative interface
 audit. A complete fresh-account journey audit and mobile/desktop screenshots
 across all destinations remain follow-up work; targeted browser tests do not
 establish that every journey is complete.
+
+### Screen review
+
+Count user tasks separately from test states. Inbox filters, selected records,
+Studio settings and payments can share a shell while retaining direct links.
+Keep one entry for each task. Open conversations in the shared panel, route app
+creation through Studio, and keep HTML import as an advanced action. Keep setup
+and operator tools out of everyday navigation. Check existing links and back
+navigation before retiring a route.
+
+Run the expanded browser matrix with Chromium installed. Set UI_SCREENSHOTS to
+a private directory for visual review. The matrix covers both sides of the 700,
+760 and 800 pixel breakpoints. Check keyboard open, rotation, close and focus
+restoration on a phone separately. Cap expanding chat fields at half the visible
+viewport and let the field scroll after that.
+
+    UI_LAYOUT_AUDIT=1 go test ./internal/server -run TestWorkspaceLayoutBrowser -count=1 -timeout=5m
+
+See [Studio projects and distribution](APP_DISTRIBUTION.md) for the boundary
+between source control, execution and publishing.
 
 ### Website and runtime boundary
 

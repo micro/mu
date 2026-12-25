@@ -12,6 +12,7 @@ import (
 	"mu/service/bookmarks"
 	"mu/service/browser"
 	"mu/service/chat"
+	"mu/service/code"
 	"mu/service/contacts"
 	"mu/service/docs"
 	"mu/service/events"
@@ -57,6 +58,7 @@ var specs = []service.Spec{
 	bookmarks.Spec,
 	browser.Spec,
 	chat.Spec,
+	code.Spec,
 	contacts.Spec,
 	docs.Spec,
 	events.Spec,

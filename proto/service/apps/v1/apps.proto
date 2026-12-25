@@ -43,6 +43,8 @@ service Apps {
   rpc Share(ShareRequest) returns (ShareResponse);
   // This week’s free public app submissions, ranked by upvotes.
   rpc Showcase(ShowcaseRequest) returns (ShowcaseResponse);
+  // Read a bounded piece of an owned app source when Read is too large. Pass next as offset and the returned version until next is zero.
+  rpc Source(SourceRequest) returns (SourceResponse);
   // Submit a free public Micro app you own by slug or an external HTTPS app URL in slug. Up to three submissions per day, resetting at midnight UTC.
   rpc Submit(ShowcaseSubmission) returns (ShowcaseResponse);
   // Test an app by checking its HTML and checking supported SDK calls; this is not browser execution, so an author finds out what is broken without opening it
@@ -319,6 +321,18 @@ message ShowcaseSubmission {
 message ShowcaseVote {
   string slug = 1 [json_name = "slug"];
   bool remove = 2 [json_name = "remove"];
+}
+
+message SourceRequest {
+  string slug = 1 [json_name = "slug"];
+  int64 offset = 2 [json_name = "offset"];
+  int64 version = 3 [json_name = "version"];
+}
+
+message SourceResponse {
+  string html = 1 [json_name = "html"];
+  int64 version = 2 [json_name = "version"];
+  int64 next = 3 [json_name = "next"];
 }
 
 message TestRequest {
