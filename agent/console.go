@@ -269,7 +269,7 @@ func HomePrompt(owner string, t *thread.Thread, csrf string) string {
 		state += " is-active"
 	}
 	body := consoleBody(owner, "", session, "Micro", "", initial, `<h1 class="assistant-thread-title">@Micro</h1>`, state, Path(owner, ""), csrf)
-	body = strings.Replace(body, `id="command-form"`, `id="command-form" data-root="true"`, 1)
+	body = strings.Replace(body, `id="command-form"`, `id="command-form" data-home-root="true"`, 1)
 	body = strings.Replace(body, `placeholder="What do you need?"`, `placeholder="`+placeholder+`"`, 1)
 	body = strings.Replace(body, `<div id="responses"`, `<div class="home-answer-card"><div id="responses"`, 1)
 	body = strings.Replace(body, `<div class="prompt-panel"`, `</div><div class="prompt-panel"`, 1)
