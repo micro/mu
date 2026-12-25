@@ -23,7 +23,20 @@ permissions:
   contents: write
 
 jobs:
+  verify:
+    uses: ./.github/workflows/test.yml
+    permissions:
+      contents: read
+    with:
+      full: true
+  contracts:
+    uses: ./.github/workflows/proto.yml
+    permissions:
+      contents: read
   release:
+    needs: [verify, contracts]
+    env:
+      CHROME_PATH: /opt/google/chrome/chrome
     outputs:
       tag: ${{ steps.tag.outputs.tag }}
     runs-on: ubuntu-latest
@@ -36,7 +49,7 @@ jobs:
       - name: Build standalone web client
         run: |
           npm ci --prefix client/web
-          npm test --prefix client/web
+          client/web/node_modules/.bin/tsc -p client/typescript
           npm run build --prefix client/web
           git diff --exit-code -- client/web/static
           test -z "$(git ls-files --others --exclude-standard client/web/static)"
@@ -86,6 +99,23 @@ jobs:
           test "$(dist/mu-linux-amd64 version)" = "mu $TAG"
           python3 proto/conformance/deployment.py "$PWD/dist/mu-linux-amd64"
           sh scripts/release/check.sh "$PWD/dist/mu-linux-amd64"
+
+      - name: Require browser isolation test runtime
+        run: test -x "$CHROME_PATH"
+
+      - name: Allow Chrome to create its sandbox on the CI runner
+        run: |
+          # Ubuntu's user-namespace policy needs a profile for the real binary.
+          # This grants only Chrome permission to create its own sandbox.
+          printf '%s\n' 'abi <abi/4.0>,' 'include <tunables/global>' 'profile mu-ci-chrome /opt/google/chrome/chrome flags=(unconfined) {' '  userns,' '}' | sudo tee /etc/apparmor.d/mu-ci-chrome >/dev/null
+          sudo /usr/sbin/apparmor_parser -r /etc/apparmor.d/mu-ci-chrome
+          sudo chown root:root /opt/google/chrome/chrome-sandbox
+          sudo chmod 4755 /opt/google/chrome/chrome-sandbox
+
+      - name: Test fresh no-model workspace with the release binary
+        env:
+          MU_TEST_BINARY: ${{ github.workspace }}/dist/mu-linux-amd64
+        run: go test . -run '^TestWorkspaceOnboardingBrowser$' -count=1 -timeout=5m
 
       - name: Build standalone CLI
         working-directory: client/cli
