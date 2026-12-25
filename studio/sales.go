@@ -37,13 +37,16 @@ func sales(w http.ResponseWriter, r *http.Request, owner string) {
 		return
 	}
 	auth.SetCSRFCookie(w, r)
-	report, err := market.Sales(owner)
-	if err != nil {
-		app.Error(w, r, 503, "Sales history is unavailable.")
-		return
-	}
+	payments := r.URL.Query().Get("tab") == "payments"
 	var b strings.Builder
-	b.WriteString(app.PageControls("", tabs("sales"), appActions("sales")) + `<div class="page-stack"><section class="record-card"><h2>Publish apps</h2><p>Choose an app to manage its listing, visibility and pricing.</p>`)
+	b.WriteString(app.PageControls("", tabs("sales"), appActions("sales")))
+	b.WriteString(apps.PublishTabs("/studio?view=sales", payments))
+	b.WriteString(`<div class="page-stack"><section class="record-card">`)
+	if payments {
+		b.WriteString(`<h2>App pricing</h2><p>Choose an app to manage prices and paid items.</p>`)
+	} else {
+		b.WriteString(`<h2>Publish apps</h2><p>Choose an app to manage who can open it.</p>`)
+	}
 	var saved apps.CollectionResponse
 	if err := (apps.Server{}).Collection(service.WithAccount(r.Context(), owner), &apps.CollectionRequest{}, &saved); err != nil {
 		b.WriteString(`<p>Your apps are unavailable. Try refreshing this page.</p>`)
@@ -51,8 +54,24 @@ func sales(w http.ResponseWriter, r *http.Request, owner string) {
 		b.WriteString(`<p><a href="/studio?view=new-app">Build an app</a> to publish it.</p>`)
 	} else {
 		for _, a := range saved.Items {
-			fmt.Fprintf(&b, `<div class="list-row"><div class="grow"><a href="/apps/%s/share">%s</a><div class="text-muted">%d launches · %d credits earned</div></div>%s<a href="/apps/%s/share">Manage listing</a></div>`, a.Slug, html.EscapeString(a.Name), a.Launches, a.Earnings, apps.ListingLabels(a.Visibility, a.Pricing), a.Slug)
+			link, action, detail := "/apps/"+a.Slug+"/share", "Manage sharing", fmt.Sprintf("%s · %d launches", a.Visibility, a.Launches)
+			if payments {
+				link += "?tab=payments"
+				action = "Manage pricing"
+				detail = fmt.Sprintf("%s · %d credits earned", a.Pricing, a.Earnings)
+			}
+			fmt.Fprintf(&b, `<div class="list-row"><div class="grow"><a href="%s">%s</a><div class="text-muted">%s</div></div><a href="%s">%s</a></div>`, html.EscapeString(link), html.EscapeString(a.Name), html.EscapeString(detail), html.EscapeString(link), action)
 		}
+	}
+	if !payments {
+		b.WriteString("</section></div>")
+		app.Respond(w, r, app.Response{Title: "Studio", BodyClass: "studio-page", HTML: b.String()})
+		return
+	}
+	report, err := market.Sales(owner)
+	if err != nil {
+		app.Error(w, r, 503, "Sales history is unavailable.")
+		return
 	}
 	b.WriteString(`</section><section class="record-card"><h2>Sales and payouts</h2>`)
 	platform := market.PlatformOwner(owner)

@@ -12,6 +12,7 @@ import (
 	"net/http"
 	"net/url"
 	"strconv"
+	"strings"
 	"time"
 )
 
@@ -26,6 +27,22 @@ func publicationNotice(a *App, admin bool) string {
 		links += `<a href="/admin/flagged?reference=` + url.QueryEscape(a.Slug) + `">Review in Modbot</a>`
 	}
 	return `<section class="record-card section-body"><strong>` + html.EscapeString(status) + `</strong><p>` + message + `</p><div class="form-actions">` + links + `</div></section>`
+}
+
+// PublishTabs keeps the same default and order in Studio and the app editor.
+func PublishTabs(base string, payments bool) string {
+	active := "share"
+	if payments {
+		active = "payments"
+	}
+	separator := "?"
+	if strings.Contains(base, "?") {
+		separator = "&"
+	}
+	return app.ViewNavigation("Publish settings", active, []app.ViewLink{
+		{Key: "share", Label: "Share settings", URL: base},
+		{Key: "payments", Label: "Payments", URL: base + separator + "tab=payments"},
+	}, false)
 }
 
 // handleShare is an owner-only website setting, not an account grant.
@@ -45,6 +62,8 @@ func handleShare(w http.ResponseWriter, r *http.Request, slug string) {
 		app.MethodNotAllowed(w, r)
 		return
 	}
+	payments := r.URL.Query().Get("tab") == "payments"
+	base := "/apps/" + url.PathEscape(slug) + "/share"
 	if r.Method == http.MethodPost {
 		r.Body = http.MaxBytesReader(w, r.Body, 4096)
 		if err := r.ParseForm(); err != nil {
@@ -55,14 +74,21 @@ func handleShare(w http.ResponseWriter, r *http.Request, slug string) {
 			app.RespondError(w, 403, "Reload and try again")
 			return
 		}
-		visibility := r.PostFormValue("visibility")
-		if visibility != "private" && visibility != "unlisted" && visibility != "public" {
-			app.RespondError(w, 400, "Choose a visibility")
+		if !payments {
+			visibility := r.PostFormValue("visibility")
+			if visibility == "public" && !a.Public && a.Cents > 0 && !market.Ready(r.Context(), acc.ID) {
+				app.Error(w, r, 400, "Set up Stripe payouts in Studio → Publish → Payments before selling an app.")
+				return
+			}
+			if err := setVisibility(acc.ID, slug, visibility); err != nil {
+				app.RespondError(w, 400, err.Error())
+				return
+			}
+			http.Redirect(w, r, base, http.StatusSeeOther)
 			return
 		}
-		cents, credits := -1, -1
+		cents, credits := 0, 0
 		switch r.PostFormValue("pricing") {
-		case "":
 		case "free":
 			cents, credits = 0, 0
 		case "hour":
@@ -79,69 +105,83 @@ func handleShare(w http.ResponseWriter, r *http.Request, slug string) {
 				return
 			}
 			cents, credits = price, 0
-			if (cents != a.Cents || !a.Public && visibility == "public") && !market.Ready(r.Context(), acc.ID) {
-				app.Error(w, r, 400, "Set up Stripe payouts in Studio → Publish before selling an app.")
+			if cents != a.Cents && !market.Ready(r.Context(), acc.ID) {
+				app.Error(w, r, 400, "Set up Stripe payouts in Studio → Publish → Payments before selling an app.")
 				return
 			}
 		default:
 			app.RespondError(w, 400, "Choose a price")
 			return
 		}
-		if err := publish(acc.ID, slug, visibility, cents, credits); err != nil {
+		if err := publish(acc.ID, slug, "", cents, credits); err != nil {
 			app.RespondError(w, 400, err.Error())
 			return
 		}
 
-		http.Redirect(w, r, "/apps/"+url.PathEscape(slug)+"/share", http.StatusSeeOther)
+		http.Redirect(w, r, base+"?tab=payments", http.StatusSeeOther)
 		return
 	}
 	auth.SetCSRFCookie(w, r)
-	visibility := "private"
-	if a.Unlisted {
-		visibility = "unlisted"
-	}
-	if a.Public {
-		visibility = "public"
-	}
-	body := `<div class="page-stack app-sharing">`
-	if visibility == "public" && !catalogueVisible(a) {
-		body += publicationNotice(a, acc.Admin)
-	} else if visibility != "private" {
-		body += `<section class="record-card"><div class="form-actions"><a data-app-share-link href="/apps/` + html.EscapeString(shareSlug(slug)) + `">Open shared app</a><button type="button" data-app-copy-link>Copy link</button></div><p data-app-share-status role="status"></p></section>`
-	}
-	publicAction := "Publish app"
-	publicDescription := "Listed in Apps and your public collection."
-	if model.ModerationEnabled() && !curatedPublication(a) {
-		publicAction = "Submit for review"
-		publicDescription = "Modbot or a server administrator must approve this version before it appears in Apps and your public collection."
-	}
-	body += `<form method="POST" class="form record-editor">` + app.CSRFField(auth.CSRFToken(r)) + `<fieldset><legend>Who can use this app?</legend>`
-	for _, o := range [][3]string{
-		{"private", "Private", "Only you can open the app."},
-		{"unlisted", "Unlisted", "Anyone with the link can open it and forward the link."},
-		{"public", "Public", publicDescription},
-	} {
-		checked := ""
-		if visibility == o[0] {
-			checked = " checked"
+	body := `<div class="page-stack app-sharing">` + PublishTabs(base, payments)
+	if payments {
+		body += paymentSettings(a, r)
+	} else {
+		visibility := "private"
+		if a.Unlisted {
+			visibility = "unlisted"
 		}
-		body += fmt.Sprintf(`<label><input type="radio" name="visibility" value="%s"%s><span><strong>%s</strong><span class="text-muted">%s</span></span></label>`, o[0], checked, o[1], o[2])
+		if a.Public {
+			visibility = "public"
+		}
+		if visibility == "public" && !catalogueVisible(a) {
+			body += publicationNotice(a, acc.Admin)
+		} else if visibility != "private" {
+			body += `<section class="record-card"><div class="form-actions"><a data-app-share-link href="/apps/` + html.EscapeString(shareSlug(slug)) + `">Open shared app</a><button type="button" data-app-copy-link>Copy link</button></div><p data-app-share-status role="status"></p></section>`
+		}
+		publicAction := "Publish app"
+		publicDescription := "Listed in Apps and your public collection."
+		if model.ModerationEnabled() && !curatedPublication(a) {
+			publicAction = "Submit for review"
+			publicDescription = "Modbot or a server administrator must approve this version before it appears in Apps and your public collection."
+		}
+		body += `<form method="POST" class="form record-editor">` + app.CSRFField(auth.CSRFToken(r)) + `<fieldset><legend>Who can use this app?</legend>`
+		for _, o := range [][3]string{
+			{"private", "Private", "Only you can open the app."},
+			{"unlisted", "Unlisted", "Anyone with the link can open it and forward the link."},
+			{"public", "Public", publicDescription},
+		} {
+			checked := ""
+			if visibility == o[0] {
+				checked = " checked"
+			}
+			body += fmt.Sprintf(`<label><input type="radio" name="visibility" value="%s"%s><span><strong>%s</strong><span class="text-muted">%s</span></span></label>`, o[0], checked, o[1], o[2])
+		}
+		body += `</fieldset><div class="form-actions"><button type="submit" data-current="` + visibility + `" data-public-action="` + publicAction + `">Save changes</button><a href="/studio?view=sales">Back to Publish</a></div></form>`
+		body += `<p class="text-muted">Sharing keeps your account, conversations and credits private. Some features require sign-in. Making an app private stops new visits. Buyers keep the original version in Studio.</p>
+<a href="/apps?author=` + url.QueryEscape(acc.ID) + `">Your public app collection</a>`
 	}
-	body += `</fieldset>` + pricingFields(a) + `<div class="form-actions"><button type="submit" data-current="` + visibility + `" data-public-action="` + publicAction + `">Save changes</button><a href="/studio?view=sales">Back to Publish</a></div></form>`
+	body += "</div>"
+	app.Respond(w, r, app.Response{Title: "Publish " + a.Name, HTML: app.EditorPage("/apps/"+slug, "Back to app", body)})
+}
+
+func paymentSettings(a *App, r *http.Request) string {
+	fields := pricingFields(a)
+	if fields == "" {
+		return `<p>Only original apps can be sold.</p>`
+	}
+	body := `<form method="POST" class="form record-editor">` + app.CSRFField(auth.CSRFToken(r)) + fields + `<div class="form-actions"><button type="submit">Save pricing</button><a href="/studio?view=sales&amp;tab=payments">Back to Payments</a></div></form>`
 	if originalApp(a) {
-		items := "/apps/" + url.PathEscape(slug) + "/items"
+		items := "/apps/" + url.PathEscape(a.Slug) + "/items"
 		body += `<section class="record-card"><h2>In-app pricing</h2>`
 		if a.paid() || !a.Public {
-			body += `<p>To sell individual items, save <strong>Public</strong> and <strong>Free to open</strong> above. You can preview items privately.</p>`
+			body += `<p>To sell individual items, choose <strong>Free to open</strong> here and <strong>Public</strong> in Share settings. You can preview items privately.</p>`
 		}
 		body += `<p><a href="` + items + `?mode=request">Per request</a> · Charge credits for each new action, such as generating a report. Retrying the same request is free.</p>
 <p><a href="` + items + `?mode=once">Per article or page</a> · Readers pay once in credits and can reopen the same item for free.</p>
 <p class="text-muted">You keep all credits to spend on Micro. Credits cannot be withdrawn. Connect each item to a button in your app using the <a href="/developers#paid-items">SDK</a>.</p>
 <a href="` + items + `">Manage paid items</a></section>`
 	}
-	body += `<p class="text-muted">Sharing keeps your account, conversations and credits private. Some features require sign-in. Making an app private stops new visits. Buyers keep the original version in Studio.</p>
-<a href="/apps?author=` + url.QueryEscape(acc.ID) + `">Your public app collection</a></div>`
-	app.Respond(w, r, app.Response{Title: "Publish " + a.Name, HTML: app.EditorPage("/apps/"+slug, "Back to app", body)})
+	return body
 }
 
 // ShareRequest changes only an owned app's discoverability, never its stored data.
@@ -176,7 +216,7 @@ func publish(owner, slug, visibility string, cents, credits int) error {
 	if owner == "" {
 		return fmt.Errorf("authentication required")
 	}
-	if visibility != "private" && visibility != "unlisted" && visibility != "public" {
+	if cents < 0 && visibility != "private" && visibility != "unlisted" && visibility != "public" {
 		return fmt.Errorf("choose private, unlisted or public")
 	}
 	mutex.Lock()
@@ -184,6 +224,16 @@ func publish(owner, slug, visibility string, cents, credits int) error {
 	if a == nil || a.AuthorID != owner {
 		mutex.Unlock()
 		return fmt.Errorf("app not found")
+	}
+	// Resolve visibility under the lock so a pricing save cannot undo a sharing change.
+	if cents >= 0 {
+		visibility = "private"
+		if a.Unlisted {
+			visibility = "unlisted"
+		}
+		if a.Public {
+			visibility = "public"
+		}
 	}
 	wasPublic := a.Public
 	if visibility != "private" {

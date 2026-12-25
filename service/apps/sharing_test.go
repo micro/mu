@@ -90,3 +90,36 @@ func TestUnlistedSharingAndRevocation(t *testing.T) {
 		t.Fatal("private revocation failed")
 	}
 }
+
+func TestShareAndPricingSaveIndependently(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	a := deviceFixture(t)
+	auth.SetAccountForTest(&auth.Account{ID: a.AuthorID, Approved: true})
+	defer auth.RemoveAccountForTest(a.AuthorID)
+	session, err := auth.CreateSession(a.AuthorID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer auth.EndSession(session.Token)
+	save := func(tab string, fields url.Values) {
+		t.Helper()
+		path := "/apps/" + a.Slug + "/share" + tab
+		r := httptest.NewRequest("POST", path, strings.NewReader(fields.Encode()))
+		r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		r.AddCookie(&http.Cookie{Name: "session", Value: session.Token})
+		r.Header.Set("X-CSRF-Token", auth.CSRFToken(r))
+		w := httptest.NewRecorder()
+		Handler(w, r)
+		if w.Code != 303 || w.Header().Get("Location") != path {
+			t.Fatalf("save %s: %d %s", path, w.Code, w.Body.String())
+		}
+	}
+	save("?tab=payments", url.Values{"pricing": {"hour"}, "credits": {"7"}, "visibility": {"private"}})
+	if got := GetApp(a.Slug); !got.Public || got.Price != 7 {
+		t.Fatal("pricing save changed visibility or lost price")
+	}
+	save("", url.Values{"visibility": {"private"}, "pricing": {"free"}})
+	if got := GetApp(a.Slug); got.Public || got.Price != 7 {
+		t.Fatal("sharing save changed price or lost visibility")
+	}
+}
