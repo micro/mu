@@ -215,12 +215,12 @@ func UsersHandler(w http.ResponseWriter, r *http.Request) {
 	// No <h2>Users</h2>. The page shell already draws the title as an h1, and
 	// this page said "Admin" up there and "Users" directly under it — the same
 	// heading twice, one of them wrong. Every admin page did it.
-	sb.WriteString(`<p><a href="/admin/invite">Invites` + pendingInvites() + ` &rarr;</a></p>`)
+
 	var views []app.ViewLink
 	for _, t := range []struct{ id, label string }{{"all", "All"}, {"banned", "Banned"}, {"new", "New (24h)"}} {
 		views = append(views, app.ViewLink{Key: t.id, Label: t.label, URL: "/admin/users?tab=" + t.id + "&size=" + userPageChoice(r)})
 	}
-	sb.WriteString(app.ViewNavigation("User filters", tab, views, true))
+	sb.WriteString(`<div class="collection-toolbar">` + app.ViewNavigation("User filters", tab, views, true) + `<a href="/admin/invite">Invites` + pendingInvites() + `</a></div>`)
 
 	sb.WriteString(userSearchForm(r, tab, query, 1, "Search"))
 	var filtered []*auth.Account
@@ -248,7 +248,10 @@ func UsersHandler(w http.ResponseWriter, r *http.Request) {
 		sb.WriteString(`<p class="text-muted">No users in this view.</p>`)
 	}
 	for _, u := range filtered[page.From:page.To] {
-		created := u.Created.Format("2006-01-02")
+		created := "Unknown"
+		if !u.Created.IsZero() {
+			created = u.Created.Format("2 Jan 2006")
+		}
 		var badges []string
 		if u.Admin {
 			badges = append(badges, `<span class="count-badge">admin</span>`)
@@ -262,16 +265,9 @@ func UsersHandler(w http.ResponseWriter, r *http.Request) {
 		if u.Approved {
 			badges = append(badges, `<span class="count-badge info">approved</span>`)
 		}
-		// One element, not several.
-		//
-		// On a phone the cell is a two-column grid — label, value — and every
-		// child is a grid item. Two badges meant the second one started a new
-		// grid row in the label's column, so "approved" appeared under
-		// "Status" as if it were a field of its own. Wrapping them makes the
-		// pair one value that wraps inside its own column.
 		statusHTML := `<span class="badge-row">` + strings.Join(badges, " ") + `</span>`
 		if len(badges) == 0 {
-			statusHTML = `<span class="text-muted text-xs">—</span>`
+			statusHTML = `<span class="text-muted">Not approved</span>`
 		}
 		var actions []string
 		agentLabel, agentTitle := "Mark agent", "Mark as a program: recorded, not charged"
@@ -291,23 +287,18 @@ func UsersHandler(w http.ResponseWriter, r *http.Request) {
 			}
 			actions = append(actions, fmt.Sprintf(`<form method="POST" class="form-action" onsubmit="return confirm('Delete %s?')"><input type="hidden" name="action" value="delete"><input type="hidden" name="user_id" value="%s"><input type="hidden" name="tab" value="%s"><button type="submit" class="mini-btn danger">Delete</button></form>`, u.ID, u.ID, tab))
 		}
-		// Credit, on the row, because that is where somebody wanting to comp an
-		// account is looking. An amount box rather than fixed buttons: the
-		// number is different every time — a refund is what a call cost, a comp
-		// is what you feel like giving — and three preset buttons would be
-		// wrong for most of them.
-		actions = append(actions, fmt.Sprintf(
+		credit := fmt.Sprintf(
 			`<form method="POST" class="form-action inline-row amount-action">`+
 				`<input type="hidden" name="action" value="credit">`+
 				`<input type="hidden" name="user_id" value="%s">`+
 				`<input type="hidden" name="tab" value="%s">`+
-				`<input name="amount" inputmode="numeric" pattern="[0-9]*" placeholder="credits" `+
+				`<input name="amount" inputmode="numeric" pattern="[0-9]*" placeholder="Amount" required `+
 				`class="compact-number" aria-label="Credits to add">`+
 				`<button type="submit" title="Top up this account" `+
-				`class="mini-btn info">Credit</button></form>`,
-			u.ID, tab))
+				`class="mini-btn info">Add credits</button></form>`,
+			u.ID, tab)
 
-		actionsHTML := strings.Join(actions, "")
+		actionsHTML := `<div class="user-credit"><div><strong>Credits</strong> ` + balanceCell(u.ID) + `</div>` + credit + `</div><div class="action-grid">` + strings.Join(actions, "") + `</div>`
 		actionsHTML = strings.ReplaceAll(actionsHTML, `<input type="hidden" name="action"`, `<input type="hidden" name="size" value="`+userPageChoice(r)+`">`+app.CSRFField(auth.CSRFToken(r))+`<input type="hidden" name="action"`)
 		email := "No email address"
 		if u.Email != "" {
@@ -319,10 +310,16 @@ func UsersHandler(w http.ResponseWriter, r *http.Request) {
 				}
 			}
 		}
-		sb.WriteString(`<details class="collection-item collection-disclosure"><summary><div class="directory-content">` +
-			`<div class="directory-heading"><a href="/@` + html.EscapeString(u.ID) + `">` + html.EscapeString(u.ID) + `</a><span class="text-muted">` + html.EscapeString(u.Name) + `</span></div>` +
-			`<div class="metadata-row"><span>Joined ` + created + `</span><span>Credits: ` + balanceCell(u.ID) + `</span></div><div class="metadata-row">` + statusHTML + `</div>` +
-			`<div class="metadata-row"><span>Email: ` + email + `</span></div></div><span class="btn">Manage<span class="sr-only"> ` + html.EscapeString(u.ID) + `</span></span></summary><div class="action-grid">` + actionsHTML + `</div></details>`)
+		id := html.EscapeString(u.ID)
+		name := html.EscapeString(u.Name)
+		if name == "" || name == id {
+			name = id
+		} else {
+			name += ` <span class="text-muted">@` + id + `</span>`
+		}
+		sb.WriteString(`<details class="collection-item collection-disclosure" data-user-record><summary><span class="user-identity">` + name + `</span>` + statusHTML + `</summary>` +
+			`<div class="user-details"><dl><dt>Username</dt><dd><a href="/@` + id + `">@` + id + `</a></dd><dt>Email</dt><dd>` + email + `</dd><dt>Joined</dt><dd>` + created + `</dd></dl>` +
+			actionsHTML + `</div></details>`)
 	}
 	sb.WriteString(`</div>`)
 	if query == "" {
@@ -344,25 +341,22 @@ func matchesUser(u *auth.Account, query string) bool {
 }
 
 func userSearchForm(r *http.Request, tab, query string, page int, label string) string {
-	kind := "hidden"
-	class := "form-actions"
-	if label == "Search" {
-		kind = "search"
-		class = "search-bar"
+	action := fmt.Sprintf("/admin/users?tab=%s&amp;page=%d&amp;size=%s", tab, page, userPageChoice(r))
+	fields := app.CSRFField(auth.CSRFToken(r)) + `<input type="hidden" name="action" value="search">`
+	if label != "Search" {
+		return `<form class="form-actions" method="POST" action="` + action + `">` + fields + `<input type="hidden" name="q" value="` + html.EscapeString(query) + `"><button type="submit">` + html.EscapeString(label) + `</button></form>`
 	}
 	var size strings.Builder
-	if label == "Search" {
-		size.WriteString(`<label class="filter-control" for="user-page-size"><span>Show</span><select id="user-page-size" name="size" data-submit-on-change>`)
-		for _, value := range []string{"25", "50", "100", "all"} {
-			selected := ""
-			if value == userPageChoice(r) {
-				selected = " selected"
-			}
-			size.WriteString(`<option value="` + value + `"` + selected + `>` + strings.Title(value) + `</option>`)
+	size.WriteString(`<label class="filter-control" for="user-page-size">Per page<select id="user-page-size" name="size" data-submit-on-change>`)
+	for _, value := range []string{"25", "50", "100", "all"} {
+		selected := ""
+		if value == userPageChoice(r) {
+			selected = " selected"
 		}
-		size.WriteString(`</select></label>`)
+		size.WriteString(`<option value="` + value + `"` + selected + `>` + strings.Title(value) + `</option>`)
 	}
-	return fmt.Sprintf(`<form class="%s" method="POST" action="/admin/users?tab=%s&amp;page=%d&amp;size=%s">%s<input type="hidden" name="action" value="search"><input type="%s" name="q" aria-label="Search users" placeholder="Search users" value="%s"><button type="submit">%s</button>%s</form>`, class, tab, page, userPageChoice(r), app.CSRFField(auth.CSRFToken(r)), kind, html.EscapeString(query), label, size.String())
+	size.WriteString(`</select></label>`)
+	return `<form class="filtered-search" role="search" method="POST" action="` + action + `">` + fields + `<div class="search-bar"><input type="search" name="q" aria-label="Search users" placeholder="Name or username" value="` + html.EscapeString(query) + `"><button type="submit">Search</button></div>` + size.String() + `</form>`
 }
 
 // back is the way up, in the same words and the same place on every page.

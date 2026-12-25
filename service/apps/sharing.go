@@ -40,7 +40,7 @@ func PublishTabs(base string, payments bool) string {
 		separator = "&"
 	}
 	return app.ViewNavigation("Publish settings", active, []app.ViewLink{
-		{Key: "share", Label: "Share settings", URL: base},
+		{Key: "share", Label: "Settings", URL: base},
 		{Key: "payments", Label: "Payments", URL: base + separator + "tab=payments"},
 	}, false)
 }
@@ -174,7 +174,7 @@ func paymentSettings(a *App, r *http.Request) string {
 		items := "/apps/" + url.PathEscape(a.Slug) + "/items"
 		body += `<section class="record-card"><h2>In-app pricing</h2>`
 		if a.paid() || !a.Public {
-			body += `<p>To sell individual items, choose <strong>Free to open</strong> here and <strong>Public</strong> in Share settings. You can preview items privately.</p>`
+			body += `<p>To sell individual items, choose <strong>Free to open</strong> here and <strong>Public</strong> in Settings. You can preview items privately.</p>`
 		}
 		body += `<p><a href="` + items + `?mode=request">Per request</a> · Charge credits for each new action, such as generating a report. Retrying the same request is free.</p>
 <p><a href="` + items + `?mode=once">Per article or page</a> · Readers pay once in credits and can reopen the same item for free.</p>
