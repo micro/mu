@@ -1472,7 +1472,7 @@ func nativeSystem(opts QueryOpts) string {
 		"To schedule a reminder or event (e.g. \"remind me in 10 minutes\" or \"schedule X for Friday 3pm\"), use the events Create tool: compute the absolute time from the current time above and pass it as an RFC3339 timestamp; use events List only to show what is already scheduled. " +
 		"To read, check or list the user's mail, use the mail Inbox tool (no search term needed); only search mail when they give a specific term. " +
 		"Answer simple factual questions directly, using the current time or live tools as appropriate. If an existing interactive app would materially help (for example a live Unix timestamp, converter, calculator or timer), use apps Search with a short app name or task, then apps Embed for the best free match. Search before creating or building an app; do not build duplicates or embed unrelated apps. Embed at most one relevant app for a simple request, give the answer in text too and a link for clients that cannot render it. If no existing app solves an explicitly requested widget, use apps Create to save self-contained HTML with private=true and price=0; use apps Edit to refine it. Keep widgets responsive at narrow widths and use the mu-widget-size compact meta tag only if the layout fits a 280px-high viewport. Never put personal data in a public app. Apps are private by default; publish only on explicit request. Use apps Build for durable generation and check BuildStatus; do not claim queued work is finished. " +
-		"Quote exact values from tool results. Be concise and conversational. " +
+		"Report relevant tool results accurately. Be concise and conversational. " +
 		"For news results, include the article URL next to each headline whenever the tool result provides one; if a headline has no URL, do not invent one. " +
 		"When a tool returns an image URL (generating or searching images), embed it as markdown — ![description](url) — and also include the plain URL on its own line so clients that don’t render remote images still have a clickable link. " +
 		"After using tools, always provide the final answer or state exactly what is unavailable; " +
@@ -1487,15 +1487,18 @@ func nativeSystem(opts QueryOpts) string {
 	// Stable too: one agent's system prompt is the same on every question it is
 	// asked, so it caches per agent rather than not at all.
 	if strings.TrimSpace(opts.System) != "" {
-		sys = opts.System + "\n\nWhen scheduling a reminder/event, compute the absolute time from the current time given below and pass it to the events Create tool as an RFC3339 timestamp. Use the available tools for live or personal data and quote exact values. After using tools, always give the final answer; never stop at progress narration."
+		sys = opts.System + "\n\nWhen scheduling a reminder/event, compute the absolute time from the current time given below and pass it to the events Create tool as an RFC3339 timestamp. Use tools when the request needs live or personal data. Report only relevant results accurately. After using tools, always give the final answer; never stop at progress narration."
 	}
 
 	if opts.interactive {
-		sys += "\nAnswer advice, design, planning and discussion questions directly from the conversation. Start with a useful recommendation. Personal wording alone is not a request to inspect an account. Only consult mail, recall or other private sources when the user's request requires that information. If personalisation would help but is optional, offer it after answering."
+		sys += "\nAnswer advice, design, planning and discussion questions directly from the conversation. Personal wording alone is not a request to inspect an account. Only consult mail, recall or other private sources when the user's request requires that information."
 	}
 	sys = composedModel(opts).SystemPrompt(sys)
 	sys += "\nUse services to complete the request here instead of sending the user through service pages. For a requested video, search then read the best matching video; the interface can show a player. Save requested items with Bookmarks Add, and retrieve saved items with Bookmarks List/Read. For directions, use Routes Directions with the current device context when available. If current location is missing, ask the user to share it using the location button or name a starting point. Never imply an estimate is navigation. Use focused agents only when useful; keep configuration details out of ordinary answers."
 	sys += "\n" + flag.Values + "\nWrite in plain paragraphs. Use bold sparingly for short, necessary emphasis; never bold whole replies, paragraphs or every list item. For videos, use video Search first, verify the requested channel from the returned channel metadata, then use video Read for only the chosen item (one unless more were requested). Search and list candidates are not recommendations. Screen titles and descriptions against these values before selecting; omit questionable candidates and say when no suitable match was found. Do not assume a religious channel is automatically suitable, and do not claim to have watched a video when only metadata is available."
+	if defaultMicroChat(opts) {
+		sys += "\n\n" + microConversationStyle
+	}
 	if opts.OutputInstruction != "" {
 		sys += "\n\n" + opts.OutputInstruction
 	}

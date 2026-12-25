@@ -1,6 +1,9 @@
 package agent
 
-import "testing"
+import (
+	"strings"
+	"testing"
+)
 
 func TestMicroAdviceStaysInConversation(t *testing.T) {
 	for _, q := range []string{
@@ -35,6 +38,28 @@ func TestMicroAdvicePreservesExplicitWorkAndAgentScope(t *testing.T) {
 	} {
 		if conversationOptions("How should we improve Micro?", opts).NoTools {
 			t.Fatal("overrode a separate execution context")
+		}
+	}
+}
+
+func TestMicroConversationStyle(t *testing.T) {
+	ordinary := QueryOpts{interactive: true}
+	named := PlatformOpts(Platform(DefaultPlatformAgent))
+	named.interactive = true
+	for _, opts := range []QueryOpts{
+		ordinary, named, conversationOptions("How could we improve Micro?", ordinary),
+	} {
+		prompt := nativeSystem(opts)
+		if strings.Count(prompt, microConversationStyle) != 1 || strings.Contains(strings.ToLower(prompt), "quote exact values") {
+			t.Fatal("inconsistent Micro conversation instructions")
+		}
+	}
+	for _, opts := range []QueryOpts{
+		{}, {interactive: true, System: "Specialist"}, {interactive: true, RawReply: true},
+		{NoTools: true, System: "Return only JSON."},
+	} {
+		if strings.Contains(nativeSystem(opts), microConversationStyle) {
+			t.Fatal("Micro style leaked into another task")
 		}
 	}
 }
