@@ -458,7 +458,6 @@ function remember(title){
   // The panel has its own document; never change the underlying page URL.
  }else if(home){
   history.replaceState(null,'','/home?ask='+encodeURIComponent(thread));
-  input.placeholder='Message Micro';
  }else history.replaceState(null,'',chatURL);
  currentURL=location.pathname+location.search;
  const savedForm=conversation.querySelector('[data-save-conversation]');if(savedForm){savedForm.elements.id.value=thread;savedForm.elements.return.value=currentURL;savedForm.hidden=false;}

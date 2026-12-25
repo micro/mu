@@ -264,8 +264,7 @@ func HomePrompt(owner string, t *thread.Thread, csrf string) string {
 	}
 	// Home is the canonical, ongoing Micro conversation. It deliberately has
 	// no separate thread-title or "continue in chat" transition.
-	body := consoleBody(owner, "", session, "Micro", "", initial, "", state, Path(owner, ""), csrf)
-	return strings.Replace(body, `placeholder="What do you need?"`, `placeholder="Message Micro"`, 1)
+	return consoleBody(owner, "", session, "Micro", "", initial, "", state, Path(owner, ""), csrf)
 }
 
 // Prompt is the empty Home composer.
@@ -305,6 +304,9 @@ func consoleBody(owner, selected, session, agentName, description, initial, head
 		attached += app.ConversationActivity("/agent?view=activity-status&thread=" + url.QueryEscape(session))
 	}
 	placeholder, button := "What do you need?", `<span aria-hidden="true">↑</span>`
+	if selected == "" || selected == DefaultPlatformAgent {
+		placeholder = "Ask Micro"
+	}
 	if t := thread.Get(owner, session); t != nil && strings.HasPrefix(t.Key, "checkin:") {
 		first := true
 		for _, message := range thread.Messages(owner, session, 100) {

@@ -307,6 +307,8 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 						const panel=document.querySelector('[data-ask-panel]'), frame=panel.querySelector('iframe');
 						const composer=frame.contentDocument.querySelector('.composer');
 						if(!panel.open || !composer || panel.querySelector("[data-ask-expand]")) return false;
+						const input=composer.querySelector('textarea'), style=frame.contentWindow.getComputedStyle(input);
+						if(input.placeholder!=='Ask Micro' || Math.abs(input.clientHeight-parseFloat(style.lineHeight)-2*parseFloat(style.paddingTop))>1) return false;
 						const p=panel.getBoundingClientRect(), f=frame.getBoundingClientRect(), c=composer.getBoundingClientRect();
 						const header=document.querySelector('body>.page>header').getBoundingClientRect();
 						const nav=document.querySelector('.runtime-navigation').getBoundingClientRect();
