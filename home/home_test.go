@@ -54,11 +54,11 @@ func TestHomeOverviewIsPrivateAndDoesNotRepeatDailyBrief(t *testing.T) {
 					t.Fatalf("launcher contains dashboard: %s", gone)
 				}
 			}
-			if !strings.Contains(body, `aria-label="Ask Micro"`) || !strings.Contains(body, "data-home-prompt") ||
+			if !strings.Contains(body, `aria-label="@Micro conversation"`) || !strings.Contains(body, "data-home-prompt") ||
 				strings.Contains(body, "<h2>Ask Micro</h2>") || !strings.Contains(body, `href="/inbox?view=chats">All chats</a>`) {
 				t.Fatal("missing accessible Home composer or chat history link, or redundant prompt heading")
 			}
-			for _, want := range []string{`data-ask-open`, `aria-label="Main navigation"`} {
+			for _, want := range []string{`data-root="true"`, `aria-label="Open @Micro conversation"`, `aria-label="Main navigation"`} {
 				if !strings.Contains(body, want) {
 					t.Fatalf("missing %q", want)
 				}
