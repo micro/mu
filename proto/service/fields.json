@@ -659,6 +659,34 @@
       "type": "string"
     }
   },
+  "apps.SourceRequest": {
+    "offset": {
+      "number": 2,
+      "type": "int64"
+    },
+    "slug": {
+      "number": 1,
+      "type": "string"
+    },
+    "version": {
+      "number": 3,
+      "type": "int64"
+    }
+  },
+  "apps.SourceResponse": {
+    "html": {
+      "number": 1,
+      "type": "string"
+    },
+    "next": {
+      "number": 3,
+      "type": "int64"
+    },
+    "version": {
+      "number": 2,
+      "type": "int64"
+    }
+  },
   "apps.TestRequest": {
     "slug": {
       "number": 1,
@@ -1313,6 +1341,38 @@
     "next": {
       "number": 2,
       "type": "int64"
+    }
+  },
+  "code.GitRequest": {
+    "action": {
+      "number": 2,
+      "type": "string"
+    },
+    "branch": {
+      "number": 4,
+      "type": "string"
+    },
+    "message": {
+      "number": 5,
+      "type": "string"
+    },
+    "project": {
+      "number": 1,
+      "type": "string"
+    },
+    "repository": {
+      "number": 3,
+      "type": "string"
+    }
+  },
+  "code.GitResponse": {
+    "code": {
+      "number": 2,
+      "type": "int64"
+    },
+    "output": {
+      "number": 1,
+      "type": "string"
     }
   },
   "docs.DeleteRequest": {

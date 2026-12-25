@@ -535,7 +535,8 @@ async function waitForAnswer(answer,messageID,version=viewVersion,targetThread=t
    }else {failures++;answer.textContent='Reconnecting…';}
   }
   // Retry a transient disconnect promptly. Back off on persistent failures.
-  const delay=failures?Math.min(1000*2**(failures-1),30000):muPollDelay(started,3000);
+  const delay = failures === 0 ? muPollDelay(started,3000) :
+    failures === 1 ? 1000 : Math.min(60000 * 2 ** (failures - 2), 300000);
   await muPollWait(delay);
  }
 }

@@ -9,7 +9,7 @@ Credentials are binding context, not envelope metadata.
 
 `assistant/v1` defines the client composition surface: Home, Inbox, Assistant
 (agent discovery, personal threads and execution), and Services (catalogue).
-`service/<name>/v1` defines contracts for all 40 existing services. Chat, Groups, Notes, Tasks, Bookmarks, Alerts and Notify use their generated request/response types in the service
+`service/<name>/v1` defines contracts for the registered services. Chat, Groups, Notes, Tasks, Bookmarks, Alerts and Notify use their generated request/response types in the service
 implementations and are exposed through MUCP alongside Contacts. The other
 contracts are draft schemas derived from existing service RPC types, not a claim
 that those operations are available over MUCP. Micro adapts these to

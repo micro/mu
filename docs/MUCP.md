@@ -2,6 +2,8 @@
 
 # Micro Communication Protocol (MUCP)
 
+Proposed extension · [Delegating work across runtimes](MUCP-WORK.md). This draft is outside the current wire contract.
+
 ## Status and purpose
 
 MUCP defines client-to-server communication for addressed, typed operations.

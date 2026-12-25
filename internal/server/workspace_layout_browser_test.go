@@ -221,7 +221,13 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 	defer stop()
 	ctx, closeBrowser := chromedp.NewContext(alloc)
 	defer closeBrowser()
-	ctx, cancel := context.WithTimeout(ctx, 60*time.Second)
+	widths := []int64{320, 390, 768, 1440}
+	budget := 60 * time.Second
+	if os.Getenv("UI_LAYOUT_AUDIT") == "1" {
+		widths = []int64{320, 390, 700, 701, 760, 761, 768, 800, 801, 1024, 1440}
+		budget = 4 * time.Minute
+	}
+	ctx, cancel := context.WithTimeout(ctx, budget)
 	defer cancel()
 	capture := func(name string) {
 		if dir := os.Getenv("UI_SCREENSHOTS"); dir != "" {
@@ -237,7 +243,7 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 			}
 		}
 	}
-	for _, width := range []int64{320, 390, 768, 1440} {
+	for _, width := range widths {
 		var referenceWidth int
 		for _, route := range []string{"/@" + owner, "/apps", "/apps?view=mine", "/apps/new", "/home", "/home?view=kids", "/studio", "/studio?view=new-app", "/studio?view=builds", "/studio?view=sales", "/studio?view=sales&tab=payments", "/studio?view=agents", "/studio?view=workflows", "/studio?view=workflows&mode=new", "/studio?view=workflows&mode=updates&new=1", workflowRoute, workflowRoute + "&mode=edit", "/studio?view=requests", "/studio?view=requests&request=" + request.ID, build.URL, "/home?view=feed&edit=1", "/account", "/account/clients", "/account/tokens", "/api", "/tools", "/about", "/services", "/agents", "/inbox", "/inbox?view=chats", "/chats", "/chats/new", "/inbox?view=junk", "/inbox?id=" + eventSourceThread, "/mail", "/mail?view=settings", "/events?view=settings", "/docs", "/files", "/agent/micro?new=1", "/admin/users", "/search", "/admin/x402", "/admin/config#x402", "/admin/log?tab=x402", "/admin/activity?surface=x402", "/admin/traffic"} {
 			if err := chromedp.Run(ctx, emulation.SetDeviceMetricsOverride(width, 900, 1, width < 600), chromedp.Navigate(srv.URL+route), chromedp.WaitVisible("main", chromedp.ByQuery)); err != nil {
