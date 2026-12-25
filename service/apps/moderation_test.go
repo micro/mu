@@ -80,6 +80,12 @@ func TestCatalogueRequiresCurrentReview(t *testing.T) {
 		}
 	}
 	check(false)
+	if notice := publicationNotice(a, false); !strings.Contains(notice, "Modbot") || strings.Contains(notice, "/admin/") {
+		t.Fatal("authors need a review explanation without admin controls")
+	}
+	if notice := publicationNotice(a, true); !strings.Contains(notice, "/admin/flagged?reference="+a.Slug) {
+		t.Fatal("admin must be able to find the pending revision")
+	}
 	if a.visibilityLabel() != "Pending review" || catalogueVisible(private) || catalogueVisible(unlisted) || !catalogueVisible(curated) {
 		t.Fatal("incorrect initial visibility")
 	}

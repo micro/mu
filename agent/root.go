@@ -10,9 +10,9 @@ import (
 	"strings"
 )
 
-var rootPanelTemplate = htmltemplate.Must(htmltemplate.New("root-panel").Parse(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content"><meta name="referrer" content="no-referrer"><base target="_top"><title>@micro</title><link rel="stylesheet" href="/mu.css"><script defer src="/mu.js"></script><style>
+var rootPanelTemplate = htmltemplate.Must(htmltemplate.New("root-panel").Parse(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content"><meta name="referrer" content="no-referrer"><base target="_top"><title>Micro</title><link rel="stylesheet" href="/mu.css"><script defer src="/mu.js"></script><style>
 body.root-conversation .page,body.root-conversation main:has(.assistant-workspace){width:100%;max-width:none;margin:0}
-body.root-conversation main:has(.assistant-workspace){padding:12px 12px max(12px,env(safe-area-inset-bottom))}
+body.root-conversation main:has(.assistant-workspace){padding:12px}
 .root-conversation .assistant-workspace>.conversation,.root-conversation .prompt-panel{width:100%;max-width:none}
 .root-conversation #responses{background:transparent;box-shadow:none;border:0;padding:0 0 12px}
 .root-conversation #responses>.turn:last-child{min-height:0}

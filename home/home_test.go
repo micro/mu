@@ -54,10 +54,10 @@ func TestHomeOverviewIsPrivateAndDoesNotRepeatDailyBrief(t *testing.T) {
 				}
 			}
 			if !strings.Contains(body, `aria-label="Micro conversation"`) || !strings.Contains(body, "data-home-prompt") ||
-				!strings.Contains(body, "@micro") || strings.Contains(body, "Ask Micro") || !strings.Contains(body, `href="/inbox?view=chats">All chats</a>`) {
+				!strings.Contains(body, "Ask Micro…") || strings.Contains(body, "@micro</button>") || !strings.Contains(body, `href="/inbox?view=chats">All chats</a>`) {
 				t.Fatal("missing accessible Home composer or chat history link, or redundant prompt heading")
 			}
-			for _, want := range []string{`data-ask-open`, `@micro</button>`, `aria-label="Main navigation"`} {
+			for _, want := range []string{`data-ask-open`, `aria-label="Ask Micro"><svg`, `<strong id="micro-title">Micro</strong>`, `aria-label="Main navigation"`} {
 				if !strings.Contains(body, want) {
 					t.Fatalf("missing %q", want)
 				}
