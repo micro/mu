@@ -520,7 +520,9 @@ async function waitForAnswer(answer,messageID,version=viewVersion,targetThread=t
     answer.textContent=active.length?active.join(' · '):latest?.label?latest.label+' — finished. Preparing reply…':result.status||'Working…';
    }else {failures++;answer.textContent='Reconnecting…';}
   }
-  await muPollWait(failures?Math.min(60000*2**(failures-1),300000):muPollDelay(started,3000));
+  // Retry a transient disconnect promptly. Back off on persistent failures.
+  const delay=failures?Math.min(1000*2**(failures-1),30000):muPollDelay(started,3000);
+  await muPollWait(delay);
  }
 }
 async function assistant(command,answer,version){
