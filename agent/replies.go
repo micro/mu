@@ -319,7 +319,8 @@ func replyStatus(accountID, threadID string) string {
 		}
 		switch j.State {
 		case "queued":
-			return "Queued. Your chat is saved."
+			// Queueing is normal delivery state; the conversation needs no notice.
+			return ""
 		case "running":
 			// The conversation already shows the submitted message and live response.
 			// Do not repeat a generic working/saved notice for every message.
