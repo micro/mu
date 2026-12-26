@@ -250,7 +250,7 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 	}
 	for _, width := range widths {
 		var referenceWidth int
-		for _, route := range []string{"/@" + owner, "/apps", "/apps?view=mine", "/apps/new", "/home", "/work", "/tasks", "/work?view=new", "/tasks?new=1", "/home?view=kids", "/studio", "/studio?view=new-app", "/studio?view=builds", "/studio?view=sales", "/studio?view=sales&tab=payments", "/studio?view=agents", "/studio?view=workflows", "/studio?view=workflows&mode=new", "/studio?view=workflows&mode=updates&new=1", workflowRoute, workflowRoute + "&mode=edit", "/studio?view=requests", "/studio?view=requests&request=" + request.ID, build.URL, "/home?view=feed&edit=1", "/account", "/account/clients", "/account/tokens", "/api", "/tools", "/about", "/services", "/agents", "/inbox", "/inbox?view=chats", "/chats", "/chats/new", "/inbox?view=junk", "/inbox?id=" + eventSourceThread, "/mail", "/mail?view=settings", "/events?view=settings", "/docs", "/files", "/agent/micro?new=1", "/admin/users", "/search", "/admin/x402", "/admin/config#x402", "/admin/log?tab=x402", "/admin/activity?surface=x402", "/admin/traffic"} {
+		for _, route := range []string{"/@" + owner, "/apps", "/apps?view=mine", "/apps/new", "/home", "/work", "/work?view=history", "/tasks", "/work?view=new", "/tasks?new=1", "/home?view=kids", "/studio", "/studio?view=new-app", "/studio?view=builds", "/studio?view=sales", "/studio?view=sales&tab=payments", "/studio?view=agents", "/studio?view=workflows", "/studio?view=workflows&mode=new", "/studio?view=workflows&mode=updates&new=1", workflowRoute, workflowRoute + "&mode=edit", "/studio?view=requests", "/studio?view=requests&request=" + request.ID, build.URL, "/home?view=feed&edit=1", "/account", "/account/clients", "/account/tokens", "/api", "/tools", "/about", "/services", "/agents", "/inbox", "/inbox?view=chats", "/chats", "/chats/new", "/inbox?view=junk", "/inbox?id=" + eventSourceThread, "/mail", "/mail?view=settings", "/events?view=settings", "/docs", "/files", "/agent/micro?new=1", "/admin/users", "/search", "/admin/x402", "/admin/config#x402", "/admin/log?tab=x402", "/admin/activity?surface=x402", "/admin/traffic"} {
 			if err := chromedp.Run(ctx, emulation.SetDeviceMetricsOverride(width, 900, 1, width < 600), chromedp.Navigate(srv.URL+route), chromedp.WaitVisible("main", chromedp.ByQuery)); err != nil {
 				t.Fatal(err)
 			}
@@ -457,9 +457,9 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 					t.Fatalf("missing page title %q at %s (%dpx): %v", title, route, width, err)
 				}
 			}
-			if route == "/work" || route == "/tasks" {
+			if route == "/work" || route == "/tasks" || route == "/work?view=history" {
 				var correct bool
-				if err := chromedp.Run(ctx, chromedp.Evaluate(`document.querySelector('nav[aria-label="Work views"] [aria-current]').pathname===location.pathname && !!document.querySelector('.runtime-navigation a[href="/work"][aria-current]')`, &correct)); err != nil || !correct {
+				if err := chromedp.Run(ctx, chromedp.Evaluate(`document.querySelector('nav[aria-label="Work views"] [aria-current]').textContent===(location.search.includes('history')?'History':'Tasks') && !!document.querySelector('.runtime-navigation a[href="/work"][aria-current]')`, &correct)); err != nil || !correct {
 					t.Fatalf("Work navigation %s: %v", route, err)
 				}
 			}
