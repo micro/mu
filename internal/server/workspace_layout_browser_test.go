@@ -340,10 +340,10 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 						const p=panel.getBoundingClientRect(), f=frame.getBoundingClientRect(), c=composer.getBoundingClientRect();
 						const header=document.querySelector('body>.page>header').getBoundingClientRect();
 						const nav=document.querySelector('.runtime-navigation').getBoundingClientRect();
-						const clear=innerWidth<=700 ? p.bottom<=nav.top+1 : p.left>=nav.right && p.right>=innerWidth-1;
+						const clear=innerWidth<=700 ? p.bottom<=nav.top+1 : p.left>=nav.right && Math.abs(p.right-header.right)<=1;
 						return clear && p.left>=0 && p.right<=innerWidth && p.top>=header.bottom-1 && p.bottom<=innerHeight &&
 							!!document.querySelector('.ask-trigger svg') && panel.querySelector('strong').textContent==='Micro' &&
-							(innerWidth>700 || (p.width>=innerWidth-1 && c.width>=innerWidth-26)) && c.width>0 && c.height>0 && c.left>=0 && c.right<=f.width+1 && c.top>=0 && c.bottom<=f.height+1;
+							(innerWidth>700 || (p.width>=header.width-1 && c.width>=header.width-26)) && c.width>0 && c.height>0 && c.left>=0 && c.right<=f.width+1 && c.top>=0 && c.bottom<=f.height+1;
 					})()`, &panelReady),
 				); err != nil || !panelReady {
 					t.Fatalf("Home Ask Micro panel and composer must fit at %dpx: %v", width, err)

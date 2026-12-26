@@ -13,6 +13,7 @@ import (
 	"github.com/chromedp/cdproto/emulation"
 	"github.com/chromedp/chromedp"
 	"mu/agent"
+	"mu/home"
 	"mu/inbox"
 	"mu/internal/api"
 	"mu/internal/app"
@@ -62,6 +63,8 @@ func TestConversationSurfacesBrowser(t *testing.T) {
 		switch r.URL.Path {
 		case "/session":
 			host402.SessionHandler(w, api.CredentialRequest(r))
+		case "/home":
+			home.Handler(w, r)
 		case "/inbox":
 			inbox.Handler(w, r)
 		case "/agent", "/agent/micro":
@@ -71,7 +74,7 @@ func TestConversationSurfacesBrowser(t *testing.T) {
 		}
 	}))
 	defer srv.Close()
-	alloc, stop := chromedp.NewExecAllocator(context.Background(), append(chromedp.DefaultExecAllocatorOptions[:], chromedp.ExecPath(chrome), chromedp.Flag("no-sandbox", true))...)
+	alloc, stop := chromedp.NewExecAllocator(context.Background(), append(chromedp.DefaultExecAllocatorOptions[:], chromedp.ExecPath(chrome), chromedp.Flag("hide-scrollbars", false), chromedp.Flag("no-sandbox", true))...)
 	defer stop()
 	ctx, closeBrowser := chromedp.NewContext(alloc)
 	defer closeBrowser()
@@ -138,6 +141,14 @@ func TestConversationSurfacesBrowser(t *testing.T) {
 		}
 		if err := chromedp.Run(ctx, chromedp.Navigate(srv.URL+"/agent/micro?session="+chat.ID), chromedp.WaitVisible(".assistant-toolbar", chromedp.ByQuery)); err != nil {
 			t.Fatal(err)
+		}
+		const measure = `JSON.stringify([...document.querySelectorAll('body>.page>header,header .ask-trigger,header .brand,header .account-menu')].map(el=>{const r=el.getBoundingClientRect();return [r.x,r.y,r.width,r.height]}))`
+		var chatHeader, homeHeader string
+		if err := chromedp.Run(ctx, chromedp.Evaluate(measure, &chatHeader), chromedp.Navigate(srv.URL+"/home"), chromedp.WaitVisible("header .brand", chromedp.ByQuery), chromedp.Evaluate("document.querySelector('main').style.minHeight='150vh';"+measure, &homeHeader), chromedp.Navigate(srv.URL+"/agent/micro?session="+chat.ID), chromedp.WaitVisible(".assistant-toolbar", chromedp.ByQuery)); err != nil {
+			t.Fatal(err)
+		}
+		if chatHeader != homeHeader {
+			t.Errorf("header shifted at %d: chat %s home %s", width, chatHeader, homeHeader)
 		}
 		capture(fmt.Sprintf("chat-closed-%d", width))
 		var hidden bool
