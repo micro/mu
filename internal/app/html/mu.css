@@ -946,6 +946,7 @@ body.signed-in:has(.room-layout,.conversation-layout)>footer{display:none}
 /* Assistant history and transcript share one workspace. */
 .assistant-workspace{position:relative;display:flex;flex:1;min-height:0;min-width:0}
 .command-page main:has(.assistant-workspace){width:calc(100% - 2*var(--page-gutter));max-width:none}
+.command-page main:has(.assistant-workspace>.conversation.is-active){padding-top:0}
 .assistant-workspace>.conversation{flex:1;min-width:0;margin-inline:auto}
 .command-page .assistant-workspace>.conversation:not(.is-active),.web-client .assistant-workspace>.conversation{width:100%;max-width:var(--reading-width)}
 .assistant-workspace .conversation>.assistant-toolbar,.assistant-workspace .assistant-thread-title,.assistant-workspace .prompt-panel{width:100%;box-sizing:border-box;margin-inline:auto}

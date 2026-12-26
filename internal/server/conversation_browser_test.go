@@ -150,6 +150,16 @@ func TestConversationSurfacesBrowser(t *testing.T) {
 		if chatHeader != homeHeader {
 			t.Errorf("header shifted at %d: chat %s home %s", width, chatHeader, homeHeader)
 		}
+		if err := chromedp.Run(ctx, chromedp.Evaluate(`(()=>{
+			const bottom = document.querySelector('body>.page>header').getBoundingClientRect().bottom;
+			const bar = document.querySelector('main .assistant-toolbar');
+			return !bar.textContent.includes('Open in Android') && ['.assistant-name', '.action-menu summary'].every(selector=>{
+				const gap = bar.querySelector(selector).getBoundingClientRect().top - bottom;
+				return gap >= 0 && gap <= 20;
+			});
+		})()`, &compact)); err != nil || !compact {
+			t.Errorf("width %d: expected compact agent toolbar without Android link: %v", width, err)
+		}
 		capture(fmt.Sprintf("chat-closed-%d", width))
 		var hidden bool
 		if err := chromedp.Run(ctx, chromedp.Evaluate(`document.querySelector('[data-save-conversation] button').getClientRects().length===0`, &hidden)); err != nil {

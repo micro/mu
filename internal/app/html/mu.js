@@ -129,7 +129,6 @@ self.addEventListener('message', function (e) {
 });
 
 } else {
-if (/Android/i.test(navigator.userAgent)) document.querySelectorAll(".android-agent-link").forEach(link => { link.hidden = false; });
 function getCsrfToken() {
   var m = document.cookie.match('(?:^|; )csrf_token=([^;]*)');
   return m ? decodeURIComponent(m[1]) : '';
