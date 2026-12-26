@@ -624,7 +624,11 @@ func mailByline(accountID, who string, m thread.Message) string {
 func addressLine(accountID string, m thread.Message) string {
 	from := strings.TrimSpace(m.From)
 	to := strings.TrimSpace(m.To)
-	if from == "" && to == "" {
+	var links string
+	if m.Source != nil && m.Source.Service == "mail" && m.Source.ID != "" {
+		links = mail.SourceLinks(m.Source.ID)
+	}
+	if from == "" && to == "" && links == "" {
 		return ""
 	}
 	var parts []string
@@ -645,7 +649,7 @@ func addressLine(accountID string, m thread.Message) string {
 		label = "to " + name
 	}
 	return `<details class="ib-address-details"><summary>` + html.EscapeString(label) + `</summary><div class="ib-addrs text-muted">` +
-		strings.Join(parts, "") + `</div></details>`
+		strings.Join(parts, "") + links + `</div></details>`
 }
 
 // mailBody returns only locally cached HTML. Older transcripts use their
