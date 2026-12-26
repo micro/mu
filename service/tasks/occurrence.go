@@ -149,3 +149,22 @@ func decodeOccurrence(d map[string]any) *Occurrence {
 	}
 	return &Occurrence{Key: value("occurrence_key"), Schedule: value("schedule_id"), Revision: value("occurrence_revision"), State: value("occurrence_state"), Execution: value("occurrence_execution"), Delivery: value("occurrence_delivery"), Failure: value("occurrence_failure"), MessageID: value("occurrence_message")}
 }
+
+// WorkItems includes scheduled runs alongside ordinary tasks. Apply the
+// caller's view before limiting so old open tasks survive busy schedules.
+func WorkItems(owner string, include func(*Task) bool) ([]*Task, error) {
+	if owner == "" {
+		return nil, nil
+	}
+	records, err := userdb.ListVisible(ns, owner, collection, "mine", nil, "", "desc", userdb.MaxListLimit, func(r userdb.Record) bool {
+		return include(toTask(r.ID, owner, r.Data))
+	})
+	if err != nil {
+		return nil, err
+	}
+	out := make([]*Task, 0, len(records))
+	for _, r := range records {
+		out = append(out, toTask(r.ID, owner, r.Data))
+	}
+	return out, nil
+}
