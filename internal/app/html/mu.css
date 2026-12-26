@@ -2274,6 +2274,7 @@ body.root-conversation main:has(.assistant-workspace){padding:var(--space-3)}
 }
 
 /* Keep the folder picker recognizable and the secondary menu anchored. */
+.view-picker>.action-menu-items{max-height:min(48dvh,420px);overflow-y:auto;overscroll-behavior:contain}
 .view-picker>summary::after{content:"";display:inline-block;width:6px;height:6px;border:solid currentColor;border-width:0 1px 1px 0;transform:translateY(-2px) rotate(45deg);margin-inline-start:8px}
 /* Older browsers keep the batch commands available. */
 @supports selector(:has(*)) {
