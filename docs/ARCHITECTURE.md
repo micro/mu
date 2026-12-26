@@ -104,7 +104,7 @@ taxonomy of features. The full server-rendered console has these destinations:
 | Home | `/home` | `home/`: Overview, Feed, Library. Compose personal context, recent activity, pinned apps and service shortcuts. |
 | Inbox | `/inbox` | `inbox/`: Messages (All, Unread, Saved, Sent, Junk filters), Chats. Projections over existing correspondence and conversation records. |
 | Agents | `/agents` | `agent/`: One searchable directory opens conversations at `/agent/<name>`. No task or scheduling tabs. |
-| Work | `/work` | `work/` composes Activity and Tasks (`/tasks`). The Tasks service owns personal and delegated task records. |
+| Work | `/work` | `work/` opens Tasks by default and keeps finished runs in History (`/work?view=history`). The Tasks service owns personal and delegated task records. |
 | Apps | `/apps` | `apps/` composes the launcher and delegates to `service/apps/` for Explore (`/apps`), My apps (`/apps?view=mine`), manual New app (`/apps/new`), import and catalogue. Kids (`/home?view=kids`) remains a curated projection. |
 | Studio | `/studio` | `studio/`: Apps (default collection), Agents, Workflows, Requests. Generate app, Builds and Publish are actions or subordinate views of Studio's Apps collection. |
 | Services | `/services` | Registry-backed discovery in `internal/api/`, sorted alphabetically by display name. Each service owns its own API and optional page. |
@@ -134,7 +134,7 @@ navigation. They do not define the hierarchy of the full runtime.
   an assistant conversation off to the canonical Agent composer.
   Tabs select views of one page in its owning package. Use ordinary links
   for navigation across pages. Agents owns conversations. Scheduled updates open within Studio Workflows. Keep `/agents?view=scheduled` for old links and API clients.
-  Work composes Activity and Tasks from the same task records.
+  Work separates open tasks and builds from completed, failed and canceled runs. The legacy task list opens Work.
   Studio owns workflow management. A workflow is a Markdown instruction document assigned to an assistant.
   A schedule determines when it runs. Show run status alongside its definition and deliver results to Inbox.
   Installed agents use scoped chat directly. They do not require users to create or schedule a workflow.
