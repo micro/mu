@@ -302,7 +302,7 @@ func TestWorkspaceOnboardingBrowser(t *testing.T) {
 	// This is the existing administrator trust decision, not an automatic
 	// exemption from anti-abuse rules or an account credit grant.
 	chromedp.ListenTarget(ctx, func(event interface{}) {
-		if dialog, ok := event.(*page.EventJavascriptDialogOpening); ok && strings.HasPrefix(dialog.Message, "Approve this account?") {
+		if dialog, ok := event.(*page.EventJavascriptDialogOpening); ok && strings.HasPrefix(dialog.Message, "Mark this account as trusted?") {
 			go func() { _ = chromedp.Run(ctx, page.HandleJavaScriptDialog(true)) }()
 		}
 	})
