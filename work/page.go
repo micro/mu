@@ -7,6 +7,7 @@ import (
 	"mu/internal/api"
 	"mu/internal/app"
 	"mu/internal/auth"
+	"mu/service/events"
 	"mu/service/tasks"
 	"net/http"
 	"net/url"
@@ -18,6 +19,15 @@ import (
 // TasksHandler keeps the personal list and activity together without
 // making the Tasks service depend on the agent runtime.
 func TasksHandler(w http.ResponseWriter, r *http.Request) {
+	q := r.URL.Query()
+	if r.Method == http.MethodGet && !app.WantsJSON(r) && q.Get("id") == "" && q.Get("new") != "1" && q.Get("error") == "" {
+		target := "/work"
+		if q.Get("status") != "" {
+			target += "?status=" + url.QueryEscape(q.Get("status"))
+		}
+		http.Redirect(w, r, target, http.StatusSeeOther)
+		return
+	}
 	tasks.WorkspaceHandler(w, r, func(owner, id string) string {
 		if id == "" {
 			return agent.DefaultName()
@@ -26,9 +36,12 @@ func TasksHandler(w http.ResponseWriter, r *http.Request) {
 	}, views("tasks"))
 }
 func views(active string) string {
-	return app.ViewNavigation("Work views", active, []app.ViewLink{{Key: "activity", Label: "Activity", URL: "/work"}, {Key: "tasks", Label: "Tasks", URL: "/tasks"}}, false)
+	return app.ViewNavigation("Work views", active, []app.ViewLink{{Key: "tasks", Label: "Tasks", URL: "/work"}, {Key: "history", Label: "History", URL: "/work?view=history"}}, false)
 }
 
+func finished(status string) bool {
+	return status == tasks.StatusDone || status == tasks.StatusCanceled || status == tasks.StatusFailed
+}
 func Handler(w http.ResponseWriter, r *http.Request) {
 	pathID, valid := api.ResourcePath(r.URL.Path, "/work")
 	if !valid {
@@ -131,43 +144,45 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 	}
 	filter := r.URL.Query().Get("status")
 	archived := r.URL.Query().Get("view") == "archived" || filter == "archived"
+	history := archived || finished(filter) || (filter == "" && r.URL.Query().Get("view") == "history")
+	active, base := "tasks", "/work"
+	actions := app.ActionLink("/tasks?new=1", "New task") + app.TextLink("Delegate work", "/work?view=new")
+	if history {
+		active, base, actions = "history", "/work?view=history", ""
+	}
 	var b strings.Builder
 	current := filter
 	if archived {
 		current = "archived"
 	}
-	var choices []app.ViewLink
-	for _, f := range []struct{ value, label string }{{"", "All"}, {"todo", "Queued"}, {"doing", "Running"}, {"blocked", "Needs input"}, {"failed", "Failed"}, {"done", "Done"}, {"canceled", "Stopped"}, {"archived", "Archived"}} {
-		target := "/work"
-		if f.value != "" {
-			target += "?status=" + f.value
+	choices := []app.ViewLink{{Key: "", Label: "All", URL: base}}
+	for _, f := range []struct{ value, label string }{{"todo", "Queued"}, {"doing", "Running"}, {"blocked", "Needs input"}, {"failed", "Failed"}, {"done", "Done"}, {"canceled", "Stopped"}, {"archived", "Archived"}} {
+		if (finished(f.value) || f.value == "archived") != history {
+			continue
 		}
-		choices = append(choices, app.ViewLink{Key: f.value, Label: f.label, URL: target})
+		choices = append(choices, app.ViewLink{Key: f.value, Label: f.label, URL: "/work?status=" + f.value})
 	}
-	b.WriteString(app.PageControls("", views("activity"), app.FilteredActions("Work status", current, choices, app.ActionLink("/work?view=new", "Delegate work"))))
+	b.WriteString(app.PageControls("", views(active), app.FilteredActions("Work status", current, choices, actions)))
+	matches := func(status string) bool { return finished(status) == history && (filter == "" || filter == status) }
 	type entry struct {
 		title, target, status, kind string
 		created, updated            time.Time
 	}
 	var entries []entry
 	if !archived {
-		for _, g := range scheduledGroups(acc.ID) {
-			if filter != "" && filter != g.Status {
-				continue
-			}
-			entries = append(entries, entry{g.Title, "/work?schedule=" + url.QueryEscape(g.ID), g.Status, "Scheduled work · " + g.Label, g.Created, g.Updated})
-		}
 		for _, build := range buildsFor(acc.ID) {
 			status := "doing"
 			switch build.State {
 			case "queued":
 				status = "todo"
+			case "canceled":
+				status = "canceled"
 			case "complete":
 				status = "done"
 			case "failed":
 				status = "failed"
 			}
-			if filter != "" && filter != status {
+			if !matches(status) {
 				continue
 			}
 			title := []rune(build.Prompt)
@@ -177,16 +192,46 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 			entries = append(entries, entry{string(title), "/work?build=" + url.QueryEscape(build.ID), status, "App build", build.Created, build.Updated})
 		}
 	}
-	taskFilter := filter
-	if archived {
-		taskFilter = ""
+	schedules := map[string]*events.Event{}
+	for _, e := range events.List(acc.ID) {
+		schedules[e.ID] = e
 	}
-	for _, task := range tasks.List(acc.ID, taskFilter) {
-		if task.Archived == archived {
-			entries = append(entries, entry{task.Title, "/work?id=" + url.QueryEscape(task.ID), task.Status, assignee(task), task.Created, task.Updated})
+	statusOf := func(t *tasks.Task) (string, string) {
+		if t.Occurrence != nil {
+			return occurrenceStatus(t, schedules[t.Occurrence.Schedule])
 		}
+		return t.Status, ""
 	}
-	sort.SliceStable(entries, func(i, j int) bool { return entries[i].created.After(entries[j].created) })
+	items, err := tasks.WorkItems(acc.ID, func(t *tasks.Task) bool {
+		if t.Archived || archived {
+			return t.Archived == archived
+		}
+		status, _ := statusOf(t)
+		return matches(status)
+	})
+	if err != nil {
+		app.Error(w, r, 503, "Could not load work.")
+		return
+	}
+	for _, task := range items {
+		status, label := statusOf(task)
+		target := "/work?id=" + url.QueryEscape(task.ID)
+		if task.Occurrence != nil {
+			label = "Scheduled work · " + label
+		} else {
+			label = assignee(task)
+			if task.Assignee == tasks.Me && !task.Archived {
+				target = "/tasks?id=" + url.QueryEscape(task.ID)
+			}
+		}
+		entries = append(entries, entry{task.Title, target, status, label, task.Created, task.Updated})
+	}
+	sort.SliceStable(entries, func(i, j int) bool {
+		if history {
+			return entries[i].updated.After(entries[j].updated)
+		}
+		return entries[i].created.After(entries[j].created)
+	})
 	pager := app.Paginate(r, len(entries), 25)
 	for _, item := range entries[pager.From:pager.To] {
 		statusHTML := badge(item.status)
@@ -197,7 +242,11 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 	}
 	b.WriteString(pager.Nav("/work?status=" + url.QueryEscape(filter) + "&view=" + url.QueryEscape(r.URL.Query().Get("view"))))
 	if len(entries) == 0 {
-		b.WriteString(`<p>No work here.</p>`)
+		if history {
+			b.WriteString(`<p>No matching history.</p>`)
+		} else {
+			b.WriteString(`<p>No matching tasks.</p>`)
+		}
 	}
 	app.Respond(w, r, app.Response{Title: "Work", HTML: `<div class="page-stack">` + b.String() + `</div>`})
 }
