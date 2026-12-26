@@ -489,7 +489,16 @@ func (s *Session) Data(r io.Reader) error {
 		messageID = fmt.Sprintf("<%d.received@%s>", time.Now().UnixNano(), ConfiguredDomain())
 	}
 
-	// Capture raw headers for View Raw display
+	// Seal once for all local recipients. Never persist a plaintext original.
+	var original string
+	if encEnabled {
+		if sealed, err := encrypt(buf.String()); err == nil {
+			original = sealed
+		} else {
+			app.Log("mail", "Could not retain SMTP source: %v", err)
+		}
+	}
+	// Capture headers for display
 	var rawHeaders strings.Builder
 	// Add a Received header with our server info
 	rawHeaders.WriteString(fmt.Sprintf("Received: from %s (%s)\r\n        by %s with SMTP; %s\r\n",
@@ -811,6 +820,7 @@ func (s *Session) Data(r io.Reader) error {
 
 			SenderIP:   s.remoteIP,
 			RawHeaders: rawHeaderStr,
+			original:   original,
 			Attachment: inboundAttachment,
 		}); err != nil {
 			app.Log("mail", "Error saving message: %v", err)
