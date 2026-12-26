@@ -26,6 +26,11 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 
 // NamedHandler receives the agent display-name resolver from the server.
 func NamedHandler(w http.ResponseWriter, r *http.Request, name func(string, string) string) {
+	WorkspaceHandler(w, r, name, "")
+}
+
+// WorkspaceHandler accepts navigation supplied by the host composition.
+func WorkspaceHandler(w http.ResponseWriter, r *http.Request, name func(string, string) string, nav string) {
 	if r.Method == http.MethodPost {
 		rest := strings.Trim(strings.TrimPrefix(r.URL.Path, "/tasks"), "/")
 		id, action, _ := strings.Cut(rest, "/")
@@ -36,7 +41,7 @@ func NamedHandler(w http.ResponseWriter, r *http.Request, name func(string, stri
 		handleJSON(w, r)
 		return
 	}
-	listPage(w, r, name)
+	listPageWithNav(w, r, nav, name)
 }
 
 func handleJSON(w http.ResponseWriter, r *http.Request) {
@@ -87,7 +92,7 @@ func handleAction(w http.ResponseWriter, r *http.Request, id, action string) {
 	http.Redirect(w, r, dest, http.StatusSeeOther)
 }
 
-func listPage(w http.ResponseWriter, r *http.Request, names ...func(string, string) string) {
+func listPageWithNav(w http.ResponseWriter, r *http.Request, nav string, names ...func(string, string) string) {
 	sess, _, err := auth.RequireSession(r)
 	if err != nil {
 		app.RedirectToLogin(w, r)
@@ -126,7 +131,7 @@ func listPage(w http.ResponseWriter, r *http.Request, names ...func(string, stri
 	if msg := r.URL.Query().Get("error"); msg != "" {
 		b.WriteString(app.Problem(msg))
 	}
-	b.WriteString(app.CollectionControls("", app.ActionLink("/tasks?new=1", "New"), ""))
+	b.WriteString(nav)
 
 	// Filters. Counted, because "3 open" is the thing you want to know before
 	// you decide whether to look.
@@ -146,15 +151,15 @@ func listPage(w http.ResponseWriter, r *http.Request, names ...func(string, stri
 			blocked++
 		}
 	}
-	b.WriteString(`<div class="page-stack"><div class="app-filters">`)
-	tab(&b, "", filter, fmt.Sprintf("All (%d)", len(all)))
-	tab(&b, StatusTodo, filter, fmt.Sprintf("Todo (%d)", open))
-	tab(&b, StatusDoing, filter, fmt.Sprintf("Doing (%d)", doing))
-	tab(&b, StatusFailed, filter, fmt.Sprintf("Failed (%d)", failed))
-	tab(&b, StatusBlocked, filter, fmt.Sprintf("Blocked (%d)", blocked))
-	tab(&b, StatusDone, filter, "Done")
-	b.WriteString(`</div>`)
-
+	b.WriteString(app.FilteredActions("Task status", filter, []app.ViewLink{
+		{Key: "", Label: fmt.Sprintf("All (%d)", len(all)), URL: "/tasks"},
+		{Key: StatusTodo, Label: fmt.Sprintf("To do (%d)", open), URL: "/tasks?status=" + StatusTodo},
+		{Key: StatusDoing, Label: fmt.Sprintf("Running (%d)", doing), URL: "/tasks?status=" + StatusDoing},
+		{Key: StatusFailed, Label: fmt.Sprintf("Failed (%d)", failed), URL: "/tasks?status=" + StatusFailed},
+		{Key: StatusBlocked, Label: fmt.Sprintf("Needs input (%d)", blocked), URL: "/tasks?status=" + StatusBlocked},
+		{Key: StatusDone, Label: "Done", URL: "/tasks?status=" + StatusDone},
+	}, app.ActionLink("/tasks?new=1", "New task")))
+	b.WriteString(`<div class="page-stack">`)
 	if len(list) == 0 {
 		b.WriteString(`<p class="text-sm text-muted">Nothing here yet. Add something you want to do, or ask your agent to help.</p>`)
 	}
@@ -187,15 +192,11 @@ func listPage(w http.ResponseWriter, r *http.Request, names ...func(string, stri
 	if running > 0 {
 		b.WriteString(taskPollJS)
 	}
-	app.Respond(w, r, app.Response{Title: "Tasks", Description: "What is to be done", HTML: b.String()})
-}
-
-func tab(b *strings.Builder, status, active, label string) {
-	href := "/tasks"
-	if status != "" {
-		href += "?status=" + status
+	title := "Tasks"
+	if nav != "" {
+		title = "Work"
 	}
-	b.WriteString(app.PillLink(label, href, status == active))
+	app.Respond(w, r, app.Response{Title: title, HTML: b.String()})
 }
 
 func taskRow(t *Task, csrf string, labels ...string) string {

@@ -252,7 +252,7 @@ func TestLandingCanvasBrowser(t *testing.T) {
 				chromedp.WaitVisible(`.view-tabs a[href="/apps"][aria-current="page"]`, chromedp.ByQuery),
 				chromedp.Poll(publicTabContrast, nil, chromedp.WithPollingTimeout(3*time.Second)),
 				chromedp.Evaluate(hubWidth, &appsWidth),
-				chromedp.WaitVisible(`.app-directory-form [data-app-sort]`, chromedp.ByQuery),
+				chromedp.WaitVisible(`.app-directory-form input[type=search]`, chromedp.ByQuery),
 				chromedp.Poll(`!!document.querySelector('main > .public-app-hub:first-child > .view-tabs:first-child + .guest-welcome h1') && document.querySelectorAll('main h1').length === 1 && document.documentElement.scrollWidth <= innerWidth && document.querySelector('.view-tabs').scrollWidth <= document.querySelector('.view-tabs').clientWidth`, nil, chromedp.WithPollingTimeout(3*time.Second)),
 				chromedp.Navigate(server.URL+"/agents"),
 				chromedp.Poll(publicTabContrast, nil, chromedp.WithPollingTimeout(3*time.Second)),

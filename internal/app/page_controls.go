@@ -52,3 +52,42 @@ func AppViews(active string) string {
 		{Key: "kids", Label: "Kids", URL: "/home?view=kids"},
 	}, false)
 }
+
+// ViewPicker keeps the current filter visible and sibling links available
+// without scripting. LinkMenu uses the same keyboard and overflow handling.
+func ViewPicker(label, active string, links []ViewLink) string {
+	current := label
+	for _, v := range links {
+		if v.Key == active {
+			current = v.Label
+			break
+		}
+	}
+	return linkPicker(label+": "+current, current, &active, links)
+}
+
+func LinkMenu(label string, links []ViewLink) string {
+	return linkPicker(label, "⋯", nil, links)
+}
+
+func linkPicker(label, summary string, active *string, links []ViewLink) string {
+	var b strings.Builder
+	class := "action-menu view-picker"
+	if active == nil {
+		class = "action-menu record-actions-menu"
+	}
+	b.WriteString(`<details class="` + class + `"><summary class="mini-btn" aria-label="` + html.EscapeString(label) + `">` + html.EscapeString(summary) + `</summary><div class="action-menu-items">`)
+	for _, v := range links {
+		current := ""
+		if active != nil && *active == v.Key {
+			current = ` aria-current="page"`
+		}
+		b.WriteString(`<a class="menu-item" href="` + html.EscapeString(v.URL) + `"` + current + `>` + html.EscapeString(v.Label) + `</a>`)
+	}
+	return b.String() + `</div></details>`
+}
+
+// FilteredActions puts a collection's current filter and primary action on one row.
+func FilteredActions(label, active string, links []ViewLink, actions string) string {
+	return `<div class="form-actions">` + ViewPicker(label, active, links) + actions + `</div>`
+}

@@ -3,7 +3,6 @@ package agent_test
 import (
 	"encoding/json"
 	"mu/agent"
-	"mu/agent/work"
 	"mu/home"
 	"mu/inbox"
 	"mu/internal/auth"
@@ -11,6 +10,7 @@ import (
 	"mu/internal/thread"
 	"mu/service/chat"
 	"mu/service/tasks"
+	"mu/work"
 	"net/http"
 	"net/http/httptest"
 	"os"

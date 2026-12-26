@@ -128,7 +128,7 @@ func priority(w http.ResponseWriter, r *http.Request, owner string, loadGmail fu
 		if unread > 0 {
 			b.WriteString(`<form method="post" action="` + html.EscapeString(r.URL.Path) + `" class="bulk-read">` + app.CSRFField(auth.CSRFToken(r)) + `<input type="hidden" name="action" value="mark_read"><input type="hidden" name="reviewed" value="` + reviewed.Format(time.RFC3339Nano) + `">`)
 			b.WriteString(`<input type="hidden" name="filter" value="` + messageFilter(r) + `">`)
-			b.WriteString(fmt.Sprintf(`<div class="form-actions"><button name="scope" value="selected">Mark selected as read</button><button name="scope" value="all">Mark all %d personal conversations as read</button></div>`, unread))
+			b.WriteString(fmt.Sprintf(`<div class="form-actions selection-actions"><button name="scope" value="selected">Mark selected as read</button><button name="scope" value="all">Mark all %d personal conversations as read</button></div>`, unread))
 		}
 		for _, item := range entries[pager.From:pager.To] {
 			if item.gmail != nil {

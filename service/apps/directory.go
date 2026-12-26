@@ -52,12 +52,8 @@ func directoryApps(list []*App, owner string, v directoryView) []*App {
 				continue
 			}
 		default:
-			// Keep legacy Other links and explicit searches, tags and owned
-			// app lists useful. The ordinary catalogue excludes utilities.
-			if v.category == "other" && a.IsKids() {
-				continue
-			}
-			if query == "" && v.tag == "" && v.scope != "mine" && v.pricing != "included" && a.IsUtility() {
+			// Old filtered bookmarks remain valid. Explore includes utilities.
+			if v.category == "other" && (a.IsKids() || a.IsUtility()) {
 				continue
 			}
 		}
@@ -84,7 +80,7 @@ func directoryApps(list []*App, owner string, v directoryView) []*App {
 	sort.Slice(out, func(i, j int) bool {
 		a, b := out[i], out[j]
 		switch v.order {
-		case "name":
+		case "", "name":
 			if strings.ToLower(a.Name) != strings.ToLower(b.Name) {
 				return strings.ToLower(a.Name) < strings.ToLower(b.Name)
 			}
@@ -156,36 +152,19 @@ func appDirectory(w http.ResponseWriter, r *http.Request, list []*App, viewer *a
 	if r.Method == "POST" {
 		v.query = strings.TrimSpace(r.PostFormValue("q"))
 	}
-	selectHTML := func(label, name, value string, options [][2]string) string {
-		var b strings.Builder
-		fmt.Fprintf(&b, `<label class="field-label"><span class="sr-only">%s</span><select name="%s" data-app-sort>`, html.EscapeString(label), name)
-		for _, o := range options {
-			selected := ""
-			if o[0] == value {
-				selected = ` selected`
-			}
-			fmt.Fprintf(&b, `<option value="%s"%s>%s</option>`, html.EscapeString(o[0]), selected, html.EscapeString(o[1]))
-		}
-		b.WriteString(`</select></label>`)
-		return b.String()
-	}
 	actions := ""
 	if owner != "" {
 		actions = app.PageControls("", app.AppViews("explore"), appCreation(admin, false))
 	}
 	var search strings.Builder
 	fmt.Fprintf(&search, `<div class="search-bar"><input type="search" name="q" value="%s" placeholder="Search apps" aria-label="Search apps"><button type="submit">Search</button></div>`, html.EscapeString(v.query))
-	var filters strings.Builder
-	filters.WriteString(`<div class="app-directory-toolbar"><div class="form-actions view-switch" role="group" aria-label="App categories">`)
-	for _, category := range [][2]string{{"", "All categories"}, {"kids", "Kids"}, {"utilities", "Utilities"}} {
-		fmt.Fprintf(&filters, `<button type="submit" name="category" value="%s" aria-pressed="%t">%s</button>`, category[0], category[0] == v.category || category[0] == "" && v.category == "other", category[1])
+	filters := ""
+	if v.category != "" || v.order != "" || v.tag != "" || v.scope != "" || v.pricing != "" {
+		filters = `<a href="/apps">Show all apps</a>`
 	}
-	filters.WriteString(`</div><div class="app-directory-sort">` + selectHTML("Sort apps", "sort", v.order, [][2]string{{"", "Recently updated"}, {"name", "Name A–Z"}, {"newest", "Newest created"}, {"popular", "Most launched"}}) + `<noscript><button type="submit">Apply sort</button></noscript></div></div>`)
 	var b strings.Builder
-	// Submit category buttons before the fallback hidden field: PostFormValue
-	// chooses the clicked category while ordinary search/apply keeps selection.
-	b.WriteString(actions + `<form method="POST" action="/apps" class="form app-directory-form">` + app.CSRFField(auth.CSRFToken(r)) + app.CollectionControls(search.String(), "", filters.String()))
-	for _, key := range []string{"author", "scope", "tag", "pricing"} {
+	b.WriteString(actions + `<form method="POST" action="/apps" class="form app-directory-form">` + app.CSRFField(auth.CSRFToken(r)) + app.CollectionControls(search.String(), "", filters))
+	for _, key := range []string{"author", "scope", "tag", "pricing", "sort"} {
 		if value := field(key); value != "" {
 			fmt.Fprintf(&b, `<input type="hidden" name="%s" value="%s">`, key, html.EscapeString(value))
 		}
@@ -217,16 +196,7 @@ func appDirectory(w http.ResponseWriter, r *http.Request, list []*App, viewer *a
 		for _, a := range shown {
 			slug := html.EscapeString(a.Slug)
 			openSlug := html.EscapeString(shareSlug(a.Slug))
-			fmt.Fprintf(&b, `<article class="record-card app-directory-card"><div class="directory-heading app-listing-head"><img src="/apps/%s/icon.svg?v=%d" width="32" height="32" class="directory-icon" alt="">%s</div><h2 class="m-0"><a href="/apps/%s">%s</a></h2>%s<div class="metadata-row">`, slug, a.UpdatedAt.Unix(), ListingLabels(a.visibilityLabel(), price(a)), openSlug, html.EscapeString(a.Name), appDescription(a.Description))
-			if a.AuthorID == owner {
-				b.WriteString(`<span>Yours</span>`)
-			} else {
-				fmt.Fprintf(&b, `<span>by %s</span>`, html.EscapeString(a.Author))
-			}
-			if !a.UpdatedAt.IsZero() {
-				fmt.Fprintf(&b, `<span>Updated <time datetime="%s">%s</time></span>`, a.UpdatedAt.Format("2006-01-02"), a.UpdatedAt.Format("2 Jan 2006"))
-			}
-			b.WriteString(`</div>`)
+			fmt.Fprintf(&b, `<article class="record-card app-directory-card"><div class="directory-heading app-listing-head"><img src="/apps/%s/icon.svg?v=%d" width="32" height="32" class="directory-icon" alt="">%s</div><h2 class="m-0"><a href="/apps/%s">%s</a></h2>%s`, slug, a.UpdatedAt.Unix(), ListingLabels(a.visibilityLabel(), price(a)), openSlug, html.EscapeString(a.Name), appDescription(a.Description))
 			fmt.Fprintf(&b, `<div class="form-actions"><a class="btn" href="/apps/%s">Open</a>`, openSlug)
 			if shortcutErr == nil {
 				b.WriteString(shortcutControl(a, owner, shortcutIDs, auth.CSRFToken(r), "explore"))

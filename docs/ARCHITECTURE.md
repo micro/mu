@@ -1,6 +1,6 @@
 # Architecture and development
 
-Micro provides a personal space on a server you control. Home, Inbox, Agents, Apps, Studio and Services are
+Micro provides a personal space on a server you control. Home, Inbox, Agents, Apps, Work, Studio and Services are
 the workspace destinations people use; services hold capabilities and data; agents help with
 requests using permitted tools. Micro is the built-in general-purpose assistant,
 one part of that space.
@@ -72,7 +72,7 @@ private APIs to compensate for UI drift.
 | `service/` | Bottom-layer capabilities and their data; independently callable through authorised interfaces |
 | `internal/` | Shared substrate including identity, threads, quota and storage |
 | Hosted apps and Apps SDK | Sandboxed interfaces and permission-checked access to services |
-| Home / Inbox / Agents / Apps / Studio / Services views | Compose the personal space over those capabilities |
+| Home / Inbox / Agents / Apps / Work / Studio / Services views | Compose the personal space over those capabilities |
 
 The assistant is the client-facing interface to agents, not an additional service
 beneath them. There is no `service/assistant` wrapper calling upward into `agent/`.
@@ -104,12 +104,13 @@ taxonomy of features. The full server-rendered console has these destinations:
 | Home | `/home` | `home/`: Overview, Feed, Library. Compose personal context, recent activity, pinned apps and service shortcuts. |
 | Inbox | `/inbox` | `inbox/`: Messages (All, Unread, Saved, Sent, Junk filters), Chats. Projections over existing correspondence and conversation records. |
 | Agents | `/agents` | `agent/`: One searchable directory opens conversations at `/agent/<name>`. No task or scheduling tabs. |
-| Apps | `/apps` | `service/apps/`: Explore (`/apps`), My apps (`/apps?view=mine`), manual New app (`/apps/new`), import and catalogue. Kids (`/home?view=kids`) remains a curated projection. |
+| Work | `/work` | `work/` composes Activity and Tasks (`/tasks`). The Tasks service owns personal and delegated task records. |
+| Apps | `/apps` | `apps/` composes the launcher and delegates to `service/apps/` for Explore (`/apps`), My apps (`/apps?view=mine`), manual New app (`/apps/new`), import and catalogue. Kids (`/home?view=kids`) remains a curated projection. |
 | Studio | `/studio` | `studio/`: Apps (default collection), Agents, Workflows, Requests. Generate app, Builds and Publish are actions or subordinate views of Studio's Apps collection. |
-| Services | `/services` | Registry-backed discovery in `internal/api/`, grouped by personal tools, information and integrations. Each service owns its own API and optional page. |
+| Services | `/services` | Registry-backed discovery in `internal/api/`, sorted alphabetically by display name. Each service owns its own API and optional page. |
 
-The desktop sidebar displays all six in this order. Mobile displays Home,
-Inbox, Agents, Apps, More; More opens Studio and Services. The avatar menu
+The desktop sidebar displays all seven in this order. Mobile displays Home,
+Inbox, Agents, Apps, More; More opens Work, Studio and Services. The avatar menu
 is exclusively Account, Profile, Admin (authorised administrators only), Logout.
 Public discovery and the focused MUCP client have their own intentionally scoped
 navigation. They do not define the hierarchy of the full runtime.
@@ -133,7 +134,7 @@ navigation. They do not define the hierarchy of the full runtime.
   an assistant conversation off to the canonical Agent composer.
   Tabs select views of one page in its owning package. Use ordinary links
   for navigation across pages. Agents owns conversations. Scheduled updates open within Studio Workflows. Keep `/agents?view=scheduled` for old links and API clients.
-  Work (`agent/work/`, `/work`) is a separate task tracker reached by a link.
+  Work composes Activity and Tasks from the same task records.
   Studio owns workflow management. A workflow is a Markdown instruction document assigned to an assistant.
   A schedule determines when it runs. Show run status alongside its definition and deliver results to Inbox.
   Installed agents use scoped chat directly. They do not require users to create or schedule a workflow.
@@ -175,6 +176,24 @@ navigation. They do not define the hierarchy of the full runtime.
 - Directory ownership does not require every service to be a global navigation
   item. For example, calendar is a human-friendly label for `service/events`;
   the canonical service page stays `/events`.
+
+### Primary actions and advanced controls
+
+Use the same package for a destination and its subordinate pages. The server wires
+routes and aliases. Each service retains its data, authorization checks and API.
+Use the shared collection controls, filter picker and action menus in `internal/app`.
+Keep an everyday action visible and reveal bulk actions on selection. Place optional
+record actions in the record menu. Account owns personal configuration. Admin
+owns server controls and diagnostics.
+
+- Inbox reads conversations. The bare Mail browser URL returns to Inbox. Mail
+  retains folder, transport, settings and protocol handlers.
+- Apps opens and pins items. New app goes to Studio. Continue resolves the
+  owner's app conversation through the Apps collection, including for older
+  app records. Studio lists projects, with versions and editing on each project.
+- Agents opens conversations. Studio uses the existing agent builder and its
+  access checks. Work shows execution history and task status. Workflow
+  definitions and schedules remain in Studio.
 
 ### Shared page presentation
 
@@ -339,7 +358,7 @@ explicitly restricted and must never silently become a personal request.
 
 `internal/thread` stores conversation history. Inbox projects incoming messages
 and notifications; it is not a second execution engine. `agent/exec` owns delegated
-execution and `agent/work` its product view; `service/tasks` retains task records.
+execution and `work` its product view; `service/tasks` retains task records.
 Agents use the same authorised service capabilities as people and MCP clients.
 A built-in public writer acts as Micro; an agent acting for an account has
 only that account's granted scope. A schedule is a standing instruction, not

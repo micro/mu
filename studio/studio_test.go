@@ -57,8 +57,8 @@ func TestStudioUsesPrivateAppBuilder(t *testing.T) {
 			t.Errorf("missing %s", want)
 		}
 	}
-	if strings.Contains(body, `id="builds"`) || !strings.Contains(body, `href="/studio?view=builds"`) {
-		t.Fatal("Create should link to history without rendering it")
+	if strings.Contains(body, `id="builds"`) || !strings.Contains(body, `href="/studio?view=apps"`) {
+		t.Fatal("Create should link to projects without rendering it")
 	}
 	r = httptest.NewRequest("GET", "/studio?view=builds", nil)
 	r.AddCookie(&http.Cookie{Name: "session", Value: sess.Token})
@@ -87,13 +87,13 @@ func TestBuildHistory(t *testing.T) {
 }
 
 func TestMyApps(t *testing.T) {
-	body := myApps([]apps.SavedApp{{Slug: "game", Name: "A <game>"}})
-	for _, want := range []string{"A &lt;game&gt;", "/apps/game/edit", "/apps/game/versions", "/apps/game/share"} {
+	body := myApps([]apps.SavedApp{{Slug: "game", Name: "A <game>"}}, "csrf")
+	for _, want := range []string{"A &lt;game&gt;", `action="/studio/continue"`, "/apps/game/edit", "/apps/game/versions", "/apps/game/share"} {
 		if !strings.Contains(body, want) {
 			t.Errorf("missing %s", want)
 		}
 	}
-	if !strings.Contains(myApps(nil), `href="/studio?view=new-app"`) {
+	if !strings.Contains(myApps(nil, "csrf"), `href="/studio?view=new-app"`) {
 		t.Fatal("empty list should offer creation")
 	}
 }
@@ -119,16 +119,14 @@ func TestStudioNavigationGroupsAppManagement(t *testing.T) {
 			t.Errorf("app-management view %s should activate Apps only: %s", active, nav)
 		}
 		actions := appActions(active)
-		if !strings.Contains(actions, `aria-label="App management"`) || !strings.Contains(actions, `>Publish</a>`) {
-			t.Errorf("missing app management views on %s", active)
-		}
-		for _, item := range []struct{ key, path string }{{"apps", "/studio?view=apps"}, {"builds", "/studio?view=builds"}, {"sales", "/studio?view=sales"}} {
-			if !strings.Contains(actions, `href="`+item.path+`"`) || strings.Contains(actions, `href="`+item.path+`" aria-current="page"`) != (active == item.key) {
-				t.Errorf("incorrect view state %s on %s", item.key, active)
+		if active == "apps" {
+			for _, target := range []string{"new-app", "builds", "sales"} {
+				if !strings.Contains(actions, "view="+target) {
+					t.Error(target)
+				}
 			}
-		}
-		if strings.Contains(actions, `href="/studio?view=new-app"`) != (active != "create") {
-			t.Errorf("unexpected new app action on %s", active)
+		} else if !strings.Contains(actions, "view=apps") || strings.Contains(actions, "view=new-app") {
+			t.Errorf("unexpected secondary actions %s", actions)
 		}
 	}
 }

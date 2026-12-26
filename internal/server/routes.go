@@ -20,7 +20,7 @@ import (
 	"mu/agent/digest"
 	"mu/agent/micro"
 	"mu/agent/modbot"
-	"mu/agent/work"
+	"mu/apps"
 	webclient "mu/client/web"
 	help "mu/docs"
 	"mu/home"
@@ -36,7 +36,6 @@ import (
 	"mu/internal/setup"
 	"mu/internal/user"
 	"mu/service/alerts"
-	"mu/service/apps"
 	"mu/service/archive"
 	"mu/service/audio"
 	"mu/service/blog"
@@ -67,7 +66,6 @@ import (
 	"mu/service/sms"
 	"mu/service/social"
 	"mu/service/stream"
-	"mu/service/tasks"
 	"mu/service/text"
 	"mu/service/transit"
 	"mu/service/users"
@@ -76,27 +74,28 @@ import (
 	"mu/service/weather"
 	"mu/service/web"
 	"mu/studio"
+	"mu/work"
 )
 
 // authRequired reports, per path, whether a caller must be signed in.
 func authRequired() map[string]bool {
 	authenticated := map[string]bool{
-		"/developers":       false,
-		"/download":         false,
-		"/download/android": false,
+		"/developers":                 false,
+		"/download":                   false,
+		"/download/android":           false,
 		"/download/open-in-micro.zip": false,
-		"/x402":             false,
-		"/tools":            false, // Public — the catalogue, agent lens
-		"/tools/":           false, // Public — one tool, same as the catalogue
-		"/services":         false, // Public — the catalogue, person lens
-		"/service/":         false,
-		"/services/":        false, // Public — one service, what it is and how to call it
-		"/card/":            false, // Public — a service rendered at a glance
-		"/usage":            true,  // Your own calls and spend
-		"/video":            false, // Public viewing, auth for interactive features
-		"/video/thumb":      false, // Public — thumbnails for the public feed
-		"/news":             false, // Public viewing, auth for search
-		"/chat":             false, // Public viewing, auth for chatting
+		"/x402":                       false,
+		"/tools":                      false, // Public — the catalogue, agent lens
+		"/tools/":                     false, // Public — one tool, same as the catalogue
+		"/services":                   false, // Public — the catalogue, person lens
+		"/service/":                   false,
+		"/services/":                  false, // Public — one service, what it is and how to call it
+		"/card/":                      false, // Public — a service rendered at a glance
+		"/usage":                      true,  // Your own calls and spend
+		"/video":                      false, // Public viewing, auth for interactive features
+		"/video/thumb":                false, // Public — thumbnails for the public feed
+		"/news":                       false, // Public viewing, auth for search
+		"/chat":                       false, // Public viewing, auth for chatting
 		// SASL inside the stream, with an access token — so no session is
 		// required to open it and none would be honoured. See xmpp_ws.go.
 		"/xmpp-websocket":             false,
@@ -424,7 +423,8 @@ func registerRoutes() {
 	http.HandleFunc("/home", home.Handler)
 	http.HandleFunc("/studio", studio.Handler)
 	http.HandleFunc("/brief", agent.BriefHandler)
-	http.HandleFunc("/home/apps", home.AppsHandler)
+	http.HandleFunc("/home/apps", apps.AppsHandler)
+	http.HandleFunc("/studio/continue", apps.AppsHandler)
 	http.HandleFunc("/home/library", home.LibraryHandler)
 	http.HandleFunc("/mucp", MUCPHandler)
 	http.Handle("/app/", http.StripPrefix("/app", webclient.Handler()))
@@ -610,14 +610,7 @@ func registerRoutes() {
 	// credential, the same as the inbound webhook beside it.
 	http.HandleFunc("/sms/status", sms.StatusHandler)
 	http.HandleFunc("/contacts/", contacts.Handler)
-	taskPage := func(w http.ResponseWriter, r *http.Request) {
-		tasks.NamedHandler(w, r, func(owner, id string) string {
-			if id == "" {
-				return agent.DefaultName()
-			}
-			return agent.NameOf(owner, id)
-		})
-	}
+	taskPage := work.TasksHandler
 	http.HandleFunc("/tasks", taskPage)
 	http.HandleFunc("/tasks/", taskPage)
 	http.HandleFunc("/images", images.Handler)

@@ -32,7 +32,6 @@ import (
 	"mu/agent/modbot"
 	smsagent "mu/agent/sms"
 	agentsocial "mu/agent/social"
-	"mu/agent/work"
 	help "mu/docs"
 	"mu/home"
 	"mu/inbox"
@@ -78,6 +77,7 @@ import (
 	"mu/service/wallet"
 	"mu/service/web"
 	"mu/studio"
+	"mu/work"
 )
 
 // mailHistoryTurns is how much of an email thread an agent is reminded of.

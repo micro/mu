@@ -74,7 +74,7 @@ func SettingsHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	csrf := app.CSRFField(auth.CSRFToken(r))
 	var b strings.Builder
-	b.WriteString(`<div class="page-col page-stack"><div class="form-actions"><a href="/mail">Back to mail</a></div>`)
+	b.WriteString(`<div class="page-col page-stack"><div class="form-actions"><a href="/inbox">Back to Inbox</a></div>`)
 	b.WriteString(mailAddressSettings(acc.ID))
 	b.WriteString(`<section class="section-stack" id="gmail"><h2>Gmail</h2>`)
 	b.WriteString(gmailConnectionSettings(acc.ID))

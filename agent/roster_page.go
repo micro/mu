@@ -360,11 +360,19 @@ func entryRow(e entry) string {
 	if e.Chat != "" {
 		b.WriteString(`<a class="link-button" href="` + html.EscapeString(e.Chat) + `">Chat</a>`)
 	}
+	var actions []app.ViewLink
 	if !e.NoConnect {
-		b.WriteString(`<a class="link-button" href="/agent/connect?id=` + html.EscapeString(e.ID) + `">Connect</a>`)
+		actions = append(actions, app.ViewLink{Label: "Connect", URL: "/agent/connect?id=" + url.QueryEscape(e.ID)})
 	}
 	if e.Admin {
-		b.WriteString(`<a class="link-button" href="/agent/new?id=` + html.EscapeString(e.ID) + `">Edit</a>`)
+		actions = append(actions, app.ViewLink{Label: "Edit", URL: "/studio?view=agents&id=" + url.QueryEscape(e.ID)})
+	}
+	if e.Chat != "" && len(actions) > 0 {
+		b.WriteString(app.LinkMenu("Agent actions", actions))
+	} else {
+		for _, a := range actions {
+			b.WriteString(app.TextLink(a.Label, a.URL))
+		}
 	}
 	b.WriteString(e.Extra + `</div></div></div>`)
 	return b.String()

@@ -20,13 +20,12 @@ Apps open on their own pages.
 
 ## Navigation
 
-Home, Inbox, Agents, Apps, Studio and Services share the full web navigation. Use a fixed
+Home, Inbox, Agents, Apps, Work, Studio and Services share the full web navigation. Use a fixed
 left sidebar on desktop/tablet and an edge-attached bottom bar on phones, reserving
 space so it cannot cover content. Account and administration live in the account
 menu. The focused `/app/` client has separate chat controls.
 
-Inbox holds correspondence and agent conversations. Agents provides access to
-assistants and schedules. Services remains available for direct use and setup.
+Inbox holds correspondence and agent conversations. Agents opens assistants. Studio owns workflow schedules. Services remains available for direct use and setup.
 Delegated work stays reachable from its conversation and Work history.
 
 ## Assistance within the space

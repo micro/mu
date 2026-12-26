@@ -37,6 +37,7 @@ import (
 	"mu/service/news"
 	"mu/service/search"
 	"mu/studio"
+	"mu/work"
 	host402 "mu/x402"
 	"mu/x402/payment"
 	"strings"
@@ -145,6 +146,10 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 			admin.TrafficHandler(w, r)
 		case "/session":
 			host402.SessionHandler(w, api.CredentialRequest(r))
+		case "/work":
+			work.Handler(w, r)
+		case "/tasks":
+			work.TasksHandler(w, r)
 		case "/studio":
 			studio.Handler(w, r)
 		case "/@" + owner:
@@ -245,7 +250,7 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 	}
 	for _, width := range widths {
 		var referenceWidth int
-		for _, route := range []string{"/@" + owner, "/apps", "/apps?view=mine", "/apps/new", "/home", "/home?view=kids", "/studio", "/studio?view=new-app", "/studio?view=builds", "/studio?view=sales", "/studio?view=sales&tab=payments", "/studio?view=agents", "/studio?view=workflows", "/studio?view=workflows&mode=new", "/studio?view=workflows&mode=updates&new=1", workflowRoute, workflowRoute + "&mode=edit", "/studio?view=requests", "/studio?view=requests&request=" + request.ID, build.URL, "/home?view=feed&edit=1", "/account", "/account/clients", "/account/tokens", "/api", "/tools", "/about", "/services", "/agents", "/inbox", "/inbox?view=chats", "/chats", "/chats/new", "/inbox?view=junk", "/inbox?id=" + eventSourceThread, "/mail", "/mail?view=settings", "/events?view=settings", "/docs", "/files", "/agent/micro?new=1", "/admin/users", "/search", "/admin/x402", "/admin/config#x402", "/admin/log?tab=x402", "/admin/activity?surface=x402", "/admin/traffic"} {
+		for _, route := range []string{"/@" + owner, "/apps", "/apps?view=mine", "/apps/new", "/home", "/work", "/tasks", "/work?view=new", "/tasks?new=1", "/home?view=kids", "/studio", "/studio?view=new-app", "/studio?view=builds", "/studio?view=sales", "/studio?view=sales&tab=payments", "/studio?view=agents", "/studio?view=workflows", "/studio?view=workflows&mode=new", "/studio?view=workflows&mode=updates&new=1", workflowRoute, workflowRoute + "&mode=edit", "/studio?view=requests", "/studio?view=requests&request=" + request.ID, build.URL, "/home?view=feed&edit=1", "/account", "/account/clients", "/account/tokens", "/api", "/tools", "/about", "/services", "/agents", "/inbox", "/inbox?view=chats", "/chats", "/chats/new", "/inbox?view=junk", "/inbox?id=" + eventSourceThread, "/mail", "/mail?view=settings", "/events?view=settings", "/docs", "/files", "/agent/micro?new=1", "/admin/users", "/search", "/admin/x402", "/admin/config#x402", "/admin/log?tab=x402", "/admin/activity?surface=x402", "/admin/traffic"} {
 			if err := chromedp.Run(ctx, emulation.SetDeviceMetricsOverride(width, 900, 1, width < 600), chromedp.Navigate(srv.URL+route), chromedp.WaitVisible("main", chromedp.ByQuery)); err != nil {
 				t.Fatal(err)
 			}
@@ -404,7 +409,7 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 			}
 			if route == "/studio" || route == "/studio?view=new-app" || route == "/studio?view=apps" || route == "/studio?view=builds" || strings.HasPrefix(route, "/studio?view=sales") {
 				var ok bool
-				expr := `(()=>{const main=document.querySelector('main');return [...main.querySelectorAll('nav[aria-label="Studio views"] a')].map(a=>a.textContent).join(' ')==='Apps Agents Workflows Requests' && !!main.querySelector('nav[aria-label="Studio views"] a[href="/studio?view=apps"][aria-current="page"]') && (location.search.startsWith('?view=sales')?[...main.querySelectorAll('nav[aria-label="Publish settings"] a')].map(a=>a.textContent).join('|')==='Settings|Payments' && main.textContent.includes('Sales and payouts')===location.search.includes('tab=payments'):!!main.querySelector('a[href="/studio?view=sales"]') && main.querySelector('a[href="/studio?view=sales"]').textContent==='Publish')})()`
+				expr := `(()=>{const main=document.querySelector('main');return [...main.querySelectorAll('nav[aria-label="Studio views"] a')].map(a=>a.textContent).join(' ')==='Apps Agents Workflows Requests' && !!main.querySelector('nav[aria-label="Studio views"] a[href="/studio?view=apps"][aria-current="page"]') && (location.search.startsWith('?view=sales')?[...main.querySelectorAll('nav[aria-label="Publish settings"] a')].map(a=>a.textContent).join('|')==='Settings|Payments' && main.textContent.includes('Sales and payouts')===location.search.includes('tab=payments'):(location.search===''?!!main.querySelector('a[href="/studio?view=sales"]'):!!main.querySelector('a[href="/studio?view=apps"]')))})()`
 				if err := chromedp.Run(ctx, chromedp.Evaluate(expr, &ok)); err != nil || !ok {
 					t.Fatalf("Studio app management on %s at %dpx: %v", route, width, err)
 				}
@@ -431,7 +436,7 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 				var ok bool
 				expr := `!!document.querySelector('main .view-tabs a[aria-current="page"][href="/studio'+location.search+'"]') && `
 				if route == "/studio?view=agents" {
-					expr += `document.querySelector('main').textContent.includes('My agents') && !!document.querySelector('main .card-grid') && !!document.querySelector('main a[href="/agent/new"]') && !document.querySelector('main form[name=services], main input[name=services]')`
+					expr += `document.querySelector('main').textContent.includes('My agents') && !!document.querySelector('main .card-grid') && !!document.querySelector('main a[href="/studio?view=agents&new=1"]') && !document.querySelector('main form[name=services], main input[name=services]')`
 				} else {
 					expr += `!!document.querySelector('main a[href="/studio?view=workflows&mode=updates&new=1"]') && document.querySelector('main').textContent.includes('Workflow templates')`
 				}
@@ -450,6 +455,21 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 				expr := fmt.Sprintf(`(()=>{const h=document.querySelector('#page-title');return !!h && h.offsetWidth>0 && h.offsetHeight>0 && h.textContent===%q})()`, title)
 				if err := chromedp.Run(ctx, chromedp.Evaluate(expr, &visible)); err != nil || !visible {
 					t.Fatalf("missing page title %q at %s (%dpx): %v", title, route, width, err)
+				}
+			}
+			if route == "/work" || route == "/tasks" {
+				var correct bool
+				if err := chromedp.Run(ctx, chromedp.Evaluate(`document.querySelector('nav[aria-label="Work views"] [aria-current]').pathname===location.pathname && !!document.querySelector('.runtime-navigation a[href="/work"][aria-current]')`, &correct)); err != nil || !correct {
+					t.Fatalf("Work navigation %s: %v", route, err)
+				}
+			}
+			if route == "/inbox" {
+				var correct bool
+				if err := chromedp.Run(ctx, chromedp.Evaluate(`(()=>{const box=document.querySelector('.bulk-read input[name=id]'),buttons=document.querySelector('.selection-actions');if(!box||!buttons||buttons.offsetHeight)return false;box.click();const visible=buttons.offsetHeight>0;box.click();return visible&&!buttons.offsetHeight})()`, &correct)); err != nil || !correct {
+					t.Fatalf("Inbox selection: %v", err)
+				}
+				if err := chromedp.Run(ctx, chromedp.Evaluate(`[...document.querySelectorAll('main .page-controls .action-menu')].every(d=>{d.open=true;const r=d.querySelector('.action-menu-items').getBoundingClientRect();d.open=false;return r.left>=0&&r.right<=innerWidth&&r.width>0})`, &correct)); err != nil || !correct {
+					t.Fatalf("Inbox menus at %d: %v", width, err)
 				}
 			}
 			capture(fmt.Sprintf("workspace-%d-%s", width, strings.NewReplacer("/", "", "?", "-", "=", "-").Replace(route)))
@@ -493,7 +513,7 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 				var verified bool
 				expression := `(() => {
 					const icons = [...document.querySelectorAll('.runtime-navigation > a > svg, .runtime-navigation > details > summary > svg')].filter(icon => icon.closest("a,summary").getClientRects().length);
-					if (icons.length !== (innerWidth <= 700 ? 5 : 6) || icons.some(icon => getComputedStyle(icon).color !== getComputedStyle(icon.closest("a,summary")).color)) return false;
+					if (icons.length !== (innerWidth <= 700 ? 5 : 7) || icons.some(icon => getComputedStyle(icon).color !== getComputedStyle(icon.closest("a,summary")).color)) return false;
 					const apps = document.querySelector('#home-apps');
 					if (apps) {
 						if (innerWidth > 760) {
@@ -522,7 +542,7 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 			}
 			if route == "/apps?view=mine" || route == "/apps/new" {
 				var consistent bool
-				expr := `!!document.querySelector('main nav[aria-label="App views"] a[href="/apps?view=mine"][aria-current="page"]') && !!document.querySelector('main a[href="/apps/generate"]') && document.querySelectorAll('main .app-directory-card img.directory-icon').length===11 && !document.querySelector('main a[href="/apps/layout-kids-drawing"]') && !document.querySelector('main a[href="/apps/-/catalog"]')`
+				expr := `!!document.querySelector('main nav[aria-label="App views"] a[href="/apps?view=mine"][aria-current="page"]') && !!document.querySelector('main a[href="/studio?view=new-app"]') && document.querySelectorAll('main .app-directory-card img.directory-icon').length===11 && !document.querySelector('main a[href="/apps/layout-kids-drawing"]') && !document.querySelector('main a[href="/apps/-/catalog"]')`
 				if route == "/apps/new" {
 					expr = `!!document.querySelector('main a[href="/apps?view=mine"]') && !!document.querySelector('main #new-app-code') && !document.querySelector('main a[href^="/studio"]')`
 				}
@@ -559,12 +579,13 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 						t.Fatalf("Wrapped app action menu escapes screen at %dpx (%v)", width, err)
 					}
 				}
-				if err := chromedp.Run(ctx, chromedp.Click("h1", chromedp.ByQuery), chromedp.WaitVisible("[data-app-sort]", chromedp.ByQuery)); err != nil {
+				if err := chromedp.Run(ctx, chromedp.Click("h1", chromedp.ByQuery), chromedp.WaitVisible(".app-directory-form input[type=search]", chromedp.ByQuery)); err != nil {
 					t.Fatal(err)
 				}
 				// Pin and unpin a public listing without opening it or losing the catalogue.
 				const shortcut = `form[data-home-shortcut-form][action="/apps/layout-kids-drawing/home"] button`
 				if err := chromedp.Run(ctx,
+					chromedp.Evaluate(`document.querySelector('form[action="/apps/layout-kids-drawing/home"] button').scrollIntoView({block:"center",behavior:"instant"})`, nil),
 					chromedp.Click(shortcut+`[value="add"]`, chromedp.ByQuery),
 					chromedp.WaitVisible(shortcut+`[value="remove"]`, chromedp.ByQuery),
 					chromedp.Click(shortcut+`[value="remove"]`, chromedp.ByQuery),
@@ -574,28 +595,11 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 					t.Fatalf("direct catalogue pin action at %dpx: %v", width, err)
 				}
 				check()
-				var utilityShown bool
-				if err := chromedp.Run(ctx, chromedp.Evaluate(`!!document.querySelector('.app-directory-card a[href="/apps/layout-utility"], .app-directory-card a[href="/apps/layout-app-0"]')`, &utilityShown)); err != nil || utilityShown {
-					t.Fatalf("Utility leaked into the default catalogue at %dpx: %v", width, err)
+				var alphabetical bool
+				if err := chromedp.Run(ctx, chromedp.Evaluate(`(()=>{const names=[...document.querySelectorAll('.app-directory-card h2')].map(h=>h.textContent.toLowerCase());return names.length>1 && names.every((n,i)=>!i||names[i-1]<=n) && !!document.querySelector('.app-directory-card a[href="/apps/layout-utility"],.app-directory-card a[href="/apps/layout-app-0"]') && !document.querySelector('[data-app-sort],button[name="category"]')})()`, &alphabetical)); err != nil || !alphabetical {
+					t.Fatalf("alphabetical apps including utilities at %d: %v", width, err)
 				}
-				if err := chromedp.Run(ctx, chromedp.Click(`button[name="category"][value="utilities"]`, chromedp.ByQuery), chromedp.WaitVisible(`button[aria-pressed="true"][value="utilities"]`, chromedp.ByQuery), chromedp.WaitVisible(`.app-directory-card a[href="/apps/layout-utility"]`, chromedp.ByQuery)); err != nil {
-					t.Fatal(err)
-				}
-				check()
-				capture(fmt.Sprintf("workspace-%d-utilities", width))
-				if err := chromedp.Run(ctx, chromedp.Click(`button[name="category"][value="kids"]`, chromedp.ByQuery), chromedp.WaitVisible(`button[aria-pressed="true"][value="kids"]`, chromedp.ByQuery)); err != nil {
-					t.Fatal(err)
-				}
-				if _, err := chromedp.RunResponse(ctx, chromedp.Evaluate(`setTimeout(()=>{const sort=document.querySelector('[data-app-sort]');sort.value='name';sort.dispatchEvent(new Event('change',{bubbles:true}));},0)`, nil)); err != nil {
-					t.Fatal(err)
-				}
-				var location string
-				if err := chromedp.Run(ctx, chromedp.Location(&location)); err != nil || !strings.HasSuffix(location, "/apps?category=kids&sort=name") {
-					t.Fatalf("app sort did not retain the category: %q, %v", location, err)
-				}
-
-				check()
-				capture(fmt.Sprintf("workspace-%d-apps-empty", width))
+				capture(fmt.Sprintf("workspace-%d-apps-all", width))
 			}
 			if route == "/mail" || route == "/mail?view=settings" {
 				var controls bool
@@ -603,7 +607,7 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 					const main = document.querySelector('main');
 					if ([...main.querySelectorAll('summary')].some(summary => /Mail (options|settings)/.test(summary.textContent))) return false;
 					if (location.search) {
-						return !!main.querySelector('a[href="/mail"]') && !!main.querySelector('#gmail') &&
+						return !!main.querySelector('a[href="/inbox"]') && !!main.querySelector('#gmail') &&
 							!!main.querySelector('code') && !!main.querySelector('#allowed-sender');
 					}
 					return !!main.querySelector('a[href="/mail?view=settings"]') && !main.querySelector('#allowed-sender');

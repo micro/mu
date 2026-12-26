@@ -24,22 +24,33 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	content := `<nav aria-label="Admin" class="section-stack">
+
+<section class="record-card section-stack"><h2>Users</h2>
+		<a class="section-link" href="/admin/users">Users</a>
+		<a class="section-link" href="/apps/-/updates">Apps</a>
+</section>
+<section class="record-card section-stack"><h2>Operations</h2>
 		<a class="section-link" href="/admin/activity">Activity</a>
 		<a class="section-link" href="/admin/alerts">Alerts` + alertBadge() + `</a>
-		<a class="section-link" href="/apps/-/updates">Apps</a>
-		<a class="section-link" href="/admin/backup">Backups</a>
-		<a class="section-link" href="/admin/config">Config</a>
+		<a class="section-link" href="/admin/status">Status</a>
 		<a class="section-link" href="/admin/errors">Errors</a>
 		<a class="section-link" href="/admin/log">Logs</a>
-		<a class="section-link" href="/admin/mail">Mail</a>
+		<a class="section-link" href="/admin/backup">Backups</a>
+</section>
+<section class="record-card section-stack"><h2>Moderation</h2>
 		<a class="section-link" href="/admin/flagged">Modbot</a>
-		<a class="section-link" href="/admin/oauth">OAuth</a>
-		<a class="section-link" href="/admin/server">Server</a>
 		<a class="section-link" href="/admin/spam">Spam</a>
-		<a class="section-link" href="/admin/status">Status</a>
+</section>
+<section class="record-card section-stack"><h2>Configuration</h2>
+		<a class="section-link" href="/admin/config">Config</a>
+		<a class="section-link" href="/admin/server">Server</a>
+		<a class="section-link" href="/admin/mail">Mail</a>
+		<a class="section-link" href="/admin/oauth">OAuth</a>
+</section>
+<section class="record-card section-stack"><h2>Billing and usage</h2>
 		<a class="section-link" href="/admin/traffic">Usage</a>
-		<a class="section-link" href="/admin/users">Users</a>
 		<a class="section-link" href="/admin/x402">x402</a>
+</section>
 	</nav>`
 
 	app.Respond(w, r, app.Response{Title: "Admin", Description: "Admin Dashboard", HTML: content})

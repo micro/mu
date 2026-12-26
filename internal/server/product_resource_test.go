@@ -3,11 +3,11 @@ package server
 import (
 	"encoding/json"
 	"mu/agent"
-	"mu/agent/work"
 	"mu/inbox"
 	"mu/internal/api"
 	"mu/internal/auth"
 	"mu/internal/cli"
+	"mu/work"
 	host402 "mu/x402"
 	"net/http"
 	"net/http/httptest"

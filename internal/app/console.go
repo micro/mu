@@ -120,14 +120,6 @@ func menuLink(path, label, shape string) string {
 const servicesShape = `M4 5h16v5H4zM4 14h16v5H4zM7 7h1M7 16h1`
 const studioShape = `M4 20h4L21 7l-4-4L4 16v4ZM14 6l4 4M12 20h9`
 
-func menuDestination(path, label, shape, here string) string {
-	current := ""
-	if activeDestination(here) == label {
-		current = ` aria-current="page"`
-	}
-	return `<a href="` + html.EscapeString(path) + `"` + current + `>` + lineIcon(shape) + html.EscapeString(label) + `</a>`
-}
-
 func activeDestination(here string) string {
 	path := strings.SplitN(here, "?", 2)[0]
 	u, err := url.Parse(here)
@@ -151,8 +143,8 @@ func activeDestination(here string) string {
 		active = "Studio"
 	case path == "/agents" || path == "/agent" || strings.HasPrefix(path, "/agent/"):
 		active = "Agents"
-	case path == "/work" || strings.HasPrefix(path, "/work/"):
-		return ""
+	case path == "/work" || strings.HasPrefix(path, "/work/") || path == "/tasks" || strings.HasPrefix(path, "/tasks/"):
+		active = "Work"
 	case path == "/studio" || strings.HasPrefix(path, "/apps/builds/") || path == "/apps/generate":
 		active = "Studio"
 	case path == "/apps" || strings.HasPrefix(path, "/apps/"):
@@ -172,34 +164,45 @@ func activeDestination(here string) string {
 	return active
 }
 
+const workShape = "M3 6h18v15H3zM8 6V3h8v3M3 12h18M10 12v2h4v-2"
+
+// The desktop rail and mobile More menu are projections of one ordered
+// list. The route owner supplies the page, the shell owns placement.
+type destination struct {
+	path, label, shape string
+	more               bool
+}
+
+var workspaceDestinations = []destination{
+	{"/home", "Home", `M3 10 12 3l9 7M5 9v12h5v-7h4v7h5V9`, false},
+	{"/inbox", "Inbox", `M4 4h16l2 11v5H2v-5L4 4ZM2 15h6l2 3h4l2-3h6`, false},
+	{"/agents", "Agents", `M12 3v3M5 7h14v12H5zM2 11v4M22 11v4M9 12h.01M15 12h.01M9 16h6`, false},
+	{"/apps", "Apps", `M3 3h7v7H3V3ZM14 3h7v7h-7V3ZM3 14h7v7H3v-7ZM14 14h7v7h-7v-7Z`, false},
+	{"/work", "Work", workShape, true},
+	{"/studio", "Studio", studioShape, true},
+	{"/services", "Services", servicesShape, true},
+}
+
 func runtimeNavigation(here string) string {
 	active := activeDestination(here)
-	var b strings.Builder
+	var b, more strings.Builder
+	moreCurrent := ""
 	b.WriteString(`<nav class="runtime-navigation" aria-label="Main navigation">`)
-	for _, item := range []struct{ path, label, shape string }{
-		{"/home", "Home", `M3 10 12 3l9 7M5 9v12h5v-7h4v7h5V9`},
-		{"/inbox", "Inbox", `M4 4h16l2 11v5H2v-5L4 4ZM2 15h6l2 3h4l2-3h6`},
-		{"/agents", "Agents", `M12 3v3M5 7h14v12H5zM2 11v4M22 11v4M9 12h.01M15 12h.01M9 16h6`},
-		{"/apps", "Apps", `M3 3h7v7H3V3ZM14 3h7v7h-7V3ZM3 14h7v7H3v-7ZM14 14h7v7h-7v-7Z`},
-		{"/studio", "Studio", studioShape},
-		{"/services", "Services", servicesShape},
-	} {
+	for _, item := range workspaceDestinations {
 		current := ""
 		if active == item.label {
 			current = ` aria-current="page"`
 		}
 		class := ""
-		if item.label == "Studio" || item.label == "Services" {
+		if item.more {
 			class = ` class="desktop-destination"`
+			if current != "" {
+				moreCurrent = ` data-current="true"`
+			}
+			more.WriteString(`<a href="` + item.path + `"` + current + `>` + lineIcon(item.shape) + item.label + `</a>`)
 		}
 		b.WriteString(`<a href="` + item.path + `"` + current + class + `>` + lineIcon(item.shape) + `<span>` + item.label + `</span></a>`)
 	}
-	moreCurrent := ""
-	if active == "Studio" || active == "Services" {
-		moreCurrent = ` data-current="true"`
-	}
-	b.WriteString(`<details class="runtime-more"` + moreCurrent + `><summary aria-label="More destinations">` + lineIcon("M4 6h16M4 12h16M4 18h16") + `<span>More</span></summary><div class="runtime-more-links">` +
-		menuDestination("/studio", "Studio", studioShape, here) +
-		menuDestination("/services", "Services", servicesShape, here) + `</div></details></nav>`)
+	b.WriteString(`<details class="runtime-more"` + moreCurrent + `><summary aria-label="More destinations">` + lineIcon("M4 6h16M4 12h16M4 18h16") + `<span>More</span></summary><div class="runtime-more-links">` + more.String() + `</div></details></nav>`)
 	return b.String()
 }

@@ -15,6 +15,20 @@ import (
 	"time"
 )
 
+// TasksHandler keeps the personal list and activity together without
+// making the Tasks service depend on the agent runtime.
+func TasksHandler(w http.ResponseWriter, r *http.Request) {
+	tasks.WorkspaceHandler(w, r, func(owner, id string) string {
+		if id == "" {
+			return agent.DefaultName()
+		}
+		return agent.NameOf(owner, id)
+	}, views("tasks"))
+}
+func views(active string) string {
+	return app.ViewNavigation("Work views", active, []app.ViewLink{{Key: "activity", Label: "Activity", URL: "/work"}, {Key: "tasks", Label: "Tasks", URL: "/tasks"}}, false)
+}
+
 func Handler(w http.ResponseWriter, r *http.Request) {
 	pathID, valid := api.ResourcePath(r.URL.Path, "/work")
 	if !valid {
@@ -100,35 +114,37 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 			app.RespondJSON(w, map[string]any{"html": body, "status": t.Status, "work": publicTask(t)})
 			return
 		}
-		app.Respond(w, r, app.Response{Title: "Background tasks", HTML: `<div id="work-detail" class="page-stack">` + body + `</div>` + workPollJS})
+		app.Respond(w, r, app.Response{Title: "Work", HTML: `<div id="work-detail" class="page-stack">` + body + `</div>` + workPollJS})
 		return
 	}
 	if r.URL.Query().Get("view") == "new" {
-		options := []app.Option{{Value: "", Label: "Micro", On: true}, {Value: "me", Label: "Me"}}
+		options := []app.Option{{Value: "", Label: "Micro", On: true}}
 		for _, a := range agent.Agents(acc.ID) {
 			if !a.Ready() {
 				continue
 			}
 			options = append(options, app.Option{Value: agent.Slug(a), Label: a.Name})
 		}
-		body := `<form method="POST" action="/work" class="form">` + app.CSRFField(auth.CSRFToken(r)) + app.Field{Name: "prompt", Label: "What needs doing?", Rows: 4, Max: 8000, Required: true, Wide: true}.HTML() + app.Field{Name: "agent", Label: "Assigned to", Options: options}.HTML() + `<div class="form-actions"><button>Save</button><a href="/work">Cancel</a></div></form>`
-		app.Respond(w, r, app.Response{Title: "New task", HTML: body})
+		body := `<form method="POST" action="/work" class="form">` + app.CSRFField(auth.CSRFToken(r)) + app.Field{Name: "prompt", Label: "What needs doing?", Rows: 4, Max: 8000, Required: true, Wide: true}.HTML() + app.Field{Name: "agent", Label: "Assigned to", Options: options}.HTML() + `<div class="form-actions"><button>Delegate</button><a href="/tasks?new=1">Create a personal task</a><a href="/work">Cancel</a></div></form>`
+		app.Respond(w, r, app.Response{Title: "Delegate work", HTML: app.EditorPage("/work", "Work", body)})
 		return
 	}
 	filter := r.URL.Query().Get("status")
 	archived := r.URL.Query().Get("view") == "archived" || filter == "archived"
 	var b strings.Builder
-	var controls strings.Builder
-	controls.WriteString(`<div class="collection-toolbar"><a class="btn" href="/work?view=new">New task</a><form class="search-bar" method="GET" action="/work"><label class="filter-control" for="work-status"><span>Status</span><select id="work-status" name="status" data-submit-on-change>`)
-	for _, f := range []struct{ value, label string }{{"", "All"}, {"todo", "Queued"}, {"doing", "Running"}, {"blocked", "Needs input"}, {"failed", "Failed"}, {"done", "Done"}, {"canceled", "Stopped"}, {"archived", "Archived"}} {
-		current := ""
-		if (filter == f.value && !archived) || (archived && f.value == "archived") {
-			current = ` selected`
-		}
-		controls.WriteString(`<option value="` + f.value + `"` + current + `>` + f.label + `</option>`)
+	current := filter
+	if archived {
+		current = "archived"
 	}
-	controls.WriteString(`</select></label><noscript><button type="submit">Filter</button></noscript></form></div>`)
-	b.WriteString(app.PageControls("Give Micro a task to carry out in the background, then track its progress and results here.", "", controls.String()))
+	var choices []app.ViewLink
+	for _, f := range []struct{ value, label string }{{"", "All"}, {"todo", "Queued"}, {"doing", "Running"}, {"blocked", "Needs input"}, {"failed", "Failed"}, {"done", "Done"}, {"canceled", "Stopped"}, {"archived", "Archived"}} {
+		target := "/work"
+		if f.value != "" {
+			target += "?status=" + f.value
+		}
+		choices = append(choices, app.ViewLink{Key: f.value, Label: f.label, URL: target})
+	}
+	b.WriteString(app.PageControls("", views("activity"), app.FilteredActions("Work status", current, choices, app.ActionLink("/work?view=new", "Delegate work"))))
 	type entry struct {
 		title, target, status, kind string
 		created, updated            time.Time
@@ -183,7 +199,7 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 	if len(entries) == 0 {
 		b.WriteString(`<p>No work here.</p>`)
 	}
-	app.Respond(w, r, app.Response{Title: "Background tasks", HTML: `<div class="page-stack">` + b.String() + `</div>`})
+	app.Respond(w, r, app.Response{Title: "Work", HTML: `<div class="page-stack">` + b.String() + `</div>`})
 }
 
 func workAction(w http.ResponseWriter, r *http.Request, owner string) {
