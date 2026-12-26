@@ -50,6 +50,7 @@ type Thread struct {
 var inboxes map[string]*Inbox
 
 type Message struct {
+	original    string   // sealed SMTP DATA, private to the mailbox snapshot
 	InReplyTo   string   `json:"in_reply_to,omitempty"`
 	References  string   `json:"references,omitempty"`
 	Arrival     *arrival `json:"arrival,omitempty"`
@@ -116,8 +117,9 @@ func Load() {
 
 	b, err := data.LoadFile("mail.json")
 	var loaded []*Message
+	var records []storedMail
 	if err == nil {
-		if uerr := json.Unmarshal(b, &loaded); uerr != nil {
+		if uerr := json.Unmarshal(b, &records); uerr != nil {
 			// Mail that will not parse is moved out of the way before anything
 			// can overwrite it. This branch emptied the list and carried on,
 			// and the next save wrote that empty list over every account's
@@ -125,7 +127,14 @@ func Load() {
 			// one that reads its own bytes and so is not covered by
 			// data.LoadJSON.
 			data.Quarantine("mail.json", uerr)
-			loaded, err = nil, uerr
+			err = uerr
+		} else {
+			for _, record := range records {
+				if record.Message != nil {
+					record.Message.original = record.Original
+					loaded = append(loaded, record.Message)
+				}
+			}
 		}
 	}
 	// Through setMessages either way, so the lookups in index.go are built from
@@ -555,15 +564,15 @@ func save(facts ...event.Record) error {
 // The caller holds mutex, just as for save.
 func saveSnapshot(snapshot []*Message, facts ...event.Record) error {
 	// Make copies with encrypted fields for storage
-	encrypted := make([]*Message, len(snapshot))
+	encrypted := make([]storedMail, len(snapshot))
 	for i, m := range snapshot {
 		cp := *m
 		if err := encryptMessage(&cp); err != nil {
 			app.Log("mail", "WARNING: Failed to encrypt message %s: %v", m.ID, err)
-			encrypted[i] = m // fall back to unencrypted
+			encrypted[i] = storedMail{m, m.original} // fall back to unencrypted
 			continue
 		}
-		encrypted[i] = &cp
+		encrypted[i] = storedMail{&cp, m.original}
 	}
 
 	b, err := json.Marshal(encrypted)
@@ -829,59 +838,8 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 	msgID := r.URL.Query().Get("id")
 	action := r.URL.Query().Get("action")
 
-	// Handle view raw source action
-	if action == "view_raw" && msgID != "" {
-		mutex.RLock()
-		var msg *Message
-		for _, m := range messages {
-			if m.ID == msgID && (m.ToID == acc.ID || sentBy(m, acc.ID)) {
-				msg = m
-				break
-			}
-		}
-		mutex.RUnlock()
-
-		if msg == nil {
-			http.Error(w, "Message not found", http.StatusNotFound)
-			return
-		}
-
-		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
-
-		var raw strings.Builder
-
-		// Show original email headers if available (external mail)
-		if msg.RawHeaders != "" {
-			raw.WriteString(msg.RawHeaders)
-			if !strings.HasSuffix(msg.RawHeaders, "\n") {
-				raw.WriteString("\n")
-			}
-		} else {
-			// Reconstruct minimal headers for internal messages
-			raw.WriteString(fmt.Sprintf("From: %s\n", msg.FromID))
-			raw.WriteString(fmt.Sprintf("To: %s\n", msg.ToID))
-			raw.WriteString(fmt.Sprintf("Subject: %s\n", msg.Subject))
-			raw.WriteString(fmt.Sprintf("Date: %s\n", msg.CreatedAt.Format(time.RFC1123)))
-			if msg.MessageID != "" {
-				raw.WriteString(fmt.Sprintf("Message-ID: %s\n", msg.MessageID))
-			}
-		}
-
-		// Always show sender IP if available
-		if msg.SenderIP != "" {
-			raw.WriteString(fmt.Sprintf("X-Sender-IP: %s\n", msg.SenderIP))
-		}
-
-		// Show spam info if flagged
-		if msg.Spam {
-			raw.WriteString(fmt.Sprintf("X-Spam-Score: %d\n", msg.SpamScore))
-			raw.WriteString(fmt.Sprintf("X-Spam-Reasons: %s\n", strings.Join(msg.SpamReasons, "; ")))
-		}
-
-		raw.WriteString("\n")
-		raw.WriteString(msg.Body)
-
-		w.Write([]byte(raw.String()))
+	if action == "view_raw" || action == "headers" || action == "download_eml" {
+		serveSource(w, acc.ID, msgID, action)
 		return
 	}
 
@@ -1047,9 +1005,9 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 			</div>
 			<div class="thread-message-body">%s</div>
 			<div class="mt-3 border-t pt-3 text-xs">
-				<a href="/mail?action=view_raw&id=%s" class="text-muted" target="_blank">View Raw</a>
+				%s
 			</div>
-		</div>`, authorDisplay, app.TimeAgo(m.CreatedAt), m.ID, msgID, msgBody, m.ID))
+		</div>`, authorDisplay, app.TimeAgo(m.CreatedAt), m.ID, msgID, msgBody, SourceLinks(m.ID)))
 		}
 
 		// Determine the other party in the thread
@@ -1534,6 +1492,7 @@ type Delivery struct {
 
 	SenderIP   string
 	RawHeaders string
+	original   string
 
 	// Attachment is what the message carried besides its text, or nil — kept
 	// out of Body so a binary does not end up in previews, the index and
@@ -1580,6 +1539,7 @@ func SendMessageTo(d Delivery) error {
 		SpamReasons: d.SpamReasons,
 		SenderIP:    d.SenderIP,
 		RawHeaders:  d.RawHeaders,
+		original:    d.original,
 		Tag:         d.Tag,
 		CreatedAt:   time.Now(),
 	}
