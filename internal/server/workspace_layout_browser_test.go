@@ -610,7 +610,7 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 						return !!main.querySelector('a[href="/inbox"]') && !!main.querySelector('#gmail') &&
 							!!main.querySelector('code') && !!main.querySelector('#allowed-sender');
 					}
-					return !!main.querySelector('a[href="/mail?view=settings"]') && !main.querySelector('#allowed-sender');
+					return location.pathname==="/mail" && !!main.querySelector('a[href="/mail?compose=true"]') && !!main.querySelector('a[href="/mail?view=settings"]') && !main.querySelector('#allowed-sender');
 				})()`, &controls)); err != nil || !controls {
 					t.Fatalf("%s at %dpx: unexpected mail settings layout (%v)", route, width, err)
 				}

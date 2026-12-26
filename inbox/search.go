@@ -18,6 +18,7 @@ import (
 	"net/http"
 	"strings"
 
+	"mu/internal/app"
 	"mu/internal/thread"
 )
 
@@ -33,7 +34,7 @@ const searchHits = 200
 // once each, and the thing being looked for is almost always the conversation —
 // "where did we talk about the invoice" — rather than the sentence.
 func found(b *strings.Builder, r *http.Request, accountID, box, q string) {
-	hits := thread.Search(accountID, q, "", searchHits)
+	hits := thread.Search(accountID, q, app.InboxClient(messageFilter(r)), searchHits)
 
 	// First hit per thread wins, and the scan already sorted newest first, so
 	// the line shown is the most recent time it was said.
@@ -77,7 +78,7 @@ func found(b *strings.Builder, r *http.Request, accountID, box, q string) {
 			b.WriteString(` in <code>` + html.EscapeString(box) + `</code>`)
 		}
 		b.WriteString(`. This looks at what was said, what the conversation is ` +
-			`called and who is on it, across every channel.</p>`)
+			`called and who is on it within the current selection.</p>`)
 		return
 	}
 

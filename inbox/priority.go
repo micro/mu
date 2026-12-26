@@ -60,7 +60,10 @@ func priority(w http.ResponseWriter, r *http.Request, owner string, loadGmail fu
 	} else {
 		b.WriteString(`<div class="conversation-list">`)
 	}
-	b.WriteString(waitingHTML(r, owner))
+	filter := messageFilter(r)
+	if app.InboxClient(filter) == "" {
+		b.WriteString(waitingHTML(r, owner))
+	}
 	if box == "" && messageFilter(r) == "all" {
 		b.WriteString(alerts.Preview(owner))
 		b.WriteString(invitations(owner, auth.CSRFToken(r)))
@@ -81,7 +84,7 @@ func priority(w http.ResponseWriter, r *http.Request, owner string, loadGmail fu
 		for i := range all {
 			entries = append(entries, entry{t: &all[i], at: all[i].Updated})
 		}
-		if box == "" && (messageFilter(r) == "all" || unreadOnly(r)) {
+		if box == "" && (filter == "all" || filter == "chat" || unreadOnly(r)) {
 			for _, c := range sharedChats(owner) {
 				if unreadOnly(r) && !c.Unread {
 					continue
@@ -90,12 +93,12 @@ func priority(w http.ResponseWriter, r *http.Request, owner string, loadGmail fu
 				entries = append(entries, entry{chat: &c, at: c.Updated})
 			}
 		}
-		if box == "" && messageFilter(r) == "all" && google.HasScope(owner, google.GmailScope) {
+		if box == "" && (filter == "all" || filter == "mail") && google.HasScope(owner, google.GmailScope) {
 			result, err := loadGmail(r.Context(), owner)
 			switch {
 			case mail.GmailLoading(err):
 				gmailLoading = true
-				b.WriteString(`<p class="text-muted" role="status">Loading Gmail messages. <a href="/inbox">Refresh</a></p>`)
+				b.WriteString(`<p class="text-muted" role="status">Loading Gmail messages. <a href="` + html.EscapeString(inboxURL(r, "")) + `">Refresh</a></p>`)
 			case err != nil:
 				b.WriteString(`<p class="text-muted">Gmail is temporarily unavailable. <a href="` + mail.SettingsURL + `#gmail">Mail settings</a></p>`)
 			default:
@@ -113,6 +116,8 @@ func priority(w http.ResponseWriter, r *http.Request, owner string, loadGmail fu
 				b.WriteString(`<p class="text-muted">No saved conversations. Open a conversation and choose Add to Saved to bookmark it here.</p>`)
 			} else if messageFilter(r) == "sent" {
 				b.WriteString(`<p class="text-muted">Conversations you have sent messages to will appear here.</p>`)
+			} else if app.InboxClient(filter) != "" {
+				b.WriteString(`<p class="text-muted">No conversations of this type.</p>`)
 			} else if unreadOnly(r) {
 				b.WriteString(`<p class="text-muted">You have no unread conversations.</p>`)
 			} else {
@@ -206,6 +211,9 @@ func messageFilter(r *http.Request) string {
 	if f == "" {
 		f = r.PostFormValue("filter")
 	}
+	if app.InboxClient(f) != "" {
+		return f
+	}
 	switch f {
 	case "unread", "saved", "sent":
 		return f
@@ -214,7 +222,11 @@ func messageFilter(r *http.Request) string {
 }
 
 func matchesFilter(r *http.Request, t thread.Thread) bool {
-	switch messageFilter(r) {
+	filter := messageFilter(r)
+	if client := app.InboxClient(filter); client != "" {
+		return t.Client == client
+	}
+	switch filter {
 	case "unread":
 		return thread.Unread(t)
 	case "saved":

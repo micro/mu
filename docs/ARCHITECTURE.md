@@ -186,7 +186,7 @@ Keep an everyday action visible and reveal bulk actions on selection. Place opti
 record actions in the record menu. Account owns personal configuration. Admin
 owns server controls and diagnostics.
 
-- Inbox reads conversations. The bare Mail browser URL returns to Inbox. Mail
+- Inbox reads conversations. Inbox filters include Mail, Assistant, Chat, SMS, WhatsApp and Calendar. The Mail service opens its own reader and composer at `/mail`. Mail
   retains folder, transport, settings and protocol handlers.
 - Apps opens and pins items. New app goes to Studio. Continue resolves the
   owner's app conversation through the Apps collection, including for older
