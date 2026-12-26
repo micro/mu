@@ -8,7 +8,6 @@ import (
 	"mu/agent/hello"
 	"mu/internal/app"
 	"mu/internal/auth"
-	"mu/internal/origin"
 	"mu/internal/thread"
 	"net/http"
 	"net/url"
@@ -280,16 +279,6 @@ func consoleBody(owner, selected, session, agentName, description, initial, head
 		}
 	}
 	toolbar := `<div class="assistant-toolbar"><span class="assistant-name">` + html.EscapeString(agentName) + `</span><details class="action-menu"><summary class="mini-btn" aria-label="Chat actions">⋯</summary><div class="action-menu-items"><a class="menu-item" href="` + html.EscapeString(basePath) + `?new=1">New chat</a><a class="menu-item" href="/chats?agent=` + url.QueryEscape(SlugFor(owner, selected)) + `">` + html.EscapeString(agentName) + ` chats</a>`
-	launch := ""
-	if server := origin.Self(); server != "" {
-		ref := SlugFor(owner, selected)
-		if For(owner, selected) != nil {
-			ref = selected
-		}
-		target := "intent://open?server=" + url.QueryEscape(server) + "&agent=" + url.QueryEscape(ref) + "#Intent;scheme=micro-agent;S.browser_fallback_url=" + url.QueryEscape(server+"/agent/"+ref) + ";end"
-		launch = `<a class="menu-item android-agent-link" hidden href="` + html.EscapeString(target) + `">Open in Android</a>`
-		toolbar += launch
-	}
 
 	saved, token := false, ""
 	if t := thread.Get(owner, session); t != nil {
