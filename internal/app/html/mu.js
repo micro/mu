@@ -3025,12 +3025,6 @@ if(typeof document!=='undefined'){
  });
 }
 
-// Keep the other directory filters and submit a new sort as soon as it changes.
-if(typeof document!=='undefined'){
- const sort=document.querySelector('[data-app-sort]');
- sort?.addEventListener('change',()=>sort.form.requestSubmit());
-}
-
 // A catalogue refresh has one completion request, never a polling loop.
 (function () {
  if (typeof document === 'undefined') return;

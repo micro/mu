@@ -1,4 +1,4 @@
-package home
+package apps
 
 import (
 	"mu/internal/auth"
@@ -57,7 +57,7 @@ func TestSavedAppContinuesOwnedConversation(t *testing.T) {
 		t.Fatal("duplicate context")
 	}
 	w := request("GET", "", false)
-	if w.Code != 200 || !strings.Contains(w.Body.String(), "Continue with Micro") || !strings.Contains(w.Body.String(), "/apps/"+a.Slug+"/icon.svg") || !strings.Contains(w.Body.String(), `href="/apps/generate"`) || strings.Contains(w.Body.String(), "Install apps") {
+	if w.Code != 200 || !strings.Contains(w.Body.String(), "Continue with Micro") || !strings.Contains(w.Body.String(), "/apps/"+a.Slug+"/icon.svg") || !strings.Contains(w.Body.String(), `href="/studio?view=new-app"`) || strings.Contains(w.Body.String(), "Install apps") {
 		t.Fatal("collection missing")
 	}
 	canonical := httptest.NewRequest("GET", "/apps?view=mine", nil)

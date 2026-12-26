@@ -2061,7 +2061,7 @@ body>.page>header{background:var(--surface-raised)}
 .landing-preview{width:100%;margin:16px 0 24px}.landing-preview img{display:block;width:100%;height:auto;border-radius:12px;box-shadow:var(--surface-shadow)}.landing-preview figcaption{font-size:.75rem;color:var(--text-secondary);margin-top:8px}
 
 /* Disclosures need separation even inside wrappers without a layout gap. */
-details:not(.account-menu):not(.runtime-more):not(.action-menu):not(.collection-disclosure):not(.ib-address-details){margin-block:var(--space-4)}
+details:not(.account-menu):not(.runtime-more):not(.action-menu):not(.collection-disclosure):not(.ib-address-details):not(.client-setup){margin-block:var(--space-4)}
 /* The public page explains the product in four consistently aligned sections. */
 .landing-page.document-page main{width:100%;max-width:1040px;margin-inline:auto;padding:0 24px;box-sizing:border-box;gap:48px}
 .landing-page main>.landing-introduction:first-child{max-width:720px;padding:56px 0 0}
@@ -2269,4 +2269,12 @@ body.root-conversation main:has(.assistant-workspace){padding:var(--space-3)}
  .app-connections>summary{min-height:44px;align-items:center}
  .form :is(input,textarea,select):not([type=checkbox],[type=radio]){font-size:16px}
  .choices{row-gap:var(--space-1)}
+}
+
+/* Keep the folder picker recognizable and the secondary menu anchored. */
+.view-picker>summary::after{content:"";display:inline-block;width:6px;height:6px;border:solid currentColor;border-width:0 1px 1px 0;transform:translateY(-2px) rotate(45deg);margin-inline-start:8px}
+/* Older browsers keep the batch commands available. */
+@supports selector(:has(*)) {
+ .bulk-read:not(:has(input[name=id]:checked)) > .selection-actions{display:none}
+ .bulk-read:has(input[name=id]:checked) > .selection-actions{position:sticky;top:var(--space-2);z-index:2;background:var(--surface-raised)}
 }

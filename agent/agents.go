@@ -438,7 +438,7 @@ func NewAgentHandler(w http.ResponseWriter, r *http.Request) {
 		app.Field{ID: "b-desc", Label: "Description", Max: 140, Wide: true, Value: desc}.HTML() +
 		app.Field{ID: "b-prompt", Label: "System prompt", Rows: 9, Required: true, Wide: true, Value: prompt}.HTML() +
 		app.ServiceSelectMode("b-scope", "b-service-list", "tool", scopeChoices, restored) + modelHTML + `
- <div class="form-actions"><button type="submit" class="btn">Save agent</button><a href="/agents">Cancel</a>` + publishing + `</div>
+ <div class="form-actions"><button type="submit" class="btn">Save agent</button><a href="/studio?view=agents">Cancel</a>` + publishing + `</div>
  </form></div>
 
 <script>

@@ -2,11 +2,11 @@ package home
 
 import (
 	"mu/agent"
-	"mu/agent/work"
 	"mu/inbox"
 	"mu/internal/app"
 	"mu/internal/auth"
 	"mu/internal/thread"
+	"mu/work"
 	"net/http"
 	"net/url"
 	"sort"
@@ -18,7 +18,7 @@ func activityPage(w http.ResponseWriter, r *http.Request, acc *auth.Account) {
 	rows := recentActivity(acc.ID)
 	pager := app.Paginate(r, len(rows), 25)
 	var b strings.Builder
-	b.WriteString(app.PageControls("", tabs("overview"), `<div class="form-actions"><a href="/work">Background tasks</a><a class="btn" href="/chats/new">New chat</a></div>`))
+	b.WriteString(app.PageControls("", tabs("overview"), `<div class="form-actions"><a href="/work">Work</a><a class="btn" href="/chats/new">New chat</a></div>`))
 	if len(rows) == 0 {
 		b.WriteString(`<p class="text-muted">Your conversations, incoming messages and work will appear here.</p>`)
 	}

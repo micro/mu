@@ -595,6 +595,12 @@ func saveSnapshot(snapshot []*Message, facts ...event.Record) error {
 // - Threading: uses In-Reply-To and References headers, no quoted text bloat
 // - Display: emails shown as-is in thread view, full conversation visible
 func Handler(w http.ResponseWriter, r *http.Request) {
+	// Bare browser visits enter the unified reader. Folder links, protocol
+	// clients, message IDs and posted actions keep their original semantics.
+	if r.Method == http.MethodGet && !app.WantsJSON(r) && r.URL.RawQuery == "" {
+		http.Redirect(w, r, "/inbox", http.StatusSeeOther)
+		return
+	}
 	if r.URL.Query().Get("view") == "gmail" {
 		GmailHandler(w, r)
 		return
@@ -1325,7 +1331,7 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 		}
 		navigation.WriteString(`<option value="` + folder.value + `"` + selected + `>` + folder.label + `</option>`)
 	}
-	navigation.WriteString(`</select><noscript><button>Open</button></noscript></form><a class="btn" href="/mail?compose=true">Compose</a><a class="btn btn-quiet" href="` + SettingsURL + `">Mail settings</a>`)
+	navigation.WriteString(`</select><noscript><button>Open</button></noscript></form><a class="btn" href="/inbox/new">New message</a><a class="btn btn-quiet" href="` + SettingsURL + `">Mail settings</a>`)
 
 	readAction := ""
 	if unreadCount > 0 && view != "sent" && view != "filtered" {

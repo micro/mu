@@ -18,9 +18,6 @@ import (
 
 func agentsHTML(acc *auth.Account) string {
 	newURL := "/studio?view=agents&new=1"
-	if acc.Admin {
-		newURL = "/agent/new"
-	}
 	var b strings.Builder
 	b.WriteString(`<div class="page-stack"><h2>My agents</h2>` + app.CollectionControls("", app.ActionLink(newURL, "New agent"), ""))
 	agents := agent.Agents(acc.ID)
@@ -36,7 +33,7 @@ func agentsHTML(acc *auth.Account) string {
 		}
 		b.WriteString(`<div class="form-actions"><a href="` + path + `">Open chat</a>`)
 		if acc.Admin {
-			b.WriteString(`<a href="/agent/new?id=` + html.EscapeString(url.QueryEscape(a.ID)) + `">Edit</a>`)
+			b.WriteString(`<a href="/studio?view=agents&amp;id=` + html.EscapeString(url.QueryEscape(a.ID)) + `">Edit</a>`)
 		}
 		b.WriteString(`</div></section>`)
 	}

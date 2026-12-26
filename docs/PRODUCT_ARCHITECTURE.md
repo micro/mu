@@ -13,9 +13,9 @@ constraints.
 | --- | --- | --- |
 | Home | `home/`, `/home` | Composes personal context, feed, library, shortcuts and recent activity. It is not another inbox, app catalogue or agent roster. |
 | Inbox | `inbox/`, `/inbox` | Projects messages and chats. Mail, chat and other source services retain their records; agent conversations remain Agent-owned. |
-| Work | UI in `agent/work/`, `/work`; records in `service/tasks/`; execution in `agent/exec/` | These are separate current owners, not a top-level `work/` package. The Work page presents task state and outcomes; it does not replace task storage or agent execution. |
+| Work | UI in `work/`, `/work`; records in `service/tasks/`; execution in `agent/exec/` | The Work page presents task state and outcomes; it does not replace task storage or agent execution. |
 | Agents | `agent/`, `/agents` and `/agent/<name>` | Owns agent definitions, execution and agent conversations, using explicitly permitted services. |
-| Apps | `service/apps/`, `/apps` | The existing Apps subsystem owns app records, permissions, sandboxing, catalogue and lifecycle. There is no top-level `apps/` package or second Apps store. |
+| Apps | `apps/`, `/apps`, `service/apps/` | The existing Apps subsystem owns app records, permissions, sandboxing, catalogue and lifecycle. The top-level `apps/` package connects these capabilities to project conversations and Studio. |
 | Studio | `studio/`, `/studio` | Owns creation and management flows for apps, agents and workflows. It uses the existing Apps owner rather than maintaining an app store. |
 | Services | `service/` and the registry page at `/services` | Each service owns its domain contracts and records. `internal/api` composes discovery; it does not become another service owner. |
 | Account | `account/`, `/account` | Owns private account and security settings. A profile is the outward-facing identity, not a substitute for account access. |
@@ -26,9 +26,9 @@ constraints.
 
 `internal/server/routes.go` currently wires handlers and aliases. The shared
 shell in `internal/app/console.go` separately declares primary navigation,
-active-route matching, More links and account-menu entries. The six full-console
-destinations are Home, Inbox, Agents, Apps, Studio and Services. Desktop shows
-all six; mobile shows Home, Inbox, Agents, Apps and More (Studio and Services).
+active-route matching, More links and account-menu entries. The seven full-console
+destinations are Home, Inbox, Agents, Apps, Work, Studio and Services. Desktop shows
+all seven; mobile shows Home, Inbox, Agents, Apps and More (Work, Studio and Services).
 The account menu is Account, Profile, authorised Admin and Logout. These
 responsive rules are implemented behavior, not generated from package
 declarations.
@@ -82,8 +82,7 @@ route to its package handler. `internal/app` renders the shared shell from the
 registered metadata. Aliases stay explicit and tested; they must not create
 duplicate navigation entries. Until declarations are implemented and covered
 by tests, the current central route wiring and shared shell remain authoritative.
-Do not move `agent/work/` or `service/apps/` simply to match an illustrative
-directory tree.
+Declare primary destinations once in `workspaceDestinations`. Both desktop navigation and mobile More use that list. A service can supply records and controls to multiple destinations without importing their packages.
 
 ## Copilot-first execution
 
@@ -109,7 +108,7 @@ control plane, not an implemented autonomous agent.
 
 | Need | Existing owner and evidence | Smallest missing capability |
 | --- | --- | --- |
-| Durable work and operator view | `service/tasks/run.go` records attempts; `agent/work/public.go` exposes submit, get, list and explicit retry; `agent/work/` presents `/work`. `agent/exec/events.go` reserves execution receipts. | Associate a Work item and attempts with an installation, repository, issue, assignment, PR and evidence; expose engineering state and blockers without a second task store. |
+| Durable work and operator view | `service/tasks/run.go` records attempts; `work/public.go` exposes submit, get, list and explicit retry; `work/` presents `/work`. `agent/exec/events.go` reserves execution receipts. | Associate a Work item and attempts with an installation, repository, issue, assignment, PR and evidence; expose engineering state and blockers without a second task store. |
 | Agents and execution | `agent/native.go` filters services and enforces scope at dispatch; `agent/exec/` consumes work. | A narrowly authorised engineering action policy and GitHub adapter; ordinary agent tool grants are not authority to change a repository. |
 | Apps and Studio | `service/apps/` owns app records, permissions and lifecycle; `studio/workflows.go` authors and runs workflows using `agent/workflows.go`. | Neither Apps nor Studio is a GitHub executor. Reuse Work for engineering runs; do not make a parallel app, workflow engine or catalogue. |
 | Scheduling and delivery | `service/events/` owns schedules; `agent/schedule/system.go` validates system schedule identity and occurrence. `internal/event/durable.go` provides recoverable commits and at-least-once consumers. | Authenticate external GitHub arrivals and map delivery IDs to durable, deduplicated facts. Use explicit schedules only for bounded maintenance; do not start a permanent agent loop. |

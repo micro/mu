@@ -4,6 +4,7 @@ import (
 	"html"
 	"net/http"
 	"net/url"
+	"sort"
 	"strconv"
 	"strings"
 
@@ -14,7 +15,7 @@ import (
 
 // Manual HTML authoring and package import remain operator-only.
 func appCreation(admin, mine bool) string {
-	target := "/apps/generate"
+	target := "/studio?view=new-app"
 	extra := ""
 	if admin && mine {
 		extra = app.TextLink("Import app", "/apps/-/install")
@@ -49,6 +50,9 @@ func MyAppsHandler(w http.ResponseWriter, r *http.Request) {
 		b.WriteString(`<p class="text-muted">Your apps will appear here.</p>`)
 	}
 	shortcutIDs, shortcutErr := readHomeShortcuts(acc.ID)
+	sort.SliceStable(collection.Items, func(i, j int) bool {
+		return strings.ToLower(collection.Items[i].Name) < strings.ToLower(collection.Items[j].Name)
+	})
 	pager := app.Paginate(r, len(collection.Items), 25)
 	b.WriteString(`<div class="card-grid app-directory-grid">`)
 	for _, a := range collection.Items[pager.From:pager.To] {

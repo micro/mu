@@ -71,7 +71,7 @@ func ToolsPageHandler(w http.ResponseWriter, r *http.Request) {
 	// are standing on, and nothing on either page said so.
 	var b strings.Builder
 	if services {
-		b.WriteString(`<p class="text-muted">Apps and agents use services to get things done. Open one directly or ask Micro to use it for you. Pin services to add shortcuts to Home.</p>`)
+		b.WriteString(`<p class="text-muted">Open a service or pin it to Home.</p>`)
 		b.WriteString(serviceGrid(r))
 	} else {
 		b.WriteString(`<p class="lens-lead">What an agent can call. Your agents here reach all ` +
@@ -163,6 +163,13 @@ func serviceGrid(r *http.Request) string {
 	count := 0
 	b.WriteString(`<div class="directory-list service-directory">`)
 	filter := strings.ToLower(query)
+	_, acc := auth.TrySession(r)
+	pinned := map[string]bool{}
+	if acc != nil {
+		for _, name := range acc.PinnedServices() {
+			pinned[name] = true
+		}
+	}
 	for _, s := range service.Nav() {
 		search := strings.ToLower(s.Name + " " + s.NavLabel() + " " + s.Description)
 		hidden := ""
@@ -183,15 +190,8 @@ func serviceGrid(r *http.Request) string {
 		b.WriteString(`<span class="directory-description">` + html.EscapeString(s.Description) + `</span>`)
 
 		b.WriteString(close)
-		if _, acc := auth.TrySession(r); acc != nil {
-			pinned := false
-			for _, name := range acc.PinnedServices() {
-				if name == s.Name {
-					pinned = true
-					break
-				}
-			}
-			b.WriteString(pinControl(r, s.Name, pinned))
+		if acc != nil && !s.Headless() {
+			b.WriteString(pinControl(r, s.Name, pinned[s.Name]))
 		}
 
 		b.WriteString(`</div>`)

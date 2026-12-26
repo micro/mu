@@ -1,7 +1,5 @@
 package app
 
-import "html"
-
 // InboxSections distinguishes communication destinations from message filters.
 func InboxSections(active string) string {
 	return ViewNavigation("Inbox sections", active, []ViewLink{
@@ -13,13 +11,19 @@ func InboxSections(active string) string {
 // InboxViewNavigation is shared by the conversation inbox and its mail
 // folders. The agent mailbox path is retained for its normal filters.
 func InboxViewNavigation(path, active string) string {
-	return InboxSections("messages") + ViewNavigation("Message filters", active, []ViewLink{
+	return InboxSections("messages") + inboxFolders(path, active, "")
+}
+func inboxFolders(path, active, actions string) string {
+	if active == "" {
+		active = "all"
+	}
+	return FilteredActions("Message filters", active, []ViewLink{
 		{Key: "all", Label: "All", URL: path},
 		{Key: "unread", Label: "Unread", URL: path + "?filter=unread"},
 		{Key: "saved", Label: "Saved", URL: path + "?filter=saved"},
 		{Key: "sent", Label: "Sent", URL: path + "?filter=sent"},
 		{Key: "junk", Label: "Junk", URL: "/inbox?view=junk"},
-	}, true)
+	}, actions)
 }
 
 // InboxControls keeps actions and a private POST search consistent across
@@ -32,7 +36,7 @@ func InboxControls(path, filter, query, csrf, settingsURL string) string {
 	case "unread", "saved", "sent":
 		action += "?filter=" + filter
 	}
-	controls := `<div class="form-actions"><a class="btn" href="/inbox/new">New message</a><a class="btn btn-quiet" href="` + html.EscapeString(settingsURL) + `">Mail settings</a></div>`
+	controls := inboxFolders(path, filter, ActionLink("/inbox/new", "New message")+LinkMenu("Mail options", []ViewLink{{Label: "Outbox", URL: "/mail?view=outbox"}, {Label: "Mail settings", URL: settingsURL}}))
 	controls += searchBar(action, placeholder, query, csrf, true)
-	return PageControls("Read and reply to your messages.", InboxViewNavigation(path, filter), controls)
+	return PageControls("", InboxSections("messages"), controls)
 }

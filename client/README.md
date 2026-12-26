@@ -1,7 +1,7 @@
 # Clients
 
 Clients provide different ways into a Micro personal space. The full web interface
-includes Home, Inbox, Agents, Apps, Studio and Services. Android, desktop and the standalone
+includes Home, Inbox, Agents, Apps, Work, Studio and Services. Android, desktop and the standalone
 web client currently focus on agents and selected views; mail clients use the mail
 service directly. These interfaces are not yet feature-equivalent.
 

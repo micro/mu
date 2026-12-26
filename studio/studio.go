@@ -8,6 +8,7 @@ import (
 	"strconv"
 	"strings"
 
+	"mu/agent"
 	"mu/internal/app"
 	"mu/internal/auth"
 	"mu/internal/market"
@@ -51,11 +52,11 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 	ctx := service.WithAccount(r.Context(), acc.ID)
 	switch r.URL.Query().Get("view") {
 	case "agents":
+		if r.URL.Query().Get("id") != "" || (acc.Admin && r.URL.Query().Get("new") == "1") {
+			agent.NewAgentHandler(w, r)
+			return
+		}
 		if r.URL.Query().Get("new") == "1" {
-			if acc.Admin {
-				http.Redirect(w, r, "/agent/new", http.StatusSeeOther)
-				return
-			}
 			app.Respond(w, r, app.Response{Title: "New agent", BodyClass: "studio-page", HTML: agentEditor(r)})
 			return
 		}
@@ -70,7 +71,7 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 		}
 		var saved apps.CollectionResponse
 		err := (apps.Server{}).Collection(ctx, &apps.CollectionRequest{}, &saved)
-		body := myApps(saved.Items)
+		body := myApps(saved.Items, auth.CSRFToken(r))
 		if err != nil {
 			body = `<p>Your apps are unavailable. <a href="/studio?view=apps">Refresh</a></p>`
 		}
@@ -155,18 +156,13 @@ func tabs(active string) string {
 	}, false)
 }
 
-// Keep the app lifecycle accessible from every app-management view without
-// making build history and sales peer destinations of agents and workflows.
+// Keep project actions on the project. Cross-project reports remain
+// accessible from the index and link back to it.
 func appActions(active string) string {
-	views := app.ViewNavigation("App management", active, []app.ViewLink{
-		{Key: "apps", Label: "Manage", URL: "/studio?view=apps"},
-		{Key: "builds", Label: "Builds", URL: "/studio?view=builds"},
-		{Key: "sales", Label: "Publish", URL: "/studio?view=sales"},
-	}, true)
-	if active == "create" {
-		return views
+	if active != "apps" {
+		return app.TextLink("All projects", "/studio?view=apps")
 	}
-	return views + `<div class="form-actions">` + app.ActionLink("/studio?view=new-app", "Generate app") + `</div>`
+	return `<div class="form-actions">` + app.ActionLink("/studio?view=new-app", "New app") + app.LinkMenu("Project tools", []app.ViewLink{{Label: "Builds", URL: "/studio?view=builds"}, {Label: "Publish", URL: "/studio?view=sales"}}) + `</div>`
 }
 
 func buildHistory(items []apps.BuildStatusResponse) string {
@@ -202,15 +198,15 @@ func buildHistory(items []apps.BuildStatusResponse) string {
 	return b.String()
 }
 
-func myApps(items []apps.SavedApp) string {
+func myApps(items []apps.SavedApp, csrf string) string {
 	var b strings.Builder
-	b.WriteString(`<section class="record-card" id="my-apps"><h2>Apps</h2>`)
+	b.WriteString(`<section class="record-card" id="my-apps"><h2>Projects</h2>`)
 	if len(items) == 0 {
 		b.WriteString(`<p><a href="/studio?view=new-app">Create an app</a> or save one from a connected assistant.</p>`)
 	}
 	for _, item := range items {
 		link := "/apps/" + html.EscapeString(url.PathEscape(item.Slug))
-		b.WriteString(`<div class="list-row"><div class="grow"><a class="record-title" href="` + link + `">` + html.EscapeString(item.Name) + `</a>` + apps.ListingLabels(item.Visibility, item.Pricing) + `<div class="text-muted text-sm">Updated ` + app.TimeAgo(item.Updated) + `</div></div><div class="form-actions"><a href="` + link + `/edit">Edit</a><a href="` + link + `/versions">Versions</a><a href="` + link + `/share">Publish</a></div></div>`)
+		b.WriteString(`<div class="list-row"><div class="grow"><a class="record-title" href="` + link + `">` + html.EscapeString(item.Name) + `</a><div class="text-muted text-sm">Updated ` + app.TimeAgo(item.Updated) + `</div></div><div class="form-actions"><form method="post" action="/studio/continue">` + app.CSRFField(csrf) + `<input type="hidden" name="slug" value="` + html.EscapeString(item.Slug) + `"><button>Continue</button></form><a href="` + link + `/share">Publish</a>` + app.LinkMenu("Project actions", []app.ViewLink{{Label: "Edit source", URL: link + "/edit"}, {Label: "Versions", URL: link + "/versions"}}) + `</div></div>`)
 	}
 	b.WriteString(`</section>`)
 	return b.String()

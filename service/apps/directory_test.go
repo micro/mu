@@ -21,7 +21,7 @@ func TestDirectoryFiltersAndOrdering(t *testing.T) {
 		v    directoryView
 		want string
 	}{
-		{directoryView{}, "z,a"},
+		{directoryView{}, "a,z"}, {directoryView{order: "updated"}, "z,a"},
 		{directoryView{order: "name"}, "a,z"},
 		{directoryView{order: "popular"}, "a,z"},
 		{directoryView{order: "newest"}, "a,z"},
@@ -41,7 +41,7 @@ func TestDirectoryFiltersAndOrdering(t *testing.T) {
 			t.Fatalf("%+v: %v want %s", tc.v, got, tc.want)
 		}
 	}
-	if got := directoryApps(list, "", directoryView{}); len(got) != 2 || got[0].Slug != "z" || got[1].Slug != "a" {
+	if got := directoryApps(list, "", directoryView{}); len(got) != 2 || got[0].Slug != "a" || got[1].Slug != "z" {
 		t.Fatal("private apps leaked")
 	}
 }
@@ -51,7 +51,7 @@ func TestDirectoryControlsAndEscaping(t *testing.T) {
 	r := httptest.NewRequest("GET", "/apps?tag=maths&sort=name", nil)
 	appDirectory(w, r, list, nil)
 	body := w.Body.String()
-	for _, want := range []string{`<h1>Apps</h1>`, "Browse publicly shared apps", "Apps you create are private by default.", `method="POST"`, `name="q"`, `name="sort"`, `class="card-grid app-directory-grid"`, `app-description text-secondary`, `&lt;b&gt;Maths&lt;/b&gt;`, `value="name" selected`} {
+	for _, want := range []string{`<h1>Apps</h1>`, "Browse publicly shared apps", "Apps you create are private by default.", `method="POST"`, `name="q"`, `name="sort"`, `class="card-grid app-directory-grid"`, `app-description text-secondary`, `&lt;b&gt;Maths&lt;/b&gt;`, `name="sort" value="name"`} {
 		if !strings.Contains(body, want) {
 			t.Fatal("missing", want)
 		}
@@ -152,7 +152,7 @@ func TestUtilitiesCategoryKeepsSearchAndOwnedAppsDiscoverable(t *testing.T) {
 		view directoryView
 		want string
 	}{
-		{directoryView{}, "kids,brief"},
+		{directoryView{}, "kids,brief,unix"},
 		{directoryView{category: "kids"}, "kids"},
 		{directoryView{category: "utilities"}, "unix"},
 		{directoryView{category: "utilities", query: "converter"}, ""},

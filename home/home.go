@@ -14,7 +14,6 @@ import (
 	"mu/account"
 	"mu/agent"
 	"mu/agent/brief"
-	"mu/agent/work"
 	"mu/inbox"
 	"mu/internal/app"
 	"mu/internal/auth"
@@ -27,6 +26,7 @@ import (
 	"mu/service/social"
 	"mu/service/video"
 	"mu/service/weather"
+	"mu/work"
 )
 
 func Handler(w http.ResponseWriter, r *http.Request) {
@@ -144,7 +144,7 @@ func weatherLine(owner string) string {
 		}
 		return `<a href="/weather">Weather in ` + html.EscapeString(auth.PlaceName(owner)) + `</a>`
 	}
-	return `<a href="/account#place">Set your location for weather</a>`
+	return ""
 }
 
 // Brief contains only the cached world summary; rendering never calls a model.

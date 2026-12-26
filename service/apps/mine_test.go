@@ -44,7 +44,7 @@ func TestMyAppsKeepsOwnershipSeparateFromPinsAndCatalogue(t *testing.T) {
 		for _, path := range []string{"/apps", "/apps?view=mine"} {
 			page := request(account, path)
 			html := page.Body.String()
-			if page.Code != 200 || !strings.Contains(html, `href="/apps/generate"`) || !strings.Contains(html, ">New app</a>") ||
+			if page.Code != 200 || !strings.Contains(html, `href="/studio?view=new-app"`) || !strings.Contains(html, ">New app</a>") ||
 				strings.Contains(html, "/apps/-/catalog") || strings.Contains(html, "/apps/-/updates") {
 				t.Fatalf("unexpected creation or management controls for %s on %s", account, path)
 			}
