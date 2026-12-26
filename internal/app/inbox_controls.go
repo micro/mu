@@ -8,6 +8,17 @@ func InboxSections(active string) string {
 	}, false)
 }
 
+// InboxClient maps the public filter to the stored thread channel.
+func InboxClient(filter string) string {
+	switch filter {
+	case "assistant":
+		return "web"
+	case "mail", "chat", "sms", "whatsapp", "calendar":
+		return filter
+	}
+	return ""
+}
+
 // InboxViewNavigation is shared by the conversation inbox and its mail
 // folders. The agent mailbox path is retained for its normal filters.
 func InboxViewNavigation(path, active string) string {
@@ -17,13 +28,17 @@ func inboxFolders(path, active, actions string) string {
 	if active == "" {
 		active = "all"
 	}
-	return FilteredActions("Message filters", active, []ViewLink{
+	links := []ViewLink{
 		{Key: "all", Label: "All", URL: path},
 		{Key: "unread", Label: "Unread", URL: path + "?filter=unread"},
 		{Key: "saved", Label: "Saved", URL: path + "?filter=saved"},
 		{Key: "sent", Label: "Sent", URL: path + "?filter=sent"},
-		{Key: "junk", Label: "Junk", URL: "/inbox?view=junk"},
-	}, actions)
+	}
+	for _, key := range []string{"mail", "assistant", "chat", "sms", "whatsapp", "calendar"} {
+		links = append(links, ViewLink{Key: key, Label: ClientName(InboxClient(key)), URL: path + "?filter=" + key})
+	}
+	links = append(links, ViewLink{Key: "junk", Label: "Junk", URL: "/inbox?view=junk"})
+	return FilteredActions("Message filters", active, links, actions)
 }
 
 // InboxControls keeps actions and a private POST search consistent across
@@ -33,8 +48,10 @@ func InboxControls(path, filter, query, csrf, settingsURL string) string {
 	switch filter {
 	case "junk":
 		action, placeholder = "/inbox?view=junk", "Search junk mail"
-	case "unread", "saved", "sent":
-		action += "?filter=" + filter
+	default:
+		if filter == "unread" || filter == "saved" || filter == "sent" || InboxClient(filter) != "" {
+			action += "?filter=" + filter
+		}
 	}
 	controls := inboxFolders(path, filter, ActionLink("/inbox/new", "New message")+LinkMenu("Mail options", []ViewLink{{Label: "Outbox", URL: "/mail?view=outbox"}, {Label: "Mail settings", URL: settingsURL}}))
 	controls += searchBar(action, placeholder, query, csrf, true)
