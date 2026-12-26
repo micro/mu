@@ -260,14 +260,17 @@ func UsersHandler(w http.ResponseWriter, r *http.Request) {
 			badges = append(badges, `<span class="count-badge quiet">agent</span>`)
 		}
 		if u.Banned {
-			badges = append(badges, `<span class="count-badge">banned</span>`)
+			badges = append(badges, `<span class="count-badge">Banned</span>`)
 		}
 		if u.Approved {
-			badges = append(badges, `<span class="count-badge info">approved</span>`)
+			badges = append(badges, `<span class="count-badge info">Trusted</span>`)
 		}
 		statusHTML := `<span class="badge-row">` + strings.Join(badges, " ") + `</span>`
 		if len(badges) == 0 {
-			statusHTML = `<span class="text-muted">Not approved</span>`
+			statusHTML = `<span class="text-muted">Unverified</span>`
+			if u.EmailVerified {
+				statusHTML = `<span class="count-badge info">Verified</span>`
+			}
 		}
 		var actions []string
 		agentLabel, agentTitle := "Mark agent", "Mark as a program: recorded, not charged"
@@ -278,7 +281,7 @@ func UsersHandler(w http.ResponseWriter, r *http.Request) {
 			u.ID, tab, agentTitle, agentLabel))
 		if u.ID != acc.ID {
 			if !u.Approved && !u.Admin && !u.Banned && !u.System {
-				actions = append(actions, fmt.Sprintf(`<form method="POST" class="form-action" data-confirm="Approve this account? Only approve people you trust. They can post and send mail without verifying an email address."><input type="hidden" name="action" value="approve"><input type="hidden" name="user_id" value="%s"><input type="hidden" name="tab" value="%s"><button type="submit" class="mini-btn good">Approve account</button></form>`, u.ID, tab))
+				actions = append(actions, fmt.Sprintf(`<form method="POST" class="form-action" data-confirm="Mark this account as trusted? This removes posting limits. They can post and send mail without verifying an email address."><input type="hidden" name="action" value="approve"><input type="hidden" name="user_id" value="%s"><input type="hidden" name="tab" value="%s"><button type="submit" class="mini-btn good">Mark as trusted</button></form>`, u.ID, tab))
 			}
 			if u.Banned {
 				actions = append(actions, fmt.Sprintf(`<form method="POST" class="form-action"><input type="hidden" name="action" value="unban"><input type="hidden" name="user_id" value="%s"><input type="hidden" name="tab" value="%s"><button type="submit" class="mini-btn good">Unban</button></form>`, u.ID, tab))
