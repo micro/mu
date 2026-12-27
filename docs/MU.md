@@ -40,13 +40,20 @@ This example assumes a versioned repository snapshot with stable identifiers. A 
 
 Keep the repository root aligned with native product destinations. Home composes views, Inbox owns correspondence, Studio edits projects and Work presents durable execution. Adding a protocol, parser or network binding creates no navigation entry.
 
-Use the directory name as the Go package name throughout. MuCI and MuCL are specification names. Their implementations are named for their responsibilities. The command package owns the interaction, the language package evaluates the program, and the existing mucp package implements the wire protocol. The CLI remains one client of the command interface. A common `internal/core` parent would add a directory without establishing a dependency boundary.
+The module name `mu` already identifies the system. Use ordinary words for the jobs inside it. Match the Go package declaration to the last directory in its import path. Reserve MuCI, MuCL and MUCP for the public specifications. An implementation in another language can use its own naming conventions.
 
-| Directory and Go package | Status and boundary |
+| Proposed import path | Go declaration | Responsibility |
+| --- | --- | --- |
+| `mu/internal/command` | `package command` | MuCI. Coordinate input modes, run events, approvals and result actions. Reuse thread and result identities. Keep HTML and device presentation in clients. |
+| `mu/internal/language` | `package language` | MuCL. Own syntax, validation, execution and built-ins. Depend on a narrow resolver and caller supplied by the host. No model, web, storage or domain service imports. |
+| `mu/internal/protocol` | `package protocol` | MUCP. Own message framing, discovery, correlation and binding rules. Keep product handlers outside the protocol. |
+
+The existing HTTPS/JSON implementation is in `internal/mucp`. Rename it in place to `internal/protocol` in a separate implementation change. Update imports, tests and architecture rules together. Do not introduce a second protocol implementation. Preserve `mucp/1`, headers, public endpoints and `proto/mucp/v1`. Run the [MUCP conformance checks](MUCP-CONFORMANCE.md) before and after the move.
+
+Use `protocol` because it defines what an exchange means. A future `network` package would own shared connection or transport mechanics if several bindings needed them. The initial layout needs neither that package nor a generic `core` parent.
+
+| Existing package | Integration |
 | --- | --- |
-| `internal/mucp` · `package mucp` | Existing. Keep the HTTPS/JSON binding and protocol checks here. Keep product handlers out of the protocol. |
-| `internal/language` · `package language` | Proposed. Own the syntax tree, validation, execution and built-ins. Depend on a narrow resolver and caller supplied by the host. No model, web, storage or domain service imports. |
-| `internal/command` · `package command` | Proposed. Coordinate input modes, run events, approvals and result actions. Refer to existing thread and result identities. Keep HTML and device presentation in clients. |
 | `internal/server` · `package server` | Existing. Wire the interpreter, assistant, session store and service bindings. Keep policy in the current authorisation and service layers. |
 | `internal/service`, `internal/tool` | Existing. Reuse service declarations, dispatch and tool exposure. Do not create another registry. |
 | `internal/thread`, `internal/result`, `internal/app` | Existing. Reuse durable messages, typed embeds and the web renderer. |
