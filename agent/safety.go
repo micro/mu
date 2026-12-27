@@ -30,6 +30,21 @@ func safetyRelevant(prompt, draft string, opts QueryOpts) bool {
 
 var errMaskedReview = fmt.Errorf("private content masked: %w", model.ErrSafetyBlocked)
 
+// History is context, never the action being authorised. Supply the same
+// privacy-protected text the model can see. Keep the original turns for
+// local safety detection and never pre-mask a request, tool call or answer.
+func reviewHistory(ctx context.Context, history []QueryMessage) []QueryMessage {
+	session := privacy.From(ctx)
+	if session == nil || len(history) == 0 {
+		return history
+	}
+	out := append([]QueryMessage(nil), history...)
+	for i := range out {
+		out[i].Text = session.Value(out[i].Text, false).(string)
+	}
+	return out
+}
+
 func reviewNativeSafety(ctx context.Context, run nativeRun, opts QueryOpts, prompt, draft string) error {
 	if !safetyRelevant(prompt, draft, opts) {
 		return nil
@@ -43,7 +58,7 @@ func reviewNativeSafety(ctx context.Context, run nativeRun, opts QueryOpts, prom
 		Request string         `json:"request"`
 		History []QueryMessage `json:"history,omitempty"`
 		Draft   string         `json:"draft,omitempty"`
-	}{prompt, opts.History, draft})
+	}{prompt, reviewHistory(ctx, opts.History), draft})
 	if err != nil || len(data) > 96000 {
 		return model.ErrSafetyUnavailable
 	}
@@ -92,7 +107,7 @@ func safetyReply(opts QueryOpts, prompt string, err error) (string, error) {
 	// In a sensitive conversation, offer a safe alternative instead of exposing
 	// an unreviewed draft or pretending a failed moderation call succeeded.
 	if err == errMaskedReview {
-		return "I couldn’t check this response without exposing private details. Try asking without personal information.", nil
+		return "I couldn’t complete the safety check because private details had to be hidden. This can happen even when your question contains no personal information.", nil
 	}
 	if err == model.ErrSafetyUnavailable {
 		return "I couldn't complete the safety check for this request. I can still help with safe information or support. If you're in immediate danger, please contact local emergency services or someone you trust.", nil
