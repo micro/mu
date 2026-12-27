@@ -146,3 +146,26 @@ func TestPrivateCalendarHistoryDoesNotBlockPublicQuestions(t *testing.T) {
 		t.Fatal("current request must still pass exact review")
 	}
 }
+
+func TestNewsPresentationReview(t *testing.T) {
+	ctx := privacy.With(context.Background())
+	for _, tc := range []struct {
+		summary string
+		exact   bool
+	}{
+		{"Public report", true},
+		{"Contact pat@example.org", false},
+		{"api_key:hidden", false},
+	} {
+		items := []result.Item{{Kind: "article", Title: "News about violence", URL: "https://example.org/news", Summary: tc.summary}}
+		draft, err := presentationDraft("Today's news", items)
+		if err != nil || !safetyRelevant("latest news", draft, QueryOpts{}) ||
+			!strings.Contains(draft, tc.summary) || !strings.Contains(draft, items[0].URL) {
+			t.Fatal("the complete news card must reach review")
+		}
+		payload, err := json.Marshal(map[string]string{"request": "latest news", "draft": draft})
+		if err != nil || privacy.ExactReviewJSON(ctx, nativeSafetyReview, string(payload)) != tc.exact {
+			t.Fatal("review must distinguish a reordered news card from a real redaction")
+		}
+	}
+}

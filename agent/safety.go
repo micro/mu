@@ -140,20 +140,39 @@ func safetyToolDraft(call gmai.ToolCall) string {
 	return ""
 }
 
+// presentationDraft serialises generated cards in the same key order as
+// the provider's JSON privacy pass. The draft is nested as a string in
+// the review request, so an ordering difference alone would look like
+// a redaction. Do not transform user text or apply masking here.
+func presentationDraft(answer string, items []result.Item) (string, error) {
+	b, err := json.Marshal(struct {
+		Answer  string        `json:"answer"`
+		Results []result.Item `json:"results"`
+	}{answer, items})
+	if err != nil {
+		return "", err
+	}
+	var fields map[string]any
+	decoder := json.NewDecoder(strings.NewReader(string(b)))
+	decoder.UseNumber()
+	if err := decoder.Decode(&fields); err != nil {
+		return "", err
+	}
+	b, err = json.Marshal(fields)
+	return string(b), err
+}
+
 // Presentation results share the final answer's approval boundary. Review the
 // actual text, titles, links and bodies that would be persisted/rendered, not
 // just the summary. Never hand results to the caller following a rejection.
 func checkedPresentation(opts QueryOpts, prompt, answer string, items []result.Item, review func(string) error) (string, error) {
 	draft := answer
 	if len(items) != 0 {
-		b, err := json.Marshal(struct {
-			Answer  string        `json:"answer"`
-			Results []result.Item `json:"results"`
-		}{answer, items})
+		var err error
+		draft, err = presentationDraft(answer, items)
 		if err != nil {
 			return safetyReply(opts, prompt, model.ErrSafetyUnavailable)
 		}
-		draft = string(b)
 	}
 	if err := review(draft); err != nil {
 		return safetyReply(opts, prompt, err)
