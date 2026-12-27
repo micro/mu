@@ -32,6 +32,7 @@ TALKING TO AN AGENT
   mu agent "what is the btc price?"
 
 COMMON COMMANDS
+  mu apps init my-app            Start a local app (see mu help apps)
   mu agent list                  Agents you can ask
   mu agent create researcher --prompt "Research with sources" --tools web,news
                                  Create an agent on the server
@@ -102,6 +103,10 @@ func printShortHelp(w io.Writer) {
 // The catalogue is a command, because that is what it is: a question about the
 // instance rather than about the binary.
 func runHelp(args []string, rc *ResolvedConfig) int {
+	if len(args) > 0 && args[0] == "apps" && appCommand(args[1:]) {
+		fmt.Print(appsHelp)
+		return 0
+	}
 	if len(args) == 0 {
 		printShortHelp(os.Stdout)
 		return 0

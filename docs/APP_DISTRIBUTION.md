@@ -8,7 +8,64 @@ A connector grants remote API access. The shell provides a filesystem and tools.
 Neither implies the other. Keep private repository credentials outside generated
 code, command arguments and build logs.
 
-## Available today
+## Build an app in your editor
+
+Use your existing coding assistant and Git repository. The CLI takes a single
+self-contained HTML file. Start in an empty parent directory or skip init if
+your project already produces one.
+
+```sh
+mu apps init weekly-list
+cd weekly-list
+mu apps dev
+```
+
+Open the loopback address printed by the CLI. Give your coding assistant this task
+in the project directory.
+
+> Edit index.html to make a weekly shopping list. Include a labelled item
+> field, Add button, checkboxes and a remaining count. Support Enter and
+> a 320px phone screen. Keep CSS and JavaScript inline, use no remote resources,
+> and render user input as text. Test adding two items and checking one.
+> Keep the list in memory for this prototype. Leave deployment to me.
+
+To try a working result first, copy [weekly-list.html](../examples/apps/weekly-list.html)
+over the starter index.html.
+
+Refresh the browser after edits. The preview reads only that file. It runs
+inline scripts in a sandbox without network requests, Micro services or saved
+state. Test any service calls in a private app on your instance.
+
+After reviewing the changes, open a second terminal in the project directory
+and use the same login as other CLI commands.
+
+```sh
+mu login https://micro.mu
+mu apps deploy --new weekly-list
+```
+
+Use your own server origin for self-hosting. The first deployment creates a
+private app and prints its URL. If the address is taken, the server adds a
+suffix. Use the assigned slug for all subsequent edits. For example, if the
+printed URL ends in /apps/weekly-list-2, ask your assistant to add a Clear
+completed action, test again and run
+
+```sh
+mu apps deploy --update weekly-list-2
+```
+
+An update immediately replaces the live HTML and preserves the existing
+visibility and pricing. Check Studio Versions for intervening edits first.
+Use --new only when you want another app. Sharing is a separate action in Micro.
+
+For a repository with a build step, use the same artifact for preview and
+deployment, for example `mu apps dev dist.html` and
+`mu apps deploy --update weekly-list-2 dist.html`. Inline assets and stay
+within 256 KiB. CI can set MU_URL and an Apps-scoped write token in MU_TOKEN.
+Keep the token out of project files, prompts and logs. Deploy only reviewed
+code from a protected branch.
+
+## Studio and Git
 
 - In Studio, open Apps, Versions, Download project. Review inline source for
   secrets before sharing. Follow the [project README](../service/apps/project/README.md)

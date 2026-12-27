@@ -56,6 +56,13 @@ and [clients and protocols](docs/CHANNELS.md). **Account → Clients** shows con
 details for your instance. [Native clients](https://micro.mu/download) use the same account.
 Direct CalDAV and CardDAV sync is planned.
 
+## Build an app in your editor
+
+Run `mu apps init weekly-list`, then `cd weekly-list` and `mu apps dev`.
+Edit the HTML with your preferred coding assistant and refresh the preview.
+After login, `mu apps deploy --new weekly-list` creates a private app.
+[Try the coding assistant example and update the same app](docs/APP_DISTRIBUTION.md#build-an-app-in-your-editor).
+
 ## How Mu runs agents
 
 Go Micro provides the agent harness and service framework. Mu supplies the
