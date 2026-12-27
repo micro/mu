@@ -1,9 +1,11 @@
 # Mu
 
-**Mu is an open-source personal AI workspace built on [Go Micro](https://go-micro.dev).**
+**Your personal AI workspace**
 
-Run agents, give them access to tools and build small apps for the work you do.
-One Go binary includes the server, web workspace and command-line client.
+Manage your inbox, work with agents and build apps in Studio.
+
+Mu is open source and built on [Go Micro](https://go-micro.dev). One Go binary
+includes the server, web workspace and command-line client.
 
 [Try Mu at micro.mu](https://micro.mu) · [Install Mu](docs/INSTALL.md) · [Build on Mu](#build-on-mu)
 
