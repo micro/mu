@@ -37,11 +37,12 @@ func command(r *GitRequest) (string, error) {
 	repo := prefix + "-C " + r.Project + " "
 	switch r.Action {
 	case "clone":
-		parts := strings.Split(r.Repository, "/")
+		remote := strings.TrimSuffix(strings.TrimPrefix(r.Repository, "https://github.com/"), ".git")
+		parts := strings.Split(remote, "/")
 		if len(parts) != 2 || !name.MatchString(parts[0]) || !name.MatchString(parts[1]) {
 			return "", fmt.Errorf("use GitHub owner/repository")
 		}
-		return prefix + "clone -- https://github.com/" + strings.TrimSuffix(r.Repository, ".git") + ".git " + r.Project, nil
+		return prefix + "clone -- https://github.com/" + remote + ".git " + r.Project, nil
 	case "status":
 		return repo + "status --short --branch", nil
 	case "log":
@@ -83,6 +84,6 @@ func Load() {
 	}
 }
 
-var Spec = service.Spec{Name: "code", Handler: new(Server), Scoped: true, Icon: "shell.svg", Page: "/shell", Description: "Work with Git repositories in your workspace", Endpoints: map[string]service.Endpoint{
+var Spec = service.Spec{Name: "code", Handler: new(Server), Scoped: true, Icon: "code.svg", Page: "/code", Description: "Work with Git repositories in your workspace", Endpoints: map[string]service.Endpoint{
 	"Git": {Needs: service.Account, Cost: quota.OpShellRun, Writes: true, Doc: "Clone a public GitHub repository or run status, log, diff, branch, pull or commit in your Shell workspace. Use shell_write and shell_run for edits, tests and explicit git add. Commit only staged files. Check the exit code. Never send a token in the command."},
 }}

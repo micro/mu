@@ -41,6 +41,7 @@ import (
 	"mu/service/bookmarks"
 	"mu/service/browser"
 	"mu/service/chat"
+	"mu/service/code"
 	"mu/service/contacts"
 	"mu/service/docs"
 	"mu/service/files"
@@ -199,8 +200,8 @@ func authRequired() map[string]bool {
 		"/wallet/":           true, // Money: top-up, transfer, Stripe, the price list
 
 		"/apps":      false, // Public - apps directory; auth checked in handler for create/edit
-		"/code":      true,  // The Code agent's front door — see agent/code
-		"/code/":     true,  // and one file out of its workspace
+		"/code":      true,  // Git repositories in the account workspace
+		"/code/":     true,  // Reserved for repository pages
 		"/web":       false, // Public - the open web: search it, read a page from it
 		"/search":    false, // Handler requires account; legacy web links redirect
 		"/web/fetch": false, // Public page, auth checked in handler (paid web fetch)
@@ -444,9 +445,7 @@ func registerRoutes() {
 	// that rendered it. See pricing.go.
 	http.HandleFunc("/pricing", PricingHandler)
 
-	// The Code agent, at the address two pages of /apps have been linking to
-	// since before there was a handler for it. See agent/code.
-	http.HandleFunc("/code", func(w http.ResponseWriter, r *http.Request) { http.Redirect(w, r, "/agent/micro", http.StatusSeeOther) })
+	http.HandleFunc("/code", code.Handler)
 
 	// first-run setup wizard (open only until an admin exists)
 	http.HandleFunc("/setup", setup.Handler)
