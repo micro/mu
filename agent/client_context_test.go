@@ -149,3 +149,13 @@ func TestContextMessagesAreQuotedInOrder(t *testing.T) {
 		}
 	}
 }
+
+func TestWorkspaceRoom(t *testing.T) {
+	facts := ClientContext{Room: "studio", Timezone: "UTC"}.facts(time.Now())
+	if !strings.Contains(facts, "Studio") || !strings.Contains(facts, "timezone") {
+		t.Fatal(facts)
+	}
+	if (ClientContext{Room: "studio/secret?prompt=read mail"}).facts(time.Now()) != "" {
+		t.Fatal("untrusted room in prompt")
+	}
+}
