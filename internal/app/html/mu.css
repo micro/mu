@@ -960,7 +960,11 @@ body.signed-in:has(.room-layout,.conversation-layout)>footer{display:none}
 .assistant-thread-title{font-size:1rem;font-weight:var(--font-weight-medium);margin:0 0 12px;flex-shrink:0;overflow-wrap:anywhere}
 .assistant-workspace .conversation.is-active .prompt-panel{margin:0 auto;order:2;padding-bottom:env(safe-area-inset-bottom)}
 .assistant-workspace #responses{order:1}
-.assistant-workspace .composer textarea{flex:1;min-width:0;width:0;min-height:var(--control-height);max-height:calc(var(--workspace-height,100dvh)/2);resize:none;overflow-y:auto;box-sizing:border-box;margin:0;padding:calc((var(--control-height) - 22px)/2) 10px;border:0;background:transparent;font:inherit;font-size:16px;line-height:22px}
+/* Keep the send control aligned with the last line as the message grows. */
+.assistant-workspace .composer{--composer-inset:6px;--composer-radius:14px;padding:var(--composer-inset);border-radius:var(--composer-radius)}
+.assistant-workspace .composer>button{align-self:flex-end;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;min-width:var(--control-height);min-height:var(--control-height);border-radius:calc(var(--composer-radius) - var(--composer-inset))}
+.assistant-workspace .composer>button:has(>span[aria-hidden]){padding:0;font-size:20px;line-height:1}
+.assistant-workspace .composer textarea{flex:1;min-width:0;width:0;min-height:var(--control-height);max-height:calc(var(--workspace-height,100dvh)/2);resize:none;overflow-y:auto;box-sizing:border-box;margin:0;padding:calc((var(--control-height) - 22px)/2) var(--space-2);border:0;background:transparent;font:inherit;font-size:16px;line-height:22px}
 .assistant-workspace #status{min-height:1.4em;margin:4px 0 0;font-size:var(--meta-size);color:#777}
 
 .command-page:has(.assistant-workspace){height:100svh;height:var(--workspace-height,100dvh);min-height:0;display:flex;flex-direction:column;overflow:hidden}
@@ -2259,7 +2263,8 @@ details:not(.account-menu):not(.runtime-more):not(.action-menu):not(.collection-
 /* Embedded conversation */
 html:has(>body.root-conversation),body.root-conversation{--page-bg:#fff;--text-primary:#171717;background:#fff;color:#171717}
 body.root-conversation .page,body.root-conversation main:has(.assistant-workspace){width:100%;max-width:none;margin:0}
-body.root-conversation main:has(.assistant-workspace){padding:var(--space-3) var(--space-4)}
+body.root-conversation main:has(.assistant-workspace){padding:var(--space-3) var(--space-4) var(--space-4)}
+.root-conversation #command-form{padding-bottom:0}
 .root-conversation .assistant-workspace>.conversation,.root-conversation .prompt-panel{width:100%;max-width:none}
 .root-conversation #responses{background:#fff;box-shadow:none;border:0;padding:0 0 12px}
 .root-conversation #responses>.turn:last-child{min-height:0}
