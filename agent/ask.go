@@ -379,6 +379,14 @@ func Ask(r AskRequest) (Answer, error) {
 		return Answer{Text: reason, Thread: threadID(th)}, nil
 	}
 
+	if th != nil && !r.Public && r.Client == thread.WebClient && len(r.Context.Messages) == 0 &&
+		((th.Root && (r.Agent == "" || r.Agent == DefaultPlatformAgent) && strings.HasPrefix(r.Text, "/studio ")) ||
+			(th.Agent == "studio" && r.Agent == "studio" && strings.HasPrefix(r.Text, "/micro "))) {
+		text := studioHandoff(r)
+		recordAnswer(r.Account, th.ID, text, "", r.As, r.AnswerRef)
+		return Answer{Text: text, Thread: th.ID}, nil
+	}
+
 	// Personal notices are service records, never model instructions. Only
 	// private web conversations can consult them here. Mail authenticates
 	// its envelope separately and replies into the original mailbox.
