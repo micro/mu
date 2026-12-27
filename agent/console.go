@@ -278,7 +278,7 @@ func consoleBody(owner, selected, session, agentName, description, initial, head
 			attached = `<section class="record-card"><h2>Brief</h2><p>` + html.EscapeString(entry.Text) + `</p><a href="/brief?id=` + entry.ID() + `">Sources and details</a></section>`
 		}
 	}
-	toolbar := `<div class="assistant-toolbar"><span class="assistant-name">` + html.EscapeString(agentName) + `</span><details class="action-menu"><summary class="mini-btn" aria-label="Chat actions">⋯</summary><div class="action-menu-items"><a class="menu-item" href="` + html.EscapeString(basePath) + `?new=1">New chat</a><a class="menu-item" href="/chats?agent=` + url.QueryEscape(SlugFor(owner, selected)) + `">` + html.EscapeString(agentName) + ` chats</a>`
+	toolbar := `<div class="assistant-toolbar"><span class="assistant-name">` + html.EscapeString(agentName) + `</span><details class="action-menu"><summary class="mini-btn" aria-label="Chat actions">Actions</summary><div class="action-menu-items"><a class="menu-item" href="` + html.EscapeString(basePath) + `?new=1">New chat</a><a class="menu-item" href="/chats?agent=` + url.QueryEscape(SlugFor(owner, selected)) + `">` + html.EscapeString(agentName) + ` chats</a>`
 
 	saved, token := false, ""
 	if t := thread.Get(owner, session); t != nil {
