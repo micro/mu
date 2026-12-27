@@ -133,13 +133,7 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 	app.Respond(w, r, app.Response{Title: "Home", HTML: `<div class="page-stack">` + body + `</div>`})
 }
 
-func tabs(active string) string {
-	return app.ViewNavigation("Home views", active, []app.ViewLink{
-		{Key: "overview", Label: "Overview", URL: "/home"},
-		{Key: "feed", Label: "Feed", URL: "/home?view=feed"},
-		{Key: "library", Label: "Library", URL: "/home/library"},
-	}, false)
-}
+func tabs(active string) string { return app.HomeViews(active) }
 
 func weatherLine(owner string) string {
 	lat, lon, located := auth.Located(owner)
