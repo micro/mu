@@ -167,12 +167,18 @@ func TestConversationSurfacesBrowser(t *testing.T) {
 			chromedp.Evaluate(`(()=>{
 				const button = document.querySelector('header .ask-trigger[aria-expanded=true]');
 				const rect = button.getBoundingClientRect();
-				return rect.width >= 44 && rect.height >= 44;
+				const icon = button.querySelector('svg');
+				const avatar = document.querySelector('header .account-avatar').getBoundingClientRect();
+				const circle = icon.getBoundingClientRect();
+				return rect.width >= 44 && rect.height >= 44 &&
+					circle.width === avatar.width && circle.height === avatar.height &&
+					getComputedStyle(icon).borderRadius === '50%' &&
+					getComputedStyle(button).backgroundColor === 'rgba(0, 0, 0, 0)';
 			})()`, &compact),
 			chromedp.Click("[data-ask-close]", chromedp.ByQuery),
 			chromedp.WaitNotVisible("#micro-chat", chromedp.ByQuery),
 		); err != nil || !compact {
-			t.Fatalf("width %d: header should open and close Ask Micro with a 44px target: %v", width, err)
+			t.Fatalf("width %d: expected avatar-sized Ask Micro circle inside a transparent 44px target: %v", width, err)
 		}
 		var hidden bool
 		if err := chromedp.Run(ctx, chromedp.Evaluate(`document.querySelector('[data-save-conversation] button').getClientRects().length===0`, &hidden)); err != nil {
