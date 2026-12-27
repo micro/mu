@@ -704,7 +704,13 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 			const d=document.querySelector('[data-ask-frame]').contentDocument;
 			const style=selector=>d.defaultView.getComputedStyle(d.querySelector(selector));
 			const reply=style('.answer .message-body');
-			return reply.fontSize==='16px' && reply.lineHeight==='26px' &&
+			const box=d.querySelector('.composer').getBoundingClientRect();
+			const send=d.querySelector('#send').getBoundingClientRect();
+			const inset=box.right-send.right;
+			return Math.abs(box.left-(d.defaultView.innerHeight-box.bottom))<1 &&
+				send.width===send.height && send.width>=44 &&
+				Math.abs(box.bottom-send.bottom-inset)<1 && inset>=6 &&
+				reply.fontSize==='16px' && reply.lineHeight==='26px' &&
 				style('.request .message-body').fontSize==='16px' &&
 				style('.composer textarea').fontSize==='16px' && style('.turn .ib-at').fontSize==='13px';
 		})()`, &readable),
@@ -721,7 +727,7 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 		t.Fatalf("Micro dialog lost conversation history: %v", err)
 	}
 	if !readable {
-		t.Fatal("reopened chat must preserve reading size, line height and metadata scale")
+		t.Fatal("reopened chat must preserve text sizing, equal composer margins and a square send target")
 	}
 
 	// A fresh no-model install keeps the same responsive Home shell but does
