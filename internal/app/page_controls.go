@@ -44,13 +44,22 @@ func PageControls(description, tabs, controls string) string {
 	return body + `</div>`
 }
 
+func HomeViews(active string) string {
+	return ViewNavigation("Home views", active, []ViewLink{
+		{Key: "overview", Label: "Overview", URL: "/home"},
+		{Key: "feed", Label: "Feed", URL: "/home?view=feed"},
+		{Key: "apps", Label: "Apps", URL: "/apps"},
+		{Key: "library", Label: "Library", URL: "/home/library"},
+	}, false)
+}
+
 // AppViews separates personal use, discovery and the curated Kids experience.
 func AppViews(active string) string {
-	return ViewNavigation("App views", active, []ViewLink{
+	return HomeViews("apps") + ViewNavigation("App views", active, []ViewLink{
 		{Key: "explore", Label: "Explore", URL: "/apps"},
 		{Key: "mine", Label: "My apps", URL: "/apps?view=mine"},
 		{Key: "kids", Label: "Kids", URL: "/home?view=kids"},
-	}, false)
+	}, true)
 }
 
 // ViewPicker keeps the current filter visible and sibling links available
