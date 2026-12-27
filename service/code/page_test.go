@@ -14,7 +14,7 @@ func TestGitPage(t *testing.T) {
 	if Spec.Page != "/code" || Spec.Icon == shell.Spec.Icon || shell.Spec.Page != "/shell" {
 		t.Fatal("Code and Shell must have distinct pages and icons")
 	}
-	body := workspace("token", "mu", gitResult(GitRequest{Project: "mu", Action: "diff"}, GitResponse{Output: "<script>alert(1)</script>"}))
+	body := workspace("token", "mu", gitResult(GitRequest{Project: "mu", Action: "diff"}, GitResponse{Output: "<script>alert(1)</script>"}), "")
 	for _, s := range []string{`method="post" action="/code"`, `name="_csrf"`, `value="mu"`, `value="pull"`, `value="clone"`, "&lt;script&gt;"} {
 		if !strings.Contains(body, s) {
 			t.Fatal(s)
@@ -32,7 +32,7 @@ func TestGitPage(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, method := range []string{"GET", "POST"} {
-		r := httptest.NewRequest(method, "/code", nil)
+		r := httptest.NewRequest(method, "/code?view=git", nil)
 		r.AddCookie(&http.Cookie{Name: "session", Value: session.Token})
 		w := httptest.NewRecorder()
 		Handler(w, r)

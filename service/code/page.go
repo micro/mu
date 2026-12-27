@@ -50,6 +50,25 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 	}
+	q := r.URL.Query()
+	repo := q.Get("repo")
+	view := q.Get("view")
+	if (r.Method == http.MethodGet && view != "git") || (r.Method == http.MethodPost && view == "search") {
+		ctx := service.WithAccount(r.Context(), acc.ID)
+		query := strings.TrimSpace(r.PostForm.Get("q"))
+		if len(query) > 256 {
+			app.BadRequest(w, r, "Search up to 256 bytes.")
+			return
+		}
+		var body string
+		if repo != "" {
+			body = repository(ctx, repo, q.Get("path"))
+		} else {
+			body = browse(ctx, auth.CSRFToken(r), q.Get("language"), query)
+		}
+		app.Respond(w, r, app.Response{Title: "Code", Description: Spec.Description, HTML: `<div class="page-stack">` + body + `</div>`})
+		return
+	}
 	body := ""
 	if !shell.Configured() {
 		body = app.Problem("Git needs a workspace on this server. " + container.Reason())
@@ -68,9 +87,9 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 				result = gitResult(req, rsp)
 			}
 		}
-		body = workspace(auth.CSRFToken(r), req.Project, result)
+		body = workspace(auth.CSRFToken(r), req.Project, result, repo)
 	}
-	app.Respond(w, r, app.Response{Title: "Code", Description: Spec.Description, HTML: `<div class="page-stack">` + body + `</div>`})
+	app.Respond(w, r, app.Response{Title: "Code", Description: Spec.Description, HTML: `<div class="page-stack"><a href="/code">Back to Code</a>` + body + `</div>`})
 }
 
 func gitResult(req GitRequest, rsp GitResponse) string {
@@ -85,7 +104,10 @@ func gitResult(req GitRequest, rsp GitResponse) string {
 	return status
 }
 
-func workspace(token, project, result string) string {
+func workspace(token, project, result, repo string) string {
+	if !validRepo(repo) {
+		repo = ""
+	}
 	form := `<form class="form" method="post" action="/code">` + app.CSRFField(token)
 	cost := ""
 	if quota.Charging() {
@@ -97,7 +119,7 @@ func workspace(token, project, result string) string {
 		cost = app.Note(fmt.Sprintf("Each Git command costs %d %s.", n, unit))
 	}
 	clone := app.Section("Clone from GitHub", form+
-		app.Field{Name: "repository", Label: "Public repository", Placeholder: "micro/mu", Required: true, Wide: true}.HTML()+
+		app.Field{Name: "repository", Value: repo, Label: "Public repository", Placeholder: "micro/mu", Required: true, Wide: true}.HTML()+
 		app.Field{Name: "project", Label: "Folder (optional)", Placeholder: "Defaults to the repository name", Max: 100, Wide: true}.HTML()+
 		`<div class="form-actions"><button name="action" value="clone">Clone</button></div></form>`)
 	local := app.Section("Workspace", form+
