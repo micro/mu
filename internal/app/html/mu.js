@@ -366,6 +366,8 @@ if (typeof document !== "undefined") {
  function close(restore=true){
    if(!dialog.open)return;
    triggers.forEach(el=>el.setAttribute('aria-expanded','false'));
+   // Capture the visible offset before display:none collapses the frame.
+   frame.contentDocument?.dispatchEvent(new Event('mu-before-hide'));
    dialog.close();
    dialog.hidden=true;
    notify();
@@ -445,13 +447,37 @@ const root=form.dataset.root==='true';
 let panelVisible=true;
 let resumePanel=null;
 if(root){
- window.addEventListener('message',e=>{if(e.origin===location.origin&&e.source===window.parent&&e.data?.type==='mu-root-visibility'){panelVisible=e.data.visible===true;if(panelVisible&&resumePanel){resumePanel();resumePanel=null;}}});
+ window.addEventListener('message',e=>{if(e.origin===location.origin&&e.source===window.parent&&e.data?.type==='mu-root-visibility'){panelVisible=e.data.visible===true;if(panelVisible)requestAnimationFrame(restorePosition);if(panelVisible&&resumePanel){resumePanel();resumePanel=null;}}});
  window.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();window.parent.postMessage({type:'mu-root-close'},location.origin);}});
- const scrollKey='micro-root-scroll:'+JSON.stringify(form.dataset.account);
- let restored=false;
- const saveScroll=()=>{if(restored)try{sessionStorage.setItem(scrollKey,String(log.scrollTop));}catch{}};
- log.addEventListener('scroll',saveScroll);window.addEventListener('pagehide',saveScroll);
- requestAnimationFrame(()=>{let saved=null;try{saved=sessionStorage.getItem(scrollKey);}catch{}if(saved!==null)log.scrollTop=Number(saved)||0;else anchorQuestion();restored=true;form.dataset.scrollReady='true';});
+ const scrollKey='micro-reading:'+JSON.stringify([form.dataset.account,form.dataset.thread]);
+ let top=null,ready=false;
+ try{const saved=sessionStorage.getItem(scrollKey);if(saved!==null&&Number.isFinite(+saved))top=+saved;}catch{}
+ function savePosition(){
+   if(!ready||!panelVisible||!log.clientHeight)return;
+   top=log.scrollHeight-log.clientHeight-log.scrollTop<=12?null:log.scrollTop;
+   try{if(top===null)sessionStorage.removeItem(scrollKey);else sessionStorage.setItem(scrollKey,String(top));}catch{}
+ }
+ function restorePosition(){
+   if(!panelVisible||!log.clientHeight)return;
+   log.scrollTop=top??log.scrollHeight;
+   ready=true;
+   form.dataset.scrollReady='true';
+ }
+ document.addEventListener('mu-before-hide',savePosition);
+ log.addEventListener('scroll',savePosition);
+ window.addEventListener('pagehide',savePosition);
+ new ResizeObserver(restorePosition).observe(log);
+ requestAnimationFrame(restorePosition);
+ // Only send a known workspace area, never a URL, page text or object ID.
+ function currentRoom(){
+   try{
+     const page=window.parent.location;
+     const area=page.pathname.split('/')[1]||'home';
+     if(area==='home'&&new URLSearchParams(page.search).get('view')==='feed')return 'feed';
+     if(['home','feed','inbox','mail','work','studio','apps','agents','agent','services','account','admin'].includes(area))return area;
+   }catch{}
+ }
+ form.currentRoom=currentRoom;
 }
 
 const sizeInput=fitComposer(input);
@@ -544,11 +570,11 @@ async function assistant(command,answer,version){
 
  const key=receiptKey();
  if(!receipt||receipt.text!==command||receipt.thread!==thread)receipt=savedReceipt(key);
- if(!receipt||receipt.text!==command||receipt.thread!==thread)receipt={text:command,thread,id:crypto.randomUUID(),at:Date.now()};
+ if(!receipt||receipt.text!==command||receipt.thread!==thread)receipt={text:command,thread,id:crypto.randomUUID(),at:Date.now(),room:form.currentRoom?.()};
  try{sessionStorage.setItem(key,JSON.stringify(receipt));}catch{}
  const pendingReceipt=receipt;
  submission=(async()=>{
-  const response=await fetch('/agent',{method:'POST',credentials:'same-origin',signal:AbortSignal.timeout(15000),headers:{'Content-Type':'application/json',Accept:'application/vnd.micro.queued+json','X-CSRF-Token':decodeURIComponent((document.cookie.match(/(?:^|; )csrf_token=([^;]+)/)||[])[1]||'')},body:JSON.stringify({prompt:command,context_id:pendingReceipt.thread,agent:form.dataset.agent||'',message_id:pendingReceipt.id})});
+  const response=await fetch('/agent',{method:'POST',credentials:'same-origin',signal:AbortSignal.timeout(15000),headers:{'Content-Type':'application/json',Accept:'application/vnd.micro.queued+json','X-CSRF-Token':decodeURIComponent((document.cookie.match(/(?:^|; )csrf_token=([^;]+)/)||[])[1]||'')},body:JSON.stringify({prompt:command,context:pendingReceipt.room?{room:pendingReceipt.room}:undefined,context_id:pendingReceipt.thread,agent:form.dataset.agent||'',message_id:pendingReceipt.id})});
   if(!response.ok)throw Error(await failure(response));
   const result=await response.json();thread=result.thread;remember(result.title);receipt=null;try{sessionStorage.removeItem(key);}catch{}form.dispatchEvent(new Event('message-accepted'));
  })();
