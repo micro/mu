@@ -141,7 +141,7 @@ var Spec = service.Spec{
 	Description: "Videos from YouTube",
 	Page:        "/video",
 	Icon:        "video.png",
-	Card:        service.Timed(func() (string, time.Time) { return Latest(), CardAt() }),
+	Card:        service.Timed(func() (string, time.Time) { return Latest(), CardAt() }).Cached(),
 	Endpoints: map[string]service.Endpoint{
 		"Read": {Doc: "Read the metadata and description of one video already discovered by this instance. No transcript is available"},
 		"List": {Aliases: []string{"video", "videos"}, Doc: "Read the latest videos from curated channels"},
