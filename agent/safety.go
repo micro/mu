@@ -3,6 +3,7 @@ package agent
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"strings"
 
 	gmai "go-micro.dev/v6/model"
@@ -27,6 +28,8 @@ func safetyRelevant(prompt, draft string, opts QueryOpts) bool {
 	return false
 }
 
+var errMaskedReview = fmt.Errorf("private content masked: %w", model.ErrSafetyBlocked)
+
 func reviewNativeSafety(ctx context.Context, run nativeRun, opts QueryOpts, prompt, draft string) error {
 	if !safetyRelevant(prompt, draft, opts) {
 		return nil
@@ -48,7 +51,7 @@ func reviewNativeSafety(ctx context.Context, run nativeRun, opts QueryOpts, prom
 	// in the request, action or presented result. A verdict over a masked
 	// representation cannot authorise the original. Never bypass privacy.
 	if !privacy.ExactReviewJSON(ctx, nativeSafetyReview, string(data)) {
-		return model.ErrSafetyBlocked
+		return errMaskedReview
 	}
 	// Use exactly the selected provider, credential and endpoint. No private
 	// conversation is routed to a different moderator/provider. Do not attach
@@ -88,6 +91,9 @@ func safetyReply(opts QueryOpts, prompt string, err error) (string, error) {
 	}
 	// In a sensitive conversation, offer a safe alternative instead of exposing
 	// an unreviewed draft or pretending a failed moderation call succeeded.
+	if err == errMaskedReview {
+		return "I couldn’t check this response without exposing private details. Try asking without personal information.", nil
+	}
 	if err == model.ErrSafetyUnavailable {
 		return "I couldn't complete the safety check for this request. I can still help with safe information or support. If you're in immediate danger, please contact local emergency services or someone you trust.", nil
 	}

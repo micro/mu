@@ -14,6 +14,7 @@ import (
 	"mu/internal/app"
 	"mu/internal/auth"
 	"mu/internal/quota"
+	"mu/internal/userdb"
 )
 
 // Send texts somebody, charging the caller for what it costs.
@@ -34,6 +35,37 @@ func Send(owner, to, text string) (*Message, error) {
 // same refusals, and the four things that differ are read from the channel
 // rather than branched on at each site.
 func SendOn(channel Channel, owner, to, text string) (*Message, error) {
+	return sendMessage(channel, owner, to, text, "")
+}
+
+// ReplyOn is only for the agent event consumer. Its durable event receipt
+// reserves execution before sending. Separate arrivals can have identical replies.
+func ReplyOn(channel Channel, owner, to, text, arrival string) (*Message, error) {
+	if arrival == "" {
+		return nil, fmt.Errorf("missing incoming message")
+	}
+	return sendMessage(channel, owner, to, text, arrival)
+}
+
+func checkReply(channel Channel, owner, number, arrival string) error {
+	r, err := userdb.Get(ns, owner, msgs, arrival)
+	if err != nil || r == nil || r.Owner != owner || r.Data["direction"] != "in" || r.Data["verified_owner"] != true || r.Data["channel"] != string(channel) || r.Data["number"] != number {
+		return fmt.Errorf("invalid incoming message")
+	}
+	if known, ok := KnownSender(number); !ok || known != owner {
+		return fmt.Errorf("sender no longer verified")
+	}
+	prior, err := userdb.List(ns, owner, msgs, "mine", map[string]interface{}{"reply_to": arrival}, "", "", 1)
+	if err != nil {
+		return err
+	}
+	if len(prior) > 0 {
+		return fmt.Errorf("already answered incoming message")
+	}
+	return nil
+}
+
+func sendMessage(channel Channel, owner, to, text, arrival string) (*Message, error) {
 	if channel == ChannelWhatsApp && !WhatsAppEnabled() {
 		return nil, fmt.Errorf("WhatsApp is disabled on this instance")
 	}
@@ -102,7 +134,11 @@ func SendOn(channel Channel, owner, to, text string) (*Message, error) {
 		return nil, fmt.Errorf("this instance only sends to numbers you already know: add %s to your "+
 			"contacts first, or verify it as your own", number)
 	}
-	if Repeated(owner, number, text) {
+	if arrival != "" {
+		if err := checkReply(channel, owner, number, arrival); err != nil {
+			return nil, err
+		}
+	} else if Repeated(owner, number, text) {
 		return nil, fmt.Errorf("that exact message went to %s a moment ago", number)
 	}
 	// After the caller's own mistakes, because this one is the operator's: a
@@ -184,7 +220,7 @@ func SendOn(channel Channel, owner, to, text string) (*Message, error) {
 	// sent a message and this record's id to whoever read the history back —
 	// and a delivery receipt, which names the provider's id and nothing else,
 	// had nothing to match against.
-	m := recordOn(channel, owner, "out", number, text, segments, id)
+	m := storeMessage(channel, owner, "out", number, text, segments, id, false, arrival)
 	noteSend(owner, m.ID, id)
 	return m, nil
 }

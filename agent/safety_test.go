@@ -98,6 +98,17 @@ func TestSensitiveReviewFailsClosedBeforeProviderWhenContentMasked(t *testing.T)
 	} {
 		if err := reviewNativeSafety(ctx, nativeRun{}, QueryOpts{}, "Please summarize", draft); !errors.Is(err, model.ErrSafetyBlocked) {
 			t.Fatalf("masked review reached provider: %v", err)
+		} else if reply, _ := safetyReply(QueryOpts{}, "Please summarize", err); !strings.Contains(reply, "private details") {
+			t.Fatal(reply)
 		}
+	}
+}
+
+func TestPhoneConversation(t *testing.T) {
+	if !presenceCheck("you there") || presenceCheck("are you there? send my mail") || presenceCheck("give me market info") {
+		t.Fatal("presence match")
+	}
+	if safetyRelevant("give me market info", "", QueryOpts{History: []QueryMessage{{Role: "user", Text: "you there"}, {Role: "assistant", Text: "Yes, I’m here."}}}) {
+		t.Fatal("unrelated safety review")
 	}
 }
