@@ -20,7 +20,6 @@ import (
 	"mu/agent/digest"
 	"mu/agent/micro"
 	"mu/agent/modbot"
-	"mu/apps"
 	webclient "mu/client/web"
 	help "mu/docs"
 	"mu/home"
@@ -423,8 +422,8 @@ func registerRoutes() {
 	http.HandleFunc("/home", home.Handler)
 	http.HandleFunc("/studio", studio.Handler)
 	http.HandleFunc("/brief", agent.BriefHandler)
-	http.HandleFunc("/home/apps", apps.AppsHandler)
-	http.HandleFunc("/studio/continue", apps.AppsHandler)
+	http.HandleFunc("/home/apps", home.AppsHandler)
+	http.HandleFunc("/studio/continue", home.AppsHandler)
 	http.HandleFunc("/home/library", home.LibraryHandler)
 	http.HandleFunc("/mucp", MUCPHandler)
 	http.Handle("/app/", http.StripPrefix("/app", webclient.Handler()))
@@ -656,8 +655,8 @@ func registerRoutes() {
 	http.HandleFunc("/routes", routes.Handler)
 
 	// serve apps
-	http.HandleFunc("/apps", apps.Handler)
-	http.HandleFunc("/apps/", apps.Handler)
+	http.HandleFunc("/apps", home.AppPage)
+	http.HandleFunc("/apps/", home.AppPage)
 
 	// Writing one. A door onto the apps service rather than a service of its
 	// own: the output is an app, the store is apps, and a service named for an
