@@ -547,6 +547,25 @@ The four sources, strongest first:
 A token belongs to the instance that issued it, so changing the address
 without changing the token gets you a 401 — `mu login <url>` does both.
 
+#### Funding the local x402 payer
+
+Run `mu x402 key` to see the **public address** and Base USDC balance of the
+local key used by `mu agent` and `mu x402 call`. The `mu wallet` service
+manages a separate server wallet. Keep the local key file private.
+
+If the balance is unavailable, check again later. If you already sent funds,
+check the transaction status before considering another transfer.
+
+For a confirmed zero balance, the simplest route is a direct transfer of
+native USDC on Base to the displayed address. Starting with Solana USDC?
+Choose a cross-chain transfer with Solana USDC as the source and native
+Base USDC as the destination. Verify the recipient against the local public
+address, check fees and the net amount, then approve in your source wallet.
+The payer needs no ETH for x402 settlement. Funding can incur separate fees.
+
+After the transfer completes, run `mu x402 key` again with the same key path
+and confirm the balance before calling priced tools.
+
 ### Object storage and generation policy
 
 | Variable | Default | What it does |
