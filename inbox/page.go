@@ -493,7 +493,7 @@ func inboxReaderToolbar(r *http.Request, t *thread.Thread, all []thread.Thread) 
 	}
 	return `<nav class="ib-toolbar" aria-label="Inbox message controls">` +
 		app.TextLink("Inbox", inboxURL(r, "")) +
-		`<div class="ib-toolbar-actions"><details class="action-menu"><summary class="mini-btn" aria-label="Message actions">⋯</summary><div class="action-menu-items">` +
+		`<div class="ib-toolbar-actions"><details class="action-menu"><summary class="mini-btn" aria-label="Message actions">Actions</summary><div class="action-menu-items">` +
 		app.ConversationSave(t.ID, t.Saved, auth.CSRFToken(r), inboxURL(r, t.ID)) +
 		unreadButton(r, t.ID) + deleteButton(r, t.ID) +
 		`</div></details><div class="ib-pager" aria-label="Previous and next messages">` +
