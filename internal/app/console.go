@@ -92,9 +92,10 @@ func shellHTML(title, body string, acc *auth.Account, returnTo ...string) string
 	askTrigger := ""
 	if acc != nil {
 		recent = RecentContext(acc.ID)
-		askTrigger = `<button type="button" class="ask-trigger" data-ask-open aria-haspopup="dialog" aria-controls="micro-chat" aria-expanded="false" title="Ask Micro" aria-label="Ask Micro">` + lineIcon("M5 4h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-5 3v-3a2 2 0 0 1-1-2V6a2 2 0 0 1 2-2Z") + `</button>`
+		askTrigger = `<button type="button" class="ask-trigger" data-ask-open aria-haspopup="dialog" aria-controls="micro-chat" aria-expanded="false" title="Ask Micro" aria-label="Ask Micro">` + lineIcon("M16 12a4 4 0 1 1-8 0 4 4 0 1 1 8 0M16 8v5.5c0 4.5 6 3.5 6-1.5a10 10 0 1 0-5 8.66") + `</button>`
 		assistant = `<style>
 .ask-trigger,.ask-panel-header button{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;padding:0;border:0;background:transparent;color:inherit;box-shadow:none}
+.ask-trigger svg{width:22px;height:22px;stroke-width:2}
 .ask-trigger[aria-expanded=true]{background:var(--surface-active)}
 dialog.ask-panel{position:fixed;inset:var(--chat-top,52px) 0 auto auto;padding:0;margin:0;width:min(480px,60vw);height:calc(var(--workspace-height,100dvh) - var(--chat-top,52px) - var(--chat-bottom,0px));max-width:none;max-height:none;box-sizing:border-box;color:inherit;border:0;border-left:1px solid var(--border);border-radius:0;box-shadow:-6px 0 20px rgb(0 0 0 / 6%)}
 .ask-panel .ask-panel-header{padding:0 4px 0 16px}

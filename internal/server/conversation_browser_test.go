@@ -161,6 +161,19 @@ func TestConversationSurfacesBrowser(t *testing.T) {
 			t.Errorf("width %d: expected compact agent toolbar without Android link: %v", width, err)
 		}
 		capture(fmt.Sprintf("chat-closed-%d", width))
+		if err := chromedp.Run(ctx,
+			chromedp.Click("header .ask-trigger", chromedp.ByQuery),
+			chromedp.WaitVisible("#micro-chat[open]", chromedp.ByQuery),
+			chromedp.Evaluate(`(()=>{
+				const button = document.querySelector('header .ask-trigger[aria-expanded=true]');
+				const rect = button.getBoundingClientRect();
+				return rect.width >= 44 && rect.height >= 44;
+			})()`, &compact),
+			chromedp.Click("[data-ask-close]", chromedp.ByQuery),
+			chromedp.WaitNotVisible("#micro-chat", chromedp.ByQuery),
+		); err != nil || !compact {
+			t.Fatalf("width %d: header should open and close Ask Micro with a 44px target: %v", width, err)
+		}
 		var hidden bool
 		if err := chromedp.Run(ctx, chromedp.Evaluate(`document.querySelector('[data-save-conversation] button').getClientRects().length===0`, &hidden)); err != nil {
 			t.Fatal(err)
