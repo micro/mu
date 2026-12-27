@@ -427,6 +427,13 @@ func Ask(r AskRequest) (Answer, error) {
 		}
 	}
 
+	// A presence check only confirms that this transport can reach Micro.
+	if r.Agent == "" && (r.Client == thread.WhatsAppClient || r.Client == thread.SMSClient) && presenceCheck(r.Text) {
+		const reply = "Yes, I’m here."
+		recordAnswer(r.Account, threadID(th), reply, "", r.As, r.AnswerRef)
+		return Answer{Text: reply, Thread: threadID(th)}, nil
+	}
+
 	via := r.Via
 	via.Client, via.Thread = th.Client, th.Key
 	id := rootID
@@ -632,4 +639,12 @@ func privateNoticeAnswer(account, id, text string) string {
 		return modbot.PrivateReply(account, text, "")
 	}
 	return ""
+}
+
+func presenceCheck(text string) bool {
+	switch strings.TrimRight(strings.ToLower(strings.TrimSpace(text)), "?.!") {
+	case "you there", "are you there":
+		return true
+	}
+	return false
 }
