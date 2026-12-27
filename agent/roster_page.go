@@ -367,13 +367,7 @@ func entryRow(e entry) string {
 	if e.Admin {
 		actions = append(actions, app.ViewLink{Label: "Edit", URL: "/studio?view=agents&id=" + url.QueryEscape(e.ID)})
 	}
-	if e.Chat != "" && len(actions) > 0 {
-		b.WriteString(app.LinkMenu("Agent actions", actions))
-	} else {
-		for _, a := range actions {
-			b.WriteString(app.TextLink(a.Label, a.URL))
-		}
-	}
+	b.WriteString(app.ActionLinks(actions))
 	b.WriteString(e.Extra + `</div></div></div>`)
 	return b.String()
 }

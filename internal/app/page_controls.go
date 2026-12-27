@@ -63,23 +63,28 @@ func ViewPicker(label, active string, links []ViewLink) string {
 			break
 		}
 	}
-	return linkPicker(label+": "+current, current, &active, links)
+	return linkPicker(label+": "+current, current, active, links)
 }
 
-func LinkMenu(label string, links []ViewLink) string {
-	return linkPicker(label, "⋯", nil, links)
-}
-
-func linkPicker(label, summary string, active *string, links []ViewLink) string {
-	var b strings.Builder
-	class := "action-menu view-picker"
-	if active == nil {
-		class = "action-menu record-actions-menu"
+// ActionLinks keeps destinations visible and lets the surrounding action row wrap.
+func ActionLinks(links []ViewLink) string {
+	if len(links) == 0 {
+		return ""
 	}
-	b.WriteString(`<details class="` + class + `"><summary class="mini-btn" aria-label="` + html.EscapeString(label) + `">` + html.EscapeString(summary) + `</summary><div class="action-menu-items">`)
+	var b strings.Builder
+	b.WriteString(`<span class="action-links">`)
+	for _, link := range links {
+		b.WriteString(`<a class="link-button" href="` + html.EscapeString(link.URL) + `">` + html.EscapeString(link.Label) + `</a>`)
+	}
+	return b.String() + "</span>"
+}
+
+func linkPicker(label, summary, active string, links []ViewLink) string {
+	var b strings.Builder
+	b.WriteString(`<details class="action-menu view-picker"><summary class="mini-btn" aria-label="` + html.EscapeString(label) + `">` + html.EscapeString(summary) + `</summary><div class="action-menu-items">`)
 	for _, v := range links {
 		current := ""
-		if active != nil && *active == v.Key {
+		if active == v.Key {
 			current = ` aria-current="page"`
 		}
 		b.WriteString(`<a class="menu-item" href="` + html.EscapeString(v.URL) + `"` + current + `>` + html.EscapeString(v.Label) + `</a>`)

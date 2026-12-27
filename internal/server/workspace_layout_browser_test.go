@@ -353,6 +353,16 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 				}
 			}
 			if route == "/agents" {
+				var direct bool
+				if err := chromedp.Run(ctx, chromedp.Evaluate(`(()=>{
+					const links=[...document.querySelectorAll('main .directory-row a[href^="/agent/connect?"]')];
+					return links.length>0 && links.every(a=>{
+						const r=a.getBoundingClientRect();
+						return !a.closest('details') && r.width>0 && r.left>=0 && r.right<=innerWidth;
+					});
+				})()`, &direct)); err != nil || !direct {
+					t.Fatalf("Connect must be a visible link at %dpx: %v", width, err)
+				}
 				if width <= 700 {
 					var compact bool
 					if err := chromedp.Run(ctx, chromedp.Evaluate(`(()=>{

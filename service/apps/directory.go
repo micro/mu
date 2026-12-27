@@ -201,7 +201,7 @@ func appDirectory(w http.ResponseWriter, r *http.Request, list []*App, viewer *a
 			if shortcutErr == nil {
 				b.WriteString(shortcutControl(a, owner, shortcutIDs, auth.CSRFToken(r), "explore"))
 			}
-			fmt.Fprintf(&b, `%s<details class="action-menu record-actions-menu"><summary class="mini-btn" aria-label="Actions for %s">⋯</summary><div class="action-menu-items">`, deviceInstall(a), html.EscapeString(a.Name))
+			fmt.Fprintf(&b, `%s<details class="action-menu record-actions-menu"><summary class="mini-btn" aria-label="Actions for %s">Actions</summary><div class="action-menu-items">`, deviceInstall(a), html.EscapeString(a.Name))
 			if owner != "" && !isManagedXYZ(a) && (owner == a.AuthorID || admin) {
 				fmt.Fprintf(&b, `<a class="menu-item" href="/apps/%s/edit">Edit</a>`, slug)
 				if owner == a.AuthorID {

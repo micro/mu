@@ -15,7 +15,7 @@ type Action struct {
 	Class   string
 }
 
-// ItemControls renders a ⋯ dropdown with all applicable controls for a content item.
+// ItemControls renders an Actions menu with all applicable controls for a content item.
 func ItemControls(userID string, isAdmin bool, contentType, contentID, authorID, editURL, deleteURL string) string {
 	return renderMenu(itemActions(userID, isAdmin, contentType, contentID, authorID, editURL, deleteURL))
 }
@@ -91,13 +91,13 @@ func contentURL(contentType, contentID string) string {
 	}
 }
 
-// renderMenu renders a ⋯ button with a dropdown containing all actions.
+// renderMenu renders an Actions button with a dropdown containing all actions.
 func renderMenu(actions []Action) string {
 	if len(actions) == 0 {
 		return ""
 	}
 
-	return `<details class="action-menu"><summary class="mini-btn" aria-label="More actions">⋯</summary><div class="action-menu-items">` +
+	return `<details class="action-menu"><summary class="mini-btn" aria-label="More actions">Actions</summary><div class="action-menu-items">` +
 		renderMenuItems(actions) + `</div></details>`
 }
 
