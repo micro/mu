@@ -7,11 +7,14 @@ package server
 // the entry is the place to say it.
 
 import (
+	"bytes"
+	_ "embed"
 	"encoding/json"
 	host402 "mu/x402"
 	"mu/x402/billing"
 	"net/http"
 	"strings"
+	"time"
 
 	"mu/account"
 	"mu/admin"
@@ -252,6 +255,10 @@ func registerRoutes() {
 	startDownloadRefresh()
 	http.HandleFunc("/download", DownloadHandler)
 	http.HandleFunc("/download/", DownloadHandler)
+	http.HandleFunc("/whitepaper.pdf", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/pdf")
+		http.ServeContent(w, r, "whitepaper.pdf", time.Time{}, bytes.NewReader(whitepaperPDF))
+	})
 	http.HandleFunc("/robots.txt", robotsHandler)
 	http.HandleFunc("/sitemap.xml", sitemapHandler)
 	http.HandleFunc("/blog/rss.xml", blogRSSHandler)
@@ -922,3 +929,6 @@ func inboxPageHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	inbox.Handler(w, r)
 }
+
+//go:embed whitepaper.pdf
+var whitepaperPDF []byte
