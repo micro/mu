@@ -53,3 +53,28 @@ func TestOnlyAuthenticatedArrivalRecordsOwnerTrust(t *testing.T) {
 		}
 	}
 }
+
+func TestWhatsAppRepliesUseArrivalIdentity(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	const owner, number = "arrival-wa", "+447700900343"
+	if err := phone.Verify(owner, number); err != nil {
+		t.Fatal(err)
+	}
+	receive := func(sid, body string) string { return receiveOn(ChannelWhatsApp, owner, number, body, 1, sid).ID }
+	first := receive("SM-one", "you there")
+	if err := checkReply(ChannelWhatsApp, owner, number, first); err != nil {
+		t.Fatal(err)
+	}
+	storeMessage(ChannelWhatsApp, owner, "out", number, "same reply", 1, "SM-out", false, first)
+	retry := receive("SM-one", "you there")
+	second := receive("SM-two", "give me market info")
+	if retry != first || checkReply(ChannelWhatsApp, owner, number, retry) == nil || !Repeated(owner, number, "same reply") {
+		t.Fatal("lost duplicate protection")
+	}
+	if err := checkReply(ChannelWhatsApp, owner, number, second); err != nil {
+		t.Fatal(err)
+	}
+	if checkReply(ChannelSMS, owner, number, second) == nil || checkReply(ChannelWhatsApp, "other", number, second) == nil {
+		t.Fatal("accepted foreign arrival")
+	}
+}
