@@ -481,6 +481,17 @@ func init() {
 	app.CacheStatsFunc = CacheStats
 }
 
+// ServedModel is the id to send when the selected provider is known to serve a
+// model: the one configured for the OpenAI-compatible endpoint, or a GLM name
+// GLMModel maps. That endpoint's ids are its own, so a deepseek/ or qwen/
+// prefix on the configured one does not name Atlas. Empty otherwise.
+func ServedModel(provider, id string) string {
+	if provider == ProviderLocal && id != "" && id == LocalModel() {
+		return id
+	}
+	return GLMModel(provider, id)
+}
+
 // GLMModel maps the supported GLM names to the selected provider's identifier.
 // Empty means this is not one of these models or the provider does not serve it.
 func GLMModel(provider, id string) string {

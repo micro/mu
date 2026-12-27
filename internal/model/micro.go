@@ -25,7 +25,7 @@ import (
 // for provider/model slugs, then Anthropic if a key is set, then OpenRouter
 // as the remaining cloud option, otherwise a local OpenAI-compatible server.
 func resolveProvider(model string) (provider, apiKey, baseURL string, err error) {
-	if p, k, base, ok := PreferredProvider(); ok && GLMModel(p, model) != "" {
+	if p, k, base, ok := PreferredProvider(); ok && ServedModel(p, model) != "" {
 		return p, k, base, nil
 	}
 	if GeminiHosted(model) {

@@ -56,9 +56,14 @@ func runSetup(_ []string) int {
 		connection.Key = prompt(in, "API key (Enter to keep an existing key): ")
 	}
 	if strings.ToLower(prompt(in, "Test connection and list models? [y/N]: ")) == "y" {
-		models, err := setup.CheckConnection(context.Background(), connection)
+		models, keyAccepted, err := setup.CheckConnection(context.Background(), connection)
 		if err != nil {
 			return setupErr(err.Error() + " You can retry or skip the test if configuring an offline server.")
+		}
+		if keyAccepted {
+			fmt.Println("API key accepted by the model catalog.")
+		} else {
+			fmt.Println("API key not verified: only the model catalog was reached.")
 		}
 		fmt.Println("Catalog reachable. Advertised models (not an inference test):")
 		for i, id := range models {

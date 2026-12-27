@@ -3260,7 +3260,7 @@ if (typeof document !== 'undefined') document.querySelectorAll('[data-ai-provide
         options.appendChild(option);
       }
       if (!model.value && data.models?.length === 1) model.value = data.models[0];
-      status.textContent = 'Catalog reachable. ' + (data.models?.length || 0) + ' advertised models. Choose or type a chat model ID.';
+      status.textContent = 'Catalog reachable. ' + (data.models?.length || 0) + ' advertised models. ' + (data.key_accepted ? 'API key accepted.' : 'API key not verified.') + ' Choose or type a chat model ID.';
     } catch (err) {
       if (attempt === generation) status.textContent = err.message || 'Connection check failed.';
     } finally {

@@ -539,7 +539,7 @@ func nativeLLMFor(prefer string, fast bool) (provider, key, modelID, baseURL str
 	// and the log line is what makes the typo findable.
 	if want != "" {
 		if p, k, base, ok := model.PreferredProvider(); ok {
-			if m := model.GLMModel(p, want); m != "" {
+			if m := model.ServedModel(p, want); m != "" {
 				return p, k, m, model.ProviderBaseURL(base), true
 			}
 		}
