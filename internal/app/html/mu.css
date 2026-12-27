@@ -66,7 +66,7 @@ dd{margin:0 0 12px;overflow-wrap:anywhere}
 .ask-panel-header>div{display:flex;gap:8px}
 .ask-panel iframe{display:block;width:100%;flex:1;min-height:0;border:0}
 .root-conversation .page{width:100%;margin:0}
-.root-conversation main:has(.assistant-workspace){width:100%;padding:12px;box-sizing:border-box}
+.root-conversation main:has(.assistant-workspace){width:100%;box-sizing:border-box}
 .root-conversation .assistant-toolbar{display:none}
 @media(max-width:700px){
  .ask-panel{inset:8px 8px calc(8px + env(safe-area-inset-bottom));width:auto;height:auto}
@@ -2259,7 +2259,7 @@ details:not(.account-menu):not(.runtime-more):not(.action-menu):not(.collection-
 /* Embedded conversation */
 html:has(>body.root-conversation),body.root-conversation{--page-bg:#fff;--text-primary:#171717;background:#fff;color:#171717}
 body.root-conversation .page,body.root-conversation main:has(.assistant-workspace){width:100%;max-width:none;margin:0}
-body.root-conversation main:has(.assistant-workspace){padding:var(--space-3)}
+body.root-conversation main:has(.assistant-workspace){padding:var(--space-3) var(--space-4)}
 .root-conversation .assistant-workspace>.conversation,.root-conversation .prompt-panel{width:100%;max-width:none}
 .root-conversation #responses{background:#fff;box-shadow:none;border:0;padding:0 0 12px}
 .root-conversation #responses>.turn:last-child{min-height:0}
