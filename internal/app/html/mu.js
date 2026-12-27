@@ -2966,7 +2966,7 @@ if(typeof document!=='undefined')document.querySelector('[data-app-copy-link]')?
  function render(){
   const kids=document.querySelector('[data-kids-recent]');
   if(kids)return renderKids(kids);
-  const list=document.querySelector('[data-home-recent]');if(!list)return;list.replaceChildren();const rows=read().filter(row=>row.kind!=='app'||checkApp(row)!=='missing');for(const row of rows.slice(0,4)){
+  const list=document.querySelector('[data-home-recent]');if(!list)return;list.replaceChildren();const rows=read().filter(row=>row.kind==='app'?checkApp(row)!=='missing':list.dataset.appsOnly===undefined);for(const row of rows.slice(0,4)){
   // Reuse the server-rendered Apps tile, including its current name and versioned icon.
   const templates=document.querySelector('[data-home-app-tiles]');
   const tile=row.kind==='app'&&Array.from(templates?.content.querySelectorAll('[data-home-app]')||[]).find(t=>t.getAttribute('href')===row.url);

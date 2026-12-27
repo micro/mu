@@ -78,6 +78,14 @@ func AppsHandler(w http.ResponseWriter, r *http.Request) {
 
 // AppPage keeps public links and sandbox URLs stable.
 func AppPage(w http.ResponseWriter, r *http.Request) {
+	if r.Method == http.MethodGet && r.URL.Path == "/apps" && r.URL.Query().Get("view") == "kids" {
+		if _, acc := auth.TrySession(r); acc == nil {
+			http.Redirect(w, r, "/?view=kids", http.StatusSeeOther)
+			return
+		}
+		Handler(w, r)
+		return
+	}
 	if r.Method == http.MethodGet && r.URL.Path == "/apps/generate" && !app.WantsJSON(r) {
 		http.Redirect(w, r, "/studio?view=new-app", http.StatusSeeOther)
 		return

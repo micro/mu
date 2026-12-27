@@ -57,13 +57,13 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 			if id != "" {
 				dest += "?id=" + id
 				if r.PostFormValue("action") == "create" {
-					dest += "&tab=members"
+					dest += "&view=members"
 				}
 				if r.PostFormValue("action") == "accept" {
 					dest = "/chat?id=" + group.RoomPrefix + id
 				}
 				if r.PostFormValue("action") == "describe" {
-					dest += "&tab=details"
+					dest += "&view=details"
 				}
 			}
 			http.Redirect(w, r, dest, http.StatusSeeOther)
@@ -145,7 +145,7 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 					b.WriteString(form(csrf, g.ID, "remove", inv.Account, `<span>@`+html.EscapeString(inv.Account)+` · Invited</span><button class="btn-secondary">Cancel invitation</button>`))
 				}
 			}
-			b.WriteString(`</section><div class="form-actions"><a class="btn" href="/groups?id=` + g.ID + `&tab=settings">Group settings</a></div>`)
+			b.WriteString(`</section><div class="form-actions"><a class="btn" href="/groups?id=` + g.ID + `&view=settings">Group settings</a></div>`)
 		}
 	} else {
 		if id != "" && notice == "" {

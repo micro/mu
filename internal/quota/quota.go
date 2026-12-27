@@ -241,7 +241,7 @@ func Shortfall(cost, available int, owner ...string) string {
 	message := fmt.Sprintf("This needs %d credits; %d are available.", cost, available)
 	if len(owner) > 0 && strings.HasPrefix(owner[0], "group:") {
 		id := strings.TrimPrefix(owner[0], "group:")
-		return message + " A group owner or admin can add shared credit in group Settings: " + origin.Self() + "/groups?id=" + url.QueryEscape(id) + "&tab=settings."
+		return message + " A group owner or admin can add shared credit in group Settings: " + origin.Self() + "/groups?id=" + url.QueryEscape(id) + "&view=settings."
 	}
 	if DailyCredits() > 0 {
 		message += " Your free allowance renews at 00:00 UTC."

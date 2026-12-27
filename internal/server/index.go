@@ -82,7 +82,7 @@ func IndexHandler(w http.ResponseWriter, r *http.Request) {
 	if _, acc := auth.TrySession(r); acc != nil {
 		target := "/home"
 		if r.URL.Query().Get("view") == "kids" {
-			target += "?view=kids"
+			target = "/apps?view=kids"
 		}
 		http.Redirect(w, r, target, http.StatusSeeOther)
 		return

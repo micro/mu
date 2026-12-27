@@ -240,7 +240,7 @@ func TestProResumeAndPaymentPortal(t *testing.T) {
 			t.Fatalf("Account missing %s", text)
 		}
 	}
-	for _, back := range []string{"/account#subscription", "/groups?id=opaque-group&tab=budget"} {
+	for _, back := range []string{"/account#subscription", "/groups?id=opaque-group&view=settings"} {
 		expectedReturn = back
 		if _, err := subscriptionPortal(context.Background(), acc, "https://micro.test", back); err != nil {
 			t.Fatal(err)

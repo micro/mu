@@ -85,7 +85,7 @@ func TestCreateGroupOpensInvitations(t *testing.T) {
 	id := dest.Query().Get("id")
 	defer group.Change(id, owner, "delete", "", "")
 	g, err := group.Read(id, owner)
-	if err != nil || g.Description != "Our plans" || dest.Query().Get("tab") != "members" {
+	if err != nil || g.Description != "Our plans" || dest.Query().Get("view") != "members" {
 		t.Fatal("creation did not lead to invitations", g, err, dest)
 	}
 	if _, _, ok := group.ConversationFor(group.General(g).ID); !ok {

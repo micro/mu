@@ -16,7 +16,7 @@ func TestSavedCollectionLinksPreserveDestinationAndPostBody(t *testing.T) {
 		if method == "POST" {
 			want = 307
 		}
-		if w.Code != want || w.Header().Get("Location") != "/home/library?type=file" {
+		if w.Code != want || w.Header().Get("Location") != "/home?view=library&type=file" {
 			t.Fatalf("%s: %d %s", method, w.Code, w.Header().Get("Location"))
 		}
 	}

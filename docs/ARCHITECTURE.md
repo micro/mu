@@ -105,7 +105,7 @@ taxonomy of features. The full server-rendered console has these destinations:
 | Inbox | `/inbox` | `inbox/`: Messages (All, Unread, Saved, Sent, Junk filters), Chats. Projections over existing correspondence and conversation records. |
 | Agents | `/agents` | `agent/`: One searchable directory opens conversations at `/agent/<name>`. No task or scheduling tabs. |
 | Work | `/work` | `work/` opens Tasks by default. New task assigns to Micro by default, a ready agent or Me. Scheduled owns recurring updates and workflow runs. Find finished runs in History (`/work?view=history`). The Tasks service owns personal and delegated task records. |
-| Home → Apps | `/apps` | `home/apps.go` composes the launcher and delegates to `service/apps/` for Explore (`/apps`), My apps (`/apps?view=mine`), manual New app (`/apps/new`), import and catalogue. Kids (`/home?view=kids`) remains a curated projection. |
+| Apps service | `/apps` | Explore, My apps and Kids. Home composes personal shortcuts and recent apps. Studio manages projects. |
 | Studio | `/studio` | `studio/`: Projects (Apps, Agents, Workflows), Templates, Requests. Generate app, Builds and Publish are actions or subordinate views of Studio's Apps collection. |
 | Services | `/services` | Registry-backed discovery in `internal/api/`, sorted alphabetically by display name. Each service owns its own API and optional page. |
 
@@ -171,7 +171,7 @@ navigation. They do not define the hierarchy of the full runtime.
 - A visible label, route, owning package, page title and active navigation
   state must describe the same concept. Legacy route paths (including /chats and /chats/new), API methods,
   identifiers, permissions, JSON and public links remain compatible. Existing
-  `/agent?view=chats`, `/home/apps`, `/home?view=kids`, `/work`,
+  `/agent?view=chats`, `/home?view=apps`, `/home?view=library`, `/apps?view=kids`, `/work`,
   `/apps/<slug>` and service pages are not data migrations.
 - Directory ownership does not require every service to be a global navigation
   item. For example, calendar is a human-friendly label for `service/events`;
@@ -480,3 +480,7 @@ and Inbox are projections; they never implement an agent loop. Account identity,
 permissions, provider keys and spending policy remain runtime concerns. Clients
 render typed results and recover operations; bridges translate their channels into
 the same agent layer without making internal HTTP calls.
+
+### Workspace navigation
+
+Sibling tabs keep their owning path. The default view uses the bare path and other tabs use `?view=`. Use `?type=` for project and library filters. Home composes Overview, Feed, Apps and Library. The Apps service owns discovery and individual app URLs. Link to another area as an action instead of nesting its tabs. Keep old URLs working for bookmarks, clients and form submissions.

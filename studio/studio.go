@@ -19,6 +19,17 @@ import (
 )
 
 func Handler(w http.ResponseWriter, r *http.Request) {
+	// A project type filters Projects. Retain the original view URLs for editors and bookmarks.
+	if r.Method == http.MethodGet && !r.URL.Query().Has("view") {
+		q := r.URL.Query()
+		switch q.Get("type") {
+		case "agents", "workflows", "apps":
+			r = r.Clone(r.Context())
+			q.Set("view", q.Get("type"))
+			q.Del("type")
+			r.URL.RawQuery = q.Encode()
+		}
+	}
 	if r.URL.Query().Get("view") == "requests" {
 		requestsHandler(w, r)
 		return
@@ -36,7 +47,7 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 		workflowPage(w, r, acc)
 		return
 	}
-	if r.URL.Query().Get("view") == "sales" {
+	if view := r.URL.Query().Get("view"); view == "sales" || view == "payments" {
 		sales(w, r, acc.ID)
 		return
 	}
@@ -77,7 +88,7 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 		err := (apps.Server{}).Collection(ctx, &apps.CollectionRequest{}, &saved)
 		body := myApps(saved.Items, auth.CSRFToken(r))
 		if err != nil {
-			body = `<p>Your apps are unavailable. <a href="/studio?view=apps">Refresh</a></p>`
+			body = `<p>Your apps are unavailable. <a href="/studio?type=apps">Refresh</a></p>`
 		}
 		app.Respond(w, r, app.Response{Title: "Studio", BodyClass: "studio-page", HTML: app.PageControls("", tabs("apps"), appActions("apps")) + `<div class="page-stack">` + apps.PurchasedHTML(acc.ID) + body + `</div>`})
 		return
@@ -185,9 +196,9 @@ func tabs(active string) string {
 		return nav
 	}
 	return nav + app.ViewNavigation("Project types", active, []app.ViewLink{
-		{Key: "apps", Label: "Apps", URL: "/studio?view=apps"},
-		{Key: "agents", Label: "Agents", URL: "/studio?view=agents"},
-		{Key: "workflows", Label: "Workflows", URL: "/studio?view=workflows"},
+		{Key: "apps", Label: "Apps", URL: "/studio?type=apps"},
+		{Key: "agents", Label: "Agents", URL: "/studio?type=agents"},
+		{Key: "workflows", Label: "Workflows", URL: "/studio?type=workflows"},
 	}, true)
 }
 
@@ -195,7 +206,7 @@ func tabs(active string) string {
 // accessible from the index and link back to it.
 func appActions(active string) string {
 	if active != "apps" {
-		return app.TextLink("All projects", "/studio?view=apps")
+		return app.TextLink("All projects", "/studio?type=apps")
 	}
 	return `<div class="form-actions">` + app.ActionLink("/studio?view=new-app", "New app") + app.ActionLinks([]app.ViewLink{{Label: "Builds", URL: "/studio?view=builds"}, {Label: "Publish", URL: "/studio?view=sales"}}) + `</div>`
 }

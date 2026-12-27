@@ -12,7 +12,6 @@ import (
 	"net/http"
 	"net/url"
 	"strconv"
-	"strings"
 	"time"
 )
 
@@ -35,13 +34,13 @@ func PublishTabs(base string, payments bool) string {
 	if payments {
 		active = "payments"
 	}
-	separator := "?"
-	if strings.Contains(base, "?") {
-		separator = "&"
+	paymentURL := base + "?view=payments"
+	if base == "/studio?view=sales" {
+		paymentURL = "/studio?view=payments"
 	}
 	return app.ViewNavigation("Publish settings", active, []app.ViewLink{
 		{Key: "share", Label: "Settings", URL: base},
-		{Key: "payments", Label: "Payments", URL: base + separator + "tab=payments"},
+		{Key: "payments", Label: "Payments", URL: paymentURL},
 	}, false)
 }
 
@@ -62,7 +61,7 @@ func handleShare(w http.ResponseWriter, r *http.Request, slug string) {
 		app.MethodNotAllowed(w, r)
 		return
 	}
-	payments := r.URL.Query().Get("tab") == "payments"
+	payments := app.SelectedView(r) == "payments"
 	base := "/apps/" + url.PathEscape(slug) + "/share"
 	if r.Method == http.MethodPost {
 		r.Body = http.MaxBytesReader(w, r.Body, 4096)
@@ -118,7 +117,7 @@ func handleShare(w http.ResponseWriter, r *http.Request, slug string) {
 			return
 		}
 
-		http.Redirect(w, r, base+"?tab=payments", http.StatusSeeOther)
+		http.Redirect(w, r, base+"?view=payments", http.StatusSeeOther)
 		return
 	}
 	auth.SetCSRFCookie(w, r)
@@ -169,7 +168,7 @@ func paymentSettings(a *App, r *http.Request) string {
 	if fields == "" {
 		return `<p>Only original apps can be sold.</p>`
 	}
-	body := `<form method="POST" class="form record-editor">` + app.CSRFField(auth.CSRFToken(r)) + fields + `<div class="form-actions"><button type="submit">Save pricing</button><a href="/studio?view=sales&amp;tab=payments">Back to Payments</a></div></form>`
+	body := `<form method="POST" class="form record-editor">` + app.CSRFField(auth.CSRFToken(r)) + fields + `<div class="form-actions"><button type="submit">Save pricing</button><a href="/studio?view=payments">Back to Payments</a></div></form>`
 	if originalApp(a) {
 		items := "/apps/" + url.PathEscape(a.Slug) + "/items"
 		body += `<section class="record-card"><h2>In-app pricing</h2>`

@@ -84,3 +84,27 @@ func TestSavedAppContinuesOwnedConversation(t *testing.T) {
 		t.Fatal("legacy conversation not stable")
 	}
 }
+
+func TestHomeAppAndLibraryViews(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	const owner = "home-view-owner"
+	auth.SetAccountForTest(&auth.Account{ID: owner, Approved: true})
+	defer auth.RemoveAccountForTest(owner)
+	sess, err := auth.CreateSession(owner)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, view := range []string{"apps", "library"} {
+		r := httptest.NewRequest("GET", "/home?view="+view, nil)
+		r.AddCookie(&http.Cookie{Name: "session", Value: sess.Token})
+		w := httptest.NewRecorder()
+		Handler(w, r)
+		body := w.Body.String()
+		if w.Code != 200 || !strings.Contains(body, `href="/home?view=`+view+`" aria-current="page"`) || strings.Contains(body, `aria-label="App views"`) {
+			t.Fatalf("wrong Home navigation for %s: %d", view, w.Code)
+		}
+		if view == "apps" && (!strings.Contains(body, "data-apps-only") || !strings.Contains(body, `href="/apps"`) || !strings.Contains(body, `href="/apps?view=mine"`)) {
+			t.Fatal("missing personal launcher or discovery links")
+		}
+	}
+}

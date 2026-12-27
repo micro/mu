@@ -59,11 +59,11 @@ func TestResponsiveRuntimeNavigation(t *testing.T) {
 			w.Header().Set("Content-Type", "text/html")
 			body := `<h1>Home</h1><div class="section-stack"><section class="record-card"><h2>Agents</h2><p>Micro</p><p>A personal assistant</p></section><section class="record-card"><h2>Inbox</h2><p>No unread messages.</p></section><section class="record-card"><h2>Scheduled</h2><p>Morning Brief</p></section></div>`
 			title := "Home"
-			if r.URL.Path == "/home" && r.URL.Query().Get("view") == "kids" {
+			if r.URL.Path == "/apps" && r.URL.Query().Get("view") == "kids" {
 				title = "Kids"
 				body = `<h1>Kids</h1><p>Play and learn.</p>` + AppViews("kids")
 			}
-			if r.URL.Path == "/apps" {
+			if r.URL.Path == "/apps" && r.URL.Query().Get("view") != "kids" {
 				title = "Apps"
 				body = `<h1>Apps</h1>` + AppViews("explore")
 			}
@@ -146,14 +146,14 @@ func TestResponsiveRuntimeNavigation(t *testing.T) {
 				t.Fatalf("Agents via More at %d: %v", width, err)
 			}
 		}
-		kidsLink := `main a[href="/home?view=kids"]`
+		kidsLink := `main a[href="/apps?view=kids"]`
 		if err := chromedp.Run(ctx, chromedp.Navigate(server.URL+"/apps")); err != nil {
 			t.Fatal(err)
 		}
 		if _, err := chromedp.RunResponse(ctx, chromedp.Click(kidsLink, chromedp.ByQuery)); err != nil {
 			t.Fatal(err)
 		}
-		if err := chromedp.Run(ctx, chromedp.Evaluate(`document.querySelector('h1').textContent==='Kids' && !!document.querySelector('.runtime-navigation a[href="/home"][aria-current="page"]') && !!document.querySelector('main nav[aria-label="Home views"] a[href="/apps"][aria-current="page"]') && !!document.querySelector('main a[href="/home?view=kids"][aria-current="page"]')`, &valid)); err != nil || !valid {
+		if err := chromedp.Run(ctx, chromedp.Evaluate(`document.querySelector('h1').textContent==='Kids' && !!document.querySelector('.runtime-navigation a[href="/services"][aria-current="page"]') && !document.querySelector('main nav[aria-label="Home views"]') && !!document.querySelector('main a[href="/apps?view=kids"][aria-current="page"]')`, &valid)); err != nil || !valid {
 			t.Fatalf("Kids navigation at %d: %v", width, err)
 		}
 
