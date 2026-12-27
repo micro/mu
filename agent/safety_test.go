@@ -2,6 +2,7 @@ package agent
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"testing"
 
@@ -110,5 +111,38 @@ func TestPhoneConversation(t *testing.T) {
 	}
 	if safetyRelevant("give me market info", "", QueryOpts{History: []QueryMessage{{Role: "user", Text: "you there"}, {Role: "assistant", Text: "Yes, I’m here."}}}) {
 		t.Fatal("unrelated safety review")
+	}
+}
+
+func TestPrivateCalendarHistoryDoesNotBlockPublicQuestions(t *testing.T) {
+	ctx := privacy.With(context.Background())
+	history := []QueryMessage{
+		{Role: "assistant", Text: "Calendar: https://calendar.google.com/event?id=abc with pat@example.org"},
+		{Role: "user", Text: "News on gambling regulation"},
+	}
+	opts := QueryOpts{History: history}
+	for _, prompt := range []string{"show me market data", "what's the latest news", "continue"} {
+		if !safetyRelevant(prompt, "", opts) {
+			t.Fatal("history must still trigger review")
+		}
+		payload := func(turns []QueryMessage) string {
+			data, err := json.Marshal(map[string]any{"request": prompt, "history": turns})
+			if err != nil {
+				t.Fatal(err)
+			}
+			return string(data)
+		}
+		if privacy.ExactReviewJSON(ctx, nativeSafetyReview, payload(history)) {
+			t.Fatal("fixture must reproduce the old failure")
+		}
+		data := payload(reviewHistory(ctx, history))
+		if !privacy.ExactReviewJSON(ctx, nativeSafetyReview, data) ||
+			strings.Contains(data, "calendar.google.com") || strings.Contains(data, "pat@example.org") ||
+			!strings.Contains(data, "gambling regulation") || !strings.Contains(history[0].Text, "pat@example.org") {
+			t.Fatal("review must preserve context without disclosing or mutating calendar data")
+		}
+	}
+	if err := reviewNativeSafety(ctx, nativeRun{}, opts, "send to pat@example.org", ""); err != errMaskedReview {
+		t.Fatal("current request must still pass exact review")
 	}
 }
