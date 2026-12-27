@@ -211,6 +211,231 @@ func (x *GitResponse) GetCode() int64 {
 	return 0
 }
 
+type Issue struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Number        int64                  `protobuf:"varint,1,opt,name=number,proto3" json:"number,omitempty"`
+	Title         string                 `protobuf:"bytes,2,opt,name=title,proto3" json:"title,omitempty"`
+	Author        string                 `protobuf:"bytes,3,opt,name=author,proto3" json:"author,omitempty"`
+	State         string                 `protobuf:"bytes,4,opt,name=state,proto3" json:"state,omitempty"`
+	Url           string                 `protobuf:"bytes,5,opt,name=url,proto3" json:"url,omitempty"`
+	Updated       string                 `protobuf:"bytes,6,opt,name=updated,proto3" json:"updated,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Issue) Reset() {
+	*x = Issue{}
+	mi := &file_service_code_v1_code_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Issue) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Issue) ProtoMessage() {}
+
+func (x *Issue) ProtoReflect() protoreflect.Message {
+	mi := &file_service_code_v1_code_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Issue.ProtoReflect.Descriptor instead.
+func (*Issue) Descriptor() ([]byte, []int) {
+	return file_service_code_v1_code_proto_rawDescGZIP(), []int{3}
+}
+
+func (x *Issue) GetNumber() int64 {
+	if x != nil {
+		return x.Number
+	}
+	return 0
+}
+
+func (x *Issue) GetTitle() string {
+	if x != nil {
+		return x.Title
+	}
+	return ""
+}
+
+func (x *Issue) GetAuthor() string {
+	if x != nil {
+		return x.Author
+	}
+	return ""
+}
+
+func (x *Issue) GetState() string {
+	if x != nil {
+		return x.State
+	}
+	return ""
+}
+
+func (x *Issue) GetUrl() string {
+	if x != nil {
+		return x.Url
+	}
+	return ""
+}
+
+func (x *Issue) GetUpdated() string {
+	if x != nil {
+		return x.Updated
+	}
+	return ""
+}
+
+type IssuesRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Public owner/repository, for example micro/mu
+	Repository string `protobuf:"bytes,1,opt,name=repository,proto3" json:"repository,omitempty"`
+	// issue (default) or pr
+	Kind string `protobuf:"bytes,2,opt,name=kind,proto3" json:"kind,omitempty"`
+	// open (default), closed or all
+	State string `protobuf:"bytes,3,opt,name=state,proto3" json:"state,omitempty"`
+	// Optional GitHub login to omit
+	ExcludeAuthor string `protobuf:"bytes,4,opt,name=exclude_author,proto3" json:"exclude_author,omitempty"`
+	// Page from 1 to 40, 25 results per page
+	Page          int64 `protobuf:"varint,5,opt,name=page,proto3" json:"page,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *IssuesRequest) Reset() {
+	*x = IssuesRequest{}
+	mi := &file_service_code_v1_code_proto_msgTypes[4]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *IssuesRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*IssuesRequest) ProtoMessage() {}
+
+func (x *IssuesRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_service_code_v1_code_proto_msgTypes[4]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use IssuesRequest.ProtoReflect.Descriptor instead.
+func (*IssuesRequest) Descriptor() ([]byte, []int) {
+	return file_service_code_v1_code_proto_rawDescGZIP(), []int{4}
+}
+
+func (x *IssuesRequest) GetRepository() string {
+	if x != nil {
+		return x.Repository
+	}
+	return ""
+}
+
+func (x *IssuesRequest) GetKind() string {
+	if x != nil {
+		return x.Kind
+	}
+	return ""
+}
+
+func (x *IssuesRequest) GetState() string {
+	if x != nil {
+		return x.State
+	}
+	return ""
+}
+
+func (x *IssuesRequest) GetExcludeAuthor() string {
+	if x != nil {
+		return x.ExcludeAuthor
+	}
+	return ""
+}
+
+func (x *IssuesRequest) GetPage() int64 {
+	if x != nil {
+		return x.Page
+	}
+	return 0
+}
+
+type IssuesResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Items         []*Issue               `protobuf:"bytes,1,rep,name=items,proto3" json:"items,omitempty"`
+	Total         int64                  `protobuf:"varint,2,opt,name=total,proto3" json:"total,omitempty"`
+	Incomplete    bool                   `protobuf:"varint,3,opt,name=incomplete,proto3" json:"incomplete,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *IssuesResponse) Reset() {
+	*x = IssuesResponse{}
+	mi := &file_service_code_v1_code_proto_msgTypes[5]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *IssuesResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*IssuesResponse) ProtoMessage() {}
+
+func (x *IssuesResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_service_code_v1_code_proto_msgTypes[5]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use IssuesResponse.ProtoReflect.Descriptor instead.
+func (*IssuesResponse) Descriptor() ([]byte, []int) {
+	return file_service_code_v1_code_proto_rawDescGZIP(), []int{5}
+}
+
+func (x *IssuesResponse) GetItems() []*Issue {
+	if x != nil {
+		return x.Items
+	}
+	return nil
+}
+
+func (x *IssuesResponse) GetTotal() int64 {
+	if x != nil {
+		return x.Total
+	}
+	return 0
+}
+
+func (x *IssuesResponse) GetIncomplete() bool {
+	if x != nil {
+		return x.Incomplete
+	}
+	return false
+}
+
 type ReadRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Public GitHub owner/repository
@@ -223,7 +448,7 @@ type ReadRequest struct {
 
 func (x *ReadRequest) Reset() {
 	*x = ReadRequest{}
-	mi := &file_service_code_v1_code_proto_msgTypes[3]
+	mi := &file_service_code_v1_code_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -235,7 +460,7 @@ func (x *ReadRequest) String() string {
 func (*ReadRequest) ProtoMessage() {}
 
 func (x *ReadRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_service_code_v1_code_proto_msgTypes[3]
+	mi := &file_service_code_v1_code_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -248,7 +473,7 @@ func (x *ReadRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReadRequest.ProtoReflect.Descriptor instead.
 func (*ReadRequest) Descriptor() ([]byte, []int) {
-	return file_service_code_v1_code_proto_rawDescGZIP(), []int{3}
+	return file_service_code_v1_code_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *ReadRequest) GetRepository() string {
@@ -277,7 +502,7 @@ type ReadResponse struct {
 
 func (x *ReadResponse) Reset() {
 	*x = ReadResponse{}
-	mi := &file_service_code_v1_code_proto_msgTypes[4]
+	mi := &file_service_code_v1_code_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -289,7 +514,7 @@ func (x *ReadResponse) String() string {
 func (*ReadResponse) ProtoMessage() {}
 
 func (x *ReadResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_service_code_v1_code_proto_msgTypes[4]
+	mi := &file_service_code_v1_code_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -302,7 +527,7 @@ func (x *ReadResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReadResponse.ProtoReflect.Descriptor instead.
 func (*ReadResponse) Descriptor() ([]byte, []int) {
-	return file_service_code_v1_code_proto_rawDescGZIP(), []int{4}
+	return file_service_code_v1_code_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *ReadResponse) GetEntries() []*Entry {
@@ -345,7 +570,7 @@ type Repository struct {
 
 func (x *Repository) Reset() {
 	*x = Repository{}
-	mi := &file_service_code_v1_code_proto_msgTypes[5]
+	mi := &file_service_code_v1_code_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -357,7 +582,7 @@ func (x *Repository) String() string {
 func (*Repository) ProtoMessage() {}
 
 func (x *Repository) ProtoReflect() protoreflect.Message {
-	mi := &file_service_code_v1_code_proto_msgTypes[5]
+	mi := &file_service_code_v1_code_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -370,7 +595,7 @@ func (x *Repository) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Repository.ProtoReflect.Descriptor instead.
 func (*Repository) Descriptor() ([]byte, []int) {
-	return file_service_code_v1_code_proto_rawDescGZIP(), []int{5}
+	return file_service_code_v1_code_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *Repository) GetName() string {
@@ -413,7 +638,7 @@ type SearchRequest struct {
 
 func (x *SearchRequest) Reset() {
 	*x = SearchRequest{}
-	mi := &file_service_code_v1_code_proto_msgTypes[6]
+	mi := &file_service_code_v1_code_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -425,7 +650,7 @@ func (x *SearchRequest) String() string {
 func (*SearchRequest) ProtoMessage() {}
 
 func (x *SearchRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_service_code_v1_code_proto_msgTypes[6]
+	mi := &file_service_code_v1_code_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -438,7 +663,7 @@ func (x *SearchRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SearchRequest.ProtoReflect.Descriptor instead.
 func (*SearchRequest) Descriptor() ([]byte, []int) {
-	return file_service_code_v1_code_proto_rawDescGZIP(), []int{6}
+	return file_service_code_v1_code_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *SearchRequest) GetQuery() string {
@@ -464,7 +689,7 @@ type SearchResponse struct {
 
 func (x *SearchResponse) Reset() {
 	*x = SearchResponse{}
-	mi := &file_service_code_v1_code_proto_msgTypes[7]
+	mi := &file_service_code_v1_code_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -476,7 +701,7 @@ func (x *SearchResponse) String() string {
 func (*SearchResponse) ProtoMessage() {}
 
 func (x *SearchResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_service_code_v1_code_proto_msgTypes[7]
+	mi := &file_service_code_v1_code_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -489,7 +714,7 @@ func (x *SearchResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SearchResponse.ProtoReflect.Descriptor instead.
 func (*SearchResponse) Descriptor() ([]byte, []int) {
-	return file_service_code_v1_code_proto_rawDescGZIP(), []int{7}
+	return file_service_code_v1_code_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *SearchResponse) GetRepositories() []*Repository {
@@ -518,7 +743,28 @@ const file_service_code_v1_code_proto_rawDesc = "" +
 	"\amessage\x18\x05 \x01(\tR\amessage\"9\n" +
 	"\vGitResponse\x12\x16\n" +
 	"\x06output\x18\x01 \x01(\tR\x06output\x12\x12\n" +
-	"\x04code\x18\x02 \x01(\x03R\x04code\"A\n" +
+	"\x04code\x18\x02 \x01(\x03R\x04code\"\x8f\x01\n" +
+	"\x05Issue\x12\x16\n" +
+	"\x06number\x18\x01 \x01(\x03R\x06number\x12\x14\n" +
+	"\x05title\x18\x02 \x01(\tR\x05title\x12\x16\n" +
+	"\x06author\x18\x03 \x01(\tR\x06author\x12\x14\n" +
+	"\x05state\x18\x04 \x01(\tR\x05state\x12\x10\n" +
+	"\x03url\x18\x05 \x01(\tR\x03url\x12\x18\n" +
+	"\aupdated\x18\x06 \x01(\tR\aupdated\"\x95\x01\n" +
+	"\rIssuesRequest\x12\x1e\n" +
+	"\n" +
+	"repository\x18\x01 \x01(\tR\n" +
+	"repository\x12\x12\n" +
+	"\x04kind\x18\x02 \x01(\tR\x04kind\x12\x14\n" +
+	"\x05state\x18\x03 \x01(\tR\x05state\x12&\n" +
+	"\x0eexclude_author\x18\x04 \x01(\tR\x0eexclude_author\x12\x12\n" +
+	"\x04page\x18\x05 \x01(\x03R\x04page\"w\n" +
+	"\x0eIssuesResponse\x12/\n" +
+	"\x05items\x18\x01 \x03(\v2\x19.mu.service.code.v1.IssueR\x05items\x12\x14\n" +
+	"\x05total\x18\x02 \x01(\x03R\x05total\x12\x1e\n" +
+	"\n" +
+	"incomplete\x18\x03 \x01(\bR\n" +
+	"incomplete\"A\n" +
 	"\vReadRequest\x12\x1e\n" +
 	"\n" +
 	"repository\x18\x01 \x01(\tR\n" +
@@ -539,9 +785,10 @@ const file_service_code_v1_code_proto_rawDesc = "" +
 	"\x05query\x18\x01 \x01(\tR\x05query\x12\x1a\n" +
 	"\blanguage\x18\x02 \x01(\tR\blanguage\"T\n" +
 	"\x0eSearchResponse\x12B\n" +
-	"\frepositories\x18\x01 \x03(\v2\x1e.mu.service.code.v1.RepositoryR\frepositories2\xea\x01\n" +
+	"\frepositories\x18\x01 \x03(\v2\x1e.mu.service.code.v1.RepositoryR\frepositories2\xbb\x02\n" +
 	"\x04Code\x12F\n" +
-	"\x03Git\x12\x1e.mu.service.code.v1.GitRequest\x1a\x1f.mu.service.code.v1.GitResponse\x12I\n" +
+	"\x03Git\x12\x1e.mu.service.code.v1.GitRequest\x1a\x1f.mu.service.code.v1.GitResponse\x12O\n" +
+	"\x06Issues\x12!.mu.service.code.v1.IssuesRequest\x1a\".mu.service.code.v1.IssuesResponse\x12I\n" +
 	"\x04Read\x12\x1f.mu.service.code.v1.ReadRequest\x1a .mu.service.code.v1.ReadResponse\x12O\n" +
 	"\x06Search\x12!.mu.service.code.v1.SearchRequest\x1a\".mu.service.code.v1.SearchResponseBJ\n" +
 	"%mu.micro.client.proto.service.code.v1P\x01Z\x1fmu/proto/service/code/v1;codev1b\x06proto3"
@@ -558,31 +805,37 @@ func file_service_code_v1_code_proto_rawDescGZIP() []byte {
 	return file_service_code_v1_code_proto_rawDescData
 }
 
-var file_service_code_v1_code_proto_msgTypes = make([]protoimpl.MessageInfo, 8)
+var file_service_code_v1_code_proto_msgTypes = make([]protoimpl.MessageInfo, 11)
 var file_service_code_v1_code_proto_goTypes = []any{
 	(*Entry)(nil),          // 0: mu.service.code.v1.Entry
 	(*GitRequest)(nil),     // 1: mu.service.code.v1.GitRequest
 	(*GitResponse)(nil),    // 2: mu.service.code.v1.GitResponse
-	(*ReadRequest)(nil),    // 3: mu.service.code.v1.ReadRequest
-	(*ReadResponse)(nil),   // 4: mu.service.code.v1.ReadResponse
-	(*Repository)(nil),     // 5: mu.service.code.v1.Repository
-	(*SearchRequest)(nil),  // 6: mu.service.code.v1.SearchRequest
-	(*SearchResponse)(nil), // 7: mu.service.code.v1.SearchResponse
+	(*Issue)(nil),          // 3: mu.service.code.v1.Issue
+	(*IssuesRequest)(nil),  // 4: mu.service.code.v1.IssuesRequest
+	(*IssuesResponse)(nil), // 5: mu.service.code.v1.IssuesResponse
+	(*ReadRequest)(nil),    // 6: mu.service.code.v1.ReadRequest
+	(*ReadResponse)(nil),   // 7: mu.service.code.v1.ReadResponse
+	(*Repository)(nil),     // 8: mu.service.code.v1.Repository
+	(*SearchRequest)(nil),  // 9: mu.service.code.v1.SearchRequest
+	(*SearchResponse)(nil), // 10: mu.service.code.v1.SearchResponse
 }
 var file_service_code_v1_code_proto_depIdxs = []int32{
-	0, // 0: mu.service.code.v1.ReadResponse.entries:type_name -> mu.service.code.v1.Entry
-	5, // 1: mu.service.code.v1.SearchResponse.repositories:type_name -> mu.service.code.v1.Repository
-	1, // 2: mu.service.code.v1.Code.Git:input_type -> mu.service.code.v1.GitRequest
-	3, // 3: mu.service.code.v1.Code.Read:input_type -> mu.service.code.v1.ReadRequest
-	6, // 4: mu.service.code.v1.Code.Search:input_type -> mu.service.code.v1.SearchRequest
-	2, // 5: mu.service.code.v1.Code.Git:output_type -> mu.service.code.v1.GitResponse
-	4, // 6: mu.service.code.v1.Code.Read:output_type -> mu.service.code.v1.ReadResponse
-	7, // 7: mu.service.code.v1.Code.Search:output_type -> mu.service.code.v1.SearchResponse
-	5, // [5:8] is the sub-list for method output_type
-	2, // [2:5] is the sub-list for method input_type
-	2, // [2:2] is the sub-list for extension type_name
-	2, // [2:2] is the sub-list for extension extendee
-	0, // [0:2] is the sub-list for field type_name
+	3,  // 0: mu.service.code.v1.IssuesResponse.items:type_name -> mu.service.code.v1.Issue
+	0,  // 1: mu.service.code.v1.ReadResponse.entries:type_name -> mu.service.code.v1.Entry
+	8,  // 2: mu.service.code.v1.SearchResponse.repositories:type_name -> mu.service.code.v1.Repository
+	1,  // 3: mu.service.code.v1.Code.Git:input_type -> mu.service.code.v1.GitRequest
+	4,  // 4: mu.service.code.v1.Code.Issues:input_type -> mu.service.code.v1.IssuesRequest
+	6,  // 5: mu.service.code.v1.Code.Read:input_type -> mu.service.code.v1.ReadRequest
+	9,  // 6: mu.service.code.v1.Code.Search:input_type -> mu.service.code.v1.SearchRequest
+	2,  // 7: mu.service.code.v1.Code.Git:output_type -> mu.service.code.v1.GitResponse
+	5,  // 8: mu.service.code.v1.Code.Issues:output_type -> mu.service.code.v1.IssuesResponse
+	7,  // 9: mu.service.code.v1.Code.Read:output_type -> mu.service.code.v1.ReadResponse
+	10, // 10: mu.service.code.v1.Code.Search:output_type -> mu.service.code.v1.SearchResponse
+	7,  // [7:11] is the sub-list for method output_type
+	3,  // [3:7] is the sub-list for method input_type
+	3,  // [3:3] is the sub-list for extension type_name
+	3,  // [3:3] is the sub-list for extension extendee
+	0,  // [0:3] is the sub-list for field type_name
 }
 
 func init() { file_service_code_v1_code_proto_init() }
@@ -596,7 +849,7 @@ func file_service_code_v1_code_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_service_code_v1_code_proto_rawDesc), len(file_service_code_v1_code_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   8,
+			NumMessages:   11,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
