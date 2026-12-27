@@ -97,7 +97,7 @@ var Spec = service.Spec{
 	Description: "Track prices and convert currencies",
 	Page:        "/markets",
 	Icon:        "markets.svg",
-	Card:        service.Glance(HTML),
+	Card:        service.Glance(HTML).Cached(),
 	// The prices, in front of the question rather than one round trip behind
 	// it — see service.Spec.Now and Now, above.
 	Now: Now,
