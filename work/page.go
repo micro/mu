@@ -36,7 +36,7 @@ func TasksHandler(w http.ResponseWriter, r *http.Request) {
 	}, views("tasks"))
 }
 func views(active string) string {
-	return app.ViewNavigation("Work views", active, []app.ViewLink{{Key: "tasks", Label: "Tasks", URL: "/work"}, {Key: "history", Label: "History", URL: "/work?view=history"}}, false)
+	return app.ViewNavigation("Work views", active, []app.ViewLink{{Key: "tasks", Label: "Tasks", URL: "/work"}, {Key: "scheduled", Label: "Scheduled", URL: "/work?view=scheduled"}, {Key: "history", Label: "History", URL: "/work?view=history"}}, false)
 }
 
 func finished(status string) bool {
@@ -78,6 +78,14 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.Header().Set("Cache-Control", "private, no-store")
+	if pathID == "" && r.URL.Query().Get("view") == "scheduled" {
+		if auth.TokenFromRequest(r) != nil || r.Header.Get("Authorization") != "" || r.Header.Get(api.TokenHeader) != "" {
+			app.Forbidden(w, r, "Use a browser session to manage schedules.")
+			return
+		}
+		agent.ScheduledUpdates(w, r, app.PageControls("", views("scheduled"), ""))
+		return
+	}
 	if r.Method == http.MethodPost {
 		workAction(w, r, acc.ID)
 		return
@@ -133,20 +141,21 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 	if r.URL.Query().Get("view") == "new" {
 		options := []app.Option{{Value: "", Label: "Micro", On: true}}
 		for _, a := range agent.Agents(acc.ID) {
-			if !a.Ready() {
+			if !a.Ready() || agent.Slug(a) == "me" || agent.Slug(a) == agent.DefaultPlatformAgent {
 				continue
 			}
 			options = append(options, app.Option{Value: agent.Slug(a), Label: a.Name})
 		}
-		body := `<form method="POST" action="/work" class="form">` + app.CSRFField(auth.CSRFToken(r)) + app.Field{Name: "prompt", Label: "What needs doing?", Rows: 4, Max: 8000, Required: true, Wide: true}.HTML() + app.Field{Name: "agent", Label: "Assigned to", Options: options}.HTML() + `<div class="form-actions"><button>Delegate</button><a href="/tasks?new=1">Create a personal task</a><a href="/work">Cancel</a></div></form>`
-		app.Respond(w, r, app.Response{Title: "Delegate work", HTML: app.EditorPage("/work", "Work", body)})
+		options = append(options, app.Option{Value: "me", Label: "Me"})
+		body := `<form method="POST" action="/work" class="form">` + app.CSRFField(auth.CSRFToken(r)) + app.Field{Name: "prompt", Label: "What needs doing?", Rows: 4, Max: 8000, Required: true, Wide: true}.HTML() + app.Field{Name: "agent", Label: "Assign to", Options: options}.HTML() + `<div class="form-actions"><button>Create task</button><a href="/work">Cancel</a></div></form>`
+		app.Respond(w, r, app.Response{Title: "New task", HTML: app.EditorPage("/work", "Work", body)})
 		return
 	}
 	filter := r.URL.Query().Get("status")
 	archived := r.URL.Query().Get("view") == "archived" || filter == "archived"
 	history := archived || finished(filter) || (filter == "" && r.URL.Query().Get("view") == "history")
 	active, base := "tasks", "/work"
-	actions := app.ActionLink("/tasks?new=1", "New task") + app.TextLink("Delegate work", "/work?view=new")
+	actions := app.ActionLink("/work?view=new", "New task")
 	if history {
 		active, base, actions = "history", "/work?view=history", ""
 	}

@@ -477,7 +477,24 @@ if(root){
      if(['home','feed','inbox','mail','work','studio','apps','agents','agent','services','account','admin'].includes(area))return area;
    }catch{}
  }
- form.currentRoom=currentRoom;
+ const area=currentRoom();
+ const bar=window.parent.document.querySelector('[data-ask-panel] .ask-panel-header');
+ if(area&&bar){
+   bar.querySelector('[data-room-toggle]')?.remove();
+   const toggle=document.createElement('button');
+   toggle.type='button';
+   toggle.dataset.roomToggle='';
+   const label=area[0].toUpperCase()+area.slice(1);
+   function setRoom(enabled){
+     toggle.textContent=enabled?label+' ×':'Add '+label;
+     toggle.setAttribute('aria-pressed',String(enabled));
+     toggle.setAttribute('aria-label','Share current area with Micro, '+label);
+     form.currentRoom=()=>enabled?area:undefined;
+   }
+   toggle.onclick=()=>setRoom(toggle.getAttribute('aria-pressed')!=='true');
+   setRoom(true);
+   bar.querySelector('[data-ask-close]')?.before(toggle);
+ }
 }
 
 const sizeInput=fitComposer(input);

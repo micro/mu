@@ -97,6 +97,7 @@ func shellHTML(title, body string, acc *auth.Account, returnTo ...string) string
 .ask-trigger,.ask-panel-header button{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;padding:0;border:0;background:transparent;color:inherit;box-shadow:none}
 .ask-trigger,.ask-trigger:hover{background:transparent;color:inherit;border-radius:50%;-webkit-tap-highlight-color:transparent}
 dialog.ask-panel{position:fixed;inset:var(--chat-top,52px) 0 auto auto;padding:0;margin:0;width:min(480px,60vw);height:calc(var(--workspace-height,100dvh) - var(--chat-top,52px) - var(--chat-bottom,0px));max-width:none;max-height:none;box-sizing:border-box;color:inherit;border:0;border-left:1px solid var(--border);border-radius:0;box-shadow:-6px 0 20px rgb(0 0 0 / 6%)}
+.ask-panel-header button[data-room-toggle]{width:auto;margin-inline:auto 4px;font-size:.875rem;padding-inline:8px;color:var(--text-muted)}
 .ask-panel .ask-panel-header{padding:0 4px 0 var(--space-4)}
 body:has(dialog.ask-panel[open])>.page>header{position:sticky;top:0;z-index:31;background:var(--surface-raised)}
 @media(max-width:700px){

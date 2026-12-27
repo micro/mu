@@ -52,6 +52,9 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 	auth.SetCSRFCookie(w, r)
 	ctx := service.WithAccount(r.Context(), acc.ID)
 	switch r.URL.Query().Get("view") {
+	case "templates":
+		app.Respond(w, r, app.Response{Title: "Studio", BodyClass: "studio-page", HTML: app.PageControls("", tabs("templates"), "") + templatesHTML(acc.ID)})
+		return
 	case "agents":
 		if r.URL.Query().Get("id") != "" || (acc.Admin && r.URL.Query().Get("new") == "1") {
 			agent.NewAgentHandler(w, r)
@@ -169,12 +172,23 @@ func tabs(active string) string {
 	case "create", "builds", "sales":
 		active = "apps"
 	}
-	return app.ViewNavigation("Studio views", active, []app.ViewLink{
+	section := "projects"
+	if active == "templates" || active == "requests" {
+		section = active
+	}
+	nav := app.ViewNavigation("Studio views", section, []app.ViewLink{
+		{Key: "projects", Label: "Projects", URL: "/studio"},
+		{Key: "templates", Label: "Templates", URL: "/studio?view=templates"},
+		{Key: "requests", Label: "Requests", URL: "/studio?view=requests"},
+	}, false)
+	if section != "projects" {
+		return nav
+	}
+	return nav + app.ViewNavigation("Project types", active, []app.ViewLink{
 		{Key: "apps", Label: "Apps", URL: "/studio?view=apps"},
 		{Key: "agents", Label: "Agents", URL: "/studio?view=agents"},
 		{Key: "workflows", Label: "Workflows", URL: "/studio?view=workflows"},
-		{Key: "requests", Label: "Requests", URL: "/studio?view=requests"},
-	}, false)
+	}, true)
 }
 
 // Keep project actions on the project. Cross-project reports remain

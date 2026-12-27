@@ -10,7 +10,7 @@ import (
 	"strings"
 )
 
-const scheduleBack = `<a href="/studio?view=workflows&amp;mode=updates">Scheduled updates</a>`
+const scheduleBack = `<a href="/work?view=scheduled">Scheduled updates</a>`
 
 func scheduledHandler(w http.ResponseWriter, r *http.Request) {
 	ScheduledUpdates(w, r, "")
@@ -71,7 +71,7 @@ func ScheduledUpdates(w http.ResponseWriter, r *http.Request, header string) {
 		app.Respond(w, r, app.Response{Title: "Scheduled update", HTML: header + body})
 		return
 	}
-	body := `<div class="page-stack">` + app.PageControls("", "", `<div class="form-actions"><a href="/studio?view=workflows">Workflows</a><a class="btn" href="/studio?view=workflows&amp;mode=updates&amp;new=1">New update</a></div>`) + `<div class="card-grid">`
+	body := `<div class="page-stack">` + app.PageControls("", "", `<div class="form-actions"><a href="/studio?view=workflows">Workflows</a><a class="btn" href="/work?view=scheduled&amp;new=1">New update</a></div>`) + `<div class="card-grid">`
 	for _, item := range []struct {
 		id, title, description string
 		event                  *events.Event
@@ -83,7 +83,7 @@ func ScheduledUpdates(w http.ResponseWriter, r *http.Request, header string) {
 	} {
 		body += scheduleCard(item.id, item.title, item.description, item.event)
 	}
-	body += `</div>` + customSchedulesHTML(acc.ID, token) + `</div>`
+	body += `</div>` + customSchedulesHTML(acc.ID, token) + WorkflowRunsHTML(acc.ID, token) + `</div>`
 	app.Respond(w, r, app.Response{Title: "Scheduled updates", HTML: header + body})
 }
 
@@ -102,5 +102,61 @@ func scheduleCard(id, title, description string, e *events.Event) string {
 	if id == "brief" {
 		anchor = "morning-brief"
 	}
-	return `<a id="` + html.EscapeString(anchor) + `" class="record-card section-stack" href="/studio?view=workflows&amp;mode=updates&amp;event=` + url.QueryEscape(id) + `"><h2>` + html.EscapeString(title) + `</h2><p>` + html.EscapeString(description) + `</p><p class="text-muted">` + html.EscapeString(status) + `</p></a>`
+	return `<a id="` + html.EscapeString(anchor) + `" class="record-card section-stack" href="/work?view=scheduled&amp;event=` + url.QueryEscape(id) + `"><h2>` + html.EscapeString(title) + `</h2><p>` + html.EscapeString(description) + `</p><p class="text-muted">` + html.EscapeString(status) + `</p></a>`
+}
+
+// WorkflowRunsHTML lists only the owner's runs and links to the original
+// workflow handler for authenticated cancel and dismiss operations.
+func WorkflowRunsHTML(owner, token string) string {
+	const workflowURL = "/studio?view=workflows"
+	var b strings.Builder
+	b.WriteString(`<section class="record-card"><div class="section-card-head"><h2>Runs and schedules</h2><a href="/inbox">Inbox</a></div>`)
+	count := 0
+	for _, item := range events.List(owner) {
+		if item.Kind != WorkflowScheduleKind || item.WorkflowHidden {
+			continue
+		}
+		count++
+		status := item.LocalTime().Format("Mon 2 Jan, 15:04 MST")
+		if item.Repeat != "" {
+			status += " · " + item.Repeat
+		}
+		if item.Paused {
+			status = "Paused"
+		} else if item.Fired {
+			status = "Dispatched"
+		} else {
+			status = "Next: " + status
+		}
+		switch item.WorkflowState {
+		case "queued":
+			if item.WorkflowStart.IsZero() && !item.Paused {
+				status = "Queued · Result will arrive in Inbox"
+			}
+		case "running":
+			status += " · Running"
+		case "delivered":
+			status += " · Result in Inbox"
+		case "failed":
+			status += " · Failed — see Inbox"
+		case "delivery failed":
+			status += " · Delivery failed"
+		}
+		if !item.WorkflowLastRun.IsZero() && item.Repeat != "" {
+			status += " · Last run " + item.WorkflowLastRun.In(item.LocalTime().Location()).Format("Mon 2 Jan, 15:04 MST")
+		}
+		b.WriteString(`<div id="run-` + html.EscapeString(item.ID) + `" class="list-row" role="status" style="scroll-margin-top:6rem"><div class="grow"><strong>` + html.EscapeString(item.Title) + `</strong><div class="text-muted text-sm">` + html.EscapeString(status) + `</div></div>`)
+		if !item.Paused && !item.Fired {
+			b.WriteString(`<form method="post" action="` + workflowURL + `">` + app.CSRFField(token) + `<input type="hidden" name="id" value="` + html.EscapeString(item.ID) + `"><button type="submit" name="action" value="cancel">Cancel</button></form>`)
+		} else if item.Paused || item.WorkflowState == "delivered" || item.WorkflowState == "failed" || item.WorkflowState == "delivery failed" {
+			if item.WorkflowState != "running" {
+				b.WriteString(`<form method="post" action="` + workflowURL + `">` + app.CSRFField(token) + `<input type="hidden" name="id" value="` + html.EscapeString(item.ID) + `"><button type="submit" name="action" value="dismiss">Dismiss</button></form>`)
+			}
+		}
+		b.WriteString(`</div>`)
+	}
+	if count == 0 {
+		b.WriteString(`<p>No workflow runs yet.</p>`)
+	}
+	return b.String() + "</section>"
 }

@@ -15,7 +15,7 @@ import (
 func eventsPageHandler(w http.ResponseWriter, r *http.Request) {
 	view, action := r.URL.Query().Get("view"), r.FormValue("action")
 	if view == "brief" || view == "research" || action == "brief-schedule" || action == "checkin-schedule" || action == "research-schedule" {
-		destination := "/studio?view=workflows&mode=updates"
+		destination := "/work?view=scheduled"
 		if view == "research" || action == "research-schedule" {
 			destination += "#research"
 		}

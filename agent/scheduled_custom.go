@@ -56,7 +56,7 @@ func customScheduleHandler(w http.ResponseWriter, r *http.Request, acc *auth.Acc
 				app.BadRequest(w, r, err.Error())
 				return
 			}
-			http.Redirect(w, r, "/studio?view=workflows&mode=updates", http.StatusSeeOther)
+			http.Redirect(w, r, "/work?view=scheduled", http.StatusSeeOther)
 			return
 		}
 		title, prompt := strings.TrimSpace(r.FormValue("title")), strings.TrimSpace(r.FormValue("prompt"))
@@ -94,7 +94,7 @@ func customScheduleHandler(w http.ResponseWriter, r *http.Request, acc *auth.Acc
 			app.BadRequest(w, r, err.Error())
 			return
 		}
-		destination := "/studio?view=workflows&mode=updates"
+		destination := "/work?view=scheduled"
 		if existing != nil {
 			destination += "&event=" + url.QueryEscape(existing.ID)
 		}
@@ -117,16 +117,16 @@ func customScheduleHandler(w http.ResponseWriter, r *http.Request, acc *auth.Acc
 		}
 		heading, action, button = "Scheduled update", "update-schedule", "Save"
 		hidden = `<input type="hidden" name="id" value="` + html.EscapeString(existing.ID) + `">`
-		cancel = `<form method="POST" action="/studio?view=workflows&amp;mode=updates" class="form-actions">` + app.CSRFField(token) + hidden + `<input type="hidden" name="action" value="cancel-schedule"><button>Cancel update</button></form>`
+		cancel = `<form method="POST" action="/work?view=scheduled" class="form-actions">` + app.CSRFField(token) + hidden + `<input type="hidden" name="action" value="cancel-schedule"><button>Cancel update</button></form>`
 	}
-	body := `<div class="page-stack">` + scheduleBack + `<section class="section-card section-stack"><h2>` + heading + `</h2><p>Tell Micro what to do and when. The result arrives in your inbox. Assistant replies and paid tools use your credits.</p><form method="POST" action="/studio?view=workflows&amp;mode=updates" class="form">` + app.CSRFField(token) + hidden + `<input type="hidden" name="action" value="` + action + `">` +
+	body := `<div class="page-stack">` + scheduleBack + `<section class="section-card section-stack"><h2>` + heading + `</h2><p>Tell Micro what to do and when. The result arrives in your inbox. Assistant replies and paid tools use your credits.</p><form method="POST" action="/work?view=scheduled" class="form">` + app.CSRFField(token) + hidden + `<input type="hidden" name="action" value="` + action + `">` +
 		app.Field{Name: "title", Label: "Title", Value: title, Required: true, Max: 1000}.HTML() +
 		app.Field{Name: "prompt", Label: "What should Micro do?", Value: prompt, Required: true, Rows: 3, Max: 16000}.HTML() +
 		`<label><input type="checkbox" name="prepare" value="yes"` + checked + `> Prepare a report ahead of delivery</label><p class="text-muted">For reading and summaries: Micro starts 10 minutes early using read-only tools, then delivers at the selected time. Leave unchecked for tasks that send messages or change records.</p>` +
 		app.Field{Name: "when", Label: "Date and time", Type: "datetime-local", Value: when, Required: true}.HTML() +
 		`<label class="field-label">Timezone<input name="zone" data-local-timezone required value="` + html.EscapeString(zone) + `" placeholder="Europe/London"></label>` +
 		app.Field{Name: "repeat", Label: "Repeat", Value: repeat, Options: []app.Option{{Value: "", Label: "Once"}, {Value: "daily", Label: "Daily"}, {Value: "weekly", Label: "Weekly"}, {Value: "monthly", Label: "Monthly"}}}.HTML() +
-		`<div class="form-actions"><button type="submit">` + button + `</button><a href="/studio?view=workflows&amp;mode=updates">Back</a></div></form>` + cancel + `</section></div>`
+		`<div class="form-actions"><button type="submit">` + button + `</button><a href="/work?view=scheduled">Back</a></div></form>` + cancel + `</section></div>`
 	app.Respond(w, r, app.Response{Title: heading, HTML: header + body})
 }
 

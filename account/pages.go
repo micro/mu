@@ -598,9 +598,9 @@ func Account(w http.ResponseWriter, r *http.Request) {
 	}
 	content = billing.Summary(acc) + billing.SubscriptionSummary(r, acc)
 	if billing.Monthly(acc.ID).Credits > 0 {
-		content += `<nav class="form-actions"><a href="/studio?view=workflows&amp;mode=updates">Scheduled updates</a>`
+		content += `<nav class="form-actions"><a href="/work?view=scheduled">Scheduled updates</a>`
 		if billing.Tier(acc.ID) == "pro" {
-			content += `<a href="/studio?view=workflows&amp;mode=updates#research">Research</a>`
+			content += `<a href="/work?view=scheduled#research">Research</a>`
 		}
 		content += `</nav>`
 	}
