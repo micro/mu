@@ -32,4 +32,14 @@ func TestPreviewBrowser(t *testing.T) {
 			t.Fatal(issues, e)
 		}
 	}
+	const calculator = `<input><button id="calculate" type="button" onclick="document.querySelector('#result').textContent=2*document.querySelector('input').value">Go</button><output id="result"></output><script>parent.postMessage({passed:true,blank:false},"*")</script>`
+	for _, tc := range []struct {
+		expected string
+		failures int
+	}{{"6", 0}, {"7", 2}} {
+		issues, err := preview(ctx, calculator, Calculation{Inputs: []string{"3"}, Expected: tc.expected})
+		if err != nil || len(issues) != tc.failures {
+			t.Fatal(issues, err)
+		}
+	}
 }
