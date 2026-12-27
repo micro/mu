@@ -3,6 +3,7 @@ package cli
 import (
 	"bufio"
 	"fmt"
+	"math/big"
 	"os"
 	"path/filepath"
 	"strings"
@@ -102,21 +103,9 @@ func runKey(args []string) int {
 		}
 		fmt.Println("address: ", addr)
 
-		// What is actually in it. `mu x402 key` could say which address a key
-		// controlled and not what it held, which is the one question somebody
-		// funding a wallet is asking — and the answer lived only in `mu agent`'s
-		// startup line, where you had to start a session to see it.
-		//
-		// Read from the chain rather than from anything we store, because a
-		// balance we remember is a balance that can be wrong.
-		human, rawBal := wallet.USDCBalance(addr)
-		switch {
-		case rawBal == nil || rawBal.Sign() == 0:
-			fmt.Println("balance:  0 USDC — send USDC on Base to the address above")
-			fmt.Println("          (no ETH needed; you never pay gas)")
-		default:
-			fmt.Printf("balance:  %s USDC on Base\n", human)
-		}
+		fmt.Println("Local x402 payer. The server wallet (mu wallet) is separate.")
+		_, status := payerBalance(wallet.USDCBalanceErr(addr))
+		fmt.Println(status)
 		fmt.Println()
 		fmt.Println("This is what `mu agent` and `mu x402 call` sign with. It signs two")
 		fmt.Println("things: payments, and who you are — free account-scoped tools need an")
@@ -131,6 +120,22 @@ func runKey(args []string) int {
 		fmt.Println("key: unrecognized format (neither a 64-hex private key nor a mnemonic).")
 		return 1
 	}
+}
+
+// A failed RPC can return a non-nil zero alongside the error. Only a
+// successful read is usable for funding guidance or a spend comparison.
+func payerBalance(human string, raw *big.Int, err error) (*big.Int, string) {
+	if err != nil || raw == nil {
+		return nil, "balance:  Base USDC unavailable. Check again before making any transfer."
+	}
+	if raw.Sign() == 0 {
+		return raw, `balance:  0 USDC on Base
+For priced tools, send native USDC on Base to the public address above.
+Starting on Solana? Use a transfer that delivers native USDC on Base.
+Verify the network, recipient and fees. Never share your key file.
+Check this balance again after settlement. x402 settlement needs no payer ETH.`
+	}
+	return raw, fmt.Sprintf("balance:  %s USDC on Base", human)
 }
 
 func isHexStr(s string) bool {
@@ -209,8 +214,8 @@ func newKey(args []string) int {
 	fmt.Println("address:", addr)
 	fmt.Println("key:    ", seedPath, "(0600)")
 	fmt.Println()
-	fmt.Println("Send USDC on Base to that address to fund it. No ETH is needed —")
-	fmt.Println("payments are signed here and the gas is paid by whoever settles them.")
+	fmt.Println("This is your local x402 payer. The server wallet is separate.")
+	fmt.Printf("Check its Base USDC balance with mu x402 key %q.\n", seedPath)
 	fmt.Println()
 	fmt.Println("Back this file up. It is the only copy, and it is the money.")
 	return 0
