@@ -66,3 +66,32 @@ remain available during migration; `mu-cli` does not start a local runtime.
 Run `go test -race ./...`, `go vet ./...` and `gofmt -l .` in this directory.
 This is a separate Go module, so the root module's tests do not include it.
 The implementation is covered by the repository's AGPL licence.
+
+## Delegate a brief
+
+Use a note as a shared brief for an agent. The source needs read access to
+`service:notes`. The destination needs `read`, `write` and `api:agent`.
+For a single runtime, use a sign-in with both permissions.
+
+```sh
+mu-cli delegate local studio 'Design brief' 'Review the mobile layout'
+```
+
+For a second runtime, configure a separate destination token in
+`MU_DEST_TOKEN` through your secret manager. Keep the source sign-in or
+`MU_TOKEN` separate. Supply the exact destination origin twice so a task
+cannot redirect a configured token to another host.
+
+```sh
+export MU_DEST_SERVER=https://studio.example.org
+mu-cli --server https://home.example.org delegate "$MU_DEST_SERVER" studio \
+  'Design brief' 'Propose a layout for a phone'
+```
+
+The CLI checks the destination agent list, reads the named note with
+Notes.Get and submits the task with the quoted note. The destination
+**stores a copy** in the conversation and may charge for execution.
+The complete prompt must fit in 8,000 UTF-8 bytes. No inbox or source
+credential is forwarded. Resume with the destination sign-in and operation ID.
+Only retry using the same `--message-id` when the note and task are unchanged.
+See the [addressing RFC](../../docs/MUCP-ADDRESSING.md).
