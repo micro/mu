@@ -99,6 +99,9 @@ func Run(args []string) int {
 	command := positional[0]
 	rest := positional[1:]
 
+	if command == "apps" && appCommand(rest) {
+		return runApps(rest, &rc)
+	}
 	if code, handled := runProduct(command, rest, &rc); handled {
 		return code
 	}
