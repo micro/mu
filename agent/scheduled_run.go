@@ -10,6 +10,7 @@ import (
 	"mu/agent/modbot"
 	"mu/agent/schedule"
 	agentsocial "mu/agent/social"
+	agentstudio "mu/agent/studio"
 	"mu/internal/auth"
 	"mu/internal/group"
 	"mu/service/events"
@@ -32,6 +33,8 @@ func SystemSchedule(e *events.Event, revision string, due time.Time) (system, al
 	}
 	var d schedule.System
 	switch e.Kind {
+	case agentstudio.Kind:
+		d = agentstudio.Definition()
 	case BlogEditorialKind:
 		d = agentblog.Definition()
 	case SocialEditorialKind:
@@ -58,6 +61,10 @@ func RunScheduled(owner, id, revision string, due time.Time) (handled bool, answ
 		return true, "", nil
 	}
 	if system, allowed := SystemSchedule(schedule, revision, due); system && !allowed {
+		return true, "", nil
+	}
+	if schedule.Kind == agentstudio.Kind {
+		agentstudio.RunSchedule(schedule, revision, due)
 		return true, "", nil
 	}
 	if schedule.Kind == BlogEditorialKind {
