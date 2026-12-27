@@ -2,6 +2,8 @@
 
 # Micro Communication Protocol (MUCP)
 
+[Addressing and delegation RFC](MUCP-ADDRESSING.md) covers people, agents, services and resources.
+
 Proposed extension · [Delegating work across runtimes](MUCP-WORK.md). This draft is outside the current wire contract.
 
 ## Status and purpose
