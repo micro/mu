@@ -111,7 +111,7 @@ func answer(t texted) {
 	if limit := replyLimitFor(t.Channel); len(reply) > limit {
 		reply = strings.TrimSpace(reply[:limit-1]) + "…"
 	}
-	if _, err := svcsms.SendOn(t.Channel, t.Owner, t.From, reply); err != nil {
+	if _, err := svcsms.ReplyOn(t.Channel, t.Owner, t.From, reply, t.ID); err != nil {
 		app.Log("sms", "could not answer %s on %s: %v", t.From, t.Channel.Label(), err)
 	}
 }
