@@ -20,7 +20,6 @@ import (
 	"mu/service/flights"
 	"mu/service/food"
 	"mu/service/forms"
-	"mu/service/github"
 	"mu/service/groups"
 	"mu/service/hazards"
 	"mu/service/images"
@@ -60,7 +59,6 @@ var specs = []service.Spec{
 	browser.Spec,
 	chat.Spec,
 	code.Spec,
-	github.Spec,
 	contacts.Spec,
 	docs.Spec,
 	events.Spec,
