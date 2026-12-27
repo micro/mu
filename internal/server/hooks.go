@@ -32,6 +32,7 @@ import (
 	"mu/agent/modbot"
 	smsagent "mu/agent/sms"
 	agentsocial "mu/agent/social"
+	agentstudio "mu/agent/studio"
 	help "mu/docs"
 	"mu/home"
 	"mu/inbox"
@@ -230,6 +231,7 @@ func wireHooks() {
 	// filled in, which put content moderation for the whole instance behind an
 	// unrelated service loading. See agent/modbot.
 	startupStep("modbot.Load", modbot.Load)
+	startupStep("studio.Pilot", agentstudio.Load)
 
 	// Telling the operator when something is worth knowing. After the mail
 	// agent, because it delivers to an inbox here. See admin/alert.go.

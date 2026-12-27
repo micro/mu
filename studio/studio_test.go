@@ -5,6 +5,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
 	"mu/internal/auth"
 	"mu/service/apps"
@@ -127,6 +128,47 @@ func TestStudioNavigationGroupsAppManagement(t *testing.T) {
 			}
 		} else if !strings.Contains(actions, "view=apps") || strings.Contains(actions, "view=new-app") {
 			t.Errorf("unexpected secondary actions %s", actions)
+		}
+	}
+}
+
+func TestPilotAdminReview(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	started := time.Now().UTC()
+	if ok, err := apps.ClaimCommission(apps.Commission{Title: "Review", Started: started}); err != nil || !ok {
+		t.Fatal(err)
+	}
+	const source = "<script>privateDraft()</script>"
+	if err := apps.FinishCommission(started, source, "OK"); err != nil {
+		t.Fatal(err)
+	}
+	for _, user := range []*auth.Account{{ID: "pilot-member", Approved: true}, {ID: "pilot-admin", Approved: true, Admin: true}} {
+		auth.SetAccountForTest(user)
+		defer auth.RemoveAccountForTest(user.ID)
+		session, err := auth.CreateSession(user.ID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, download := range []bool{false, true} {
+			path := "/studio?view=builds"
+			if download {
+				path += "&pilot-source=1"
+			}
+			r := httptest.NewRequest("GET", path, nil)
+			r.AddCookie(&http.Cookie{Name: "session", Value: session.Token})
+			w := httptest.NewRecorder()
+			Handler(w, r)
+			if !download {
+				if strings.Contains(w.Body.String(), source) || strings.Contains(w.Body.String(), "Ready for review") != user.Admin {
+					t.Fatal("review visibility")
+				}
+			} else if user.Admin {
+				if w.Body.String() != source || !strings.HasPrefix(w.Header().Get("Content-Type"), "text/plain") || !strings.HasPrefix(w.Header().Get("Content-Disposition"), "attachment") {
+					t.Fatal("download must be inert")
+				}
+			} else if w.Code != 404 || strings.Contains(w.Body.String(), source) {
+				t.Fatal("leaked draft")
+			}
 		}
 	}
 }

@@ -1905,6 +1905,20 @@ var AuthorNameFor = func(accountID string) string { return accountID }
 func Public() []*App {
 	mutex.RLock()
 	defer mutex.RUnlock()
+	return publicLocked()
+}
+
+func PublicAppNames() []string {
+	mutex.RLock()
+	defer mutex.RUnlock()
+	var names []string
+	for _, a := range publicLocked() {
+		names = append(names, a.Name+" "+a.Slug)
+	}
+	return names
+}
+
+func publicLocked() []*App {
 
 	var list []*App
 	for _, a := range apps {

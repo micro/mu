@@ -80,6 +80,27 @@ code from a protected branch.
   does not establish that a game is playable. Next, test one complete interaction,
   capture before and after frames and verify restart and touch controls.
 
+## Studio agent pilot
+
+The pilot is off by default. To allow one build on a server, configure a model
+and local sandboxed Chromium (`CHROME_PATH`), set `STUDIO_AGENT=pilot` and
+restart. A remote browser is insufficient. Unset the flag and restart to disable it.
+
+At 45 minutes past the hour the agent compares Leave Now, Currency Converter
+and Household Budget with public app names and up to 100 open public requests.
+It skips existing matches, ranks the rest by keyword matches and breaks ties
+in roadmap order. Only a predefined brief goes to the builder.
+
+The server reserves one attempt before generation. A failure or interruption
+uses that attempt, including across restarts. The pilot requests up to 4,096
+output tokens for generation and 1,024 for safety review. These limits do
+not cap provider charges.
+
+Administrators can check **Studio → Builds**. A draft that passes review and
+offline calculation checks at 360 and 1280 pixels is available as text.
+Inspect the source before trying it locally with `mu apps dev`. Keep credentials
+out of the draft. The pilot never installs or publishes it.
+
 ## Freenet experiment, proposed
 
 The [Freenet whitepaper](https://freenet.org/pdf/freenet-whitepaper.pdf) describes

@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"mu/agent"
+	agentstudio "mu/agent/studio"
 	"mu/internal/app"
 	"mu/internal/auth"
 	"mu/internal/market"
@@ -78,11 +79,31 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 		app.Respond(w, r, app.Response{Title: "Studio", BodyClass: "studio-page", HTML: app.PageControls("", tabs("apps"), appActions("apps")) + `<div class="page-stack">` + apps.PurchasedHTML(acc.ID) + body + `</div>`})
 		return
 	case "builds":
+		if r.URL.Query().Has("pilot-source") {
+			if !acc.Admin {
+				http.NotFound(w, r)
+				return
+			}
+			draft, err := apps.StudioCommission()
+			if err != nil || draft == nil || draft.State != "review" {
+				http.NotFound(w, r)
+				return
+			}
+			w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+			w.Header().Set("Content-Disposition", `attachment; filename="prototype.html.txt"`)
+			w.Header().Set("X-Content-Type-Options", "nosniff")
+			w.Header().Set("Content-Security-Policy", "sandbox; default-src 'none'")
+			w.Write([]byte(draft.HTML))
+			return
+		}
 		var history apps.BuildsResponse
 		err := (apps.Server{}).Builds(ctx, &apps.CollectionRequest{}, &history)
 		body := buildHistory(history.Items) + apps.BuildUpdates(r, acc.ID)
 		if err != nil {
 			body = `<p>Build history is unavailable. <a href="/studio?view=builds">Refresh</a></p>`
+		}
+		if acc.Admin {
+			body = pilotStatus() + body
 		}
 		app.Respond(w, r, app.Response{Title: "Studio", BodyClass: "studio-page", HTML: app.PageControls("", tabs("builds"), appActions("builds")) + body})
 		return
@@ -210,4 +231,28 @@ func myApps(items []apps.SavedApp, csrf string) string {
 	}
 	b.WriteString(`</section>`)
 	return b.String()
+}
+
+func pilotStatus() string {
+	c, err := apps.StudioCommission()
+	if err != nil {
+		return `<p>Studio pilot status unavailable.</p>`
+	}
+	if c == nil {
+		if !agentstudio.Enabled() {
+			return ""
+		}
+		return `<p>Studio pilot enabled. Waiting for an unmet need, a model and a local browser. Checks run hourly at 45 minutes past the hour.</p>`
+	}
+	state, action := "Attempt reserved", ""
+	switch c.State {
+	case "review":
+		state = "Ready for review"
+		action = `<p>Private draft. Review the source before running it. No app has been installed or published.</p><a href="/studio?view=builds&amp;pilot-source=1">Download source for review</a>`
+	case "failed":
+		state = "Stopped"
+	case "started":
+		action = `<p>One build only. An interrupted attempt will not restart automatically.</p>`
+	}
+	return `<section class="record-card"><h2>Studio pilot · ` + state + `</h2><h3>` + html.EscapeString(c.Title) + `</h3><p>` + html.EscapeString(c.Brief) + `</p><p class="text-muted">XYZ roadmap item ` + strconv.Itoa(c.Issue) + ` · Matching public requests: ` + strconv.Itoa(c.Requests) + ` · ` + app.TimeAgo(c.Started) + `</p><p>` + html.EscapeString(c.Detail) + `</p>` + action + `</section>`
 }
