@@ -604,16 +604,16 @@ var recordMu sync.Mutex
 // path, which learns it from the provider a line earlier — and the two public
 // names are the ones every other caller wants.
 func recordOn(channel Channel, owner, direction, number, text string, segments int, sid string) *Message {
-	return storeMessage(channel, owner, direction, number, text, segments, sid, false)
+	return storeMessage(channel, owner, direction, number, text, segments, sid, false, "")
 }
 
 // receiveOn is used only after the provider webhook authenticates the request.
 // Importing or recording a message is not evidence of authenticated arrival.
 func receiveOn(channel Channel, owner, number, text string, segments int, sid string) *Message {
-	return storeMessage(channel, owner, "in", number, text, segments, sid, true)
+	return storeMessage(channel, owner, "in", number, text, segments, sid, true, "")
 }
 
-func storeMessage(channel Channel, owner, direction, number, text string, segments int, sid string, authenticated bool) *Message {
+func storeMessage(channel Channel, owner, direction, number, text string, segments int, sid string, authenticated bool, replyTo string) *Message {
 	recordMu.Lock()
 	defer recordMu.Unlock()
 	if sid != "" {
@@ -648,6 +648,7 @@ func storeMessage(channel Channel, owner, direction, number, text string, segmen
 	}
 	rec, err := userdb.Create(ns, owner, msgs, map[string]interface{}{
 		"verified_owner": verifiedOwner,
+		"reply_to":       replyTo,
 		"direction":      m.Direction,
 		"number":         m.Number,
 		"text":           m.Text,
