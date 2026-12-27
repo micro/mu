@@ -46,8 +46,6 @@ func completionEndpoint(provider, baseURL string) string {
 			baseURL = openRouterBaseURL
 		case ProviderAIMLAPI:
 			baseURL = aimlapiBaseURL
-		case ProviderTrustedRouter:
-			baseURL = trustedRouterBaseURL
 		case "openai":
 			baseURL = "https://api.openai.com"
 		case "anthropic":
@@ -59,7 +57,7 @@ func completionEndpoint(provider, baseURL string) string {
 	switch provider {
 	case "anthropic":
 		return strings.TrimRight(baseURL, "/") + "/v1/messages"
-	case "atlascloud", "openrouter", ProviderAIMLAPI, ProviderTrustedRouter, "openai":
+	case "atlascloud", "openrouter", ProviderAIMLAPI, "openai":
 		return strings.TrimRight(baseURL, "/") + "/v1/chat/completions"
 	default:
 		return ""

@@ -105,9 +105,6 @@ func Configured() bool {
 	if getAIMLAPIKey() != "" {
 		return true
 	}
-	if getTrustedRouterAPIKey() != "" {
-		return true
-	}
 	if settings.Get("OPENAI_BASE_URL") != "" {
 		return true
 	}
@@ -178,9 +175,6 @@ func DefaultModel() string {
 		if getAIMLAPIKey() != "" {
 			return AIMLAPIModel()
 		}
-		if getTrustedRouterAPIKey() != "" {
-			return TrustedRouterModel()
-		}
 	}
 	// Current generation. This said claude-sonnet-4-6 — a generation behind,
 	// pinned in a constant nobody revisits, on an instance whose operator
@@ -222,9 +216,6 @@ func BackgroundModel() string {
 	}
 	if getAIMLAPIKey() != "" && settings.Get("ANTHROPIC_API_KEY") == "" {
 		return AIMLAPIModel()
-	}
-	if getTrustedRouterAPIKey() != "" && settings.Get("ANTHROPIC_API_KEY") == "" {
-		return TrustedRouterModel()
 	}
 	return ModelClaudeHaiku
 }
@@ -488,6 +479,17 @@ func LocalModelAvailable() bool {
 func init() {
 	// Inject cache stats function into app package to avoid import cycle
 	app.CacheStatsFunc = CacheStats
+}
+
+// ServedModel is the id to send when the selected provider is known to serve a
+// model: the one configured for the OpenAI-compatible endpoint, or a GLM name
+// GLMModel maps. That endpoint's ids are its own, so a deepseek/ or qwen/
+// prefix on the configured one does not name Atlas. Empty otherwise.
+func ServedModel(provider, id string) string {
+	if provider == ProviderLocal && id != "" && id == LocalModel() {
+		return id
+	}
+	return GLMModel(provider, id)
 }
 
 // GLMModel maps the supported GLM names to the selected provider's identifier.

@@ -25,11 +25,8 @@ import (
 // for provider/model slugs, then Anthropic if a key is set, then OpenRouter
 // as the remaining cloud option, otherwise a local OpenAI-compatible server.
 func resolveProvider(model string) (provider, apiKey, baseURL string, err error) {
-	if p, k, base, ok := PreferredProvider(); ok && GLMModel(p, model) != "" {
+	if p, k, base, ok := PreferredProvider(); ok && ServedModel(p, model) != "" {
 		return p, k, base, nil
-	}
-	if TrustedRouterHosted(model) {
-		return ProviderTrustedRouter, getTrustedRouterAPIKey(), trustedRouterBaseURL, nil
 	}
 	if GeminiHosted(model) {
 		if key := getGeminiAPIKey(); key != "" {
@@ -50,10 +47,6 @@ func resolveProvider(model string) (provider, apiKey, baseURL string, err error)
 	// key, so an instance that has one routes exactly as before.
 	if isOpenRouterModel(model) && getAIMLAPIKey() != "" {
 		return ProviderAIMLAPI, getAIMLAPIKey(), aimlapiBaseURL, nil
-	}
-	// TrustedRouter ids have the same shape, after both of those.
-	if isOpenRouterModel(model) && getTrustedRouterAPIKey() != "" {
-		return ProviderTrustedRouter, getTrustedRouterAPIKey(), trustedRouterBaseURL, nil
 	}
 	if isOpenRouterModel(model) {
 		return "", "", "", fmt.Errorf("selected OpenRouter model has no configured key")
@@ -77,9 +70,6 @@ func resolveProvider(model string) (provider, apiKey, baseURL string, err error)
 	}
 	if key := getAIMLAPIKey(); key != "" {
 		return ProviderAIMLAPI, key, aimlapiBaseURL, nil
-	}
-	if key := getTrustedRouterAPIKey(); key != "" {
-		return ProviderTrustedRouter, key, trustedRouterBaseURL, nil
 	}
 	localURL := settings.Get("OPENAI_BASE_URL")
 	localKey := settings.Get("OPENAI_API_KEY")
@@ -108,7 +98,7 @@ func resolveProvider(model string) (provider, apiKey, baseURL string, err error)
 	if key := getAtlasAPIKey(); key != "" {
 		return "atlascloud", key, "", nil
 	}
-	return "", "", "", fmt.Errorf("no AI provider configured — set ANTHROPIC_API_KEY, ATLAS_API_KEY, OPENROUTER_API_KEY, AIMLAPI_API_KEY, TRUSTEDROUTER_API_KEY or OPENAI_BASE_URL (Ollama)")
+	return "", "", "", fmt.Errorf("no AI provider configured — set ANTHROPIC_API_KEY, ATLAS_API_KEY, OPENROUTER_API_KEY, AIMLAPI_API_KEY or OPENAI_BASE_URL (Ollama)")
 }
 
 // modelFor is the model id the resolved provider will actually accept.
@@ -141,12 +131,6 @@ func modelFor(provider, model string) string {
 	if provider == ProviderAIMLAPI {
 		if !isOpenRouterModel(model) || isAtlasModel(model) {
 			return AIMLAPIModel()
-		}
-		return model
-	}
-	if provider == ProviderTrustedRouter {
-		if !isOpenRouterModel(model) || isAtlasModel(model) {
-			return TrustedRouterModel()
 		}
 		return model
 	}

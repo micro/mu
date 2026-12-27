@@ -472,7 +472,7 @@ func buildNativeAgent(accountID, prompt string, opts QueryOpts, wrappers ...gmai
 // configured.
 //
 // Same order as everywhere else now: Anthropic, then Atlas, then Gemini, then
-// OpenRouter, then AI/ML API, then TrustedRouter, then an OpenAI-compatible endpoint.
+// OpenRouter, then AI/ML API, then an OpenAI-compatible endpoint.
 //
 // AGENT_MODEL overrides the model without changing the provider choice, which
 // is how an operator spends credit they already have — set it to a
@@ -539,13 +539,11 @@ func nativeLLMFor(prefer string, fast bool) (provider, key, modelID, baseURL str
 	// and the log line is what makes the typo findable.
 	if want != "" {
 		if p, k, base, ok := model.PreferredProvider(); ok {
-			if m := model.GLMModel(p, want); m != "" {
+			if m := model.ServedModel(p, want); m != "" {
 				return p, k, m, model.ProviderBaseURL(base), true
 			}
 		}
 		switch {
-		case model.TrustedRouterHosted(want):
-			return model.ProviderTrustedRouter, model.TrustedRouterKey(), want, "", true
 		case model.AtlasHosted(want):
 			if k := model.AtlasKey(); k != "" {
 				return "atlascloud", k, want, "", true
@@ -566,9 +564,6 @@ func nativeLLMFor(prefer string, fast bool) (provider, key, modelID, baseURL str
 			// key, so an instance that has one routes as it always did.
 			if k := model.AIMLAPIKey(); k != "" {
 				return model.ProviderAIMLAPI, k, want, "", true
-			}
-			if k := model.TrustedRouterKey(); k != "" {
-				return model.ProviderTrustedRouter, k, want, "", true
 			}
 		default:
 			// A bare id is Anthropic's shape.
@@ -622,7 +617,6 @@ func nativeLLMFor(prefer string, fast bool) (provider, key, modelID, baseURL str
 		{"gemini", model.GeminiKey()},
 		{"openrouter", model.OpenRouterKey()},
 		{model.ProviderAIMLAPI, model.AIMLAPIKey()},
-		{model.ProviderTrustedRouter, model.TrustedRouterKey()},
 	} {
 		if p.key == "" {
 			continue

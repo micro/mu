@@ -160,6 +160,9 @@ func (s *Session) Ask(ctx context.Context, question string) (string, error) {
 // provider picks the model to talk to, in the order an operator would expect:
 // the provider they configured explicitly, then the hosted default, then
 // anything OpenAI-compatible they are running themselves.
+//
+// AI_PROVIDER is resolved the way the server resolves it. Its credential
+// missing is an error, never a reason to spend another provider's key.
 func provider(handler gmai.ToolHandler) (gmai.Model, error) {
 	opts := func(key, model string) []gmai.Option {
 		return []gmai.Option{
@@ -169,6 +172,20 @@ func provider(handler gmai.ToolHandler) (gmai.Model, error) {
 		}
 	}
 
+	if want := selected(); want.Provider != "" {
+		name, key, modelID, base, err := model.ResolveLLM(want, false)
+		if err != nil {
+			return nil, err
+		}
+		if key == "" {
+			key = "local" // only an endpoint of the operator's own may have none
+		}
+		o := opts(key, modelID)
+		if base != "" {
+			o = append(o, gmai.WithBaseURL(model.ProviderBaseURL(base)))
+		}
+		return gmai.New(name, o...), nil
+	}
 	if key := settings.Get("ANTHROPIC_API_KEY"); key != "" {
 		modelID := settings.Get("ANTHROPIC_MODEL")
 		if modelID == "" {
@@ -198,10 +215,6 @@ func provider(handler gmai.ToolHandler) (gmai.Model, error) {
 		o := append(opts(key, model.AIMLAPIModel()), gmai.WithBaseURL("https://api.aimlapi.com"))
 		return openai.NewProvider(o...), nil
 	}
-	if key := model.TrustedRouterKey(); key != "" {
-		o := append(opts(key, model.TrustedRouterModel()), gmai.WithBaseURL("https://api.trustedrouter.com"))
-		return openai.NewProvider(o...), nil
-	}
 	// A local server: Ollama and friends. The key is usually ignored but some
 	// front ends insist on one being present.
 	if base := settings.Get("OPENAI_BASE_URL"); base != "" {
@@ -224,10 +237,19 @@ func provider(handler gmai.ToolHandler) (gmai.Model, error) {
 	return nil, fmt.Errorf("no model provider configured")
 }
 
+// selected is the provider AI_PROVIDER names, or the zero value without one.
+func selected() model.LLM {
+	return model.LLM{Provider: strings.TrimSpace(settings.Get("AI_PROVIDER"))}
+}
+
 // Configured reports whether a model is available, so a caller can say what to
-// set before doing any other work.
+// set before doing any other work. A provider selected without its credential
+// counts: New says exactly what is missing.
 func Configured() bool {
-	for _, k := range []string{"ANTHROPIC_API_KEY", "ATLAS_API_KEY", "OPENROUTER_API_KEY", "AIMLAPI_API_KEY", "TRUSTEDROUTER_API_KEY", "OPENAI_BASE_URL"} {
+	if selected().Provider != "" {
+		return true
+	}
+	for _, k := range []string{"ANTHROPIC_API_KEY", "ATLAS_API_KEY", "OPENROUTER_API_KEY", "AIMLAPI_API_KEY", "OPENAI_BASE_URL"} {
 		if settings.Get(k) != "" {
 			return true
 		}
@@ -239,6 +261,16 @@ func Configured() bool {
 // A key can be set and still not answer, and that failure is much easier to
 // place when the caller has already been told what it was going to try.
 func Describe() string {
+	if want := selected(); want.Provider != "" {
+		name, _, _, base, err := model.ResolveLLM(want, false)
+		switch {
+		case err != nil:
+			return err.Error()
+		case name == model.ProviderLocal:
+			return "local (" + base + ")"
+		}
+		return name
+	}
 	switch {
 	case settings.Get("ANTHROPIC_API_KEY") != "":
 		return "anthropic"
@@ -248,8 +280,6 @@ func Describe() string {
 		return "openrouter"
 	case settings.Get("AIMLAPI_API_KEY") != "":
 		return "aimlapi"
-	case settings.Get("TRUSTEDROUTER_API_KEY") != "":
-		return "trustedrouter"
 	case settings.Get("OPENAI_BASE_URL") != "":
 		return "local (" + settings.Get("OPENAI_BASE_URL") + ")"
 	}

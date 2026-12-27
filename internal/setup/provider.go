@@ -31,7 +31,6 @@ func Providers() []Provider {
 		{"local", "Local / OpenAI-compatible", "", "OPENAI_API_KEY", "OPENAI_MODEL", ""},
 		{"aimlapi", "AI/ML API", "https://aimlapi.com/app/keys", "AIMLAPI_API_KEY", "AIMLAPI_MODEL", "https://api.aimlapi.com/v1/models"},
 		{"gemini", "Google Gemini", "https://aistudio.google.com/app/apikey", "GEMINI_API_KEY", "GEMINI_MODEL", "https://generativelanguage.googleapis.com/v1beta/models"},
-		{"trustedrouter", "TrustedRouter", "https://trustedrouter.com/console/api-keys?utm_source=micro", "TRUSTEDROUTER_API_KEY", "TRUSTEDROUTER_MODEL", "https://api.trustedrouter.com/v1/models"},
 	}
 }
 
@@ -49,8 +48,6 @@ func providerByID(id string) (Provider, bool) {
 		id = "openrouter"
 	case "aiml", "aiml_api", "aiml-api":
 		id = "aimlapi"
-	case "trusted_router", "trusted-router":
-		id = "trustedrouter"
 	default:
 		id = strings.ToLower(strings.TrimSpace(id))
 	}
@@ -161,11 +158,11 @@ func prepare(c Connection) (Provider, Connection, map[string]string, error) {
 	return p, c, values, nil
 }
 
-// catalogModels is deliberately a bounded, read-only request. No prompts,
+// catalogRequest is deliberately a bounded, read-only request. No prompts,
 // private account data or inference charges; do not follow redirects carrying
 // a credential to another origin. Some provider catalogs are public, so this
 // does not prove that an API key has inference access or remaining credit.
-func catalogModels(ctx context.Context, p Provider, c Connection) ([]string, error) {
+func catalogRequest(ctx context.Context, p Provider, c Connection) (*http.Response, error) {
 	endpoint := p.catalog
 	if p.ID == "local" {
 		endpoint = c.BaseURL + "/models"
@@ -194,6 +191,14 @@ func catalogModels(ctx context.Context, p Provider, c Connection) ([]string, err
 	resp, err := client.Do(req)
 	if err != nil {
 		return nil, errors.New("Could not connect to the model catalog. Check the endpoint and network.")
+	}
+	return resp, nil
+}
+
+func catalogModels(ctx context.Context, p Provider, c Connection) ([]string, error) {
+	resp, err := catalogRequest(ctx, p, c)
+	if err != nil {
+		return nil, err
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
@@ -243,12 +248,26 @@ func catalogModels(ctx context.Context, p Provider, c Connection) ([]string, err
 }
 
 // CheckConnection lists advertised model IDs without changing configuration.
-func CheckConnection(ctx context.Context, c Connection) ([]string, error) {
+//
+// keyAccepted is true only when the catalog refuses the same request without
+// the key. A public catalog answers whatever key it is sent, so reading it
+// shows the endpoint is reachable and nothing about the credential.
+func CheckConnection(ctx context.Context, c Connection) (models []string, keyAccepted bool, err error) {
 	p, c, _, err := prepare(c)
 	if err != nil {
-		return nil, err
+		return nil, false, err
 	}
-	return catalogModels(ctx, p, c)
+	models, err = catalogModels(ctx, p, c)
+	if err != nil || c.Key == "" {
+		return models, false, err
+	}
+	c.Key = ""
+	resp, err := catalogRequest(ctx, p, c)
+	if err != nil {
+		return models, false, nil
+	}
+	resp.Body.Close()
+	return models, resp.StatusCode == http.StatusUnauthorized || resp.StatusCode == http.StatusForbidden, nil
 }
 
 // SaveConnection selects the provider explicitly and writes all settings in one

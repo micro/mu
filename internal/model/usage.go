@@ -177,9 +177,6 @@ var unpricedModel sync.Once
 // last branch is a default and an id with no slash and no Atlas word fell into
 // it. Usage by provider is what an operator reads to see where the money went.
 func providerName(model string) string {
-	if TrustedRouterHosted(model) {
-		return ProviderTrustedRouter
-	}
 	if strings.HasPrefix(model, "z-ai/") {
 		return "openrouter"
 	}
@@ -196,9 +193,6 @@ func providerName(model string) string {
 		// keys are set, as it does in resolveProvider.
 		if getOpenRouterAPIKey() == "" && getAIMLAPIKey() != "" {
 			return ProviderAIMLAPI
-		}
-		if getOpenRouterAPIKey() == "" && getTrustedRouterAPIKey() != "" {
-			return ProviderTrustedRouter
 		}
 		return "openrouter"
 	}

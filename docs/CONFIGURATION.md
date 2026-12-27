@@ -16,7 +16,6 @@ export ANTHROPIC_API_KEY="your-key"   # Claude, from console.anthropic.com
 # export GEMINI_API_KEY="your-key"     # Google Gemini
 # export OPENROUTER_API_KEY="your-key" # OpenRouter (one key, many models)
 # export AIMLAPI_API_KEY="your-key"    # AI/ML API (one key, many models), aimlapi.com/app/keys
-# export TRUSTEDROUTER_API_KEY="your-key" # TrustedRouter (one key, many models)
 # export OPENAI_BASE_URL="http://localhost:11434/v1"  # Ollama or any compatible endpoint
 # export OPENAI_MODEL="llama3.2"                      # which model that endpoint serves
 
@@ -158,13 +157,14 @@ Use **Admin → Config → AI provider**, the first-run setup page, or the inter
 | Google Gemini | [API key](https://aistudio.google.com/app/apikey) |
 | OpenRouter | [API key](https://openrouter.ai/keys) |
 | AI/ML API | [API key](https://aimlapi.com/app/keys) |
-| TrustedRouter | [API key](https://trustedrouter.com/console/api-keys?utm_source=micro) |
 | Local / OpenAI-compatible | Model server URL and model ID; API key optional for local servers |
 
 In Admin, choose a provider, enter its connection details, optionally **Test
 connection** to retrieve its advertised models, choose a tool-capable chat model
 and save. The test reads the model catalog without making a generation request;
-it does not prove inference access, credits or tool-calling support. The CLI
+it does not prove inference access, credits or tool-calling support. It reports
+the API key as accepted only when the catalog refuses a request without one: a
+public catalog shows that the endpoint is reachable and nothing more. The CLI
 offers the same test. First-run setup can be skipped; do not require cloud
 credentials for the workspace.
 
@@ -183,6 +183,17 @@ export OPENAI_MODEL=qwen3:8b
 mu --serve
 ```
 
+A hosted OpenAI-compatible service takes the same settings and an API key, for
+example TrustedRouter ([keys](https://trustedrouter.com/console/api-keys),
+[model IDs](https://api.trustedrouter.com/v1/models)):
+
+```sh
+export AI_PROVIDER=local
+export OPENAI_BASE_URL=https://api.trustedrouter.com/v1
+export OPENAI_API_KEY="your-key"
+export OPENAI_MODEL=deepseek/deepseek-v4-flash
+```
+
 Use an endpoint reachable **from the Micro server** (not the browser). When
 running in Docker, use the model server's Compose service name or the documented
 host gateway. Keep local inference endpoints private or authenticated. Model
@@ -196,8 +207,8 @@ one, the agent, chat and AI summaries are off and everything else works.
 |---|---|
 | `ANTHROPIC_API_KEY` | Claude |
 | `ANTHROPIC_MODEL` | Override the Anthropic model; does not override another selected provider |
-| `AI_PROVIDER` | Optional. Which provider to use when this instance has keys for more than one: `anthropic`, `atlascloud`, `gemini`, `openrouter`, `aimlapi`, `trustedrouter` or `local`. The words `mu setup` writes — `claude`, `atlas`, `ollama` — are accepted too. Set it explicitly when multiple providers have credentials, rather than relying on automatic selection. Setting this puts the agent, chat and the background work on one provider, each using that provider's own model for the job. It filters the model selection menu to that provider. GLM 5.3 and GLM 5.3 Flash follow the selected AtlasCloud/OpenRouter provider, translating `zai-org/` and `z-ai/` IDs automatically. Other explicitly **named** models retain their existing routing — `AGENT_MODEL=deepseek-ai/…` names Atlas whatever this says, because the more specific statement wins. A provider named here with no key stops the request; stored credentials for another provider never authorize fallback |
-| `AGENT_MODEL` | Optional. The model the **agent** runs on — the tool-calling loop, which is every question anybody asks it. Separate from `ANTHROPIC_MODEL` because it is a different cost decision: the agent makes several model calls per question while a summary makes one. Naming a model also picks its provider, so `deepseek-ai/deepseek-v4-pro-0813` runs the agent on Atlas Cloud even on an instance with an Anthropic key, and `claude-opus-5` puts the hardest reasoning on the loop. Unset, the agent follows `AI_PROVIDER`; without a preference it checks Anthropic, Atlas Cloud, Gemini, OpenRouter, AI/ML API, TrustedRouter, then the configured OpenAI-compatible endpoint |
+| `AI_PROVIDER` | Optional. Which provider to use when this instance has keys for more than one: `anthropic`, `atlascloud`, `gemini`, `openrouter`, `aimlapi` or `local`. The words `mu setup` writes — `claude`, `atlas`, `ollama` — are accepted too. Set it explicitly when multiple providers have credentials, rather than relying on automatic selection. Setting this puts the agent, chat and the background work on one provider, each using that provider's own model for the job. It filters the model selection menu to that provider. GLM 5.3 and GLM 5.3 Flash follow the selected AtlasCloud/OpenRouter provider, translating `zai-org/` and `z-ai/` IDs automatically. Other explicitly **named** models retain their existing routing — `AGENT_MODEL=deepseek-ai/…` names Atlas whatever this says, because the more specific statement wins. The model in `OPENAI_MODEL` stays on the selected OpenAI-compatible endpoint whatever its prefix. A provider named here with no key stops the request; stored credentials for another provider never authorize fallback |
+| `AGENT_MODEL` | Optional. The model the **agent** runs on — the tool-calling loop, which is every question anybody asks it. Separate from `ANTHROPIC_MODEL` because it is a different cost decision: the agent makes several model calls per question while a summary makes one. Naming a model also picks its provider, so `deepseek-ai/deepseek-v4-pro-0813` runs the agent on Atlas Cloud even on an instance with an Anthropic key, and `claude-opus-5` puts the hardest reasoning on the loop. Unset, the agent follows `AI_PROVIDER`; without a preference it checks Anthropic, Atlas Cloud, Gemini, OpenRouter, AI/ML API, then the configured OpenAI-compatible endpoint |
 | `GUEST_MODEL` | Optional. The model a **signed-out** visitor's question runs on. Unset, a guest gets the quick end of whichever provider this instance uses and a signed-in account gets the thorough one — a better model spends more tokens and more seconds, and somebody who arrived to find one thing out is waiting for it. Set this to put visitors on something specific, including the same model accounts get |
 | `MU_PUBLIC_DEMO` | hosted micro.mu on, otherwise off | Enable the bounded tool-free signed-out assistant on the public start page. Use `true` to opt in on an independent installation and `false` to disable it. The configured origin, not a visitor's Host header, determines the default. |
 | `MAIL_FORWARD_KEY` | Generated, not set. The key that signs the unsubscribe link in a forwarded message. Written on first use and kept, because that link may be opened a week later and "this link is no longer valid" is the worst thing to say to somebody trying to stop receiving mail. Listed here so it is recognised rather than deleted |
@@ -210,8 +221,6 @@ one, the agent, chat and AI summaries are off and everything else works.
 | `OPENROUTER_MODEL` | Override the OpenRouter slug (default `openai/gpt-4o-mini`) |
 | `AIMLAPI_API_KEY` | AI/ML API — one OpenAI-compatible key for GPT, Claude, Gemini, DeepSeek and the rest of their catalogue. Keys at https://aimlapi.com/app/keys. Requests go only to `https://api.aimlapi.com` |
 | `AIMLAPI_MODEL` | Override the AI/ML API model id (default `openai/gpt-4.1-mini`; any `openai/chat-completions` id from `https://api.aimlapi.com/v1/models`) |
-| `TRUSTEDROUTER_API_KEY` | TrustedRouter — one OpenAI-compatible key for many providers' models. Keys at https://trustedrouter.com/console/api-keys?utm_source=micro. Requests go only to `https://api.trustedrouter.com` |
-| `TRUSTEDROUTER_MODEL` | Override the TrustedRouter model id (default `deepseek/deepseek-v4-flash`, text only; any chat model with tool calling from `https://api.trustedrouter.com/v1/models`) |
 | `IMAGE_MODEL` | Override the image model |
 | `OPENAI_BASE_URL` · `OPENAI_API_KEY` | Any OpenAI-compatible endpoint — Ollama, vLLM, llama.cpp |
 | `OPENAI_MODEL` | Which model that endpoint serves — `llama3.2`, `qwen2.5`, whatever the machine has pulled. Required with `OPENAI_BASE_URL`: there is no default worth guessing, and the instance says it is not configured rather than asking a server for a model id somebody made up. The guided setup can discover it when exactly one model is advertised; otherwise choose its ID from the catalog |

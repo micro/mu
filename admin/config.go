@@ -65,8 +65,6 @@ var settingGroups = []settingGroup{
 			"OPENROUTER_MODEL",
 			"AIMLAPI_API_KEY",
 			"AIMLAPI_MODEL",
-			"TRUSTEDROUTER_API_KEY",
-			"TRUSTEDROUTER_MODEL",
 			"OPENAI_BASE_URL",
 			"OPENAI_API_KEY",
 			"OPENAI_MODEL",
@@ -399,12 +397,12 @@ func ConfigHandler(w http.ResponseWriter, r *http.Request) {
 		r.ParseForm() //nolint:errcheck
 		switch r.PostFormValue("action") {
 		case "ai_check":
-			models, err := setup.CheckConnection(r.Context(), setup.FormConnection(r))
+			models, keyAccepted, err := setup.CheckConnection(r.Context(), setup.FormConnection(r))
 			if err != nil {
 				app.RespondJSON(w, map[string]any{"error": err.Error()})
 				return
 			}
-			app.RespondJSON(w, map[string]any{"models": models})
+			app.RespondJSON(w, map[string]any{"models": models, "key_accepted": keyAccepted})
 			return
 		case "ai_save":
 			aiConnection = setup.FormConnection(r)

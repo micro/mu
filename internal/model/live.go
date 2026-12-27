@@ -61,7 +61,7 @@ func init() {
 	if next == nil {
 		next = http.DefaultTransport
 	}
-	http.DefaultClient.Transport = meterTransport{liveTransport{titleTransport{next}}}
+	http.DefaultClient.Transport = meterTransport{liveTransport{next}}
 }
 
 type liveTransport struct{ next http.RoundTripper }

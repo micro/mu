@@ -22,8 +22,6 @@ services:
       # - OPENROUTER_API_KEY=your-key
       # - AI_PROVIDER=aimlapi
       # - AIMLAPI_API_KEY=your-key
-      # - AI_PROVIDER=trustedrouter
-      # - TRUSTEDROUTER_API_KEY=your-key
       # Ollama (local): uncomment the Ollama service and volume below,
       # then pull a model with: docker compose exec ollama ollama pull qwen3:8b
       # - AI_PROVIDER=local
