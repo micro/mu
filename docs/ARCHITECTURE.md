@@ -104,9 +104,9 @@ taxonomy of features. The full server-rendered console has these destinations:
 | Home | `/home` | `home/`: Overview, Feed, Apps, Library. Compose personal context, recent activity, pinned apps and service shortcuts. |
 | Inbox | `/inbox` | `inbox/`: Messages (All, Unread, Saved, Sent, Junk filters), Chats. Projections over existing correspondence and conversation records. |
 | Agents | `/agents` | `agent/`: One searchable directory opens conversations at `/agent/<name>`. No task or scheduling tabs. |
-| Work | `/work` | `work/` opens Tasks by default and keeps finished runs in History (`/work?view=history`). The Tasks service owns personal and delegated task records. |
+| Work | `/work` | `work/` opens Tasks by default. New task assigns to Micro by default, a ready agent or Me. Scheduled owns recurring updates and workflow runs. Find finished runs in History (`/work?view=history`). The Tasks service owns personal and delegated task records. |
 | Home → Apps | `/apps` | `home/apps.go` composes the launcher and delegates to `service/apps/` for Explore (`/apps`), My apps (`/apps?view=mine`), manual New app (`/apps/new`), import and catalogue. Kids (`/home?view=kids`) remains a curated projection. |
-| Studio | `/studio` | `studio/`: Apps (default collection), Agents, Workflows, Requests. Generate app, Builds and Publish are actions or subordinate views of Studio's Apps collection. |
+| Studio | `/studio` | `studio/`: Projects (Apps, Agents, Workflows), Templates, Requests. Generate app, Builds and Publish are actions or subordinate views of Studio's Apps collection. |
 | Services | `/services` | Registry-backed discovery in `internal/api/`, sorted alphabetically by display name. Each service owns its own API and optional page. |
 
 Desktop and mobile show Home, Inbox, Work, Studio and More.
