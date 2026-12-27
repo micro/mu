@@ -124,11 +124,11 @@ func TestStudioWorkflowsAndSchedules(t *testing.T) {
 	if _, err := events.CreateStanding(other, "Other private schedule", time.Now().Add(time.Hour), "", 30, "daily", "Summarise"); err != nil {
 		t.Fatal(err)
 	}
-	body := workflowsHTML(owner, "")
-	if strings.Index(body, "Runs and schedules") < 0 || strings.Index(body, "Scheduled updates") < 0 || strings.Index(body, "Runs and schedules") > strings.Index(body, "Workflow templates") || strings.Index(body, "Scheduled updates") > strings.Index(body, "Workflow templates") {
-		t.Fatal("active work must precede templates")
+	body := templatesHTML(owner)
+	if strings.Contains(body, "My schedule") || strings.Contains(body, "Runs and schedules") || !strings.Contains(workflowsHTML(owner), "/work?view=scheduled") {
+		t.Fatal("schedules belong in Work")
 	}
-	for _, marker := range []string{"&lt;Brief&gt;", "&lt;My schedule&gt;", "1 agent call", "Workflow templates", "New update"} {
+	for _, marker := range []string{"&lt;Brief&gt;", "1 agent call", "Workflow templates"} {
 		if !strings.Contains(body, marker) {
 			t.Fatalf("missing %q", marker)
 		}
@@ -139,7 +139,7 @@ func TestStudioWorkflowsAndSchedules(t *testing.T) {
 		}
 	}
 	t.Setenv("MU_CATALOGUE_DIR", "")
-	if !strings.Contains(workflowsHTML(owner, ""), "No workflow templates are installed") {
+	if !strings.Contains(templatesHTML(owner), "No workflow templates are installed") {
 		t.Fatal("missing standalone empty state")
 	}
 }
@@ -212,13 +212,13 @@ func TestStudioWorkflowAuthoringAndQueue(t *testing.T) {
 		t.Fatal(err)
 	}
 	run := url.Values{"action": {"run"}, "workflow": {own[0].Ref}, "input": {"New private input"}, "revision": {q.Revision}, "calls": {strconv.Itoa(q.Calls)}, "credits": {strconv.Itoa(q.Credits)}, "key": {uuid.NewString()}}
-	if w := do("POST", owner, workflowURL, run, true); w.Code != 303 || w.Header().Get("Location") != workflowURL+"#run-"+run.Get("key") {
+	if w := do("POST", owner, workflowURL, run, true); w.Code != 303 || w.Header().Get("Location") != "/work?view=scheduled#run-"+run.Get("key") {
 		t.Fatal("run was not queued", w.Code, w.Body.String())
 	}
 	if w := do("POST", owner, workflowURL, run, true); w.Code != 303 || len(events.List(owner)) != 1 {
 		t.Fatal("run was duplicated", w.Code)
 	}
-	body := do("GET", owner, workflowURL, nil, false).Body.String()
+	body := agent.WorkflowRunsHTML(owner, "")
 	if !strings.Contains(body, "Runs and schedules") || !strings.Contains(body, "Private &lt;brief&gt;") || strings.Contains(body, "New private input") {
 		t.Fatal("run list missing or leaked input")
 	}
