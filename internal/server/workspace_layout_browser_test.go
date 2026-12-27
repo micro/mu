@@ -694,7 +694,7 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 	capture("workspace-1280-compact-home")
 
 	// Submit through the real dialog and reopen from another page while pending.
-	const ready = `document.querySelector('[data-ask-frame]').contentDocument?.querySelector('#command-form')?.dataset.scrollReady==='true'`
+	const ready = `(()=>{const d=document.querySelector('[data-ask-frame]').contentDocument;return d?.readyState==='complete' && !!d.querySelector('#command-form')})()`
 	const submit = `(text=>{
 		const doc=document.querySelector('[data-ask-frame]').contentDocument;
 		const form=doc.querySelector('#command-form'), input=doc.querySelector('#command-input');
