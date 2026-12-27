@@ -162,7 +162,7 @@ func appActions(active string) string {
 	if active != "apps" {
 		return app.TextLink("All projects", "/studio?view=apps")
 	}
-	return `<div class="form-actions">` + app.ActionLink("/studio?view=new-app", "New app") + app.LinkMenu("Project tools", []app.ViewLink{{Label: "Builds", URL: "/studio?view=builds"}, {Label: "Publish", URL: "/studio?view=sales"}}) + `</div>`
+	return `<div class="form-actions">` + app.ActionLink("/studio?view=new-app", "New app") + app.ActionLinks([]app.ViewLink{{Label: "Builds", URL: "/studio?view=builds"}, {Label: "Publish", URL: "/studio?view=sales"}}) + `</div>`
 }
 
 func buildHistory(items []apps.BuildStatusResponse) string {
@@ -206,7 +206,7 @@ func myApps(items []apps.SavedApp, csrf string) string {
 	}
 	for _, item := range items {
 		link := "/apps/" + html.EscapeString(url.PathEscape(item.Slug))
-		b.WriteString(`<div class="list-row"><div class="grow"><a class="record-title" href="` + link + `">` + html.EscapeString(item.Name) + `</a><div class="text-muted text-sm">Updated ` + app.TimeAgo(item.Updated) + `</div></div><div class="form-actions"><form method="post" action="/studio/continue">` + app.CSRFField(csrf) + `<input type="hidden" name="slug" value="` + html.EscapeString(item.Slug) + `"><button>Continue</button></form><a href="` + link + `/share">Publish</a>` + app.LinkMenu("Project actions", []app.ViewLink{{Label: "Edit source", URL: link + "/edit"}, {Label: "Versions", URL: link + "/versions"}}) + `</div></div>`)
+		b.WriteString(`<div class="list-row"><div class="grow"><a class="record-title" href="` + link + `">` + html.EscapeString(item.Name) + `</a><div class="text-muted text-sm">Updated ` + app.TimeAgo(item.Updated) + `</div></div><div class="form-actions"><form method="post" action="/studio/continue">` + app.CSRFField(csrf) + `<input type="hidden" name="slug" value="` + html.EscapeString(item.Slug) + `"><button>Continue</button></form><a href="` + link + `/share">Publish</a>` + app.ActionLinks([]app.ViewLink{{Label: "Edit source", URL: link + "/edit"}, {Label: "Versions", URL: link + "/versions"}}) + `</div></div>`)
 	}
 	b.WriteString(`</section>`)
 	return b.String()
