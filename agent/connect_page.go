@@ -200,6 +200,8 @@ func defaultPanel(base string) string {
 	}
 
 	b.WriteString(connChat(base, "/agent/"+DefaultPlatformAgent))
+	b.WriteString(connRow("Messaging", app.TextLink("Available channels", "/contact")))
+	b.WriteString(connRow("ChatGPT", app.TextLink("Connect with OAuth", "/account/clients#chatgpt")))
 
 	b.WriteString(`<div class="detail-row"><span class="text-muted">API token</span><span class="detail-value">` + app.TextLink("Create a token", "/account/tokens?add=api#create-token-form") + `. Allows calls to your account’s agents, using each agent’s configured tools.</span></div>`)
 
