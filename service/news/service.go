@@ -165,7 +165,7 @@ var Spec = service.Spec{
 	Description: "Read and search news",
 	Page:        "/news",
 	Icon:        "news.png",
-	Card:        service.Timed(func() (string, time.Time) { return Headlines(), CardAt() }),
+	Card:        service.Timed(func() (string, time.Time) { return Headlines(), CardAt() }).Cached(),
 	// What is happening, in front of the question rather than one round trip
 	// behind it — see service.Spec.Now and Now, above.
 	Now: Now,
