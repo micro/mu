@@ -150,9 +150,15 @@ type Spec struct {
 // the old nil check was on the function, and there is no useful nil to compare
 // a struct to.
 type Renderer struct {
+	cached   bool
 	render   func(Viewer) Card
 	personal bool
 }
+
+// Cached marks a renderer that only reads an already prepared local snapshot.
+// It must never fetch, generate or wait for a refresh during page rendering.
+func (r Renderer) Cached() Renderer { r.cached = true; return r }
+func (r Renderer) IsCached() bool   { return r.cached }
 
 // Set reports whether this service renders a card at all.
 func (r Renderer) Set() bool { return r.render != nil }

@@ -73,7 +73,7 @@ func refreshOverviews() {
 			if spec.Name == "weather" && acc.Lat == 0 && acc.Lon == 0 {
 				continue
 			}
-			if spec.Card.Set() {
+			if spec.Card.Set() && !spec.Card.IsCached() {
 				snapshot.cards[spec.Name] = spec.Card.Render(service.For(acc.ID)).HTML
 			}
 		}

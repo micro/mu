@@ -60,7 +60,7 @@ var Spec = service.Spec{
 	Page:        "/images",
 	Scoped:      true,
 	Icon:        "images.svg",
-	Card:        service.Glance(CardHTML),
+	Card:        service.Glance(CardHTML).Cached(),
 	Endpoints: map[string]service.Endpoint{
 		"Delete":   {Doc: "Delete an image you own", Destructive: true},
 		"Share":    {Doc: "Explicitly publish or unpublish your image", Destructive: true},

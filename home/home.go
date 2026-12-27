@@ -104,6 +104,11 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 	if view == "feed" {
 		content = feedHTML(snapshot, acc.ID)
 		source = "/home?view=feed"
+		// Feed snapshots are already in the response. Only a background card
+		// warrants replacing the feed after paint.
+		pending = pending && slices.ContainsFunc(feedServices(), func(spec service.Spec) bool {
+			return spec.Card.Set() && !spec.Card.IsCached()
+		})
 	}
 	// Refresh only the selected view; never replace the prompt or a draft.
 	if r.URL.Query().Get("view") == "overview" || app.WantsJSON(r) {
@@ -211,6 +216,8 @@ func feedHTML(snapshot overviewSnapshot, owner string) string {
 			body = video.PersonalVideos(prefs.Video)
 		case spec.Name == "markets" && len(prefs.Markets) != 0:
 			body = markets.PersonalPrices(prefs.Markets)
+		case spec.Card.IsCached():
+			body = spec.Card.Render(service.For(owner)).HTML
 		}
 		if body == "" {
 			body = `<p class="text-muted">` + html.EscapeString(spec.Description) + `</p>`
