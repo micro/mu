@@ -15,8 +15,11 @@ import (
 
 func TestHomeShowsPinsAndConversationsAndFeedIncludesPrayer(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
-	for _, name := range []string{"images", "prayer", "apps"} {
+	for _, name := range []string{"images", "prayer", "apps", "markets"} {
 		card := service.Glance(func() string { return "public test update" })
+		if name == "markets" {
+			card = service.Glance(func() string { return "cached quote" }).Cached()
+		}
 		if name == "prayer" {
 			card = service.Personal(func(v service.Viewer) string { return "private test context" })
 		}
@@ -44,6 +47,9 @@ func TestHomeShowsPinsAndConversationsAndFeedIncludesPrayer(t *testing.T) {
 			}
 			w := httptest.NewRecorder()
 			Handler(w, r)
+			if feed && !strings.Contains(w.Body.String(), "cached quote") {
+				t.Fatal("missing quote on first response")
+			}
 			body := w.Body.String()
 			if w.Code != 200 {
 				t.Fatal(w.Code)
