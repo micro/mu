@@ -42,7 +42,7 @@ func TestStudioUsesPrivateAppBuilder(t *testing.T) {
 	r.AddCookie(&http.Cookie{Name: "session", Value: sess.Token})
 	w = httptest.NewRecorder()
 	Handler(w, r)
-	if w.Code != http.StatusOK || !strings.Contains(w.Body.String(), `href="/studio?view=apps" aria-current="page"`) || !strings.Contains(w.Body.String(), `href="/studio?view=new-app"`) || strings.Contains(w.Body.String(), `action="/apps/generate"`) {
+	if w.Code != http.StatusOK || !strings.Contains(w.Body.String(), `href="/studio?type=apps" aria-current="page"`) || !strings.Contains(w.Body.String(), `href="/studio?view=new-app"`) || strings.Contains(w.Body.String(), `action="/apps/generate"`) {
 		t.Fatal("Studio root must show app management with explicit authoring action")
 	}
 	r = httptest.NewRequest("GET", "/studio?view=new-app", nil)
@@ -53,12 +53,12 @@ func TestStudioUsesPrivateAppBuilder(t *testing.T) {
 	if w.Code != http.StatusOK || strings.Contains(body, `href="/apps/new"`) {
 		t.Fatal("expected a regular user's Studio page")
 	}
-	for _, want := range []string{`action="/apps/generate"`, `name="request_key"`, `name="description"`, `href="/studio?view=agents"`, `href="/studio?view=workflows"`, `href="/studio?view=apps" aria-current="page"`} {
+	for _, want := range []string{`action="/apps/generate"`, `name="request_key"`, `name="description"`, `href="/studio?type=agents"`, `href="/studio?type=workflows"`, `href="/studio?type=apps" aria-current="page"`} {
 		if !strings.Contains(body, want) {
 			t.Errorf("missing %s", want)
 		}
 	}
-	if strings.Contains(body, `id="builds"`) || !strings.Contains(body, `href="/studio?view=apps"`) {
+	if strings.Contains(body, `id="builds"`) || !strings.Contains(body, `href="/studio?type=apps"`) {
 		t.Fatal("Create should link to projects without rendering it")
 	}
 	r = httptest.NewRequest("GET", "/studio?view=builds", nil)
@@ -116,7 +116,7 @@ func TestStudioNavigationGroupsAppManagement(t *testing.T) {
 				t.Errorf("missing primary destination %s", label)
 			}
 		}
-		if !strings.Contains(nav, `href="/studio?view=apps" aria-current="page"`) || strings.Contains(nav, "view=builds") || strings.Contains(nav, "view=sales") {
+		if !strings.Contains(nav, `href="/studio?type=apps" aria-current="page"`) || strings.Contains(nav, "view=builds") || strings.Contains(nav, "view=sales") {
 			t.Errorf("app-management view %s should activate Apps only: %s", active, nav)
 		}
 		actions := appActions(active)
@@ -126,7 +126,7 @@ func TestStudioNavigationGroupsAppManagement(t *testing.T) {
 					t.Error(target)
 				}
 			}
-		} else if !strings.Contains(actions, "view=apps") || strings.Contains(actions, "view=new-app") {
+		} else if !strings.Contains(actions, "type=apps") || strings.Contains(actions, "view=new-app") {
 			t.Errorf("unexpected secondary actions %s", actions)
 		}
 	}

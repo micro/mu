@@ -2,8 +2,18 @@ package app
 
 import (
 	"html"
+	"net/http"
 	"strings"
 )
+
+// SelectedView accepts old tab links while new sibling views use view.
+func SelectedView(r *http.Request) string {
+	q := r.URL.Query()
+	if q.Has("view") {
+		return q.Get("view")
+	}
+	return q.Get("tab")
+}
 
 // ViewLink is a destination within a page or a filter over its contents.
 type ViewLink struct{ Key, Label, URL string }
@@ -48,18 +58,18 @@ func HomeViews(active string) string {
 	return ViewNavigation("Home views", active, []ViewLink{
 		{Key: "overview", Label: "Overview", URL: "/home"},
 		{Key: "feed", Label: "Feed", URL: "/home?view=feed"},
-		{Key: "apps", Label: "Apps", URL: "/apps"},
-		{Key: "library", Label: "Library", URL: "/home/library"},
+		{Key: "apps", Label: "Apps", URL: "/home?view=apps"},
+		{Key: "library", Label: "Library", URL: "/home?view=library"},
 	}, false)
 }
 
 // AppViews separates personal use, discovery and the curated Kids experience.
 func AppViews(active string) string {
-	return HomeViews("apps") + ViewNavigation("App views", active, []ViewLink{
+	return ViewNavigation("App views", active, []ViewLink{
 		{Key: "explore", Label: "Explore", URL: "/apps"},
 		{Key: "mine", Label: "My apps", URL: "/apps?view=mine"},
-		{Key: "kids", Label: "Kids", URL: "/home?view=kids"},
-	}, true)
+		{Key: "kids", Label: "Kids", URL: "/apps?view=kids"},
+	}, false)
 }
 
 // ViewPicker keeps the current filter visible and sibling links available

@@ -40,7 +40,7 @@ func TrafficHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if r.URL.Query().Get("tab") == "spend" {
+	if app.SelectedView(r) == "spend" {
 		// Keep existing bookmarks and links to the old separate spend tab.
 		http.Redirect(w, r, "/admin/traffic#spend", http.StatusSeeOther)
 		return

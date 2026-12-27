@@ -433,7 +433,7 @@ func startSubscription(ctx context.Context, acc *auth.Account, origin string, ti
 		}
 		if g, ok := group.FromScope(acc.ID); ok {
 			form.Set("success_url", origin+"/account/subscription?group="+g.ID+"&session_id={CHECKOUT_SESSION_ID}")
-			form.Set("cancel_url", origin+"/groups?id="+g.ID+"&tab=budget")
+			form.Set("cancel_url", origin+"/groups?id="+g.ID+"&view=settings")
 		}
 		s.CheckoutForm = form.Encode()
 		if err := saveSubscription(acc.ID, s); err != nil {

@@ -18,9 +18,9 @@ func collectionView(w http.ResponseWriter, r *http.Request, acc *auth.Account, v
 		return
 	}
 	if view == "saved" {
-		target := "/home/library"
+		target := "/home?view=library"
 		if kind := r.URL.Query().Get("type"); kind != "" {
-			target += "?type=" + url.QueryEscape(kind)
+			target += "&type=" + url.QueryEscape(kind)
 		}
 		status := http.StatusSeeOther
 		if r.Method == http.MethodPost {

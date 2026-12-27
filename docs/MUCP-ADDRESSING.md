@@ -83,7 +83,7 @@ identity. Use the assistant queue when an agent needs to execute a task.
 
 ## Two runtimes
 
-The [CLI](../client/cli/README.md#delegate-a-brief) acts as the bridge.
+The [CLI](https://github.com/micro/mu/tree/main/client/cli#delegate-a-brief) acts as the bridge.
 The source authorizes reading one named note and the destination authorizes
 a personal assistant submission. Only the selected snapshot and task travel
 to the destination, where they become part of its conversation history.

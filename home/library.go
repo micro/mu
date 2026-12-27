@@ -96,11 +96,11 @@ func libraryView(w http.ResponseWriter, r *http.Request, acc *auth.Account) {
 		}
 	}
 	controls := app.ViewNavigation("Library type", filter, []app.ViewLink{
-		{Key: "", Label: "All", URL: "/home/library"},
-		{Key: "note", Label: "Notes", URL: "/home/library?type=note"},
-		{Key: "document", Label: "Docs", URL: "/home/library?type=document"},
-		{Key: "app", Label: "Apps", URL: "/home/library?type=app"},
-		{Key: "file", Label: "Files", URL: "/home/library?type=file"},
+		{Key: "", Label: "All", URL: "/home?view=library"},
+		{Key: "note", Label: "Notes", URL: "/home?view=library&type=note"},
+		{Key: "document", Label: "Docs", URL: "/home?view=library&type=document"},
+		{Key: "app", Label: "Apps", URL: "/home?view=library&type=app"},
+		{Key: "file", Label: "Files", URL: "/home?view=library&type=file"},
 	}, true)
 	b.WriteString(app.PageControls(libraryDescription, tabs("library"), controls+libraryActions(filter)))
 	sort.SliceStable(items, func(i, j int) bool {
@@ -129,7 +129,7 @@ func libraryView(w http.ResponseWriter, r *http.Request, acc *auth.Account) {
 			}
 			b.WriteString(`</div>`)
 		}
-		b.WriteString(`</div>` + pager.Nav("/home/library?type="+url.QueryEscape(filter)))
+		b.WriteString(`</div>` + pager.Nav("/home?view=library&type="+url.QueryEscape(filter)))
 	}
 	if shell.Configured() && (filter == "file" || filter == "") {
 		b.WriteString(workspaceFiles(r, acc.ID, filter == "file"))
@@ -184,7 +184,7 @@ func workspaceFiles(r *http.Request, owner string, filesOnly bool) string {
 			continue
 		}
 		count++
-		fmt.Fprintf(&b, `<form class="form-actions" method="post" action="/home/library"><input type="hidden" name="_csrf" value="%s"><input type="hidden" name="action" value="file"><input type="hidden" name="name" value="%s"><button type="submit">%s</button><span class="text-muted">%d bytes</span></form>`, html.EscapeString(auth.CSRFToken(r)), html.EscapeString(f.Name), html.EscapeString(f.Name), f.Size)
+		fmt.Fprintf(&b, `<form class="form-actions" method="post" action="/home?view=library"><input type="hidden" name="_csrf" value="%s"><input type="hidden" name="action" value="file"><input type="hidden" name="name" value="%s"><button type="submit">%s</button><span class="text-muted">%d bytes</span></form>`, html.EscapeString(auth.CSRFToken(r)), html.EscapeString(f.Name), html.EscapeString(f.Name), f.Size)
 	}
 	if count == 0 {
 		b.WriteString(`<p class="text-muted">No files at the top of your workspace.</p>`)
@@ -209,7 +209,7 @@ func filePreview(w http.ResponseWriter, r *http.Request, acc *auth.Account) {
 		app.BadRequest(w, r, "Cannot open this file. The workspace may be asleep or the file may have been removed.")
 		return
 	}
-	body := app.PageControls(libraryDescription, tabs("library"), "") + `<a href="/home/library?type=file">Back to files</a><h2>` + html.EscapeString(name) + `</h2>`
+	body := app.PageControls(libraryDescription, tabs("library"), "") + `<a href="/home?view=library&amp;type=file">Back to files</a><h2>` + html.EscapeString(name) + `</h2>`
 	if strings.ContainsRune(text, 0) || !utf8.ValidString(text) {
 		body += `<p>This file has no text preview. Use your workspace to retrieve it.</p>`
 	} else {

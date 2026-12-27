@@ -3,7 +3,7 @@
 Home is the launcher for your personal space at `/home`. It brings apps,
 recent activity and a view of the day together. The public `/` page is a useful start page for all installations; signed-in visitors continue to Home.
 
-Home starts with a small collection of existing curated free public apps. The first pin or unpin saves the resulting collection of references on your account, including on another device. Use **Pin** or **Unpin** directly in Explore or My apps, or inside an app. Unpinning only removes the shortcut, not the app or its data. A customised Home (including an empty one) is never repopulated automatically. Recent is independent. The Apps heading opens Explore. My apps is the collection you own, not your shortcuts.
+Home starts with a small collection of existing curated free public apps. The first pin or unpin saves the resulting collection of references on your account, including on another device. Use **Pin** or **Unpin** directly in Explore or My apps, or inside an app. Unpinning only removes the shortcut, not the app or its data. A customised Home (including an empty one) is never repopulated automatically. Recent is independent. The Apps heading opens your shortcuts and recently opened apps. Choose Explore apps to browse the directory. My apps is the collection you own, not your shortcuts.
 
 ## Layout
 

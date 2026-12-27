@@ -114,7 +114,7 @@ func TestShareAndPricingSaveIndependently(t *testing.T) {
 			t.Fatalf("save %s: %d %s", path, w.Code, w.Body.String())
 		}
 	}
-	save("?tab=payments", url.Values{"pricing": {"hour"}, "credits": {"7"}, "visibility": {"private"}})
+	save("?view=payments", url.Values{"pricing": {"hour"}, "credits": {"7"}, "visibility": {"private"}})
 	if got := GetApp(a.Slug); !got.Public || got.Price != 7 {
 		t.Fatal("pricing save changed visibility or lost price")
 	}

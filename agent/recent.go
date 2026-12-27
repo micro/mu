@@ -177,7 +177,7 @@ func chatsPage(w http.ResponseWriter, r *http.Request, acc *auth.Account) {
 		actions += `<a href="/inbox?view=chats">All chats</a>`
 	}
 	if groupID != "" {
-		actions += `<a href="/groups?id=` + url.QueryEscape(groupID) + `&amp;tab=details">Group details</a>`
+		actions += `<a href="/groups?id=` + url.QueryEscape(groupID) + `&amp;view=details">Group details</a>`
 	}
 	actions += `</div>`
 	views := app.InboxSections("chats")

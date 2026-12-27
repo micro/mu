@@ -18,7 +18,7 @@ import (
 // the first customisation. Recent is an independent history.
 const microLauncher = `<button type="button" class="ask-home-trigger" data-ask-open aria-haspopup="dialog" aria-controls="micro-chat" aria-expanded="false">Ask Micro…</button>`
 
-func workspace(owner, prompt string) string {
+func launcher(owner string) string {
 	var saved apps.CollectionResponse
 	err := (apps.Server{}).Collection(service.WithAccount(context.Background(), owner), &apps.CollectionRequest{}, &saved)
 	var b, tiles strings.Builder
@@ -62,7 +62,18 @@ func workspace(owner, prompt string) string {
 		b.WriteString(`<p data-home-empty class="text-muted">Pin apps from Explore to keep them here.</p>`)
 	}
 	b.WriteString(`<template data-home-app-tiles>` + tiles.String() + `</template>`)
-	appsCard := app.PreviewCard("home-apps", "Apps", "/apps", b.String())
+	return b.String()
+}
+
+func personalApps(owner string) string {
+	shortcuts := app.SectionCard("home-apps", "Shortcuts", "", launcher(owner))
+	recent := app.SectionCard("home-recent", "Recently opened", "", `<div data-home-recent data-apps-only class="recent-list"></div><p data-home-no-recent class="text-muted">Apps you open on this device will appear here.</p>`)
+	actions := `<div class="form-actions">` + app.ActionLink("/apps", "Explore apps") + app.TextLink("My apps", "/apps?view=mine") + `</div>`
+	return `<div class="home-launcher"><div data-home-library><div class="home-launcher-main">` + shortcuts + actions + `</div><div class="home-widgets">` + recent + `</div></div></div>`
+}
+
+func workspace(owner, prompt string) string {
+	appsCard := app.PreviewCard("home-apps", "Apps", "/home?view=apps", launcher(owner))
 	recentCard := app.SectionCard("home-recent", "Recent", "/home?view=activity", `<div data-home-recent class="recent-list"></div><p data-home-no-recent class="text-muted">Recently opened apps, services and conversations appear here.</p>`)
 	return `<style>
 @media(min-width:761px){

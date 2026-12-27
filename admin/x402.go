@@ -79,7 +79,7 @@ func X402Handler(w http.ResponseWriter, r *http.Request) {
 	if before == 0 {
 		b.WriteString(`<section class="section-stack"><h2>Recent request stages</h2>`)
 		b.WriteString(paymentStageTable(usage.PaymentActivities(), 100))
-		b.WriteString(`<p><a href="/admin/activity?surface=x402">More x402 activity</a> · <a href="/admin/log?tab=x402">x402 logs</a></p></section>`)
+		b.WriteString(`<p><a href="/admin/activity?surface=x402">More x402 activity</a> · <a href="/admin/log?view=x402">x402 logs</a></p></section>`)
 	}
 	b.WriteString("</div>")
 	app.Respond(w, r, app.Response{Title: "x402", HTML: b.String()})

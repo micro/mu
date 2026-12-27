@@ -133,7 +133,7 @@ func watchScheduleEvents() {
 							if g.Muted[member] {
 								continue
 							}
-							push.Send(member, push.Notification{Title: title, Body: note, URL: "/groups?id=" + g.ID + "&tab=events"})
+							push.Send(member, push.Notification{Title: title, Body: note, URL: "/groups?id=" + g.ID + "&view=events"})
 						}
 					} else {
 						push.Send(e.Account, push.Notification{Title: "⏰ " + title, Body: note, URL: link})

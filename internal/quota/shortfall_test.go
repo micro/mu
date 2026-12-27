@@ -7,7 +7,7 @@ import (
 
 func TestShortfallDestination(t *testing.T) {
 	message := Shortfall(3, 0, "group:family")
-	if !strings.Contains(message, "/groups?id=family&tab=settings") || strings.Contains(message, "/account/topup") || strings.Contains(message, "free allowance") {
+	if !strings.Contains(message, "/groups?id=family&view=settings") || strings.Contains(message, "/account/topup") || strings.Contains(message, "free allowance") {
 		t.Fatal(message)
 	}
 	if message := Shortfall(3, 0, "person"); !strings.Contains(message, "/account/topup") {

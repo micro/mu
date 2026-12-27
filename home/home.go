@@ -42,6 +42,10 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 		agent.ConsoleHandler(w, r)
 		return
 	}
+	if r.URL.Query().Get("view") == "library" {
+		LibraryHandler(w, r)
+		return
+	}
 	if r.URL.Query().Get("view") == "feed" && r.URL.Query().Get("edit") == "1" {
 		w.Header().Set("Cache-Control", "private, no-store")
 		switch r.Method {
@@ -71,6 +75,14 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.Header().Set("Cache-Control", "private, no-store")
+	if r.URL.Query().Get("view") == "apps" {
+		if app.WantsJSON(r) {
+			apps.MyAppsHandler(w, r)
+			return
+		}
+		app.Respond(w, r, app.Response{Title: "Home", HTML: app.PageControls("", tabs("apps"), "") + personalApps(acc.ID)})
+		return
+	}
 	if r.URL.Query().Get("view") == "kids" {
 		content := KidsHTML(apps.Public(), true)
 		if app.WantsJSON(r) {

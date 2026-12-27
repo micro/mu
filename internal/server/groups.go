@@ -49,7 +49,7 @@ func groupsHandler(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	tab := r.URL.Query().Get("tab")
+	tab := app.SelectedView(r)
 	if tab == "budget" {
 		tab = "settings"
 	}
@@ -186,7 +186,7 @@ func groupsHandler(w http.ResponseWriter, r *http.Request) {
 		if err != nil {
 			notice = err.Error()
 		} else if link == "" && notice == "" {
-			http.Redirect(w, r, base+"&tab="+url.QueryEscape(tab), 303)
+			http.Redirect(w, r, base+"&view="+url.QueryEscape(tab), 303)
 			return
 		}
 	} else if r.Method != "GET" {
@@ -204,7 +204,7 @@ func groupsHandler(w http.ResponseWriter, r *http.Request) {
 	fmt.Fprintf(&b, `<p class="text-muted">%d members · Shared group context. Your personal messages stay private.</p>`, len(g.Members))
 	b.WriteString(`<div class="form-actions"><a class="btn" href="/chat?id=` + group.General(g).ID + `">Open chat</a>`)
 	if group.Admin(id, acc.ID) {
-		b.WriteString(`<a class="btn" href="` + base + `&tab=members">Invite people</a>`)
+		b.WriteString(`<a class="btn" href="` + base + `&view=members">Invite people</a>`)
 	}
 	b.WriteString(`</div>`)
 
@@ -213,11 +213,11 @@ func groupsHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	b.WriteString(app.ViewNavigation("Group", tab, []app.ViewLink{
 		{Label: "Chats", URL: base, Key: ""},
-		{Label: "Events", URL: base + "&tab=events", Key: "events"},
-		{Label: "About", URL: base + "&tab=details", Key: "details"},
-		{Label: "Members", URL: base + "&tab=members", Key: "members"},
-		{Label: "Agents", URL: base + "&tab=agents", Key: "agents"},
-		{Label: "Settings and budget", URL: base + "&tab=settings", Key: "settings"},
+		{Label: "Events", URL: base + "&view=events", Key: "events"},
+		{Label: "About", URL: base + "&view=details", Key: "details"},
+		{Label: "Members", URL: base + "&view=members", Key: "members"},
+		{Label: "Agents", URL: base + "&view=agents", Key: "agents"},
+		{Label: "Settings and budget", URL: base + "&view=settings", Key: "settings"},
 	}, false))
 	if notice != "" {
 		b.WriteString(`<p class="notice" role="status">` + html.EscapeString(notice) + `</p>`)
@@ -231,7 +231,7 @@ func groupsHandler(w http.ResponseWriter, r *http.Request) {
 		} else {
 			b.WriteString(`<p class="text-muted">A place to talk, make plans and get help together.</p>`)
 		}
-		b.WriteString(`<p>` + strconv.Itoa(len(g.Members)) + ` members · Created ` + g.Created.Format("2 Jan 2006") + `</p><div class="form-actions"><a class="btn" href="` + base + `">Open chats</a><a class="btn" href="` + base + `&tab=members">Members and invitations</a></div></section>`)
+		b.WriteString(`<p>` + strconv.Itoa(len(g.Members)) + ` members · Created ` + g.Created.Format("2 Jan 2006") + `</p><div class="form-actions"><a class="btn" href="` + base + `">Open chats</a><a class="btn" href="` + base + `&view=members">Members and invitations</a></div></section>`)
 		if admin {
 			b.WriteString(`<section class="record-card"><h2>Edit description</h2>` + form("describe", `<label>What is this group for?<textarea name="value" maxlength="1000" rows="3" placeholder="Plans, ideas, and everyday life…">`+html.EscapeString(g.Description)+`</textarea></label><button>Save description</button>`) + `</section>`)
 		}
@@ -286,7 +286,7 @@ func groupsHandler(w http.ResponseWriter, r *http.Request) {
 			checked = " checked"
 		}
 		b.WriteString(form("notifications", `<label class="check-label"><input type="checkbox" name="muted" value="true"`+checked+`> Mute group notifications</label><button>Save preference</button>`))
-		b.WriteString(`<p>` + strconv.Itoa(len(g.Members)) + ` members · New members can read earlier chats.</p><a href="` + base + `&tab=roles">Manage members and roles</a>`)
+		b.WriteString(`<p>` + strconv.Itoa(len(g.Members)) + ` members · New members can read earlier chats.</p><a href="` + base + `&view=roles">Manage members and roles</a>`)
 		names := []string{}
 		for name := range g.Members {
 			names = append(names, name)

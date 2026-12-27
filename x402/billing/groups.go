@@ -79,7 +79,7 @@ func GroupSubscriptionSummary(r *http.Request, g group.Group) string {
 	acc, _ := billingAccount(group.Scope(g.ID))
 	body := SubscriptionSummary(r, acc)
 	body = strings.ReplaceAll(body, `action="/account/subscription"`, `action="/account/subscription?group=`+g.ID+`"`)
-	body = strings.ReplaceAll(body, `/account?plan=`, `/groups?id=`+g.ID+`&tab=budget&plan=`)
+	body = strings.ReplaceAll(body, `/account?plan=`, `/groups?id=`+g.ID+`&view=settings&plan=`)
 	body = strings.ReplaceAll(body, `#subscription`, ``)
 	return strings.ReplaceAll(body, "personal chat and tools", "shared chat and tools")
 }
@@ -92,7 +92,7 @@ func subscriptionActor(r *http.Request, actor *auth.Account) (*auth.Account, str
 		return nil, "", fmt.Errorf("group not found")
 	}
 	acc, err := billingAccount(group.Scope(id))
-	return acc, "/groups?id=" + id + "&tab=budget", err
+	return acc, "/groups?id=" + id + "&view=settings", err
 }
 
 // Keep the ledger locked until membership deletion commits: a simultaneous

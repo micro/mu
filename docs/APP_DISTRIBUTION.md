@@ -68,7 +68,7 @@ code from a protected branch.
 ## Studio and Git
 
 - In Studio, open Apps, Versions, Download project. Review inline source for
-  secrets before sharing. Follow the [project README](../service/apps/project/README.md)
+  secrets before sharing. Follow the [project README](https://github.com/micro/mu/tree/main/service/apps/project)
   to build locally or deploy from a protected GitHub branch. Choose a single
   source of truth to avoid overwriting newer Studio edits.
 - Code.Git uses Git installed in Shell for public GitHub clones and local Git

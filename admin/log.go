@@ -35,7 +35,7 @@ func LogHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	tab := r.URL.Query().Get("tab")
+	tab := app.SelectedView(r)
 	api, mailTab, paymentTab := tab == "api", tab == "mail", tab == "x402"
 
 	// JSON is the system log only. Nothing asks for the API calls that way, and
@@ -72,7 +72,7 @@ func LogHandler(w http.ResponseWriter, r *http.Request) {
 }
 
 func MailLogMoved(w http.ResponseWriter, r *http.Request) {
-	http.Redirect(w, r, "/admin/log?tab=mail", http.StatusSeeOther)
+	http.Redirect(w, r, "/admin/log?view=mail", http.StatusSeeOther)
 }
 
 func technicalLogTabs(on string) string {
@@ -81,9 +81,9 @@ func technicalLogTabs(on string) string {
 	}
 	return app.ViewNavigation("Technical log sources", on, []app.ViewLink{
 		{Key: "", Label: "System", URL: "/admin/log"},
-		{Key: "api", Label: "External calls", URL: "/admin/log?tab=api"},
-		{Key: "mail", Label: "Mail", URL: "/admin/log?tab=mail"},
-		{Key: "x402", Label: "x402", URL: "/admin/log?tab=x402"},
+		{Key: "api", Label: "External calls", URL: "/admin/log?view=api"},
+		{Key: "mail", Label: "Mail", URL: "/admin/log?view=mail"},
+		{Key: "x402", Label: "x402", URL: "/admin/log?view=x402"},
 	}, false)
 
 }

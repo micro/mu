@@ -172,7 +172,7 @@ func UsersHandler(w http.ResponseWriter, r *http.Request) {
 		tab := r.FormValue("tab")
 		redir := "/admin/users?size=" + userPageChoice(r)
 		if tab != "" {
-			redir += "&tab=" + tab
+			redir += "&view=" + tab
 		}
 		http.Redirect(w, r, redir, http.StatusSeeOther)
 		return
@@ -180,7 +180,7 @@ func UsersHandler(w http.ResponseWriter, r *http.Request) {
 	if app.WantsJSON(r) {
 		users := auth.AllAccounts()
 		sort.Slice(users, func(i, j int) bool { return users[i].Created.After(users[j].Created) })
-		tab := r.URL.Query().Get("tab")
+		tab := app.SelectedView(r)
 		if tab == "" {
 			tab = "all"
 		}
@@ -213,7 +213,7 @@ func UsersHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	users := auth.AllAccounts()
 	sort.Slice(users, func(i, j int) bool { return users[i].Created.After(users[j].Created) })
-	tab := r.URL.Query().Get("tab")
+	tab := app.SelectedView(r)
 	if tab != "banned" && tab != "new" {
 		tab = "all"
 	}
@@ -229,7 +229,7 @@ func UsersHandler(w http.ResponseWriter, r *http.Request) {
 
 	var views []app.ViewLink
 	for _, t := range []struct{ id, label string }{{"all", "All"}, {"banned", "Banned"}, {"new", "New (24h)"}} {
-		views = append(views, app.ViewLink{Key: t.id, Label: t.label, URL: "/admin/users?tab=" + t.id + "&size=" + userPageChoice(r)})
+		views = append(views, app.ViewLink{Key: t.id, Label: t.label, URL: "/admin/users?view=" + t.id + "&size=" + userPageChoice(r)})
 	}
 	sb.WriteString(`<div class="collection-toolbar">` + app.ViewNavigation("User filters", tab, views, true) + `<a href="/admin/invite">Invites` + pendingInvites() + `</a></div>`)
 
@@ -337,7 +337,7 @@ func UsersHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	sb.WriteString(`</div>`)
 	if query == "" {
-		sb.WriteString(page.Nav("/admin/users?tab=" + tab + "&size=" + userPageChoice(r)))
+		sb.WriteString(page.Nav("/admin/users?view=" + tab + "&size=" + userPageChoice(r)))
 	} else {
 		if page.Page > 1 {
 			sb.WriteString(userSearchForm(r, tab, query, page.Page-1, "Previous"))
@@ -355,7 +355,7 @@ func matchesUser(u *auth.Account, query string) bool {
 }
 
 func userSearchForm(r *http.Request, tab, query string, page int, label string) string {
-	action := fmt.Sprintf("/admin/users?tab=%s&amp;page=%d&amp;size=%s", tab, page, userPageChoice(r))
+	action := fmt.Sprintf("/admin/users?view=%s&amp;page=%d&amp;size=%s", tab, page, userPageChoice(r))
 	fields := app.CSRFField(auth.CSRFToken(r)) + `<input type="hidden" name="action" value="search">`
 	if label != "Search" {
 		return `<form class="form-actions" method="POST" action="` + action + `">` + fields + `<input type="hidden" name="q" value="` + html.EscapeString(query) + `"><button type="submit">` + html.EscapeString(label) + `</button></form>`

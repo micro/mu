@@ -37,7 +37,7 @@ func sales(w http.ResponseWriter, r *http.Request, owner string) {
 		return
 	}
 	auth.SetCSRFCookie(w, r)
-	payments := r.URL.Query().Get("tab") == "payments"
+	payments := r.URL.Query().Get("view") == "payments" || r.URL.Query().Get("tab") == "payments"
 	var b strings.Builder
 	b.WriteString(app.PageControls("", tabs("sales"), appActions("sales")))
 	b.WriteString(apps.PublishTabs("/studio?view=sales", payments))
@@ -56,7 +56,7 @@ func sales(w http.ResponseWriter, r *http.Request, owner string) {
 		for _, a := range saved.Items {
 			link, action, detail := "/apps/"+a.Slug+"/share", "Manage sharing", fmt.Sprintf("%s · %d launches", a.Visibility, a.Launches)
 			if payments {
-				link += "?tab=payments"
+				link += "?view=payments"
 				action = "Manage pricing"
 				detail = fmt.Sprintf("%s · %d credits earned", a.Pricing, a.Earnings)
 			}
@@ -82,7 +82,7 @@ func sales(w http.ResponseWriter, r *http.Request, owner string) {
 	}
 	if platform {
 		if market.PlatformEnabled() {
-			b.WriteString(`<p>This account sells on behalf of Micro. Payments go to Micro’s Stripe account. Stripe processing fees still apply, but Micro doesn’t deduct its usual 10% commission.</p><a href="/studio?view=apps">Go to Apps</a>`)
+			b.WriteString(`<p>This account sells on behalf of Micro. Payments go to Micro’s Stripe account. Stripe processing fees still apply, but Micro doesn’t deduct its usual 10% commission.</p><a href="/studio?type=apps">Go to Apps</a>`)
 		} else {
 			b.WriteString("<p>Configure Stripe Checkout and the billing webhook to accept payments.</p>")
 		}
@@ -94,7 +94,7 @@ func sales(w http.ResponseWriter, r *http.Request, owner string) {
 			label := "Set up payouts with Stripe"
 			if seller != "" {
 				label = "Check payout setup"
-				b.WriteString(`<p><a href="https://dashboard.stripe.com/balance">Manage payouts and refunds in Stripe</a> · <a href="/studio?view=apps">Go to Apps</a></p>`)
+				b.WriteString(`<p><a href="https://dashboard.stripe.com/balance">Manage payouts and refunds in Stripe</a> · <a href="/studio?type=apps">Go to Apps</a></p>`)
 			}
 			b.WriteString(`<p>For card sales, Micro takes 10% and Stripe deducts processing fees from your share. In-app credit payments stay in your Micro balance.</p><form method="post" class="form record-editor">` + app.CSRFField(auth.CSRFToken(r)) + `<button>` + label + `</button></form>`)
 		}
