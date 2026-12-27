@@ -313,6 +313,23 @@ empty/populated states and keyboard dismissal. Keep the architecture and
 tests aligned before merging. A label-only change that leaves routing or
 ownership inconsistent is not an acceptable navigation refactor.
 
+## Workspace UI
+
+The workspace shell and service pages share [mu.css](../internal/app/html/mu.css).
+Start with the components in `internal/app`. A service owns its content and layout.
+For embedded apps, see [App UI kit](APPS_UI.md).
+
+| Element | Shared rules |
+| --- | --- |
+| Layout | Use `.page-col`, `--page-gutter` and `--section-padding`. The spacing scale is 4, 8, 12, 16, 24 and 32px. Mobile pages use a 16px gutter. |
+| Text | Use `--reading-size` (16px) for content and fields, `--secondary-size` (14px) for controls and `--meta-size` (13px) for timestamps. |
+| Controls | Native fields and buttons inherit the shared defaults. Use `--touch-target` for mobile hit areas. Keep keyboard focus visible. Text fields and compound inputs use a single `--field-focus` border. |
+| Messages | Reuse the agent composer. Its outer padding, nested button radius and multiline alignment are defined together. |
+| Surfaces | Use `.card`, `.record-card`, `dialog.modal` and `.action-menu`. Raised surfaces share `--card-radius` and `--card-border`. |
+| Navigation | Use the shell navigation and `.view-tabs` for views within a destination. |
+
+Check shared changes with `CHROME_PATH=/path/to/chromium go test ./internal/app ./internal/server -run 'TestResponsiveRuntimeNavigation|TestWorkspaceLayoutBrowser|TestConversationSurfacesBrowser' -count=1`. Set `UI_LAYOUT_AUDIT=1` to include breakpoint boundaries.
+
 ## One assistant interaction
 
 ```text
