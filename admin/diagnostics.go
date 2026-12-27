@@ -234,7 +234,7 @@ func checkAI() healthCheck {
 			Name:   "AI model",
 			Status: "error",
 			Detail: "No AI provider configured",
-			Fix:    "Set ANTHROPIC_API_KEY, ATLASCLOUD_API_KEY, GEMINI_API_KEY, OPENROUTER_API_KEY, AIMLAPI_API_KEY or OPENAI_BASE_URL in /admin/config, or install Ollama",
+			Fix:    "Set ANTHROPIC_API_KEY, ATLASCLOUD_API_KEY, GEMINI_API_KEY, OPENROUTER_API_KEY, AIMLAPI_API_KEY, TRUSTEDROUTER_API_KEY or OPENAI_BASE_URL in /admin/config, or install Ollama",
 		}
 	}
 
@@ -276,6 +276,8 @@ func providerLabel() string {
 			return "OpenRouter"
 		case model.ProviderAIMLAPI:
 			return "AI/ML API"
+		case model.ProviderTrustedRouter:
+			return "TrustedRouter"
 		case model.ProviderLocal:
 			if base != "" {
 				return "Local model at " + base
@@ -295,6 +297,8 @@ func providerLabel() string {
 		return "OpenRouter"
 	case settings.Get("AIMLAPI_API_KEY") != "":
 		return "AI/ML API"
+	case settings.Get("TRUSTEDROUTER_API_KEY") != "":
+		return "TrustedRouter"
 	case settings.Get("OPENAI_BASE_URL") != "":
 		return "Local model at " + settings.Get("OPENAI_BASE_URL")
 	}

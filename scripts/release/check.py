@@ -131,7 +131,7 @@ def main(candidate, previous=None):
     no_model_env = dict(os.environ, BLOG_DIGESTS='off')
     for key in ('AI_PROVIDER', 'ANTHROPIC_API_KEY', 'ATLASCLOUD_API_KEY',
                 'ATLAS_API_KEY', 'GEMINI_API_KEY', 'OPENROUTER_API_KEY',
-                'AIMLAPI_API_KEY', 'OPENAI_BASE_URL', 'OPENAI_API_KEY',
+                'AIMLAPI_API_KEY', 'TRUSTEDROUTER_API_KEY', 'OPENAI_BASE_URL', 'OPENAI_API_KEY',
                 'OPENAI_MODEL'):
         no_model_env.pop(key, None)
     model_env = dict(no_model_env,

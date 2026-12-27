@@ -25,6 +25,8 @@ func ResolveLLM(selection LLM, background bool) (provider, key, id, baseURL stri
 		key, baseURL = getOpenRouterAPIKey(), openRouterBaseURL
 	case ProviderAIMLAPI:
 		key, baseURL = getAIMLAPIKey(), aimlapiBaseURL
+	case ProviderTrustedRouter:
+		key, baseURL = getTrustedRouterAPIKey(), trustedRouterBaseURL
 	case ProviderLocal:
 		key, baseURL = settings.Get("OPENAI_API_KEY"), settings.Get("OPENAI_BASE_URL")
 		if baseURL == "" {

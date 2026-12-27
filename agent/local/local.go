@@ -198,6 +198,10 @@ func provider(handler gmai.ToolHandler) (gmai.Model, error) {
 		o := append(opts(key, model.AIMLAPIModel()), gmai.WithBaseURL("https://api.aimlapi.com"))
 		return openai.NewProvider(o...), nil
 	}
+	if key := model.TrustedRouterKey(); key != "" {
+		o := append(opts(key, model.TrustedRouterModel()), gmai.WithBaseURL("https://api.trustedrouter.com"))
+		return openai.NewProvider(o...), nil
+	}
 	// A local server: Ollama and friends. The key is usually ignored but some
 	// front ends insist on one being present.
 	if base := settings.Get("OPENAI_BASE_URL"); base != "" {
@@ -223,7 +227,7 @@ func provider(handler gmai.ToolHandler) (gmai.Model, error) {
 // Configured reports whether a model is available, so a caller can say what to
 // set before doing any other work.
 func Configured() bool {
-	for _, k := range []string{"ANTHROPIC_API_KEY", "ATLAS_API_KEY", "OPENROUTER_API_KEY", "AIMLAPI_API_KEY", "OPENAI_BASE_URL"} {
+	for _, k := range []string{"ANTHROPIC_API_KEY", "ATLAS_API_KEY", "OPENROUTER_API_KEY", "AIMLAPI_API_KEY", "TRUSTEDROUTER_API_KEY", "OPENAI_BASE_URL"} {
 		if settings.Get(k) != "" {
 			return true
 		}
@@ -244,6 +248,8 @@ func Describe() string {
 		return "openrouter"
 	case settings.Get("AIMLAPI_API_KEY") != "":
 		return "aimlapi"
+	case settings.Get("TRUSTEDROUTER_API_KEY") != "":
+		return "trustedrouter"
 	case settings.Get("OPENAI_BASE_URL") != "":
 		return "local (" + settings.Get("OPENAI_BASE_URL") + ")"
 	}

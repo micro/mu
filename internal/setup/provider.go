@@ -31,6 +31,7 @@ func Providers() []Provider {
 		{"local", "Local / OpenAI-compatible", "", "OPENAI_API_KEY", "OPENAI_MODEL", ""},
 		{"aimlapi", "AI/ML API", "https://aimlapi.com/app/keys", "AIMLAPI_API_KEY", "AIMLAPI_MODEL", "https://api.aimlapi.com/v1/models"},
 		{"gemini", "Google Gemini", "https://aistudio.google.com/app/apikey", "GEMINI_API_KEY", "GEMINI_MODEL", "https://generativelanguage.googleapis.com/v1beta/models"},
+		{"trustedrouter", "TrustedRouter", "https://trustedrouter.com/console/api-keys?utm_source=micro", "TRUSTEDROUTER_API_KEY", "TRUSTEDROUTER_MODEL", "https://api.trustedrouter.com/v1/models"},
 	}
 }
 
@@ -48,6 +49,8 @@ func providerByID(id string) (Provider, bool) {
 		id = "openrouter"
 	case "aiml", "aiml_api", "aiml-api":
 		id = "aimlapi"
+	case "trusted_router", "trusted-router":
+		id = "trustedrouter"
 	default:
 		id = strings.ToLower(strings.TrimSpace(id))
 	}

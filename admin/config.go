@@ -65,6 +65,8 @@ var settingGroups = []settingGroup{
 			"OPENROUTER_MODEL",
 			"AIMLAPI_API_KEY",
 			"AIMLAPI_MODEL",
+			"TRUSTEDROUTER_API_KEY",
+			"TRUSTEDROUTER_MODEL",
 			"OPENAI_BASE_URL",
 			"OPENAI_API_KEY",
 			"OPENAI_MODEL",

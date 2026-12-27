@@ -46,7 +46,7 @@ func TestSetupEnterPicksAIMLAPIOnFreshInstance(t *testing.T) {
 	}
 	t.Setenv("AI_PROVIDER", "")
 	for _, k := range []string{"ANTHROPIC_API_KEY", "ATLASCLOUD_API_KEY", "ATLAS_API_KEY", "GEMINI_API_KEY",
-		"OPENROUTER_API_KEY", "AIMLAPI_API_KEY", "OPENAI_API_KEY"} {
+		"OPENROUTER_API_KEY", "AIMLAPI_API_KEY", "TRUSTEDROUTER_API_KEY", "OPENAI_API_KEY"} {
 		t.Setenv(k, "")
 	}
 	t.Setenv("OPENAI_BASE_URL", "")
