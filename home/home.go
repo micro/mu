@@ -18,15 +18,18 @@ import (
 	"mu/internal/app"
 	"mu/internal/auth"
 	"mu/internal/quota"
+	"mu/internal/thread"
 	"mu/service/apps"
 	"mu/service/blog"
 	"mu/service/events"
 	"mu/service/markets"
 	"mu/service/news"
 	"mu/service/social"
+	"mu/service/tasks"
 	"mu/service/video"
 	"mu/service/weather"
 	"mu/work"
+	"time"
 )
 
 func Handler(w http.ResponseWriter, r *http.Request) {
@@ -95,7 +98,7 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 		prompt := microLauncher
 		now := account.LocalNow(acc.ID)
 		header := `<div class="home-date"><time datetime="` + now.Format("2006-01-02") + `">` + now.Format("Monday, 2 January") + `</time><span id="home-weather">` + weatherLine(acc.ID) + `</span></div>`
-		app.Respond(w, r, app.Response{Title: "Home", HTML: app.PageControls("", tabs("overview"), header) + workspace(acc.ID, prompt+`<span class="home-links"><a href="/search">Search workspace</a><a href="/inbox?view=chats">All chats</a></span>`)})
+		app.Respond(w, r, app.Response{Title: "Home", HTML: app.PageControls("", tabs("overview"), header) + workspace(acc.ID, prompt+`<span class="home-links">`+todayBrief(acc.ID, now)+`<a href="/search">Search workspace</a><a href="/inbox?view=chats">All chats</a></span>`)})
 		return
 	}
 	snapshot, pending := overview(acc)
@@ -251,4 +254,21 @@ func pinnedApps(acc *auth.Account) string {
 	}
 	b.WriteString(`<a href="/services"><span class="service-shortcut-icon" aria-hidden="true">+</span><span>All services</span></a>`)
 	return `<nav class="service-shortcuts" aria-label="Services">` + b.String() + `</nav>`
+}
+
+// Link to the delivered message without copying private mail into Home.
+func todayBrief(owner string, now time.Time) string {
+	schedule := agent.Brief(owner)
+	if schedule == nil {
+		return ""
+	}
+	for _, t := range tasks.LatestOccurrences(owner) {
+		if t.Occurrence.Schedule != schedule.ID || t.Occurrence.MessageID == "" || t.Status != tasks.StatusDone || t.Due.In(now.Location()).Format(time.DateOnly) != now.Format(time.DateOnly) {
+			continue
+		}
+		if th := thread.ByRef(owner, t.Occurrence.MessageID); th != nil {
+			return app.TextLink("Morning brief", "/inbox?id="+url.QueryEscape(th.ID))
+		}
+	}
+	return ""
 }
