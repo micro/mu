@@ -135,6 +135,13 @@ func runAgent(args []string, rc *ResolvedConfig) int {
 	// up front is better than failing on the first priced call, and an agent
 	// that can answer from free tools alone should not be stopped at the door.
 	bw := openOrCreateWallet(seedPath)
+	var opening *big.Int
+	if bw != nil {
+		fmt.Printf("local x402 wallet: %s\n", bw.Address)
+		balance, status := payerBalance(wallet.USDCBalanceErr(bw.Address))
+		opening = balance
+		fmt.Println(status)
+	}
 
 	// The one place that can spend money, handed to the loop as a function.
 	// agent/local never learns what a wallet is.
@@ -158,7 +165,7 @@ func runAgent(args []string, rc *ResolvedConfig) int {
 		fmt.Printf("history: %d earlier exchanges\n", len(past))
 	}
 
-	s := &session{bw: bw, agent: agent, opening: usdcRaw(bw)}
+	s := &session{bw: bw, agent: agent, opening: opening}
 
 	if question != "" {
 		fmt.Println()
@@ -209,17 +216,17 @@ func (s *session) converse(ctx context.Context) int {
 	return 0
 }
 
-// reportSpend prints what has been spent since a balance was taken.
-//
-// Read from the chain rather than totted up from what we believe we
-// authorised: the wallet is the one account of a run's cost that cannot be
-// wrong, and an agent spending somebody's money should be checkable against
-// something other than its own bookkeeping.
+// Report a decrease only when both balance reads succeeded.
 func (s *session) reportSpend(since *big.Int) {
 	if since == nil || s.bw == nil {
 		return
 	}
-	if spent := new(big.Int).Sub(since, usdcRaw(s.bw)); spent.Sign() > 0 {
+	_, closing, err := wallet.USDCBalanceErr(s.bw.Address)
+	if err != nil || closing == nil {
+		fmt.Println("Session spend unavailable. Could not read the closing balance.")
+		return
+	}
+	if spent := new(big.Int).Sub(since, closing); spent.Sign() > 0 {
 		fmt.Printf("spent %s USDC\n", wallet.FormatUnits(spent, 6))
 	}
 }
@@ -238,14 +245,6 @@ func (s *session) reportSpend(since *big.Int) {
 func openOrCreateWallet(seedPath string) *wallet.BaseWallet {
 	bw, err := walletFromSeed(seedPath)
 	if err == nil {
-		human, raw := wallet.USDCBalance(bw.Address)
-		if raw == nil || raw.Sign() == 0 {
-			fmt.Printf("wallet: %s — empty\n", bw.Address)
-			fmt.Println("        Send USDC on Base to it to use the priced tools.")
-			fmt.Println("        Free tools work now; a priced one will say it could not pay.")
-			return bw
-		}
-		fmt.Printf("wallet: %s (%s USDC)\n", bw.Address, human)
 		return bw
 	}
 
@@ -275,28 +274,11 @@ func openOrCreateWallet(seedPath string) *wallet.BaseWallet {
 	fmt.Printf("wallet: created %s\n", addr)
 	fmt.Printf("        key at %s — back it up, it is the only copy\n", path)
 	fmt.Println()
-	fmt.Println("        You need to fund this wallet to use the priced tools.")
-	fmt.Println("        Send USDC on Base to the address above. No ETH needed —")
-	fmt.Println("        payments are signed here and somebody else pays the gas.")
-
 	bw, err = walletFromSeed(path)
 	if err != nil {
 		return nil
 	}
 	return bw
-}
-
-// usdcRaw reads the wallet's balance in atomic units, or zero when there is no
-// wallet to read.
-func usdcRaw(bw *wallet.BaseWallet) *big.Int {
-	if bw == nil {
-		return big.NewInt(0)
-	}
-	_, raw := wallet.USDCBalance(bw.Address)
-	if raw == nil {
-		return big.NewInt(0)
-	}
-	return raw
 }
 
 // ask answers one question. The loop, the tool calling and the history are
