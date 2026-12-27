@@ -125,8 +125,6 @@ func activeDestination(here string) string {
 	u, err := url.Parse(here)
 	active := ""
 	switch {
-	case path == "/home/apps" || (path == "/home" && err == nil && u.Query().Get("view") == "kids"):
-		active = "Apps"
 	case path == "/home" || strings.HasPrefix(path, "/home/"):
 		active = "Home"
 	case path == "/inbox" || strings.HasPrefix(path, "/inbox/"):
@@ -148,7 +146,7 @@ func activeDestination(here string) string {
 	case path == "/studio" || strings.HasPrefix(path, "/apps/builds/") || path == "/apps/generate":
 		active = "Studio"
 	case path == "/apps" || strings.HasPrefix(path, "/apps/"):
-		active = "Apps"
+		active = "Home"
 	case path == "/contacts" || strings.HasPrefix(path, "/contacts/") || path == "/groups":
 		active = "Services"
 	case path == "/services" || strings.HasPrefix(path, "/services/") || path == "/tools":
@@ -166,7 +164,7 @@ func activeDestination(here string) string {
 
 const workShape = "M3 6h18v15H3zM8 6V3h8v3M3 12h18M10 12v2h4v-2"
 
-// The desktop rail and mobile More menu are projections of one ordered
+// The primary destinations and More menu are projections of one ordered
 // list. The route owner supplies the page, the shell owns placement.
 type destination struct {
 	path, label, shape string
@@ -176,10 +174,9 @@ type destination struct {
 var workspaceDestinations = []destination{
 	{"/home", "Home", `M3 10 12 3l9 7M5 9v12h5v-7h4v7h5V9`, false},
 	{"/inbox", "Inbox", `M4 4h16l2 11v5H2v-5L4 4ZM2 15h6l2 3h4l2-3h6`, false},
-	{"/agents", "Agents", `M12 3v3M5 7h14v12H5zM2 11v4M22 11v4M9 12h.01M15 12h.01M9 16h6`, false},
-	{"/apps", "Apps", `M3 3h7v7H3V3ZM14 3h7v7h-7V3ZM3 14h7v7H3v-7ZM14 14h7v7h-7v-7Z`, false},
-	{"/work", "Work", workShape, true},
-	{"/studio", "Studio", studioShape, true},
+	{"/work", "Work", workShape, false},
+	{"/studio", "Studio", studioShape, false},
+	{"/agents", "Agents", `M12 3v3M5 7h14v12H5zM2 11v4M22 11v4M9 12h.01M15 12h.01M9 16h6`, true},
 	{"/services", "Services", servicesShape, true},
 }
 
@@ -193,15 +190,15 @@ func runtimeNavigation(here string) string {
 		if active == item.label {
 			current = ` aria-current="page"`
 		}
-		class := ""
+
 		if item.more {
-			class = ` class="desktop-destination"`
 			if current != "" {
 				moreCurrent = ` data-current="true"`
 			}
 			more.WriteString(`<a href="` + item.path + `"` + current + `>` + lineIcon(item.shape) + item.label + `</a>`)
+			continue
 		}
-		b.WriteString(`<a href="` + item.path + `"` + current + class + `>` + lineIcon(item.shape) + `<span>` + item.label + `</span></a>`)
+		b.WriteString(`<a href="` + item.path + `"` + current + `>` + lineIcon(item.shape) + `<span>` + item.label + `</span></a>`)
 	}
 	b.WriteString(`<details class="runtime-more"` + moreCurrent + `><summary aria-label="More destinations">` + lineIcon("M4 6h16M4 12h16M4 18h16") + `<span>More</span></summary><div class="runtime-more-links">` + more.String() + `</div></details></nav>`)
 	return b.String()
