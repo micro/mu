@@ -353,6 +353,19 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 				}
 			}
 			if route == "/agents" {
+				if width <= 700 {
+					var compact bool
+					if err := chromedp.Run(ctx, chromedp.Evaluate(`(()=>{
+						const action=document.querySelector('main .btn-primary');
+						if (!action) return false;
+						const rect=action.getBoundingClientRect(), style=getComputedStyle(action);
+						const face=rect.height-parseFloat(style.borderTopWidth)-parseFloat(style.borderBottomWidth);
+						return rect.height>=44 && face===34 && style.backgroundClip==='padding-box' &&
+							document.elementFromPoint(rect.left+rect.width/2,rect.top+1)===action;
+					})()`, &compact)); err != nil || !compact {
+						t.Fatalf("expected compact primary action with a full tap target at %dpx: %v", width, err)
+					}
+				}
 				var ok bool
 				if err := chromedp.Run(ctx, chromedp.Evaluate(`!document.querySelector('main a[href="/inbox?view=chats"]') && !document.querySelector('main nav.view-tabs') && !!document.querySelector('main input[name=q]')`, &ok)); err != nil || !ok {
 					t.Fatalf("Agents should show a searchable directory without cross-page tabs at %dpx", width)
