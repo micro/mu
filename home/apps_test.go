@@ -1,4 +1,4 @@
-package apps
+package home
 
 import (
 	"mu/internal/auth"

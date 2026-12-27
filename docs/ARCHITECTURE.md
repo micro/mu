@@ -1,6 +1,6 @@
 # Architecture and development
 
-Micro provides a personal space on a server you control. Home, Inbox, Agents, Apps, Work, Studio and Services are
+Micro provides a personal space on a server you control. Home, Inbox, Work and Studio are
 the workspace destinations people use; services hold capabilities and data; agents help with
 requests using permitted tools. Micro is the built-in general-purpose assistant,
 one part of that space.
@@ -101,16 +101,16 @@ taxonomy of features. The full server-rendered console has these destinations:
 
 | Destination | Canonical web entry | Ownership and subordinate views |
 | --- | --- | --- |
-| Home | `/home` | `home/`: Overview, Feed, Library. Compose personal context, recent activity, pinned apps and service shortcuts. |
+| Home | `/home` | `home/`: Overview, Feed, Apps, Library. Compose personal context, recent activity, pinned apps and service shortcuts. |
 | Inbox | `/inbox` | `inbox/`: Messages (All, Unread, Saved, Sent, Junk filters), Chats. Projections over existing correspondence and conversation records. |
 | Agents | `/agents` | `agent/`: One searchable directory opens conversations at `/agent/<name>`. No task or scheduling tabs. |
 | Work | `/work` | `work/` opens Tasks by default and keeps finished runs in History (`/work?view=history`). The Tasks service owns personal and delegated task records. |
-| Apps | `/apps` | `apps/` composes the launcher and delegates to `service/apps/` for Explore (`/apps`), My apps (`/apps?view=mine`), manual New app (`/apps/new`), import and catalogue. Kids (`/home?view=kids`) remains a curated projection. |
+| Home → Apps | `/apps` | `home/apps.go` composes the launcher and delegates to `service/apps/` for Explore (`/apps`), My apps (`/apps?view=mine`), manual New app (`/apps/new`), import and catalogue. Kids (`/home?view=kids`) remains a curated projection. |
 | Studio | `/studio` | `studio/`: Apps (default collection), Agents, Workflows, Requests. Generate app, Builds and Publish are actions or subordinate views of Studio's Apps collection. |
 | Services | `/services` | Registry-backed discovery in `internal/api/`, sorted alphabetically by display name. Each service owns its own API and optional page. |
 
-The desktop sidebar displays all seven in this order. Mobile displays Home,
-Inbox, Agents, Apps, More; More opens Work, Studio and Services. The avatar menu
+Desktop and mobile show Home, Inbox, Work, Studio and More.
+More opens Agents and Services. App links keep Home selected. The avatar menu
 is exclusively Account, Profile, Admin (authorised administrators only), Logout.
 Public discovery and the focused MUCP client have their own intentionally scoped
 navigation. They do not define the hierarchy of the full runtime.

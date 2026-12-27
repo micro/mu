@@ -88,7 +88,7 @@ func TestPrimaryWorkspaceDestinations(t *testing.T) {
 		{"/home", "Home"}, {"/inbox?id=abc", "Inbox"}, {"/agent?view=chats", "Inbox"}, {"/inbox?view=chats", "Inbox"}, {"/chats", "Inbox"}, {"/chats/new", "Inbox"}, {"/chats?agent=micro", "Agents"}, {"/agent?view=new-chat", "Inbox"}, {"/agent?view=chats&agent=micro", "Agents"},
 		{"/agents?view=scheduled", "Agents"}, {"/agent/micro?session=abc", "Agents"},
 		{"/?session=abc", "Agents"}, {"/chat?id=dm_example", "Inbox"}, {"/work?id=abc", "Work"}, {"/tasks", "Work"},
-		{"/apps/example", "Apps"}, {"/studio", "Studio"}, {"/home?view=kids", "Apps"}, {"/services", "Services"}, {"/home/library", "Home"}, {"/home/apps", "Apps"}, {"/contacts", "Services"}, {"/contacts?new=1", "Services"}, {"/contacts/import", "Services"}, {"/groups?id=x", "Services"}, {"/mail", "Inbox"}, {"/agent/new", "Studio"}, {"/apps/example/edit", "Apps"}, {"/apps/new", "Apps"}, {"/apps/example/versions", "Apps"}, {"/apps/example/share", "Apps"}, {"/apps/builds/id", "Studio"},
+		{"/apps/example", "Home"}, {"/studio", "Studio"}, {"/home?view=kids", "Home"}, {"/services", "Services"}, {"/home/library", "Home"}, {"/home/apps", "Home"}, {"/contacts", "Services"}, {"/contacts?new=1", "Services"}, {"/contacts/import", "Services"}, {"/groups?id=x", "Services"}, {"/mail", "Inbox"}, {"/agent/new", "Studio"}, {"/apps/example/edit", "Home"}, {"/apps/new", "Home"}, {"/apps/example/versions", "Home"}, {"/apps/example/share", "Home"}, {"/apps/builds/id", "Studio"},
 	} {
 		if got := activeDestination(tc.path); got != tc.destination {
 			t.Errorf("%s highlights %s, want %s", tc.path, got, tc.destination)

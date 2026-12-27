@@ -1,4 +1,4 @@
-package apps
+package home
 
 import (
 	"context"
@@ -74,4 +74,13 @@ func AppsHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	app.NotFound(w, r, "App not found")
 	return
+}
+
+// AppPage keeps public links and sandbox URLs stable.
+func AppPage(w http.ResponseWriter, r *http.Request) {
+	if r.Method == http.MethodGet && r.URL.Path == "/apps/generate" && !app.WantsJSON(r) {
+		http.Redirect(w, r, "/studio?view=new-app", http.StatusSeeOther)
+		return
+	}
+	apps.Handler(w, r)
 }
