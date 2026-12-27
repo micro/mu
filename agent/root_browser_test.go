@@ -76,9 +76,10 @@ func TestRootPanelBrowser(t *testing.T) {
 		if err := chromedp.Run(ctx,
 			emulation.SetDeviceMetricsOverride(width, 800, 1, width < 700),
 			chromedp.Navigate(server.URL+"/home"),
+			chromedp.Evaluate(`sessionStorage.clear()`, nil),
 			chromedp.Click("main [data-ask-open]", chromedp.ByQuery),
 			chromedp.Poll(frameReady, &ok),
-			chromedp.Evaluate(`(()=>{const p=document.querySelector('[data-ask-panel]').getBoundingClientRect();return p.left>=0&&p.right<=innerWidth&&p.top>=0&&p.bottom<=innerHeight})()`, &ok),
+			chromedp.Evaluate(`(()=>{const log=document.querySelector("[data-ask-frame]").contentDocument.querySelector("#responses");if(log.scrollHeight-log.clientHeight-log.scrollTop>2)return false;const p=document.querySelector('[data-ask-panel]').getBoundingClientRect();return p.left>=0&&p.right<=innerWidth&&p.top>=0&&p.bottom<=innerHeight})()`, &ok),
 		); err != nil || !ok {
 			t.Fatalf("panel layout %d: %v", width, err)
 		}
@@ -106,7 +107,7 @@ func TestRootPanelBrowser(t *testing.T) {
 			chromedp.Navigate(server.URL+"/apps"),
 			chromedp.Click(".ask-trigger", chromedp.ByQuery),
 			chromedp.Poll(frameReady, &ok),
-			chromedp.Poll(`document.querySelector("[data-ask-frame]").contentDocument.querySelector("#command-input").value==="unsent draft"`, &ok),
+			chromedp.Evaluate(`document.querySelector("[data-ask-frame]").contentDocument.querySelector("#responses").scrollTop===100&&document.querySelector("[data-ask-frame]").contentDocument.querySelector("#command-input").value==="unsent draft"`, &ok),
 		); err != nil || !ok {
 			t.Fatalf("navigation lost state at %d: %v", width, err)
 		}
@@ -149,6 +150,17 @@ func TestRootPanelBrowser(t *testing.T) {
 		chromedp.Evaluate(`document.querySelector('[data-ask-frame]').contentDocument.querySelector('#command-form').dataset.thread`, &ownerThread),
 	); err != nil {
 		t.Fatal(err)
+	}
+	replies.Lock()
+	var room string
+	for _, job := range replies.jobs {
+		if job.Thread == th.ID {
+			room = job.Context.Room
+		}
+	}
+	replies.Unlock()
+	if room != "studio" {
+		t.Fatalf("expected Studio request context, got %q", room)
 	}
 	if ownerThread != th.ID || !Pending(owner, th.ID) {
 		t.Fatal("queued work or root identity was lost")
