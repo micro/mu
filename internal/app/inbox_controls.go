@@ -53,7 +53,7 @@ func InboxControls(path, filter, query, csrf, settingsURL string) string {
 			action += "?filter=" + filter
 		}
 	}
-	controls := inboxFolders(path, filter, ActionLink("/inbox/new", "New message")+LinkMenu("Mail options", []ViewLink{{Label: "Outbox", URL: "/mail?view=outbox"}, {Label: "Mail settings", URL: settingsURL}}))
+	controls := inboxFolders(path, filter, ActionLink("/inbox/new", "New message")+ActionLinks([]ViewLink{{Label: "Outbox", URL: "/mail?view=outbox"}, {Label: "Mail settings", URL: settingsURL}}))
 	controls += searchBar(action, placeholder, query, csrf, true)
 	return PageControls("", InboxSections("messages"), controls)
 }
