@@ -40,14 +40,14 @@ This example assumes a versioned repository snapshot with stable identifiers. A 
 
 Keep the repository root aligned with native product destinations. Home composes views, Inbox owns correspondence, Studio edits projects and Work presents durable execution. Adding a protocol, parser or network binding creates no navigation entry.
 
-Name the new directories for their responsibilities. Use `internal/language` for MuCL because parsing, validation and evaluation belong together. `command` could also mean a CLI subcommand or a service phrase, and `control` says little about the code it owns. Use `internal/interface` for MuCI because the console is only one client. Go reserves the word `interface`, so declare `package muci` in that directory. Keep the existing protocol binding at `internal/mucp`. A common `internal/core` parent would add a directory without establishing a dependency boundary.
+Use the directory name as the Go package name throughout. MuCI and MuCL are specification names. Their implementations are named for their responsibilities. The command package owns the interaction, the language package evaluates the program, and the existing mucp package implements the wire protocol. The CLI remains one client of the command interface. A common `internal/core` parent would add a directory without establishing a dependency boundary.
 
-| Package | Status and boundary |
+| Directory and Go package | Status and boundary |
 | --- | --- |
-| `internal/mucp` | Existing. Keep the HTTPS/JSON binding and protocol checks here. Keep product handlers out of the protocol. |
-| `internal/language` | Proposed. Own the syntax tree, validation, execution and built-ins. Depend on a narrow resolver and caller supplied by the host. No model, web, storage or domain service imports. |
-| `internal/interface` | Proposed. Coordinate input modes, run events, approvals and result actions. Refer to existing thread and result identities. Keep HTML and device presentation in clients. |
-| `internal/server` | Existing. Wire the interpreter, assistant, session store and service bindings. Keep policy in the current authorisation and service layers. |
+| `internal/mucp` · `package mucp` | Existing. Keep the HTTPS/JSON binding and protocol checks here. Keep product handlers out of the protocol. |
+| `internal/language` · `package language` | Proposed. Own the syntax tree, validation, execution and built-ins. Depend on a narrow resolver and caller supplied by the host. No model, web, storage or domain service imports. |
+| `internal/command` · `package command` | Proposed. Coordinate input modes, run events, approvals and result actions. Refer to existing thread and result identities. Keep HTML and device presentation in clients. |
+| `internal/server` · `package server` | Existing. Wire the interpreter, assistant, session store and service bindings. Keep policy in the current authorisation and service layers. |
 | `internal/service`, `internal/tool` | Existing. Reuse service declarations, dispatch and tool exposure. Do not create another registry. |
 | `internal/thread`, `internal/result`, `internal/app` | Existing. Reuse durable messages, typed embeds and the web renderer. |
 | `internal/cli`, `agent`, `work`, `service/apps` | Existing. Supply terminal access, planning, durable work and app storage respectively. |
@@ -67,7 +67,7 @@ type Host interface {
 
 type Interpreter struct { Host Host }
 
-// internal/interface (package muci)
+// internal/command (package command)
 type Planner interface {
     Compile(ctx context.Context, request Request) (Source, error)
 }
