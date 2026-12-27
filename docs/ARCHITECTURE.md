@@ -15,6 +15,8 @@ an external assistant.
 
 ## Client, protocol and server
 
+For the proposed MuCI, MuCL and MUCP package boundaries, see [Mu as a personal computer](MU.md).
+
 ```mermaid
 flowchart TD
   Web["Full web and hosted apps"] --> Boundary

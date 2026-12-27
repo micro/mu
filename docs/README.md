@@ -6,6 +6,7 @@ want to use.
 
 - [Home](HOME.md) — navigate your space and return to apps and conversations.
 - [How the parts fit together](MODEL.md) — apps, services, assistants and ownership.
+- [Mu as a personal computer](MU.md) — proposed command interface, language and service execution model.
 - [Personal space direction](PERSONAL_WORKSPACE.md) — current boundaries and priorities.
 - [Family apps](FAMILY_APPS.md) — sharing interfaces, private data and planned child profiles.
 - [App UI kit](APPS_UI.md) — shared controls, storage and media interfaces.

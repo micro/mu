@@ -42,6 +42,7 @@ var pages = []page{
 	{Path: "/help/architecture", Filename: "ARCHITECTURE.md", Title: "Architecture and development"},
 	{Path: "/help/product-architecture", Filename: "PRODUCT_ARCHITECTURE.md", Title: "Product architecture"},
 	{Path: "/help/personal-space-delivery", Filename: "PERSONAL_SPACE_DELIVERY.md", Title: "Mail, administration and app delivery"},
+	{Path: "/help/mu", Filename: "MU.md", Title: "Mu as a personal computer"},
 	{Path: "/help/mucp", Filename: "MUCP.md", Title: "Micro Communication Protocol"},
 	{Path: "/help/mucp-addressing", Filename: "MUCP-ADDRESSING.md", Title: "MUCP addressing and delegation"},
 	{Path: "/help/mucp-work", Filename: "MUCP-WORK.md", Title: "Delegating work across runtimes"},
