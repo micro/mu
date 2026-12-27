@@ -1554,7 +1554,11 @@ body:not(.signed-in) .desktop-navigation{flex-wrap:wrap}
 
 .account-menu>summary{width:auto;min-width:44px;padding:0;gap:8px}
 .account-menu>summary>.account-name{width:auto;height:auto;line-height:1.4}
-.ask-trigger svg,.account-avatar{display:inline-flex;align-items:center;justify-content:center;flex:none;width:30px;height:30px;border-radius:50%;background:var(--surface);color:var(--text-secondary);font-size:14px;line-height:1;object-fit:cover}
+.ask-trigger svg,.account-avatar{display:inline-flex;align-items:center;justify-content:center;flex:none;width:30px;height:30px;border-radius:50%}
+.ask-trigger svg{box-sizing:border-box;padding:6px;stroke-width:2;background:var(--surface-raised);border:1px solid var(--card-border)}
+@media (hover:hover){.ask-trigger:hover svg{background:var(--surface)}}
+.ask-trigger:is(:active,[aria-expanded=true]) svg{background:var(--surface-active)}
+.account-avatar{background:var(--surface);color:var(--text-secondary);font-size:14px;line-height:1;object-fit:cover}
 
 .account-group>.card+.card{border-top:1px solid var(--border);border-radius:0;margin-top:12px;padding-top:20px}
 
