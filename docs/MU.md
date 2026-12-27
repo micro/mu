@@ -40,13 +40,13 @@ This example assumes a versioned repository snapshot with stable identifiers. A 
 
 Keep the repository root aligned with native product destinations. Home composes views, Inbox owns correspondence, Studio edits projects and Work presents durable execution. Adding a protocol, parser or network binding creates no navigation entry.
 
-Start with flat, specific package names under `internal`. They match the specifications, avoid a second name for the existing protocol and keep imports explicit. A generic `core` parent adds no dependency boundary. Revisit nesting only when a package has multiple implementations with a real need for isolation.
+Name the new directories for their responsibilities. Use `internal/language` for MuCL because parsing, validation and evaluation belong together. `command` could also mean a CLI subcommand or a service phrase, and `control` says little about the code it owns. Use `internal/interface` for MuCI because the console is only one client. Go reserves the word `interface`, so declare `package muci` in that directory. Keep the existing protocol binding at `internal/mucp`. A common `internal/core` parent would add a directory without establishing a dependency boundary.
 
 | Package | Status and boundary |
 | --- | --- |
 | `internal/mucp` | Existing. Keep the HTTPS/JSON binding and protocol checks here. Keep product handlers out of the protocol. |
-| `internal/mucl` | Proposed. Own the syntax tree, validation, execution and built-ins. Depend on a narrow resolver and caller supplied by the host. No model, web, storage or domain service imports. |
-| `internal/muci` | Proposed. Coordinate input modes, run events, approvals and result actions. Refer to existing thread and result identities. Keep HTML and device presentation in clients. |
+| `internal/language` | Proposed. Own the syntax tree, validation, execution and built-ins. Depend on a narrow resolver and caller supplied by the host. No model, web, storage or domain service imports. |
+| `internal/interface` | Proposed. Coordinate input modes, run events, approvals and result actions. Refer to existing thread and result identities. Keep HTML and device presentation in clients. |
 | `internal/server` | Existing. Wire the interpreter, assistant, session store and service bindings. Keep policy in the current authorisation and service layers. |
 | `internal/service`, `internal/tool` | Existing. Reuse service declarations, dispatch and tool exposure. Do not create another registry. |
 | `internal/thread`, `internal/result`, `internal/app` | Existing. Reuse durable messages, typed embeds and the web renderer. |
@@ -59,7 +59,7 @@ The current service package includes `MatchCommandsFor`, a matcher for up to fou
 The names below illustrate the ownership of Go interfaces. They are not a public SDK. Define each interface in the package that consumes it.
 
 ```go
-// internal/mucl
+// internal/language (package language)
 type Host interface {
     Resolve(ctx context.Context, service, operation string) (Contract, error)
     Invoke(ctx context.Context, call Call) (Value, error)
@@ -67,7 +67,7 @@ type Host interface {
 
 type Interpreter struct { Host Host }
 
-// internal/muci
+// internal/interface (package muci)
 type Planner interface {
     Compile(ctx context.Context, request Request) (Source, error)
 }
