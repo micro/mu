@@ -52,6 +52,7 @@
   --control-focus:#262626;
 
   --button-height:28px;
+  --button-face-height:34px;
   --button-padding:3px 10px;
   --button-bg:var(--surface-raised);
   --button-hover:var(--bg-secondary);
@@ -68,7 +69,7 @@ a:has(>.title){text-decoration:none}
 :is(.prose,.reader-content,.answer,.ib-body) a{font-weight:var(--font-weight-medium);text-decoration:none}
 button,input,textarea,select{font:inherit;color:inherit}
 button,.btn,.oauth-btn{font-weight:400;display:inline-flex;justify-content:center;align-items:center;gap:8px;padding:var(--button-padding);min-height:var(--button-height);line-height:20px;border:1px solid var(--button-border);box-shadow:var(--button-shadow);border-radius:var(--border-radius);background:var(--button-bg);color:var(--button-text);text-decoration:none;cursor:pointer;width:auto}
-button:hover,.btn:hover,.oauth-btn:hover,.mini-btn:hover,.btn-sm:hover,.btn-secondary:hover{background:var(--button-hover);color:var(--button-text)}
+button:hover,.btn:hover,.oauth-btn:hover,.mini-btn:hover,.btn-sm:hover,.btn-secondary:hover{background-color:var(--button-hover);color:var(--button-text)}
 /* Action links retain button styling in every interaction state. */
 a:is(.btn,.oauth-btn,.mini-btn,.btn-sm,.btn-secondary,.pill,.category,.head,.rc-chip,.news-topic):is(:hover,:focus-visible){text-decoration:none}
 button:disabled{opacity:.5;cursor:wait}
@@ -1653,8 +1654,8 @@ body:not(.signed-in) .desktop-navigation{flex-wrap:wrap}
 .page-controls>*,.view-controls>*,.page-controls>.view-tabs{margin-block:0}
 .page-stack>.page-controls,.section-stack>.page-controls{margin-bottom:0}
 .page-controls .form-actions{gap:var(--control-gap)}
-.btn-primary,.btn-primary:hover{background:#171717;color:#fff;border-color:#171717}
-.btn-primary:hover{background:#333}
+.btn-primary,.btn-primary:hover{background-color:#171717;color:#fff;border-color:#171717}
+.btn-primary:hover{background-color:#333;border-color:#333}
 .view-tabs,.view-filters{display:flex;flex-wrap:wrap;align-items:center;gap:8px;min-width:0}
 .view-tabs>a,.view-filters>a{display:inline-flex;align-items:center;min-height:36px;padding:5px 10px;line-height:24px;text-decoration:none;white-space:nowrap}
 .view-tabs{gap:0 var(--space-3);border-bottom:1px solid var(--border);margin:0 0 var(--space-4)}
@@ -2335,6 +2336,18 @@ body.root-conversation main:has(.assistant-workspace){padding:var(--space-3) var
  .view-filters>a{padding-inline:var(--space-1)}
 }
 @media(max-width:700px),(pointer:coarse){
+ /* Keep the whole target clickable. Only paint the compact inner face. */
+ :is(.btn,.oauth-btn,.form-actions>button,.section-actions>button,.form-action>button,.form>button,.form-row>button,.form-inline>button):where(:not(.btn-quiet,.btn-plain,.link-button,.danger,.btn-danger,.mini-btn,.btn-sm,.btn-secondary)){
+  --button-inset:calc((var(--touch-target) - var(--button-face-height))/2);
+  border-block:var(--button-inset) solid transparent;
+  border-inline:0;
+  padding-inline:11px;
+  border-radius:var(--border-radius) / calc(var(--border-radius) + var(--button-inset));
+  background-clip:padding-box;
+  box-shadow:inset 0 0 0 1px var(--button-border);
+ }
+ .btn.btn-primary,.btn.btn-primary:hover{border-block-color:transparent;--button-border:#171717}
+ .btn.btn-primary:hover{--button-border:#333}
  :root{--control-height:var(--touch-target);--button-height:var(--touch-target)}
  input:not([type=checkbox],[type=radio],[type=range],[type=color],[type=file],[type=hidden],[type=image]),select{min-height:var(--control-height)}
  textarea[rows="1"]{padding-block:calc((var(--control-height) - 1lh - 2px)/2)}
