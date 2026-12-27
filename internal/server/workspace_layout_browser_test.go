@@ -343,7 +343,7 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 						const clear=innerWidth<=700 ? p.bottom<=nav.top+1 : p.left>=nav.right && Math.abs(p.right-header.right)<=1;
 						return clear && p.left>=0 && p.right<=innerWidth && p.top>=header.bottom-1 && p.bottom<=innerHeight &&
 							!!document.querySelector('.ask-trigger svg') && panel.querySelector('strong').textContent==='Micro' &&
-							(innerWidth>700 || (p.width>=header.width-1 && c.width>=header.width-26)) && c.width>0 && c.height>0 && c.left>=0 && c.right<=f.width+1 && c.top>=0 && c.bottom<=f.height+1;
+							(innerWidth>700 || (p.width>=header.width-1 && Math.abs(c.left-16)<1 && Math.abs(f.width-c.right-16)<1)) && c.width>0 && c.height>0 && c.left>=0 && c.right<=f.width+1 && c.top>=0 && c.bottom<=f.height+1;
 					})()`, &panelReady),
 				); err != nil || !panelReady {
 					t.Fatalf("Home Ask Micro panel and composer must fit at %dpx: %v", width, err)
@@ -707,9 +707,15 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 			const box=d.querySelector('.composer').getBoundingClientRect();
 			const send=d.querySelector('#send').getBoundingClientRect();
 			const inset=box.right-send.right;
+			const input=d.querySelector('#command-input');
+			input.blur();
+			const resting=style('.composer').borderColor;
+			input.focus();
+			const focused=style('.composer').borderColor;
+			if(focused===resting || focused!=='rgb(133, 133, 133)' || style('#command-input').boxShadow!=='none') return false;
 			return Math.abs(box.left-(d.defaultView.innerHeight-box.bottom))<1 &&
 				send.width===send.height && send.width>=44 &&
-				Math.abs(box.bottom-send.bottom-inset)<1 && inset>=6 &&
+				Math.abs(box.bottom-send.bottom-inset)<1 && inset===parseFloat(style('.composer').paddingRight)+1 && inset>=5 &&
 				reply.fontSize==='16px' && reply.lineHeight==='26px' &&
 				style('.request .message-body').fontSize==='16px' &&
 				style('.composer textarea').fontSize==='16px' && style('.turn .ib-at').fontSize==='13px';
