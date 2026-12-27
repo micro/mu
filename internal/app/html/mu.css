@@ -388,6 +388,7 @@ footer{gap:16px}
 
 /* Shared action spacing, including controls emitted directly by older cards. */
 .form-actions,.section-actions,.actions-set { gap:var(--control-gap); }
+.action-links{display:inline-flex;align-items:center;flex-wrap:wrap;gap:0 var(--space-3)}
 .form-actions-end{justify-content:flex-end}
 .card > :is(button,.btn),.card-body > :is(button,.btn) { margin-block:8px; }
 :is(button,.btn,.form-action) + :is(button,.btn,.form-action) { margin-inline-start:8px; }
