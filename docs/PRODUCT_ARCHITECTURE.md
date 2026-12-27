@@ -11,11 +11,11 @@ constraints.
 
 | Product concept | Current owner and entry | Boundary |
 | --- | --- | --- |
-| Home | `home/`, `/home` | Composes personal context, feed, library, shortcuts and recent activity. It is not another inbox, app catalogue or agent roster. |
+| Home | `home/`, `/home` | Composes personal context, feed, apps, library, shortcuts and recent activity. It is not another inbox, app catalogue or agent roster. |
 | Inbox | `inbox/`, `/inbox` | Projects messages and chats. Mail, chat and other source services retain their records; agent conversations remain Agent-owned. |
 | Work | UI in `work/`, `/work`; records in `service/tasks/`; execution in `agent/exec/` | The Work page presents task state and outcomes; it does not replace task storage or agent execution. |
 | Agents | `agent/`, `/agents` and `/agent/<name>` | Owns agent definitions, execution and agent conversations, using explicitly permitted services. |
-| Apps | `apps/`, `/apps`, `service/apps/` | The existing Apps subsystem owns app records, permissions, sandboxing, catalogue and lifecycle. The top-level `apps/` package connects these capabilities to project conversations and Studio. |
+| Home → Apps | `home/apps.go`, `/apps`, `service/apps/` | The existing Apps subsystem owns app records, permissions, sandboxing, catalogue and lifecycle. Home connects these capabilities to project conversations and Studio. |
 | Studio | `studio/`, `/studio` | Owns creation and management flows for apps, agents and workflows. It uses the existing Apps owner rather than maintaining an app store. |
 | Services | `service/` and the registry page at `/services` | Each service owns its domain contracts and records. `internal/api` composes discovery; it does not become another service owner. |
 | Account | `account/`, `/account` | Owns private account and security settings. A profile is the outward-facing identity, not a substitute for account access. |
@@ -26,9 +26,8 @@ constraints.
 
 `internal/server/routes.go` currently wires handlers and aliases. The shared
 shell in `internal/app/console.go` separately declares primary navigation,
-active-route matching, More links and account-menu entries. The seven full-console
-destinations are Home, Inbox, Agents, Apps, Work, Studio and Services. Desktop shows
-all seven; mobile shows Home, Inbox, Agents, Apps and More (Work, Studio and Services).
+active-route matching, More links and account-menu entries. The console shows Home, Inbox, Work, Studio and More (Agents and Services) at every width.
+The Apps tab in Home retains the public /apps URLs.
 The account menu is Account, Profile, authorised Admin and Logout. These
 responsive rules are implemented behavior, not generated from package
 declarations.
