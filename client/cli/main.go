@@ -27,6 +27,7 @@ Usage: mu-cli [flags] COMMAND [arguments]
   logout                Remove this computer's saved sign-in
   ask QUESTION          Ask once; use '-' to read from standard input
   chat                  Interactive chat (/new, /quit)
+  delegate ORIGIN AGENT NOTE TASK  Share one named note with an agent (see README)
   agents                List available agents
   threads               List conversations
   read THREAD           Read a conversation
@@ -40,7 +41,7 @@ Flags (before command):
   --agent ID             Select an agent (default: Micro)
   --thread ID            Continue an existing conversation
   --page TOKEN           Read another page of results
-  --message-id ID        Reuse an uncertain submission's ID (ask only)
+  --message-id ID        Reuse an uncertain submission's ID (ask or delegate)
   --timeout DURATION     Maximum time per command/chat turn (default: 10m)
   --json                Print the full response as JSON
 
@@ -108,8 +109,8 @@ func runWithConfig(ctx context.Context, args []string, in io.Reader, out, diagno
 	c := &client{server: server, token: os.Getenv("MU_TOKEN"), path: path, http: transport()}
 	command := args[0]
 	args = args[1:]
-	if *messageID != "" && (command != "ask" || !regexp.MustCompile(`^[A-Za-z0-9_-]{16,120}$`).MatchString(*messageID)) {
-		return fmt.Errorf("message-id must be 16–120 letters, digits, '-' or '_', and is only valid with ask")
+	if *messageID != "" && ((command != "ask" && command != "delegate") || !regexp.MustCompile(`^[A-Za-z0-9_-]{16,120}$`).MatchString(*messageID)) {
+		return fmt.Errorf("message-id must be 16–120 letters, digits, '-' or '_', and is only valid with ask or delegate")
 	}
 	if command == "login" || command == "logout" {
 		if command == "logout" && len(args) != 0 {
@@ -221,6 +222,12 @@ func runWithConfig(ctx context.Context, args []string, in io.Reader, out, diagno
 	}
 	ctx, cancel := context.WithTimeout(ctx, *timeout)
 	defer cancel()
+	if command == "delegate" {
+		if len(args) != 4 || *thread != "" || *agent != "" || *page != "" {
+			return fmt.Errorf("usage: mu-cli delegate ORIGIN AGENT NOTE TASK")
+		}
+		return delegate(ctx, c, args[0], args[1], args[2], args[3], *messageID, *asJSON, out, diagnostics)
+	}
 	if command == "ask" {
 		if len(args) == 0 {
 			return fmt.Errorf("usage: mu-cli ask QUESTION (or '-' for stdin)")
