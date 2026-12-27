@@ -34,6 +34,13 @@ func workflowPage(w http.ResponseWriter, r *http.Request, acc *auth.Account) {
 		return
 	}
 	if r.URL.Query().Get("mode") == "updates" {
+		if r.Method == http.MethodGet {
+			q := r.URL.Query()
+			q.Del("mode")
+			q.Set("view", "scheduled")
+			http.Redirect(w, r, "/work?"+q.Encode(), http.StatusSeeOther)
+			return
+		}
 		agent.ScheduledUpdates(w, r, app.PageControls("", tabs("workflows"), ""))
 		return
 	}
@@ -84,7 +91,7 @@ func workflowPage(w http.ResponseWriter, r *http.Request, acc *auth.Account) {
 			}
 		}
 	} else {
-		body = workflowsHTML(acc.ID, auth.CSRFToken(r))
+		body = workflowsHTML(acc.ID)
 	}
 	app.Respond(w, r, app.Response{Title: "Studio", BodyClass: "studio-page", HTML: app.PageControls("", tabs("workflows"), "") + body})
 }
@@ -163,7 +170,7 @@ func workflowPost(w http.ResponseWriter, r *http.Request, acc *auth.Account) {
 			workflowError(w, r, err)
 			return
 		}
-		http.Redirect(w, r, workflowURL+"#run-"+url.PathEscape(queued.ID), http.StatusSeeOther)
+		http.Redirect(w, r, "/work?view=scheduled#run-"+url.PathEscape(queued.ID), http.StatusSeeOther)
 	case "cancel", "dismiss":
 		id := post.Get("id")
 		err := events.EditOwned(acc.ID, func(records map[string]*events.Event) error {
@@ -189,7 +196,7 @@ func workflowPost(w http.ResponseWriter, r *http.Request, acc *auth.Account) {
 			workflowError(w, r, err)
 			return
 		}
-		http.Redirect(w, r, workflowURL, http.StatusSeeOther)
+		http.Redirect(w, r, "/work?view=scheduled", http.StatusSeeOther)
 	default:
 		app.BadRequest(w, r, "Unknown workflow action.")
 	}
