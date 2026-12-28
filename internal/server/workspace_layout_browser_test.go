@@ -547,7 +547,7 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 				var verified bool
 				expression := `(() => {
 					const icons = [...document.querySelectorAll('.runtime-navigation > a > svg, .runtime-navigation > details > summary > svg')].filter(icon => icon.closest("a,summary").getClientRects().length);
-					if (icons.length !== 5 || icons.some(icon => getComputedStyle(icon).color !== getComputedStyle(icon.closest("a,summary")).color)) return false;
+					if (icons.length !== (innerWidth<=700?5:6) || icons.some(icon => getComputedStyle(icon).color !== getComputedStyle(icon.closest("a,summary")).color)) return false;
 					const apps = document.querySelector('#home-apps');
 					if (apps) {
 						if (innerWidth > 760) {

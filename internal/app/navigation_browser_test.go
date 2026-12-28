@@ -109,13 +109,13 @@ func TestResponsiveRuntimeNavigation(t *testing.T) {
 			}
 		}
 	}
-	for _, width := range []int64{320, 390, 900, 1440} {
+	for _, width := range []int64{320, 390, 700, 701, 900, 1440} {
 		var valid bool
 		err := chromedp.Run(ctx,
 			emulation.SetDeviceMetricsOverride(width, 844, 1, width <= 700),
 			chromedp.Navigate(server.URL+"/home"),
 			chromedp.WaitVisible("nav.runtime-navigation", chromedp.ByQuery),
-			chromedp.Evaluate(`(()=>{const nav=document.querySelector('.runtime-navigation'),r=nav.getBoundingClientRect();return [...nav.querySelectorAll(':scope > a, :scope > details > summary')].filter(a=>a.offsetWidth).map(a=>a.textContent).join(' ')==='Home Inbox Work Studio More' && [...document.querySelectorAll('.account-menu-links a')].every(a=>a.querySelector('svg')) && !document.querySelector('.mobile-menu-toggle,.mobile-drawer') && document.querySelector('.runtime-navigation [aria-current="page"]').textContent==='Home' && document.documentElement.scrollWidth<=innerWidth && (r.bottom<=innerHeight && r.left===0 && r.right<=innerWidth && getComputedStyle(nav).boxShadow==="none" && getComputedStyle(nav).borderRadius==="0px" && (innerWidth<=700 ? Math.abs(r.bottom-innerHeight)<1 && Math.abs(r.width-innerWidth)<1 && r.top>innerHeight/2 && document.querySelector('.page').getBoundingClientRect().left===0 : r.top===0 && Math.abs(r.height-innerHeight)<1 && nav.querySelector("a").getBoundingClientRect().top<80 && document.querySelector('.page').getBoundingClientRect().left>=r.right))})()`, &valid),
+			chromedp.Evaluate(`(()=>{const nav=document.querySelector('.runtime-navigation'),r=nav.getBoundingClientRect();return [...nav.querySelectorAll(':scope > a, :scope > details > summary')].filter(a=>a.offsetWidth).map(a=>a.textContent).join(' ')===(innerWidth<=700?'Home Inbox Work Studio More':'Home Inbox Work Studio Agents Services') && [...document.querySelectorAll('.account-menu-links a')].every(a=>a.querySelector('svg')) && !document.querySelector('.mobile-menu-toggle,.mobile-drawer') && document.querySelector('.runtime-navigation [aria-current="page"]').textContent==='Home' && document.documentElement.scrollWidth<=innerWidth && (r.bottom<=innerHeight && r.left===0 && r.right<=innerWidth && getComputedStyle(nav).boxShadow==="none" && getComputedStyle(nav).borderRadius==="0px" && (innerWidth<=700 ? Math.abs(r.bottom-innerHeight)<1 && Math.abs(r.width-innerWidth)<1 && r.top>innerHeight/2 && document.querySelector('.page').getBoundingClientRect().left===0 : r.top===0 && Math.abs(r.height-innerHeight)<1 && nav.querySelector("a").getBoundingClientRect().top<80 && document.querySelector('.page').getBoundingClientRect().left>=r.right))})()`, &valid),
 		)
 		if err != nil {
 			t.Fatal(err)
@@ -132,7 +132,7 @@ func TestResponsiveRuntimeNavigation(t *testing.T) {
 		if err := chromedp.Run(ctx, chromedp.Navigate(server.URL+"/home")); err != nil {
 			t.Fatal(err)
 		}
-		{
+		if width <= 700 {
 			if err := chromedp.Run(ctx, chromedp.Click(".runtime-more summary", chromedp.ByQuery), chromedp.WaitVisible(`.runtime-more-links a[href="/services"]`, chromedp.ByQuery)); err != nil {
 				t.Fatal(err)
 			}
@@ -157,7 +157,14 @@ func TestResponsiveRuntimeNavigation(t *testing.T) {
 			t.Fatalf("Kids navigation at %d: %v", width, err)
 		}
 
-		_, err = chromedp.RunResponse(ctx, chromedp.Click(".runtime-more summary", chromedp.ByQuery), chromedp.Click(`.runtime-navigation a[href="/agents"]`, chromedp.ByQuery))
+		target := `.runtime-navigation > a[href="/agents"]`
+		if width <= 700 {
+			target = `.runtime-more-links a[href="/agents"]`
+			if err := chromedp.Run(ctx, chromedp.Click(".runtime-more summary", chromedp.ByQuery)); err != nil {
+				t.Fatal(err)
+			}
+		}
+		_, err = chromedp.RunResponse(ctx, chromedp.Click(target, chromedp.ByQuery))
 		if err != nil {
 			t.Fatal(err)
 		}
