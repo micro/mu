@@ -111,7 +111,10 @@ func TestShowcaseCard(t *testing.T) {
 func TestStudioNavigationGroupsAppManagement(t *testing.T) {
 	for _, active := range []string{"create", "apps", "builds", "sales"} {
 		nav := tabs(active)
-		for _, label := range []string{">Apps</a>", ">Agents</a>", ">Workflows</a>", ">Requests</a>"} {
+		if strings.Count(nav, "<nav") != 1 || strings.Contains(nav, "Requests") || !strings.Contains(tabs("templates"), `href="/studio?type=workflows" aria-current="page"`) {
+			t.Error(nav)
+		}
+		for _, label := range []string{">Apps</a>", ">Agents</a>", ">Workflows</a>"} {
 			if !strings.Contains(nav, label) {
 				t.Errorf("missing primary destination %s", label)
 			}
@@ -121,7 +124,7 @@ func TestStudioNavigationGroupsAppManagement(t *testing.T) {
 		}
 		actions := appActions(active)
 		if active == "apps" {
-			for _, target := range []string{"new-app", "builds", "sales"} {
+			for _, target := range []string{"new-app", "builds", "sales", "requests"} {
 				if !strings.Contains(actions, "view="+target) {
 					t.Error(target)
 				}

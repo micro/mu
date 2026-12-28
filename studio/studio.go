@@ -180,35 +180,25 @@ func showcaseCard(slug string, items []apps.StudioTile) string {
 
 func tabs(active string) string {
 	switch active {
-	case "create", "builds", "sales":
+	case "create", "builds", "sales", "requests":
 		active = "apps"
+	case "templates":
+		active = "workflows"
 	}
-	section := "projects"
-	if active == "templates" || active == "requests" {
-		section = active
-	}
-	nav := app.ViewNavigation("Studio views", section, []app.ViewLink{
-		{Key: "projects", Label: "Projects", URL: "/studio"},
-		{Key: "templates", Label: "Templates", URL: "/studio?view=templates"},
-		{Key: "requests", Label: "Requests", URL: "/studio?view=requests"},
-	}, false)
-	if section != "projects" {
-		return nav
-	}
-	return nav + app.ViewNavigation("Project types", active, []app.ViewLink{
+	return app.ViewNavigation("Studio views", active, []app.ViewLink{
 		{Key: "apps", Label: "Apps", URL: "/studio?type=apps"},
 		{Key: "agents", Label: "Agents", URL: "/studio?type=agents"},
 		{Key: "workflows", Label: "Workflows", URL: "/studio?type=workflows"},
-	}, true)
+	}, false)
 }
 
 // Keep project actions on the project. Cross-project reports remain
 // accessible from the index and link back to it.
 func appActions(active string) string {
 	if active != "apps" {
-		return app.TextLink("All projects", "/studio?type=apps")
+		return app.TextLink("All apps", "/studio?type=apps")
 	}
-	return `<div class="form-actions">` + app.ActionLink("/studio?view=new-app", "New app") + app.ActionLinks([]app.ViewLink{{Label: "Builds", URL: "/studio?view=builds"}, {Label: "Publish", URL: "/studio?view=sales"}}) + `</div>`
+	return `<div class="form-actions">` + app.ActionLink("/studio?view=new-app", "New app") + app.ActionLinks([]app.ViewLink{{Label: "Builds", URL: "/studio?view=builds"}, {Label: "Publish", URL: "/studio?view=sales"}, {Label: "Requests", URL: "/studio?view=requests"}}) + `</div>`
 }
 
 func buildHistory(items []apps.BuildStatusResponse) string {

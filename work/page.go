@@ -78,7 +78,24 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.Header().Set("Cache-Control", "private, no-store")
-	if pathID == "" && r.URL.Query().Get("view") == "scheduled" {
+	scheduled := pathID == "" && r.URL.Query().Get("view") == "scheduled"
+	if r.Method == http.MethodPost && !scheduled {
+		r.Body = http.MaxBytesReader(w, r.Body, 65536)
+		if r.ParseForm() != nil {
+			app.BadRequest(w, r, "Invalid form")
+			return
+		}
+		if r.PostForm.Get("timing") == "later" {
+			if r.PostForm.Get("agent") != "" {
+				app.BadRequest(w, r, "Only Micro can run scheduled tasks")
+				return
+			}
+			r.Form.Set("action", "create-schedule")
+			r.PostForm.Set("action", "create-schedule")
+			scheduled = true
+		}
+	}
+	if scheduled {
 		if auth.TokenFromRequest(r) != nil || r.Header.Get("Authorization") != "" || r.Header.Get(api.TokenHeader) != "" {
 			app.Forbidden(w, r, "Use a browser session to manage schedules.")
 			return
@@ -139,15 +156,7 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if r.URL.Query().Get("view") == "new" {
-		options := []app.Option{{Value: "", Label: "Micro", On: true}}
-		for _, a := range agent.Agents(acc.ID) {
-			if !a.Ready() || agent.Slug(a) == "me" || agent.Slug(a) == agent.DefaultPlatformAgent {
-				continue
-			}
-			options = append(options, app.Option{Value: agent.Slug(a), Label: a.Name})
-		}
-		options = append(options, app.Option{Value: "me", Label: "Me"})
-		body := `<form method="POST" action="/work" class="form">` + app.CSRFField(auth.CSRFToken(r)) + app.Field{Name: "prompt", Label: "What needs doing?", Rows: 4, Max: 8000, Required: true, Wide: true}.HTML() + app.Field{Name: "agent", Label: "Assign to", Options: options}.HTML() + `<div class="form-actions"><button>Create task</button><a href="/work">Cancel</a></div></form>`
+		body := agent.NewTaskForm(acc, auth.CSRFToken(r), false)
 		app.Respond(w, r, app.Response{Title: "New task", HTML: app.EditorPage("/work", "Work", body)})
 		return
 	}
@@ -165,7 +174,7 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 		current = "archived"
 	}
 	choices := []app.ViewLink{{Key: "", Label: "All", URL: base}}
-	for _, f := range []struct{ value, label string }{{"todo", "Queued"}, {"doing", "Running"}, {"blocked", "Needs input"}, {"failed", "Failed"}, {"done", "Done"}, {"canceled", "Stopped"}, {"archived", "Archived"}} {
+	for _, f := range []struct{ value, label string }{{"todo", "To do / queued"}, {"doing", "Running"}, {"blocked", "Needs input"}, {"failed", "Failed"}, {"done", "Done"}, {"canceled", "Stopped"}, {"archived", "Archived"}} {
 		if (finished(f.value) || f.value == "archived") != history {
 			continue
 		}
@@ -244,6 +253,10 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 	pager := app.Paginate(r, len(entries), 25)
 	for _, item := range entries[pager.From:pager.To] {
 		statusHTML := badge(item.status)
+		if id, personal := strings.CutPrefix(item.target, "/tasks?id="); personal && item.status == tasks.StatusTodo {
+			raw, _ := url.QueryUnescape(id)
+			statusHTML = `<form method="POST" action="/work" class="form-actions">` + app.CSRFField(auth.CSRFToken(r)) + `<input type="hidden" name="id" value="` + html.EscapeString(raw) + `"><input type="hidden" name="return" value="list"><span class="status-badge">To do</span><button name="action" value="done">Mark done</button></form>`
+		}
 		if strings.HasPrefix(item.kind, "Scheduled work ·") {
 			statusHTML = ""
 		}
@@ -253,6 +266,8 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 	if len(entries) == 0 {
 		if history {
 			b.WriteString(`<p>No matching history.</p>`)
+		} else if filter == "" {
+			b.WriteString(`<p>No open tasks. Add something for yourself or ask an agent to do it.</p>`)
 		} else {
 			b.WriteString(`<p>No matching tasks.</p>`)
 		}
@@ -261,11 +276,6 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 }
 
 func workAction(w http.ResponseWriter, r *http.Request, owner string) {
-	r.Body = http.MaxBytesReader(w, r.Body, 32768)
-	if err := r.ParseForm(); err != nil {
-		app.BadRequest(w, r, "Invalid form")
-		return
-	}
 	if !auth.StrictCSRF(r) {
 		app.Forbidden(w, r, "Invalid CSRF token")
 		return
@@ -340,6 +350,9 @@ func workAction(w http.ResponseWriter, r *http.Request, owner string) {
 		}
 		return
 	}
+	if action == "done" && r.PostForm.Get("return") == "list" {
+		id = ""
+	}
 	dest := "/work"
 	if id != "" {
 		dest += "?id=" + url.QueryEscape(id)
@@ -354,12 +367,18 @@ func assignee(t *tasks.Task) string {
 }
 func badge(status string) string { return app.WorkBadge(status) }
 func state(status string) string { return app.WorkState(status) }
+func taskBadge(t *tasks.Task) string {
+	if t.Assignee == tasks.Me && t.Status == tasks.StatusTodo {
+		return `<span class="status-badge">To do</span>`
+	}
+	return badge(t.Status)
+}
 func workDetail(t *tasks.Task, csrf string) string {
 	var b strings.Builder
 	if t.Thread != "" {
 		b.WriteString(`<div class="section-actions"><a href="/?session=` + url.QueryEscape(t.Thread) + `">Conversation</a></div>`)
 	}
-	b.WriteString(`<h2>` + html.EscapeString(t.Title) + `</h2><div class="metadata-row">` + badge(t.Status) + `<span>` + html.EscapeString(assignee(t)) + `</span><span>Updated ` + app.TimeAgo(t.Updated) + `</span></div>`)
+	b.WriteString(`<h2>` + html.EscapeString(t.Title) + `</h2><div class="metadata-row">` + taskBadge(t) + `<span>` + html.EscapeString(assignee(t)) + `</span><span>Updated ` + app.TimeAgo(t.Updated) + `</span></div>`)
 	if t.Result != "" {
 		b.WriteString(`<section><h3>Outcome</h3>` + app.RenderString(t.Result) + `</section>`)
 	}

@@ -71,7 +71,7 @@ func ScheduledUpdates(w http.ResponseWriter, r *http.Request, header string) {
 		app.Respond(w, r, app.Response{Title: "Scheduled update", HTML: header + body})
 		return
 	}
-	body := `<div class="page-stack">` + app.PageControls("", "", `<div class="form-actions"><a href="/studio?view=workflows">Workflows</a><a class="btn" href="/work?view=scheduled&amp;new=1">New update</a></div>`) + `<div class="card-grid">`
+	body := `<div class="page-stack">` + app.PageControls("", "", `<div class="form-actions"><a href="/studio?view=workflows">Workflows</a><a class="btn" href="/work?view=scheduled&amp;new=1">New task</a></div>`) + customSchedulesHTML(acc.ID, token) + WorkflowRunsHTML(acc.ID, token) + `<h2>Suggested updates</h2><div class="card-grid">`
 	for _, item := range []struct {
 		id, title, description string
 		event                  *events.Event
@@ -83,7 +83,7 @@ func ScheduledUpdates(w http.ResponseWriter, r *http.Request, header string) {
 	} {
 		body += scheduleCard(item.id, item.title, item.description, item.event)
 	}
-	body += `</div>` + customSchedulesHTML(acc.ID, token) + WorkflowRunsHTML(acc.ID, token) + `</div>`
+	body += `</div></div>`
 	app.Respond(w, r, app.Response{Title: "Scheduled updates", HTML: header + body})
 }
 
