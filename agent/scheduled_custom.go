@@ -18,6 +18,11 @@ func customScheduleHandler(w http.ResponseWriter, r *http.Request, acc *auth.Acc
 	if r.Method == http.MethodPost && r.FormValue("action") == "update-schedule" {
 		id = r.FormValue("id")
 	}
+	if id == "" && r.Method == http.MethodGet {
+		auth.SetCSRFCookie(w, r)
+		app.Respond(w, r, app.Response{Title: "New task", HTML: header + NewTaskForm(acc, auth.CSRFToken(r), true)})
+		return
+	}
 	if id != "" {
 		for _, e := range events.List(acc.ID) {
 			if e.ID == id && e.Kind == "" && e.Prompt != "" {
@@ -123,9 +128,7 @@ func customScheduleHandler(w http.ResponseWriter, r *http.Request, acc *auth.Acc
 		app.Field{Name: "title", Label: "Title", Value: title, Required: true, Max: 1000}.HTML() +
 		app.Field{Name: "prompt", Label: "What should Micro do?", Value: prompt, Required: true, Rows: 3, Max: 16000}.HTML() +
 		`<label><input type="checkbox" name="prepare" value="yes"` + checked + `> Prepare a report ahead of delivery</label><p class="text-muted">For reading and summaries: Micro starts 10 minutes early using read-only tools, then delivers at the selected time. Leave unchecked for tasks that send messages or change records.</p>` +
-		app.Field{Name: "when", Label: "Date and time", Type: "datetime-local", Value: when, Required: true}.HTML() +
-		`<label class="field-label">Timezone<input name="zone" data-local-timezone required value="` + html.EscapeString(zone) + `" placeholder="Europe/London"></label>` +
-		app.Field{Name: "repeat", Label: "Repeat", Value: repeat, Options: []app.Option{{Value: "", Label: "Once"}, {Value: "daily", Label: "Daily"}, {Value: "weekly", Label: "Weekly"}, {Value: "monthly", Label: "Monthly"}}}.HTML() +
+		scheduleFields(when, zone, repeat) +
 		`<div class="form-actions"><button type="submit">` + button + `</button><a href="/work?view=scheduled">Back</a></div></form>` + cancel + `</section></div>`
 	app.Respond(w, r, app.Response{Title: heading, HTML: header + body})
 }
@@ -145,4 +148,36 @@ func customSchedulesHTML(owner, token string) string {
 		b.WriteString(`</div></section>`)
 	}
 	return b.String()
+}
+
+func scheduleFields(when, zone, repeat string) string {
+	return app.Field{Name: "when", Label: "Date and time", Type: "datetime-local", Value: when, Required: true}.HTML() +
+		`<label class="field-label">Timezone<input name="zone" data-local-timezone required value="` + html.EscapeString(zone) + `" placeholder="Europe/London"></label>` +
+		app.Field{Name: "repeat", Label: "Repeat", Value: repeat, Options: []app.Option{{Value: "", Label: "Once"}, {Value: "daily", Label: "Daily"}, {Value: "weekly", Label: "Weekly"}, {Value: "monthly", Label: "Monthly"}}}.HTML()
+}
+
+// NewTaskForm shares assignment and timing across both Work entry points.
+func NewTaskForm(acc *auth.Account, token string, later bool) string {
+	options := []app.Option{{Value: "", Label: "Micro", On: true}}
+	for _, a := range Agents(acc.ID) {
+		if !a.Ready() || Slug(a) == "me" || Slug(a) == DefaultPlatformAgent {
+			continue
+		}
+		options = append(options, app.Option{Value: Slug(a), Label: a.Name})
+	}
+	options = append(options, app.Option{Value: "me", Label: "Me"})
+
+	return `<form method="POST" action="/work" class="form" id="new-task">` + app.CSRFField(token) +
+		app.Field{Name: "prompt", Label: "What needs doing?", Rows: 4, Max: 8000, Required: true, Wide: true}.HTML() +
+		app.Field{Name: "agent", Label: "Assign to", Options: options}.HTML() +
+		app.Field{Name: "timing", Label: "When", Options: []app.Option{{Value: "now", Label: "Now", On: !later}, {Value: "later", Label: "Later", On: later}}}.HTML() +
+		`<div class="page-stack" data-schedule><p>Micro delivers scheduled results to your Inbox. Replies and paid tools use credits.</p>` +
+		app.Field{Name: "title", Label: "Schedule name", Max: 1000}.HTML() + scheduleFields("", acc.Zone, "") +
+		`<label><input type="checkbox" name="prepare" value="yes"> Start 10 minutes early for a read-only report</label></div>
+ <div class="form-actions"><button>Create task</button><a href="/work">Cancel</a></div></form>
+ <script>(()=>{const f=document.getElementById('new-task'),a=f.elements.agent,t=f.elements.timing,s=f.querySelector('[data-schedule]');
+ function sync(){const later=t.value==='later';s.hidden=!later;s.querySelectorAll('input,select').forEach(i=>i.disabled=!later);f.elements.title.required=later;
+ t.options[1].disabled=!!a.value;for(const o of a.options)o.disabled=later&&!!o.value;
+ f.querySelector('button').textContent=later?'Schedule task':a.value==='me'?'Add task':'Create task'}
+ f.addEventListener('change',sync);sync()})()</script>`
 }

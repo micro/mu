@@ -432,20 +432,20 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 			}
 			if route == "/studio" || route == "/studio?view=new-app" || route == "/studio?view=apps" || route == "/studio?view=builds" || route == "/studio?view=payments" || strings.HasPrefix(route, "/studio?view=sales") {
 				var ok bool
-				expr := `(()=>{const main=document.querySelector('main');return [...main.querySelectorAll('nav[aria-label="Studio views"] a')].map(a=>a.textContent).join(' ')==='Projects Templates Requests' && !!main.querySelector('nav[aria-label="Project types"] a[href="/studio?type=apps"][aria-current="page"]') && (['?view=sales','?view=payments'].includes(location.search)?[...main.querySelectorAll('nav[aria-label="Publish settings"] a')].map(a=>a.textContent).join('|')==='Settings|Payments' && main.textContent.includes('Sales and payouts')===location.search.includes('view=payments'):(location.search===''?!!main.querySelector('a[href="/studio?view=sales"]'):!!main.querySelector('a[href="/studio?type=apps"]')))})()`
+				expr := `(()=>{const main=document.querySelector('main');return [...main.querySelectorAll('nav[aria-label="Studio views"] a')].map(a=>a.textContent).join(' ')==='Apps Agents Workflows' && !!main.querySelector('nav[aria-label="Studio views"] a[href="/studio?type=apps"][aria-current="page"]') && (['?view=sales','?view=payments'].includes(location.search)?[...main.querySelectorAll('nav[aria-label="Publish settings"] a')].map(a=>a.textContent).join('|')==='Settings|Payments' && main.textContent.includes('Sales and payouts')===location.search.includes('view=payments'):(location.search===''?!!main.querySelector('a[href="/studio?view=sales"]'):!!main.querySelector('a[href="/studio?type=apps"]')))})()`
 				if err := chromedp.Run(ctx, chromedp.Evaluate(expr, &ok)); err != nil || !ok {
 					t.Fatalf("Studio app management on %s at %dpx: %v", route, width, err)
 				}
 			}
 			if route == "/studio?view=workflows&mode=updates&new=1" {
 				var ok bool
-				if err := chromedp.Run(ctx, chromedp.Evaluate(`!!document.querySelector('main nav[aria-label="Work views"] a[href="/work?view=scheduled"][aria-current="page"]') && !!document.querySelector('main form[action="/work?view=scheduled"] textarea[name=prompt]')`, &ok)); err != nil || !ok {
+				if err := chromedp.Run(ctx, chromedp.Evaluate(`!!document.querySelector('main nav[aria-label="Work views"] a[href="/work?view=scheduled"][aria-current="page"]') && !!document.querySelector('main form[action="/work"] [name=when]:enabled')`, &ok)); err != nil || !ok {
 					t.Fatalf("Updates must open in Work at %dpx", width)
 				}
 			}
 			if route == "/studio?view=workflows&mode=new" || route == workflowRoute || route == workflowRoute+"&mode=edit" {
 				var ok bool
-				expr := `!!document.querySelector('main nav[aria-label="Project types"] a[href="/studio?type=workflows"][aria-current="page"]') && `
+				expr := `!!document.querySelector('main nav[aria-label="Studio views"] a[href="/studio?type=workflows"][aria-current="page"]') && `
 				if route == workflowRoute {
 					expr += `!!document.querySelector('main textarea[name=input]') && !!document.querySelector('main button[value=run]') && !!document.querySelector('main button[value=schedule]')`
 				} else {
@@ -457,7 +457,7 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 			}
 			if route == "/studio?view=agents" || route == "/studio?view=workflows" {
 				var ok bool
-				expr := `!!document.querySelector('main .view-filters a[aria-current="page"][href="/studio'+location.search.replace("?view=","?type=")+'"]') && `
+				expr := `!!document.querySelector('main nav[aria-label="Studio views"] a[aria-current="page"][href="/studio'+location.search.replace("?view=","?type=")+'"]') && `
 				if route == "/studio?view=agents" {
 					expr += `document.querySelector('main').textContent.includes('My agents') && !!document.querySelector('main .card-grid') && !!document.querySelector('main a[href="/studio?view=agents&new=1"]') && !document.querySelector('main form[name=services], main input[name=services]')`
 				} else {
@@ -469,7 +469,7 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 			}
 			if strings.HasPrefix(route, "/studio?view=requests") {
 				var ok bool
-				if err := chromedp.Run(ctx, chromedp.Evaluate(`(()=>{const main=document.querySelector('main');return !main.querySelector('iframe') && main.textContent.includes('Shared recipe planner') && !!main.querySelector(location.search.includes('&request=')?'textarea[name=body]':'input[name=title]') && !!main.querySelector('a[href="/studio?view=requests"][aria-current="page"]')})()`, &ok)); err != nil || !ok {
+				if err := chromedp.Run(ctx, chromedp.Evaluate(`(()=>{const main=document.querySelector('main');return !main.querySelector('iframe') && main.textContent.includes('Shared recipe planner') && !!main.querySelector(location.search.includes('&request=')?'textarea[name=body]':'input[name=title]') && !!main.querySelector('a[href="/studio?type=apps"][aria-current="page"]')})()`, &ok)); err != nil || !ok {
 					t.Fatalf("Native Studio Requests at %dpx: %v", width, err)
 				}
 			}
@@ -482,7 +482,12 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 			}
 			if route == "/work?view=new" {
 				var ok bool
-				if err := chromedp.Run(ctx, chromedp.Evaluate(`(()=>{const s=document.querySelector('main select[name=agent]');return s?.selectedOptions[0]?.textContent==='Micro' && !!s.querySelector('option[value=me]') && !document.querySelector('main a[href="/tasks?new=1"]')})()`, &ok)); err != nil || !ok {
+				if err := chromedp.Run(ctx, chromedp.Evaluate(`(()=>{const s=document.querySelector('main select[name=agent]');const f=s.form,t=f.elements.timing,w=f.elements.when;
+ if(!w.disabled || t.value!=='now')return false;
+ const pick=(el,value)=>{el.value=value;el.dispatchEvent(new Event('change',{bubbles:true}))};
+ pick(t,'later');if(w.disabled || !w.offsetWidth || !f.elements.title.required || !s.querySelector('option[value=me]').disabled)return false;
+ pick(t,'now');pick(s,'me');if(!w.disabled || !t.options[1].disabled)return false;
+ pick(s,'');return s?.selectedOptions[0]?.textContent==='Micro' && !!s.querySelector('option[value=me]') && !document.querySelector('main a[href="/tasks?new=1"]')})()`, &ok)); err != nil || !ok {
 					t.Fatalf("Work assignment at %dpx: %v", width, err)
 				}
 			}
