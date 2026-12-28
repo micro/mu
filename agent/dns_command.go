@@ -12,7 +12,8 @@ import (
 // the normal gateway and account restrictions even when skipping inference.
 func dnsCommand(account, prompt string, opts QueryOpts) (string, bool) {
 	words := strings.Fields(prompt)
-	if len(words) < 2 || len(words) > 3 || (!strings.EqualFold(words[0], "dig") && !strings.EqualFold(words[0], "dns")) {
+	explicit := len(words) >= 2 && strings.EqualFold(words[0], "dns") && strings.EqualFold(words[1], "lookup")
+	if len(words) < 2 || (len(words) > 3 && !explicit) || (!strings.EqualFold(words[0], "dig") && !strings.EqualFold(words[0], "dns")) {
 		return "", false
 	}
 	if account == "" || !defaultMicroChat(opts) || opts.NoTools || opts.anonymousTools || opts.Context.Room != "" || len(opts.Context.Messages) > 0 || opts.Extra != "" {
@@ -25,6 +26,9 @@ func dnsCommand(account, prompt string, opts QueryOpts) (string, bool) {
 	name, _ := call.Args["name"].(string)
 	typ, _ := call.Args["type"].(string)
 	if !dns.ValidName(name) {
+		if explicit {
+			return "Use `dns lookup example.org` or `dns lookup example.org MX`.", true
+		}
 		if strings.EqualFold(words[0], "dig") {
 			return "Use `dig example.org` or `dig example.org MX`.", true
 		}

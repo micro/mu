@@ -64,7 +64,7 @@ func (Server) Lookup(ctx context.Context, req *LookupRequest, rsp *LookupRespons
 }
 func commands() []service.Command {
 	var out []service.Command
-	for _, prefix := range []string{"dig", "dns"} {
+	for _, prefix := range []string{"dns lookup", "dig", "dns"} {
 		out = append(out, service.Command{Pattern: prefix + " {name}"})
 		for _, t := range resolver.Types {
 			args := map[string]any{"type": t}
@@ -74,7 +74,7 @@ func commands() []service.Command {
 	return out
 }
 
-var Spec = service.Spec{Name: "dns", Handler: new(Server), Description: "Look up DNS records", Endpoints: map[string]service.Endpoint{
+var Spec = service.Spec{Name: "dns", Label: "DNS", Page: "/dns", Icon: "dns.svg", Handler: new(Server), Description: "Look up DNS records", Endpoints: map[string]service.Endpoint{
 	"Lookup": {Needs: service.Account, Doc: "Look up A, AAAA, MX, TXT, NS, CNAME or SOA records and TTLs for one domain", Commands: commands()},
 }}
 

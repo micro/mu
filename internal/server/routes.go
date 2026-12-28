@@ -46,6 +46,7 @@ import (
 	"mu/service/chat"
 	"mu/service/code"
 	"mu/service/contacts"
+	"mu/service/dns"
 	"mu/service/docs"
 	"mu/service/files"
 	"mu/service/flights"
@@ -203,6 +204,7 @@ func authRequired() map[string]bool {
 		"/wallet/":           true, // Money: top-up, transfer, Stripe, the price list
 
 		"/apps":      false, // Public - apps directory; auth checked in handler for create/edit
+		"/dns":       true,  // DNS lookup requires a signed-in account.
 		"/code":      true,  // Git repositories in the account workspace
 		"/code/":     true,  // Reserved for repository pages
 		"/web":       false, // Public - the open web: search it, read a page from it
@@ -453,6 +455,7 @@ func registerRoutes() {
 	http.HandleFunc("/pricing", PricingHandler)
 
 	http.HandleFunc("/code", code.Handler)
+	http.HandleFunc("/dns", dns.Handler)
 
 	// first-run setup wizard (open only until an admin exists)
 	http.HandleFunc("/setup", setup.Handler)
