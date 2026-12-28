@@ -23,6 +23,7 @@ import (
 	"mu/service/chat"
 	"mu/service/code"
 	"mu/service/contacts"
+	"mu/service/dns"
 	"mu/service/docs"
 	"mu/service/events"
 	"mu/service/files"
@@ -94,6 +95,8 @@ func boot() {
 
 	// load places
 	startupStep("places.Load", places.Load)
+
+	startupStep("dns.Load", dns.Load)
 
 	// load weather
 	startupStep("weather.Load", weather.Load)

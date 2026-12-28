@@ -20,6 +20,7 @@ import (
 
 	"mu/internal/app"
 	"mu/internal/auth"
+	"mu/internal/resolver"
 
 	"github.com/emersion/go-msgauth/dkim"
 	smtpd "github.com/emersion/go-smtp"
@@ -325,7 +326,7 @@ func relayToExternal(from, to string, data []byte) error {
 	domain := parts[1]
 
 	// Look up MX records for the domain
-	mxRecords, err := net.DefaultResolver.LookupMX(ctx, domain)
+	mxRecords, err := resolver.System().LookupMX(ctx, domain)
 	if err != nil || len(mxRecords) == 0 {
 		app.Log("mail", "No MX records found for %s, trying domain directly", domain)
 		// Fallback to domain directly if no MX records
@@ -1177,7 +1178,7 @@ func verifySPF(from string, ip string) bool {
 	domain := parts[1]
 
 	// Look up SPF record (TXT records starting with "v=spf1")
-	txtRecords, err := net.LookupTXT(domain)
+	txtRecords, err := resolver.System().LookupTXT(context.Background(), domain)
 	if err != nil {
 		app.Log("mail", "No SPF record found for domain %s: %v", domain, err)
 		return false
@@ -1230,7 +1231,7 @@ func verifySPF(from string, ip string) bool {
 		}
 		// "a" mechanism - domain's A record should match
 		if token == "a" {
-			ips, err := net.LookupIP(domain)
+			ips, err := resolver.System().LookupIP(context.Background(), "ip", domain)
 			if err == nil {
 				for _, domainIP := range ips {
 					if domainIP.String() == ip {

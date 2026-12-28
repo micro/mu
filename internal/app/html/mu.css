@@ -782,7 +782,7 @@ body.signed-in:has(.room-layout,.conversation-layout)>footer{display:none}
 .places-results{display:grid;gap:0;margin-top:20px}.place-card{padding:16px 0;border-bottom:1px solid var(--border)}
 .place-address{color:var(--text-muted);font-size:.875rem;margin-block:6px}
 .place-links,.places-type-filter,.link-grid{display:flex;flex-wrap:wrap;gap:8px 12px;margin-block:12px}
-.places-page h3{margin-top:24px}.recent-searches{margin-block:20px}.recent-searches-scroll{gap:8px}.recent-search-label{font-size:.875rem}
+.places-page h3{margin-top:24px}.recent-searches{margin-block:20px}#web-search .recent-searches{margin-bottom:0}#web-search button.recent-search-item{align-items:center}.recent-searches-scroll{gap:8px}.recent-search-label{font-size:.875rem}
 .table-scroll{width:100%;overflow-x:auto}
 .table-nowrap :is(th,td){white-space:nowrap}
 .markets-table{width:100%;display:table}.markets-table td{padding:12px 8px}.markets-name{font-weight:var(--font-weight-medium)}.markets-symbol,.markets-source,.markets-note{color:var(--text-muted);font-size:.8rem}

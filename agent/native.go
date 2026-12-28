@@ -737,6 +737,9 @@ func runNative(accountID, prompt string, opts QueryOpts) (answer string, runErr 
 		app.Log("timing", "phase=agent_total caller=%s duration_ms=%.3f failed=%t", costCaller(opts), float64(time.Since(started))/float64(time.Millisecond), runErr != nil)
 	}()
 
+	if result, ok := dnsCommand(accountID, prompt, opts); ok {
+		return result, nil
+	}
 	opts = conversationOptions(prompt, opts)
 	var startedWork atomic.Bool
 	originalToken := opts.Stream.Token
