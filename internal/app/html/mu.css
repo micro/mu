@@ -1743,6 +1743,11 @@ body:not(.signed-in) .desktop-navigation{flex-wrap:wrap}
 .form-inline.lookup-form{max-width:none}
 .form-inline.lookup-form>.field-label{flex:1 1 180px}
 .form-inline.lookup-form>button{align-self:flex-end}
+.lookup-form.dns-lookup{display:grid;grid-template-columns:minmax(0,1fr) 8rem auto;align-items:end;max-width:none}
+.dns-lookup :is(input,select){width:100%;min-width:0}
+.lookup-form.dns-lookup>button{align-self:end}
+.dns-lookup :is(input,select,button){min-height:44px}
+@media(max-width:540px){.lookup-form.dns-lookup{grid-template-columns:1fr 1fr}.dns-lookup>label:first-of-type{grid-column:1/-1}}
 .record-editor>.page-stack{gap:var(--space-3)}
 .record-editor .note{font-size:var(--meta-size)}
 .collection-list>.collection-item:last-child{border-bottom:0}

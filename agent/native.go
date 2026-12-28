@@ -359,12 +359,21 @@ func buildNativeAgent(accountID, prompt string, opts QueryOpts, wrappers ...gmai
 	// rather than tuning: a question answered from here is one model call
 	// instead of three.
 	var services []string
+	var operation string
 	if !opts.NoTools {
 		available := nativeServices(opts.Public)
 		if _, ok := group.FromScope(accountID); ok {
 			available = filterServices(available, GroupTools())
 		}
 		services = selectedServices(opts, available)
+		if accountID != "" && !strings.HasPrefix(accountID, "group:") {
+			operation = namedOperation(prompt, services, opts)
+			if operation != "" {
+				services = []string{strings.ToLower(strings.Fields(prompt)[0])}
+				sys += "\nThe user named the exact operation " + operation + ". Use that operation with the supplied arguments. Ask for missing required inputs."
+				wrappers = append([]gmai.ToolWrapper{onlyOperation(operation)}, wrappers...)
+			}
+		}
 		if now := nowContext(services); now != "" {
 			facts = append(facts, now)
 		}
@@ -437,7 +446,9 @@ func buildNativeAgent(accountID, prompt string, opts QueryOpts, wrappers ...gmai
 	if baseURL != "" {
 		agentOpts = append(agentOpts, gmagent.BaseURL(baseURL))
 	}
-	agentOpts = append(agentOpts, managementTools(accountID, opts)...)
+	if operation == "" {
+		agentOpts = append(agentOpts, managementTools(accountID, opts)...)
+	}
 	if opts.NoTools {
 		agentOpts = append(agentOpts, gmagent.MaxSteps(1))
 		agentOpts = append(agentOpts, gmagent.WrapTool(func(next gmai.ToolHandler) gmai.ToolHandler {

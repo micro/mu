@@ -1,6 +1,9 @@
 # DNS
 
-In a signed-in Micro chat, enter `dig example.org`, `dig example.org MX`
+Open /dns in Services to select a record type and look up a name.
+
+In a signed-in Micro chat, enter `dns lookup example.org`,
+`dns lookup example.org MX`, `dig example.org`, `dig example.org MX`
 or `dns TXT _dmarc.example.org`. A is the default. A, AAAA, MX, TXT, NS,
 CNAME and SOA accept a single fully qualified name. These commands use the
 service gateway and skip model inference. Normal assistant access and quota

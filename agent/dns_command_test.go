@@ -3,6 +3,7 @@ package agent
 import (
 	"context"
 	wire "github.com/miekg/dns"
+	gmai "go-micro.dev/v6/model"
 	"mu/internal/auth"
 	"mu/internal/resolver"
 	"mu/internal/service"
@@ -36,7 +37,21 @@ func TestDNSCommand(t *testing.T) {
 		dns.Load()
 	}
 	opts := QueryOpts{interactive: true}
-	for prompt, want := range map[string]string{"dig example.org MX": "10 mail.example.org.", "dns mx example.org": "120s", "dig example.org": "No A records", "dig missing.example": "does not exist", "dig example.org ANY": "Use"} {
+	if op := namedOperation("DNS Lookup example.org", []string{"dns"}, opts); op != "dns_lookup" {
+		t.Fatalf("operation %q", op)
+	}
+	if namedOperation("dns lookup example.org", []string{"news"}, opts) != "" {
+		t.Fatal("expanded service scope")
+	}
+	called := 0
+	f := onlyOperation("dns_lookup")(func(ctx context.Context, c gmai.ToolCall) gmai.ToolResult { called++; return gmai.ToolResult{} })
+	f(context.Background(), gmai.ToolCall{Name: "dns.Server.Lookup"})
+	f(context.Background(), gmai.ToolCall{Name: "dns.Server.Write"})
+	f(context.Background(), gmai.ToolCall{Name: "news.Server.List"})
+	if called != 1 {
+		t.Fatalf("dispatched %d operations", called)
+	}
+	for prompt, want := range map[string]string{"dns lookup example.org": "No A records", "DNS lookup MX example.org": "120s", "dns lookup example.org TXT": "No TXT records", "dns lookup example.org ANY": "Use", "dig example.org MX": "10 mail.example.org.", "dns mx example.org": "120s", "dig example.org": "No A records", "dig missing.example": "does not exist", "dig example.org ANY": "Use"} {
 		got, ok := dnsCommand("test", prompt, opts)
 		if !ok || !strings.Contains(got, want) {
 			t.Errorf("%s: %q matched=%t", prompt, got, ok)
@@ -50,7 +65,7 @@ func TestDNSCommand(t *testing.T) {
 	const owner = "dns-test-owner"
 	auth.SetAccountForTest(&auth.Account{ID: owner, Approved: true, Admin: true})
 	defer auth.RemoveAccountForTest(owner)
-	a, err := Ask(AskRequest{Account: owner, Client: thread.WebClient, Text: "dig example.org MX", Agent: DefaultPlatformAgent})
+	a, err := Ask(AskRequest{Account: owner, Client: thread.WebClient, Text: "dns lookup example.org MX", Agent: DefaultPlatformAgent})
 	if err != nil || !strings.Contains(a.Text, "mail.example.org.") {
 		t.Fatalf("chat: %q %v", a.Text, err)
 	}
