@@ -1746,6 +1746,8 @@ body:not(.signed-in) .desktop-navigation{flex-wrap:wrap}
 .lookup-form.dns-lookup{display:grid;grid-template-columns:minmax(0,1fr) 8rem auto;align-items:end;max-width:none}
 .dns-lookup :is(input,select){width:100%;min-width:0}
 .lookup-form.dns-lookup>button{align-self:end}
+.dns-answers>.card,.dns-empty{padding:16px}
+.dns-answers .metadata-row{margin:0 0 8px}
 .dns-lookup :is(input,select,button){min-height:44px}
 @media(max-width:540px){.lookup-form.dns-lookup{grid-template-columns:1fr 1fr}.dns-lookup>label:first-of-type{grid-column:1/-1}}
 .record-editor>.page-stack{gap:var(--space-3)}

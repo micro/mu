@@ -78,15 +78,15 @@ func answers(r LookupResponse) string {
 	name, typ := html.EscapeString(r.Name), html.EscapeString(r.Type)
 	switch r.Status {
 	case "NXDOMAIN":
-		return `<p class="breakable">` + name + ` does not exist (NXDOMAIN).</p>`
+		return `<p class="breakable dns-empty">` + name + ` does not exist (NXDOMAIN).</p>`
 	case "NODATA":
-		return `<p class="breakable">No ` + typ + ` records found for ` + name + `.</p>`
+		return `<p class="breakable dns-empty">No ` + typ + ` records found for ` + name + `.</p>`
 	case "NOERROR":
 	default:
 		return app.Problem("DNS lookup failed. Try again later.")
 	}
 	var b strings.Builder
-	b.WriteString(`<section class="compact-list" aria-label="DNS answers">`)
+	b.WriteString(`<section class="compact-list dns-answers" aria-label="DNS answers">`)
 	for _, rr := range r.Records {
 		fmt.Fprintf(&b, `<div class="card"><div class="metadata-row breakable"><strong>%s</strong><span>%s</span><span>TTL %d s</span></div><div class="breakable">%s</div></div>`, html.EscapeString(rr.Type), html.EscapeString(rr.Name), rr.TTL, html.EscapeString(rr.Value))
 	}
