@@ -1509,6 +1509,52 @@
       "type": "repeated Repository"
     }
   },
+  "dns.LookupRequest": {
+    "name": {
+      "number": 1,
+      "type": "string"
+    },
+    "type": {
+      "number": 2,
+      "type": "string"
+    }
+  },
+  "dns.LookupResponse": {
+    "name": {
+      "number": 1,
+      "type": "string"
+    },
+    "records": {
+      "number": 4,
+      "type": "repeated ResolverRecord"
+    },
+    "status": {
+      "number": 3,
+      "type": "string"
+    },
+    "type": {
+      "number": 2,
+      "type": "string"
+    }
+  },
+  "dns.ResolverRecord": {
+    "name": {
+      "number": 1,
+      "type": "string"
+    },
+    "ttl": {
+      "number": 3,
+      "type": "uint32"
+    },
+    "type": {
+      "number": 2,
+      "type": "string"
+    },
+    "value": {
+      "number": 4,
+      "type": "string"
+    }
+  },
   "docs.DeleteRequest": {
     "id": {
       "number": 1,

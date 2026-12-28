@@ -1,0 +1,58 @@
+package agent
+
+import (
+	"context"
+	"fmt"
+	"mu/internal/service"
+	"mu/service/dns"
+	"strings"
+)
+
+// Only explicit commands in personal Micro chat take this shortcut. Keep
+// the normal gateway and account restrictions even when skipping inference.
+func dnsCommand(account, prompt string, opts QueryOpts) (string, bool) {
+	words := strings.Fields(prompt)
+	if len(words) < 2 || len(words) > 3 || (!strings.EqualFold(words[0], "dig") && !strings.EqualFold(words[0], "dns")) {
+		return "", false
+	}
+	if account == "" || !defaultMicroChat(opts) || opts.NoTools || opts.anonymousTools || opts.Context.Room != "" || len(opts.Context.Messages) > 0 || opts.Extra != "" {
+		return "", false
+	}
+	call, ok := service.MatchCommandFor(prompt, selectedServices(opts, nativeServices(false)), true)
+	if !ok || call.Service != "dns" || call.Method != "Lookup" {
+		return "", false
+	}
+	name, _ := call.Args["name"].(string)
+	typ, _ := call.Args["type"].(string)
+	if !dns.ValidName(name) {
+		if strings.EqualFold(words[0], "dig") {
+			return "Use `dig example.org` or `dig example.org MX`.", true
+		}
+		return "", false
+	}
+	ctx := opts.RunContext
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	ctx = service.WithAgentRun(service.WithAccount(ctx, account))
+	var r dns.LookupResponse
+	if err := service.Call(ctx, "dns", "Server.Lookup", &dns.LookupRequest{Name: name, Type: typ}, &r); err != nil {
+		return "DNS lookup failed. Please try again later.", true
+	}
+	switch r.Status {
+	case "NXDOMAIN":
+		return fmt.Sprintf("DNS name `%s` does not exist.", r.Name), true
+	case "NODATA":
+		return fmt.Sprintf("No %s records for `%s`.", r.Type, r.Name), true
+	case "NOERROR":
+	default:
+		return "DNS lookup failed.", true
+	}
+	var b strings.Builder
+
+	for _, rr := range r.Records {
+		fmt.Fprintf(&b, "%s  %ds  %s  %s\n", rr.Name, rr.TTL, rr.Type, rr.Value)
+	}
+	// DNS data, particularly TXT, must stay inside the literal block.
+	return "DNS · " + r.Name + "\n\n```text\n" + strings.ReplaceAll(b.String(), "`", "\\x60") + "```", true
+}

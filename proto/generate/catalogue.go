@@ -14,6 +14,7 @@ import (
 	"mu/service/chat"
 	"mu/service/code"
 	"mu/service/contacts"
+	"mu/service/dns"
 	"mu/service/docs"
 	"mu/service/events"
 	"mu/service/files"
@@ -91,6 +92,7 @@ var specs = []service.Spec{
 	users.Spec,
 	video.Spec,
 	wallet.Spec,
+	dns.Spec,
 	weather.Spec,
 	web.Spec,
 }
