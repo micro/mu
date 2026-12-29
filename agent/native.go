@@ -210,7 +210,7 @@ func advertisedToolNames() map[string]string {
 			continue
 		}
 		for _, action := range spec.Actions() {
-			out[action.Tool] = action.Service + "." + action.RPC
+			out[action.Tool] = action.Service + "." + service.HandlerName(spec.Handler) + "." + action.Method
 		}
 	}
 	return out

@@ -24,7 +24,7 @@ func requestFor(e event.Record) (request, error) {
 	switch e.Type {
 	case event.TaskStarted:
 		var rsp tasks.TaskResponse
-		if err := service.Call(ctx, "tasks", "Server.Read", &tasks.DeleteRequest{Id: e.Resource}, &rsp); err != nil {
+		if err := service.Call(ctx, "tasks", "Tasks.Read", &tasks.DeleteRequest{Id: e.Resource}, &rsp); err != nil {
 			return r, err
 		}
 		t := rsp.Item

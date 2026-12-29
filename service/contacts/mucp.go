@@ -29,7 +29,7 @@ func contactsCall(_ http.ResponseWriter, r *http.Request, owner, _ string, q pro
 	switch q := q.(type) {
 	case *pb.ListRequest:
 		var rsp ListResponse
-		if err := service.Call(ctx, "contacts", "Server.List", &ListRequest{}, &rsp); err != nil {
+		if err := service.Call(ctx, "contacts", "Contacts.List", &ListRequest{}, &rsp); err != nil {
 			return nil, err
 		}
 		items := []*pb.Contact{}
@@ -43,7 +43,7 @@ func contactsCall(_ http.ResponseWriter, r *http.Request, owner, _ string, q pro
 			return nil, api.Fail(400, "invalid_arguments", "A search query is required")
 		}
 		var rsp FindResponse
-		if err := service.Call(ctx, "contacts", "Server.Find", &FindRequest{Query: q.Query}, &rsp); err != nil {
+		if err := service.Call(ctx, "contacts", "Contacts.Find", &FindRequest{Query: q.Query}, &rsp); err != nil {
 			return nil, err
 		}
 		out := &pb.FindResponse{Text: rsp.Text}
@@ -56,7 +56,7 @@ func contactsCall(_ http.ResponseWriter, r *http.Request, owner, _ string, q pro
 			return nil, api.Fail(400, "invalid_arguments", "A name is required")
 		}
 		var rsp AddResponse
-		if err := service.Call(ctx, "contacts", "Server.Add", &AddRequest{Name: q.Name, Email: q.Email, Phone: q.Phone, Note: q.Note}, &rsp); err != nil {
+		if err := service.Call(ctx, "contacts", "Contacts.Add", &AddRequest{Name: q.Name, Email: q.Email, Phone: q.Phone, Note: q.Note}, &rsp); err != nil {
 			return nil, err
 		}
 		return contactMessage(rsp.Contact), nil
@@ -65,7 +65,7 @@ func contactsCall(_ http.ResponseWriter, r *http.Request, owner, _ string, q pro
 			return nil, api.Fail(400, "invalid_arguments", "A contact ID is required")
 		}
 		var rsp DeleteResponse
-		if err := service.Call(ctx, "contacts", "Server.Delete", &DeleteRequest{ID: q.Id}, &rsp); err != nil {
+		if err := service.Call(ctx, "contacts", "Contacts.Delete", &DeleteRequest{ID: q.Id}, &rsp); err != nil {
 			return nil, err
 		}
 		return &pb.DeleteResponse{Id: q.Id}, nil

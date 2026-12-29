@@ -2,6 +2,7 @@ package api
 
 import (
 	"mu/internal/auth"
+	"mu/internal/service"
 	"net/http/httptest"
 	"testing"
 	"time"
@@ -53,5 +54,14 @@ func TestResourceScopeIsolation(t *testing.T) {
 	}
 	if !AuthorizeProduct(httptest.NewRecorder(), r, "agent", false) {
 		t.Fatal("cookie read required CSRF")
+	}
+}
+
+func TestServiceActionPath(t *testing.T) {
+	spec := service.Spec{Name: "dns", Endpoints: map[string]service.Endpoint{"Lookup": {}}}
+	action := spec.Actions()[0]
+	path := actionPath(action)
+	if path != "/api/v1/dns/lookup" || RESTToolName(path) != action.Tool || RESTToolName("/api/v1/dns/dns/lookup") != "" {
+		t.Fatal(path, action.Tool)
 	}
 }

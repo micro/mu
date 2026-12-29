@@ -143,7 +143,7 @@ func watchScheduleEvents() {
 				ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 				defer cancel()
 				var rsp events.ReadResponse
-				if err := service.Call(service.WithAccount(ctx, e.Account), "events", "Server.Read", &events.ReadRequest{ID: e.Resource}, &rsp); err != nil {
+				if err := service.Call(service.WithAccount(ctx, e.Account), "events", "Events.Read", &events.ReadRequest{ID: e.Resource}, &rsp); err != nil {
 					return err
 				}
 				if rsp.Item != nil && fmt.Sprint(rsp.Item.Sequence) == e.Version {

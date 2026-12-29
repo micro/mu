@@ -384,13 +384,35 @@ type Action struct {
 	Endpoint
 }
 
-// Actions derives names from the same definition as the RPC registration.
+// RPCName is the service identifier used in protobuf declarations.
+func RPCName(name string) string {
+	if name == "" {
+		return ""
+	}
+	return strings.ToUpper(name[:1]) + name[1:]
+}
+
+// RPC identifies a method independently of the Go receiver type.
+func RPC(name, method string) string { return RPCName(name) + "." + method }
+
+// transportEndpoint translates only declared actions for this service.
+// Existing native go-micro endpoints pass through unchanged.
+func (s Spec) transportEndpoint(endpoint string) string {
+	owner, method, ok := strings.Cut(endpoint, ".")
+	if ok && owner == RPCName(s.Name) && s.Handler != nil {
+		if _, declared := s.Endpoints[method]; declared {
+			return handlerName(s.Handler) + "." + method
+		}
+	}
+	return endpoint
+}
+
+// Actions derives public names from the service declaration.
 // The order is unspecified. Sort at the presentation boundary.
 func (s Spec) Actions() []Action {
 	out := make([]Action, 0, len(s.Endpoints))
-	handler := HandlerName(s.Handler)
 	for method, ep := range s.Endpoints {
-		out = append(out, Action{Service: s.Name, Method: method, Tool: s.Tool(method), RPC: handler + "." + method, Endpoint: ep})
+		out = append(out, Action{Service: s.Name, Method: method, Tool: s.Tool(method), RPC: RPC(s.Name, method), Endpoint: ep})
 	}
 	return out
 }

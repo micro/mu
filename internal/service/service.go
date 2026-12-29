@@ -262,6 +262,9 @@ func isAddressTaken(err error) bool {
 //	service.Call(ctx, "weather", "Weather.Forecast", &weather.ForecastRequest{...}, &rsp)
 func Call(ctx context.Context, svcName, endpoint string, req, rsp any) error {
 	svcName = CanonicalName(svcName)
+	if spec, ok := SpecFor(svcName); ok {
+		endpoint = spec.transportEndpoint(endpoint)
+	}
 	var opts []client.CallOption
 	// Builds acknowledge durable submission immediately. Never automatically
 	// retry a paid submission after a lost response.

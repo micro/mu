@@ -99,7 +99,7 @@ func TestImplementedServiceContracts(t *testing.T) {
 		t.Fatal(&messages)
 	}
 	var read grouppb.GroupResponse
-	if err := service.Call(service.WithAccount(context.Background(), owner), "groups", "Server.Read", &grouppb.ReadRequest{Id: id}, &read); err != nil {
+	if err := service.Call(service.WithAccount(context.Background(), owner), "groups", "Groups.Read", &grouppb.ReadRequest{Id: id}, &read); err != nil {
 		t.Fatal(err)
 	}
 	if read.Group.GetId() != id {

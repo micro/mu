@@ -240,7 +240,7 @@ func render(spec service.Spec, fields ledger) []byte {
 	for _, imp := range keys(s.imports) {
 		fmt.Fprintf(&out, "import %q;\n", imp)
 	}
-	fmt.Fprintf(&out, "\nservice %s {\n%s}\n\n", title(spec.Name), rpc.String())
+	fmt.Fprintf(&out, "\nservice %s {\n%s}\n\n", service.RPCName(spec.Name), rpc.String())
 	for _, name := range keys(s.messages) {
 		out.WriteString(s.messages[name])
 		out.WriteByte('\n')

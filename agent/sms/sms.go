@@ -49,7 +49,7 @@ func prepareText(e event.Record) (func(), error) {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 	var rsp service.SourceResponse
-	if err := service.Call(service.WithAccount(ctx, e.Account), "sms", "Server.Source", &service.SourceRequest{ID: e.Resource}, &rsp); err != nil {
+	if err := service.Call(service.WithAccount(ctx, e.Account), "sms", "Sms.Source", &service.SourceRequest{ID: e.Resource}, &rsp); err != nil {
 		return nil, err
 	}
 	m := rsp.Item

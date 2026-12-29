@@ -29,7 +29,7 @@ func mailSourceCall(_ http.ResponseWriter, r *http.Request, owner, _ string, req
 	}
 	var rsp service.SourceResponse
 	ctx := service.WithAccount(r.Context(), owner)
-	if err := service.Call(ctx, "mail", "Server.Source", &service.SourceRequest{ID: id}, &rsp); err != nil {
+	if err := service.Call(ctx, "mail", "Mail.Source", &service.SourceRequest{ID: id}, &rsp); err != nil {
 		return nil, err
 	}
 	m := rsp.Item

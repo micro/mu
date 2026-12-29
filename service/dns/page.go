@@ -49,7 +49,7 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 		default:
 			var rsp LookupResponse
 			ctx := service.WithAccount(r.Context(), acc.ID)
-			if err := service.Call(ctx, "dns", "Server.Lookup", &req, &rsp); err != nil {
+			if err := service.Call(ctx, "dns", "Dns.Lookup", &req, &rsp); err != nil {
 				result = app.Problem("DNS lookup failed. Try again later.")
 			} else {
 				result = answers(rsp)

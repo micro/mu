@@ -14,3 +14,18 @@ func TestNetworkRegistryCannotExposeRPC(t *testing.T) {
 		t.Fatal("unauthenticated network transport enabled")
 	}
 }
+
+type testReceiver struct{}
+
+func TestRPCTransportBoundary(t *testing.T) {
+	s := Spec{Name: "dns", Handler: testReceiver{}, Endpoints: map[string]Endpoint{"Lookup": {}}}
+	a := s.Actions()[0]
+	if a.RPC != "Dns.Lookup" || a.Tool != "dns_lookup" || s.transportEndpoint(a.RPC) != "testReceiver.Lookup" {
+		t.Fatal(a)
+	}
+	for _, e := range []string{"Other.Lookup", "Dns.Unknown", "testReceiver.Lookup"} {
+		if s.transportEndpoint(e) != e {
+			t.Fatal(e)
+		}
+	}
+}
