@@ -36,3 +36,31 @@ func TestBuildConnections(t *testing.T) {
 		}
 	}
 }
+
+func TestConnectedBuildRequest(t *testing.T) {
+	if _, ok := service.SpecFor("apps"); !ok {
+		if err := service.Register(Spec); err != nil {
+			t.Fatal(err)
+		}
+	}
+	c, err := (BuildRequest{Services: []string{"apps"}, AskMicro: true}).connections()
+	if err != nil || !c.Agent || c.Services != "apps" {
+		t.Fatal(c, err)
+	}
+	if _, err = c.instructions(); err != nil {
+		t.Fatal(err)
+	}
+	for _, services := range [][]string{{"apps,news"}, {"apps", "apps"}, {""}} {
+		if _, err := (BuildRequest{Services: services}).connections(); err == nil {
+			t.Fatal(services)
+		}
+	}
+	if bad := c.problems(`<script>mu.service("apps","Showcase",{})</script>`); len(bad) > 0 {
+		t.Fatal(bad)
+	}
+	for _, call := range []string{"'apps','Delete'", "'shell','Run'", "'apps', 'Missing'"} {
+		if len(c.problems("<script>mu.service("+call+",{})</script>")) == 0 {
+			t.Fatal(call)
+		}
+	}
+}

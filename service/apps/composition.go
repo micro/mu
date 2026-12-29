@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"html"
 	"mu/internal/service"
+	"regexp"
+	"slices"
 	"sort"
 	"strings"
 )
@@ -97,4 +99,33 @@ func (c buildConnections) instructions() (string, error) {
 		b.WriteString("\nInclude an Ask Micro button using await mu.agent(prompt) only after the reader reviews and submits the text. Never send personal data automatically. Handle refusal and errors.")
 	}
 	return b.String(), nil
+}
+
+// Validate generated literal calls without running model-authored code.
+// This is feedback for the repair loop. Runtime permissions still belong to
+// the host, including for computed names that cannot be checked here.
+var connectedCall = regexp.MustCompile(`\bmu\s*\.\s*service\s*\(\s*["']([a-zA-Z0-9_-]+)["']\s*,\s*["']([a-zA-Z0-9_-]+)["']`)
+
+func (c buildConnections) problems(doc string) []string {
+	if c.Services == "" && c.Method == "" {
+		return nil
+	}
+	allowed := strings.Split(c.Services, ",")
+	legacy, method, _ := strings.Cut(c.Method, ".")
+	if legacy != "" {
+		allowed = []string{legacy}
+	}
+	var issues []string
+	for _, script := range scriptBody.FindAllStringSubmatch(doc, -1) {
+		for _, match := range connectedCall.FindAllStringSubmatch(script[1], -1) {
+			name, m := match[1], match[2]
+			if !slices.Contains(allowed, name) || (method != "" && !strings.EqualFold(method, m)) || !publicServiceRead(name, m) {
+				issues = append(issues, fmt.Sprintf("Use a selected public read from the provided schema instead of %s.%s.", name, m))
+				if len(issues) == 4 {
+					return issues
+				}
+			}
+		}
+	}
+	return issues
 }

@@ -138,7 +138,15 @@ func submitConnectedBuild(prompt, account, key string, c buildConnections, sourc
 		return nil, err
 	}
 	if key == "" {
-		sum := sha256.Sum256([]byte(sourceThread + "\x00" + prompt))
+		identity := sourceThread + "\x00" + prompt
+		if c != (buildConnections{}) {
+			b, err := json.Marshal([]any{sourceThread, prompt, c})
+			if err != nil {
+				return nil, err
+			}
+			identity = "connected\x00" + string(b)
+		}
+		sum := sha256.Sum256([]byte(identity))
 		key = hex.EncodeToString(sum[:])
 	}
 	buildMu.Lock()
@@ -264,6 +272,7 @@ func runNextBuild() {
 		}
 	}
 	problems := candidateProblems(j.Candidate.HTML, j.Account, j.Prompt)
+	problems = append(problems, j.Connections.problems(j.Candidate.HTML)...)
 	if len(problems) > 0 {
 		repairBuild(&j, problems)
 		checkpointBuild(&j)
