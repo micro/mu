@@ -329,6 +329,7 @@ async function apiCall(url, options = {}) {
 
 if (typeof document !== "undefined") {
 
+function microphoneIcon(){return '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3M8 22h8"/></svg>';}
 (()=>{
  const dialog=document.querySelector('dialog[data-ask-panel]');
  if(!dialog)return;
@@ -346,7 +347,12 @@ if (typeof document !== "undefined") {
  if(header)observer.observe(header);
  if(nav)observer.observe(nav);
  phone.addEventListener('change',fit);
- let opener,suggestion,offered;
+ const mic=document.querySelector('[data-home-mic]');
+ if(mic && (window.SpeechRecognition||window.webkitSpeechRecognition)){
+   mic.innerHTML=microphoneIcon();
+   mic.hidden=false;
+ }
+ let opener,suggestion,offered,dictate;
  function notify(){
    frame.contentWindow?.postMessage({type:'mu-root-visibility',visible:dialog.open},location.origin);
  }
@@ -360,11 +366,15 @@ if (typeof document !== "undefined") {
      input.dispatchEvent(new Event('input',{bubbles:true}));
    }
    suggestion='';
-   input.focus({preventScroll:true});
+   if(dictate){
+     dictate=false;
+     frame.contentDocument.querySelector('.dictation-button[aria-pressed="false"]')?.click();
+   }else input.focus({preventScroll:true});
  }
  function open(trigger){
    if(dialog.open)return;
    opener=trigger;
+   dictate=trigger===mic;
    suggestion=trigger.dataset.askUpdate||'';
    dialog.hidden=false;
    dialog.show();
@@ -383,6 +393,8 @@ if (typeof document !== "undefined") {
      input.dispatchEvent(new Event('input',{bubbles:true}));
    }
    offered=suggestion='';
+   dictate=false;
+   frame.contentDocument?.querySelector('.dictation-button[aria-pressed="true"]')?.click();
    // Capture the visible offset before display:none collapses the frame.
    frame.contentDocument?.dispatchEvent(new Event('mu-before-hide'));
    dialog.close();
@@ -3020,7 +3032,7 @@ if(typeof document!=='undefined')document.querySelector('[data-app-copy-link]')?
  const root=document.querySelector('[data-home-prompt],.root-conversation'),API=window.SpeechRecognition||window.webkitSpeechRecognition;
  if(!root||!API)return;
  const input=root.querySelector('textarea'),form=root.querySelector('form'),send=root.querySelector('button[type="submit"]');if(!input||!form||!send)return;
- const button=document.createElement('button');button.type='button';button.className='dictation-button';button.setAttribute('aria-label','Dictate to Micro');button.setAttribute('aria-pressed','false');button.title='Dictate to Micro';button.innerHTML='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3M8 22h8"/></svg>';send.before(button);
+ const button=document.createElement('button');button.type='button';button.className='dictation-button';button.setAttribute('aria-label','Dictate to Micro');button.setAttribute('aria-pressed','false');button.title='Dictate to Micro';button.innerHTML=microphoneIcon();send.before(button);
  const status=document.createElement('p');status.className='dictation-status text-muted';status.setAttribute('role','status');form.append(status);
  let recognition=null,consent=false;
  function finish(){recognition=null;button.setAttribute('aria-pressed','false');button.setAttribute('aria-label','Dictate to Micro');}

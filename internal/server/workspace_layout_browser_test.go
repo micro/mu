@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/chromedp/cdproto/emulation"
+	"github.com/chromedp/cdproto/page"
 	"github.com/chromedp/chromedp"
 	"mu/account"
 	"mu/admin"
@@ -234,6 +235,20 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 	}
 	ctx, cancel := context.WithTimeout(ctx, budget)
 	defer cancel()
+	// Exercise the voice shortcut without accessing audio or a speech provider.
+	if err := chromedp.Run(ctx, chromedp.ActionFunc(func(ctx context.Context) error {
+		_, err := page.AddScriptToEvaluateOnNewDocument(`
+ if(location.pathname==='/home'||location.search==='?view=root'){
+ window.SpeechRecognition=class {
+ start(){window.micStarted=true}
+ stop(){window.micStopped=true;this.onend()}
+ };
+ if(location.search==='?view=root')window.confirm=()=>{window.micConsent=true;return true};
+ }`).Do(ctx)
+		return err
+	})); err != nil {
+		t.Fatal(err)
+	}
 	capture := func(name string) {
 		if dir := os.Getenv("UI_SCREENSHOTS"); dir != "" {
 			if err := os.MkdirAll(dir, 0700); err != nil {
@@ -333,7 +348,7 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 				var panelReady bool
 				if err := chromedp.Run(ctx,
 					chromedp.Click("[data-home-prompt] [data-ask-open]", chromedp.ByQuery),
-					chromedp.Poll(`!!document.querySelector('[data-ask-frame]').contentDocument?.querySelector('#command-form')`, &panelReady),
+					chromedp.Poll(`(()=>{const d=document.querySelector('[data-ask-frame]').contentDocument;return d?.readyState==='complete' && !!d.querySelector('#command-form')})()`, &panelReady),
 					chromedp.Evaluate(`(() => {
 						const panel=document.querySelector('[data-ask-panel]'), frame=panel.querySelector('iframe');
 						const composer=frame.contentDocument.querySelector('.composer');
@@ -361,7 +376,16 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
  })()`, &panelReady), chromedp.Click("[data-ask-close]", chromedp.ByQuery)); err != nil || !panelReady {
 					t.Fatalf("Home update and draft at %dpx: %v", width, err)
 				}
-
+				if err := chromedp.Run(ctx, chromedp.Evaluate(`(()=>{
+ const frame=document.querySelector('[data-ask-frame]'), win=frame.contentWindow;
+ if(win.micStarted || !document.querySelector('[data-home-mic]').offsetWidth)return false;
+ document.querySelector('[data-home-mic]').click();
+ if(!win.micStarted || !win.micConsent)return false;
+ document.querySelector('[data-ask-close]').click();
+ return win.micStopped===true;
+ })()`, &panelReady)); err != nil || !panelReady {
+					t.Fatalf("Home dictation at %dpx: %v", width, err)
+				}
 			}
 			if route == "/agents" {
 				var direct bool
@@ -484,7 +508,7 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 					t.Fatalf("Native Studio Requests at %dpx: %v", width, err)
 				}
 			}
-			if title, ok := map[string]string{"/home": "Home", "/apps?view=kids": "Kids", "/home?view=feed&edit=1": "Edit feed"}[route]; ok {
+			if title, ok := map[string]string{"/apps?view=kids": "Kids", "/home?view=feed&edit=1": "Edit feed"}[route]; ok {
 				var visible bool
 				expr := fmt.Sprintf(`(()=>{const h=document.querySelector('#page-title');return !!h && h.offsetWidth>0 && h.offsetHeight>0 && h.textContent===%q})()`, title)
 				if err := chromedp.Run(ctx, chromedp.Evaluate(expr, &visible)); err != nil || !visible {
@@ -571,7 +595,14 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 								if(Math.abs(links[0].left+links.at(-1).right-bounds.left-bounds.right)>2)return false;
 							}
 							if (innerWidth>760 && row.children.length*86<=grid.clientWidth && new Set([...row.children].map(link => link.offsetTop)).size !== 1) return false;
-							if (row.getBoundingClientRect().top < Math.max(...[...grid.children].filter(el => el !== row).map(el => el.getBoundingClientRect().bottom)) - 1) return false;
+							const sections=[...grid.querySelectorAll('.section-card')].filter(el=>el.offsetWidth);
+							if (row.getBoundingClientRect().top < Math.max(...sections.map(el=>el.getBoundingClientRect().bottom))-1) return false;
+							if(document.querySelector('.home-sender') || document.querySelector('.view-tabs [aria-current]').textContent.trim()!=='Today')return false;
+							if(innerWidth<=760){
+								const ids=['home-events-card','home-recent','home-inbox-preview','home-apps'];
+								const positions=sections.sort((a,b)=>ids.indexOf(a.id)-ids.indexOf(b.id)).map(el=>el.getBoundingClientRect().top);
+								if(positions.some((top,i)=>i>0 && top<=positions[i-1]))return false;
+							}
 						}
 						const upcoming = document.querySelector('#home-events-card');
 						const visibleApps = [...apps.querySelectorAll('.launcher-tile')].filter(tile => tile.getClientRects().length);
@@ -701,7 +732,7 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 		chromedp.Navigate(srv.URL+"/home"),
 		chromedp.Evaluate(`localStorage.removeItem('mu-recent:workspace_ui_fixture')`, nil),
 		chromedp.Reload(),
-		chromedp.WaitVisible("#home-recent [data-home-no-recent]", chromedp.ByQuery),
+		chromedp.WaitNotVisible("#home-recent [data-home-no-recent]", chromedp.ByQuery),
 		chromedp.Evaluate(`localStorage.setItem('mu-recent:workspace_ui_fixture',JSON.stringify([0,1,2,3].map(i=>({kind:'app',title:'App '+i,url:'/apps/layout-app-'+i}))))`, nil),
 		chromedp.Reload(),
 		chromedp.WaitVisible("#home-recent .recent-row:nth-child(4)", chromedp.ByQuery),
@@ -712,7 +743,7 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 			const tops = apps.map(tile=>tile.getBoundingClientRect().top);
 			const left = document.querySelector('.home-launcher-main').getBoundingClientRect();
 			const right = document.querySelector('.home-widgets').getBoundingClientRect();
-			return {fits: !document.getElementById('home-notes') && left.width > 0 && left.right <= right.left && bottoms.every(bottom=>bottom<=innerHeight) && apps.length===10 && new Set(tops).size===2 && document.documentElement.scrollWidth<=innerWidth,bottoms,tops,width:document.documentElement.scrollWidth};
+			return {fits: !document.getElementById('home-notes') && left.width > 0 && (!right.width || left.right <= right.left) && bottoms[1]<bottoms[0] && bottoms.every(bottom=>bottom<=innerHeight) && apps.length===10 && new Set(tops).size===2 && document.documentElement.scrollWidth<=innerWidth,bottoms,tops,width:document.documentElement.scrollWidth};
 		})()`, &layout),
 	); err != nil || !layout.Fits {
 		capture("workspace-1280-compact-home")

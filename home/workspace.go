@@ -14,9 +14,8 @@ import (
 	"mu/service/events"
 )
 
-// workspace shows the account's app shortcuts, including starter apps before
-// the first customisation. Recent is an independent history.
-const microLauncher = `<button type="button" class="ask-home-trigger" data-ask-open aria-haspopup="dialog" aria-controls="micro-chat" aria-expanded="false">Ask Micro…</button>`
+// Both Home actions open the same Micro conversation.
+const microLauncher = `<div class="home-ask"><button type="button" class="ask-home-trigger" data-ask-open aria-haspopup="dialog" aria-controls="micro-chat" aria-expanded="false">Ask Micro…</button><button type="button" hidden data-home-mic data-ask-open aria-label="Dictate to Micro" aria-haspopup="dialog" aria-controls="micro-chat" aria-expanded="false"></button></div>`
 
 func launcher(owner string) string {
 	var saved apps.CollectionResponse
@@ -75,14 +74,14 @@ func personalApps(owner string) string {
 func workspace(owner, prompt string) string {
 	appsCard := app.PreviewCard("home-apps", "Apps", "/home?view=apps", launcher(owner))
 	recentCard := app.SectionCard("home-recent", "Recent", "/home?view=activity", `<div data-home-recent class="recent-list"></div><p data-home-no-recent class="text-muted">Recently opened apps, services and conversations appear here.</p>`)
-	return `<div data-home-workspace data-owner="` + html.EscapeString(owner) + `" class="home-launcher"><section aria-label="Micro conversation" data-home-prompt><div data-home-prompt-slot>` + prompt + `</div></section>` + `<div data-home-library><div class="home-launcher-main">` + appsCard + recentCard + `</div>` + homeWidgets(owner) + pinnedAppsForOwner(owner) + `</div></div>`
+	return `<div data-home-workspace data-owner="` + html.EscapeString(owner) + `" class="home-launcher"><section aria-label="Micro conversation" data-home-prompt><div data-home-prompt-slot>` + prompt + `</div></section>` + `<div data-home-library><div class="home-launcher-main">` + recentCard + appsCard + `</div>` + homeWidgets(owner) + pinnedAppsForOwner(owner) + `</div></div>`
 }
 
 // Home previews read local messages and cached calendar data only.
 func homeWidgets(owner string) string {
 	messages := inbox.Preview(owner)
 	if messages == "" {
-		messages = `<p class="text-muted">No new messages.</p>`
+		messages = `<p data-home-empty class="text-muted">No new messages.</p>`
 	}
 	refresh := "false"
 	if !events.OverviewFresh(owner) {
