@@ -36,7 +36,9 @@ leave an item unread when a more recent message has arrived.
 ### One service action across clients
 
 The DNS service declares Lookup. Its page is `/dns`. The tool is `dns_lookup`
-and its RPC endpoint is `Server.Lookup` on service `dns`. A normal request such
+and its RPC is `Dns.Lookup`. REST uses `/api/v1/dns/lookup`, deriving the
+path from service and method once. Only the go-micro adapter needs the native
+receiver name (`Server.Lookup`). A declared RPC does not grant MUCP access. A normal request such
 as “dns lookup example.org” can select the same action inside Micro.
 `service.Spec.Actions()` derives these identities from declared endpoints.
 `internal/tool` builds tools from them. The assistant narrows available services

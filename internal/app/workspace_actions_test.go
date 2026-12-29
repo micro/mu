@@ -5,12 +5,10 @@ import (
 	"testing"
 )
 
-func TestAdminMore(t *testing.T) {
-	if strings.Contains(runtimeNavigation("/home", false), "/admin") {
-		t.Fatal("admin link visible")
-	}
-	_, menu, _ := strings.Cut(runtimeNavigation("/admin", true), `class="runtime-more-links">`)
-	if !strings.HasPrefix(menu, `<a href="/admin" aria-current="page"`) {
-		t.Fatal(menu)
+func TestAdminOutsideWorkspaceNavigation(t *testing.T) {
+	for _, path := range []string{"/home", "/admin", "/admin/log"} {
+		if strings.Contains(runtimeNavigation(path), "/admin") {
+			t.Fatalf("duplicate Admin destination on %s", path)
+		}
 	}
 }

@@ -36,7 +36,7 @@ func AppsHandler(w http.ResponseWriter, r *http.Request) {
 	ctx, cancel := context.WithTimeout(service.WithAccount(r.Context(), acc.ID), 5*time.Second)
 	defer cancel()
 	var collection apps.CollectionResponse
-	if err := service.Call(ctx, "apps", "Server.Collection", &apps.CollectionRequest{}, &collection); err != nil {
+	if err := service.Call(ctx, "apps", "Apps.Collection", &apps.CollectionRequest{}, &collection); err != nil {
 		app.Error(w, r, 503, "Your apps could not be loaded. Please try again.")
 		return
 	}

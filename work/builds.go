@@ -46,7 +46,7 @@ func reconcileAppBuilds() {
 	for _, acc := range auth.AllAccounts() {
 		ctx, cancel := context.WithTimeout(service.WithAccount(context.Background(), acc.ID), 10*time.Second)
 		var rsp apps.BuildsResponse
-		err := service.Call(ctx, "apps", "Server.Builds", &apps.CollectionRequest{}, &rsp)
+		err := service.Call(ctx, "apps", "Apps.Builds", &apps.CollectionRequest{}, &rsp)
 		cancel()
 		if err != nil {
 			app.Log("work", "restore app builds: %v", err)
@@ -66,7 +66,7 @@ func projectAppBuild(e event.Record) error {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 	var b apps.BuildStatusResponse
-	if err := service.Call(service.WithAccount(ctx, e.Account), "apps", "Server.BuildStatus", &apps.BuildStatusRequest{ID: e.Resource}, &b); err != nil {
+	if err := service.Call(service.WithAccount(ctx, e.Account), "apps", "Apps.BuildStatus", &apps.BuildStatusRequest{ID: e.Resource}, &b); err != nil {
 		return err
 	}
 	return cacheAppBuild(e.Account, b)

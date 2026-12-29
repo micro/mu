@@ -107,7 +107,7 @@ func cacheArrival(e event.Record, m *service.SourceMessage, flush bool) error {
 
 func readSource(ctx context.Context, account string, source thread.Source) (*service.SourceMessage, error) {
 	var rsp service.SourceResponse
-	err := service.Call(service.WithAccount(ctx, account), source.Service, "Server.Source", &service.SourceRequest{ID: source.ID}, &rsp)
+	err := service.Call(service.WithAccount(ctx, account), source.Service, service.RPC(source.Service, "Source"), &service.SourceRequest{ID: source.ID}, &rsp)
 	return rsp.Item, err
 }
 
@@ -127,7 +127,7 @@ func reconcileSources() {
 			for offset := 0; ; {
 				ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 				var rsp service.SourcesResponse
-				err := service.Call(service.WithAccount(ctx, account.ID), name, "Server.Sources", &service.SourcesRequest{Offset: offset, Limit: 100}, &rsp)
+				err := service.Call(service.WithAccount(ctx, account.ID), name, service.RPC(name, "Sources"), &service.SourcesRequest{Offset: offset, Limit: 100}, &rsp)
 				cancel()
 				if err != nil {
 					complete = false

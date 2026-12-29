@@ -40,7 +40,7 @@ func dnsCommand(account, prompt string, opts QueryOpts) (string, bool) {
 	}
 	ctx = service.WithAgentRun(service.WithAccount(ctx, account))
 	var r dns.LookupResponse
-	if err := service.Call(ctx, "dns", "Server.Lookup", &dns.LookupRequest{Name: name, Type: typ}, &r); err != nil {
+	if err := service.Call(ctx, "dns", "Dns.Lookup", &dns.LookupRequest{Name: name, Type: typ}, &r); err != nil {
 		return "DNS lookup failed. Please try again later.", true
 	}
 	switch r.Status {

@@ -42,7 +42,7 @@ func contractOperations(spec service.Spec, contract protoreflect.ServiceDescript
 			Request: func() proto.Message { return dynamicpb.NewMessage(method.Input()) },
 			Handle: func(_ http.ResponseWriter, r *http.Request, owner, _ string, q proto.Message) (proto.Message, error) {
 				response := dynamicpb.NewMessage(method.Output())
-				err := service.Call(service.WithAccount(r.Context(), owner), spec.Name, service.HandlerName(spec.Handler)+"."+name, q, response)
+				err := service.Call(service.WithAccount(r.Context(), owner), spec.Name, service.RPC(spec.Name, name), q, response)
 				if err != nil {
 					e := microerrors.FromError(err)
 					code := map[int32]string{400: "invalid_arguments", 401: "unauthenticated", 403: "forbidden", 404: "not_found", 409: "conflict", 413: "invalid_arguments", 422: "invalid_arguments", 429: "rate_limited"}[e.Code]
