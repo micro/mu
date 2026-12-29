@@ -2108,12 +2108,12 @@ main:has(>[data-home-workspace])>#page-title{position:absolute;width:1px;height:
 .home-ask:has([data-home-mic]:not([hidden])) .ask-home-trigger{padding-right:54px}
 .home-ask [data-home-mic]{position:absolute;right:6px;top:50%;transform:translateY(-50%);display:grid;place-items:center;width:44px;height:44px;padding:0;margin:0;border:0;border-radius:50%;background:transparent;color:inherit;box-shadow:none}
 .home-ask [data-home-mic]:hover{background:var(--surface)}
-.home-launcher .service-shortcuts{grid-column:1/-1;justify-content:center;justify-self:center;width:fit-content;max-width:100%;gap:8px 4px}
+[data-home-library]>#home-services{grid-column:1/-1;margin:0}
+.home-launcher .service-shortcuts{justify-content:center;gap:8px 4px;padding:0}
 .home-launcher .service-shortcuts>a{width:82px;min-width:0;padding:4px 0;gap:5px;font-size:.8125rem}
 @media(max-width:760px){
- .home-launcher .service-shortcuts{width:100%}
  .home-launcher .service-shortcuts>a{width:min(82px,calc((100% - 12px)/4))}
- .home-launcher .service-shortcuts :is(.service-icon,.service-shortcut-icon){width:48px;height:48px}
+ .home-launcher .service-shortcuts .service-icon{width:48px;height:48px}
 }
 .home-launcher [data-home-library]{display:grid;grid-template-columns:minmax(0,3fr) minmax(260px,1.5fr);gap:20px;align-items:start;margin-top:20px}
 .home-launcher-main,.home-widgets{display:flex;flex-direction:column;gap:20px;min-width:0}
@@ -2170,7 +2170,6 @@ main:has(>[data-home-workspace])>#page-title{position:absolute;width:1px;height:
 [data-home-workspace] #home-apps:has([data-home-empty]):not(:has(.launcher-tile)),
 [data-home-workspace] #home-inbox-preview:has([data-home-empty]),
 [data-home-workspace] #home-events-card:not(:has(.compact-list-item)){display:none}
-[data-home-workspace] .service-shortcuts{margin-top:8px}
 @media(min-width:761px){
  [data-home-workspace] .home-launcher-main:has([data-home-recent]:empty):has([data-home-empty]):not(:has(.launcher-tile)){display:none}
  [data-home-workspace] .home-widgets:not(:has(.compact-list-item)):has([data-home-empty]){display:none}
@@ -2182,7 +2181,7 @@ main:has(>[data-home-workspace])>#page-title{position:absolute;width:1px;height:
  [data-home-workspace] #home-recent{order:2}
  [data-home-workspace] #home-inbox-preview{order:3}
  [data-home-workspace] #home-apps{order:4}
- [data-home-workspace] .service-shortcuts{order:5}
+ [data-home-workspace] #home-services{order:5}
 }
 .root-conversation .composer .dictation-button{background:var(--surface);color:#262626;flex:none}
 .root-conversation .composer .dictation-button[aria-pressed="true"]{background:#262626;color:white;outline:2px solid #262626;outline-offset:3px}

@@ -56,7 +56,7 @@ func PageControls(description, tabs, controls string) string {
 
 func HomeViews(active string) string {
 	return ViewNavigation("Home views", active, []ViewLink{
-		{Key: "overview", Label: "Today", URL: "/home"},
+		{Key: "overview", Label: "Overview", URL: "/home"},
 		{Key: "feed", Label: "Feed", URL: "/home?view=feed"},
 		{Key: "apps", Label: "Apps", URL: "/home?view=apps"},
 		{Key: "library", Label: "Library", URL: "/home?view=library"},

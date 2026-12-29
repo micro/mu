@@ -74,7 +74,7 @@ func personalApps(owner string) string {
 func workspace(owner, prompt string) string {
 	appsCard := app.PreviewCard("home-apps", "Apps", "/home?view=apps", launcher(owner))
 	recentCard := app.SectionCard("home-recent", "Recent", "/home?view=activity", `<div data-home-recent class="recent-list"></div><p data-home-no-recent class="text-muted">Recently opened apps, services and conversations appear here.</p>`)
-	return `<div data-home-workspace data-owner="` + html.EscapeString(owner) + `" class="home-launcher"><section aria-label="Micro conversation" data-home-prompt><div data-home-prompt-slot>` + prompt + `</div></section>` + `<div data-home-library><div class="home-launcher-main">` + recentCard + appsCard + `</div>` + homeWidgets(owner) + pinnedAppsForOwner(owner) + `</div></div>`
+	return `<div data-home-workspace data-owner="` + html.EscapeString(owner) + `" class="home-launcher"><section aria-label="Micro conversation" data-home-prompt><div data-home-prompt-slot>` + prompt + `</div></section>` + `<div data-home-library><div class="home-launcher-main">` + recentCard + appsCard + `</div>` + homeWidgets(owner) + pinnedServicesForOwner(owner) + `</div></div>`
 }
 
 // Home previews read local messages and cached calendar data only.
@@ -91,10 +91,10 @@ func homeWidgets(owner string) string {
 }
 
 // Service shortcuts are account preferences, not a second service directory.
-func pinnedAppsForOwner(owner string) string {
+func pinnedServicesForOwner(owner string) string {
 	acc, err := auth.GetAccount(owner)
 	if err != nil || acc == nil {
 		return ""
 	}
-	return pinnedApps(acc)
+	return pinnedServices(acc)
 }

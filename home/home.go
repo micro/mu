@@ -182,7 +182,7 @@ func overviewHTML(acc *auth.Account) string {
 	if left.Len() == 0 {
 		columns = `<div class="page-col">` + right.String() + `</div>`
 	}
-	return `<div class="page-stack">` + pinnedApps(acc) + columns + `</div>`
+	return `<div class="page-stack">` + pinnedServices(acc) + columns + `</div>`
 }
 
 func feedHTML(snapshot overviewSnapshot, owner string) string {
@@ -254,7 +254,7 @@ func agentsCard(owner string) string {
 	return app.PreviewCard("home-agents", "Agents", "/agents", b.String())
 }
 
-func pinnedApps(acc *auth.Account) string {
+func pinnedServices(acc *auth.Account) string {
 	services := service.Pinned(acc.PinnedServices())
 	sort.SliceStable(services, func(i, j int) bool {
 		return strings.ToLower(services[i].NavLabel()) < strings.ToLower(services[j].NavLabel())
@@ -263,8 +263,10 @@ func pinnedApps(acc *auth.Account) string {
 	for _, spec := range services {
 		b.WriteString(`<a href="` + html.EscapeString(spec.Page) + `">` + app.ServiceIcon(spec) + `<span>` + html.EscapeString(spec.NavLabel()) + `</span></a>`)
 	}
-	b.WriteString(`<a href="/services"><span class="service-shortcut-icon" aria-hidden="true">+</span><span>All services</span></a>`)
-	return `<nav class="service-shortcuts" aria-label="Services">` + b.String() + `</nav>`
+	if b.Len() == 0 {
+		return ""
+	}
+	return app.PreviewCard("home-services", "Services", "/services", `<nav class="service-shortcuts" aria-label="Services">`+b.String()+`</nav>`)
 }
 
 // Link to the delivered message without copying private mail into Home.

@@ -69,7 +69,7 @@ func TestHomeShowsPinsAndConversationsAndFeedIncludesPrayer(t *testing.T) {
 			if strings.Contains(body, "private test context") != feed || strings.Contains(body, "public test update") != feed {
 				t.Fatalf("mixed views: feed=%v fragment=%v", feed, fragment)
 			}
-			if !feed && fragment && (!strings.Contains(body, `id="home-agents"`) || !strings.Contains(body, `href="/agents"`) || !strings.Contains(body, `aria-label="Services"`) || !strings.Contains(body, `href="/apps"`)) {
+			if !feed && fragment && (!strings.Contains(body, `id="home-agents"`) || !strings.Contains(body, `href="/agents"`) || !strings.Contains(body, `aria-label="Services"`) || !strings.Contains(body, `id="home-services" class="section-card"`) || !strings.Contains(body, `href="/apps"`)) {
 				t.Fatal("Agents or pinned apps missing")
 			}
 			if !feed && fragment && !strings.Contains(body, `id="home-scheduled-card"`) {
@@ -138,5 +138,11 @@ func TestLibraryRequiresAccountAndKeepsNotesPrivate(t *testing.T) {
 	LibraryHandler(w, r)
 	if w.Code != 403 {
 		t.Fatal("file preview requires CSRF")
+	}
+}
+
+func TestNoEmptyServiceCard(t *testing.T) {
+	if got := pinnedServices(&auth.Account{Pinned: []string{}}); got != "" {
+		t.Fatalf("unexpected unpinned services: %s", got)
 	}
 }
