@@ -445,6 +445,7 @@ func wireHooks() {
 		return strings.Join(parts, "\n")
 	}
 	agent.UserContextFunc = userCtxFunc
+	agent.HomeUpdateFunc = func(owner string) string { return home.AssistantUpdate(owner, account.LocalNow(owner)) }
 
 	// Three hooks stood here handing the digest a way to publish. They were the
 	// cost of a service that could not import the blog; the digest is an agent

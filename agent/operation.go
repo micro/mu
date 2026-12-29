@@ -13,7 +13,7 @@ import (
 // chat. The caller has already intersected the model and account grants.
 // Only reads can narrow a turn this way. Writes keep the usual agent flow.
 func namedOperation(prompt string, allowed []string, opts QueryOpts) string {
-	if !defaultMicroChat(opts) || opts.NoTools || opts.anonymousTools || opts.Context.Room != "" || len(opts.Context.Messages) > 0 || opts.Extra != "" {
+	if !defaultMicroChat(opts) || opts.NoTools || opts.anonymousTools || len(opts.Context.Messages) > 0 || opts.Extra != "" {
 		return ""
 	}
 	words := strings.Fields(prompt)

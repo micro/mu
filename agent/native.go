@@ -29,6 +29,7 @@ import (
 	"mu/internal/result"
 	"mu/internal/service"
 	"mu/internal/settings"
+	"mu/internal/thread"
 )
 
 var nativeAgentSeq atomic.Uint64
@@ -379,6 +380,12 @@ func buildNativeAgent(accountID, prompt string, opts QueryOpts, wrappers ...gmai
 		}
 	}
 
+	// Home context is an account-side projection, never arbitrary DOM content.
+	if HomeUpdateFunc != nil && accountID != "" && !strings.HasPrefix(accountID, "group:") && defaultMicroChat(opts) && !restrictedServices(opts) && !opts.NoTools && opts.Context.Room == "home" && operation == "" && len(opts.Context.Messages) == 0 {
+		if t := thread.Get(accountID, opts.Thread); t != nil && t.Root {
+			facts = append(facts, "Current Home update (may have changed since the page loaded): "+HomeUpdateFunc(accountID))
+		}
+	}
 	// The question, on its own. What was said before it goes to the model as
 	// turns rather than as prose — see memory.go, which is also where the
 	// reason the whole conversation used to be sent twice is written down.
@@ -960,7 +967,7 @@ func enforceNativeScope(services []string, management bool) gmai.ToolWrapper {
 			if name == "plan" || name == "request_input" {
 				return next(ctx, call)
 			}
-			if management && (name == "micro_agents" || name == "micro_create_agent") {
+			if management && (name == "micro_agents" || name == "micro_create_agent" || name == "micro_unread") {
 				return next(ctx, call)
 			}
 			parts := nativeToolNameParts(name)

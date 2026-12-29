@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"math"
+	"mu/internal/service"
 	"strings"
 	"time"
 )
@@ -108,6 +109,13 @@ func workspaceRoom(room string) string {
 		return "Account (personal settings)"
 	case "admin":
 		return "Admin (server administration)"
+	}
+	if room != "" {
+		for _, spec := range service.Specs() {
+			if spec.Page == "/"+room {
+				return "Service: " + spec.NavLabel()
+			}
+		}
 	}
 	return ""
 }
