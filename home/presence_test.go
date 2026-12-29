@@ -20,6 +20,9 @@ func TestHomePresence(t *testing.T) {
 	if line, question := personalUpdate(acc, now); line != "Good morning, Asim. Your next event starts at 09:45." || !strings.Contains(question, "calendar") {
 		t.Fatal(line, question)
 	}
+	if body := presence(acc, now); !strings.Contains(body, `<span class="home-sender">Micro</span><span>Good morning, Asim.`) || !strings.Contains(body, `data-ask-update="`) {
+		t.Fatal(body)
+	}
 	other := &auth.Account{ID: "other-presence-test", Name: "<test>"}
 	if body := presence(other, now); strings.Contains(body, "09:45") || strings.Contains(body, "<test>") || !strings.Contains(body, "&lt;test&gt;") {
 		t.Fatal(body)
