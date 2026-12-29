@@ -40,7 +40,13 @@ and its RPC is `Dns.Lookup`. REST uses `/api/v1/dns/lookup`, deriving the
 path from service and method once. Only the go-micro adapter needs the native
 receiver name (`Server.Lookup`). A declared RPC does not grant MUCP access. A normal request such
 as “dns lookup example.org” can select the same action inside Micro.
-`service.Spec.Actions()` derives these identities from declared endpoints.
+Each built-in service owns a protobuf interface in
+`proto/service/<name>/v1`. The compiled descriptors supply the methods and
+message types. `service.Spec.Actions()` joins those methods to their Go
+policies. Registration rejects missing handlers and missing or extra policies.
+The typed entry point is `service.Invoke(ctx, "Dns.Lookup", request)`.
+Native adapters preserve existing caller identity, charges and request IDs.
+The shared MUCP publication list governs both discovery and dispatch.
 `internal/tool` builds tools from them. The assistant narrows available services
 using its scope and the current context. Discovery never authorises execution.
 

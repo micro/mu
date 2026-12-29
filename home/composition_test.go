@@ -6,6 +6,9 @@ import (
 	"mu/internal/notes"
 	"mu/internal/service"
 	"mu/service/apps"
+	"mu/service/images"
+	"mu/service/markets"
+	"mu/service/prayer"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -15,7 +18,8 @@ import (
 
 func TestHomeShowsPinsAndConversationsAndFeedIncludesPrayer(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
-	for _, name := range []string{"images", "prayer", "apps", "markets"} {
+	for _, spec := range []service.Spec{images.Spec, prayer.Spec, apps.Spec, markets.Spec} {
+		name := spec.Name
 		card := service.Glance(func() string { return "public test update" })
 		if name == "markets" {
 			card = service.Glance(func() string { return "cached quote" }).Cached()
@@ -23,7 +27,8 @@ func TestHomeShowsPinsAndConversationsAndFeedIncludesPrayer(t *testing.T) {
 		if name == "prayer" {
 			card = service.Personal(func(v service.Viewer) string { return "private test context" })
 		}
-		if err := service.Register(service.Spec{Name: name, Handler: &apps.Server{}, Page: "/" + name, Card: card}); err != nil {
+		spec.Card = card
+		if err := service.Register(spec); err != nil {
 			t.Fatal(err)
 		}
 	}

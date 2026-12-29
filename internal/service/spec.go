@@ -2,6 +2,8 @@ package service
 
 import (
 	"context"
+	"google.golang.org/protobuf/proto"
+	"google.golang.org/protobuf/reflect/protoreflect"
 	"reflect"
 	"sort"
 	"strings"
@@ -36,6 +38,8 @@ import (
 // The rule is that a surface may read this and derive what it needs. It may not
 // keep its own list. Anything a surface cannot derive belongs here as a field.
 type Spec struct {
+	// Adapt handles contracts with domain-specific conversions such as pagination.
+	Adapt func(context.Context, proto.Message) (proto.Message, error)
 	// Name is the service name — the directory, the route, the tool prefix.
 	Name string
 	// Handler is the go-micro handler whose exported methods become endpoints.
@@ -377,10 +381,11 @@ func (s Spec) Tool(method string) string {
 // Action is the identity of one declared service method across adapters.
 // Its Endpoint carries the policy. Selecting an action never grants access.
 type Action struct {
-	Service string
-	Method  string
-	Tool    string
-	RPC     string
+	Contract protoreflect.MethodDescriptor
+	Service  string
+	Method   string
+	Tool     string
+	RPC      string
 	Endpoint
 }
 
@@ -411,6 +416,17 @@ func (s Spec) transportEndpoint(endpoint string) string {
 // The order is unspecified. Sort at the presentation boundary.
 func (s Spec) Actions() []Action {
 	out := make([]Action, 0, len(s.Endpoints))
+	if d := Contract(s.Name); d != nil {
+		methods := d.Methods()
+		for i := 0; i < methods.Len(); i++ {
+			m := methods.Get(i)
+			name := string(m.Name())
+			if ep, ok := s.Endpoints[name]; ok {
+				out = append(out, Action{Contract: m, Service: s.Name, Method: name, Tool: s.Tool(name), RPC: string(d.Name()) + "." + name, Endpoint: ep})
+			}
+		}
+		return out
+	}
 	for method, ep := range s.Endpoints {
 		out = append(out, Action{Service: s.Name, Method: method, Tool: s.Tool(method), RPC: RPC(s.Name, method), Endpoint: ep})
 	}

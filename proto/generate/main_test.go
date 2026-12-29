@@ -77,16 +77,19 @@ func TestNestedContainersAndEmbeddedJSON(t *testing.T) {
 
 func TestServiceRPCNames(t *testing.T) {
 	for _, spec := range specs {
-		b, err := os.ReadFile(filepath.Join("../service", spec.Name, "v1", spec.Name+".proto"))
-		if err != nil {
-			t.Fatal(err)
-		}
-		schema := string(b)
-		for _, action := range spec.Actions() {
-			owner, method, ok := strings.Cut(action.RPC, ".")
-			if !ok || method != action.Method || !strings.Contains(schema, "service "+owner+" {") || !strings.Contains(schema, "rpc "+method+"(") {
-				t.Errorf("%s missing from %s contract", action.RPC, spec.Name)
+		t.Run(spec.Name, func(t *testing.T) {
+			if err := spec.ValidateContract(); err != nil {
+				t.Fatal(err)
 			}
-		}
+			actions := spec.Actions()
+			if len(actions) != len(spec.Endpoints) {
+				t.Fatal("missing policy or method")
+			}
+			for _, a := range actions {
+				if a.Contract == nil || a.RPC != string(a.Contract.Parent().Name())+"."+a.Method {
+					t.Fatal(a.RPC)
+				}
+			}
+		})
 	}
 }

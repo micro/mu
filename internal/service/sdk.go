@@ -38,8 +38,8 @@ func JavaScriptSDK(specs []Spec) string {
 
 func sdkMethods(s Spec) []string {
 	var methods []string
-	for name := range s.Endpoints {
-		methods = append(methods, name)
+	for _, action := range s.Actions() {
+		methods = append(methods, action.Method)
 	}
 	sort.Strings(methods)
 	return methods

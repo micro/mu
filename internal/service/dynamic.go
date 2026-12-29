@@ -2,15 +2,24 @@ package service
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
+	"google.golang.org/protobuf/reflect/protoreflect"
 	"sort"
 	"strings"
 )
 
 // Endpoints returns the RPC endpoint names a registered service exposes
-// (e.g. "Server.Forecast"), sorted. It reads the live registry, so the set is
-// whatever the service actually registered — never a hardcoded list.
+// (e.g. "Weather.Forecast"), sorted. External services use registry discovery.
 func Endpoints(name string) ([]string, error) {
+	if spec, ok := SpecFor(name); ok && Contract(spec.Name) != nil {
+		var names []string
+		for _, a := range spec.Actions() {
+			names = append(names, a.RPC)
+		}
+		sort.Strings(names)
+		return names, nil
+	}
 	ensure()
 	svcs, err := reg.GetService(CanonicalName(name))
 	if err != nil {
@@ -37,9 +46,7 @@ func Endpoints(name string) ([]string, error) {
 }
 
 // ResolveEndpoint maps a friendly method name to a registered endpoint. Callers
-// name a method as "forecast" or "Forecast"; the registry knows it as
-// "Server.Forecast". Matching is case-insensitive on the method half, and an
-// exact "Handler.Method" is accepted as-is.
+// can use "forecast", "Weather.Forecast", or the legacy "Server.Forecast".
 func ResolveEndpoint(svc, method string) (string, error) {
 	eps, err := Endpoints(svc)
 	if err != nil {
@@ -48,6 +55,11 @@ func ResolveEndpoint(svc, method string) (string, error) {
 	want := strings.ToLower(strings.TrimSpace(method))
 	if want == "" {
 		return "", fmt.Errorf("method is required")
+	}
+	if spec, ok := SpecFor(svc); ok && Contract(spec.Name) != nil {
+		if prefix, m, split := strings.Cut(want, "."); split && strings.EqualFold(prefix, HandlerName(spec.Handler)) {
+			want = m
+		}
 	}
 	for _, ep := range eps {
 		if strings.ToLower(ep) == want {
@@ -97,8 +109,24 @@ func CallDynamic(ctx context.Context, svc, method string, args map[string]any) (
 	// that might one day be tempted to read it.
 	delete(args, "account_id")
 
+	var input any = &args
+	if spec, ok := SpecFor(svc); ok && spec.Adapt == nil && Contract(svc) != nil {
+		_, name, _ := strings.Cut(ep, ".")
+		m := Contract(svc).Methods().ByName(protoreflect.Name(name))
+		if m == nil {
+			return nil, fmt.Errorf("unknown service method %s", ep)
+		}
+		raw, err := json.Marshal(args)
+		if err != nil {
+			return nil, err
+		}
+		input, err = spec.DecodeInput(m, raw)
+		if err != nil {
+			return nil, fmt.Errorf("bad arguments: %w", err)
+		}
+	}
 	var rsp map[string]any
-	if err := Call(ctx, svc, ep, &args, &rsp); err != nil {
+	if err := Call(ctx, svc, ep, input, &rsp); err != nil {
 		return nil, err
 	}
 	return rsp, nil
