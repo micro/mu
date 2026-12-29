@@ -2166,13 +2166,10 @@ main:has(>[data-home-workspace])>#page-title{position:absolute;width:1px;height:
 .client-account{gap:24px}.client-account h1,.client-account p{margin:0}.client-account>.form-actions{padding-block:8px;gap:16px}
 .web-client .assistant-toolbar{display:flex!important;flex-wrap:wrap;gap:12px;margin-bottom:20px}
 /* Keep empty containers available to the Recent and calendar refreshers. */
-[data-home-workspace] [data-home-library] :is(#home-apps,#home-recent,#home-events-card,#home-inbox-preview){background:none;box-shadow:none;border:0;border-radius:0;padding:14px 0 0;border-top:1px solid var(--border)}
 [data-home-workspace] #home-recent:has([data-home-recent]:empty),
 [data-home-workspace] #home-apps:has([data-home-empty]):not(:has(.launcher-tile)),
 [data-home-workspace] #home-inbox-preview:has([data-home-empty]),
 [data-home-workspace] #home-events-card:not(:has(.compact-list-item)){display:none}
-[data-home-workspace] [data-home-library]{column-gap:32px}
-[data-home-workspace] .home-launcher-main,[data-home-workspace] .home-widgets{gap:20px}
 [data-home-workspace] .service-shortcuts{margin-top:8px}
 @media(min-width:761px){
  [data-home-workspace] .home-launcher-main:has([data-home-recent]:empty):has([data-home-empty]):not(:has(.launcher-tile)){display:none}
