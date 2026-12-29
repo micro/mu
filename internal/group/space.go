@@ -243,6 +243,11 @@ func NoteMessage(id, room string, at time.Time) {
 	_ = save(next)
 }
 func MarkRead(id, actor, room string) {
+	MarkReadThrough(id, actor, room, time.Now().UTC())
+}
+
+// MarkReadThrough advances only this member's position, preserving newer arrivals.
+func MarkReadThrough(id, actor, room string, reviewed time.Time) {
 	if Load() != nil {
 		return
 	}
@@ -256,7 +261,13 @@ func MarkRead(id, actor, room string) {
 	if g.Seen == nil {
 		g.Seen = map[string]time.Time{}
 	}
-	g.Seen[actor+"/"+room] = time.Now().UTC()
+	if now := time.Now().UTC(); reviewed.After(now) {
+		reviewed = now
+	}
+	if !reviewed.After(g.Seen[actor+"/"+room]) {
+		return
+	}
+	g.Seen[actor+"/"+room] = reviewed
 	next := copyRecords()
 	next[id] = g
 	_ = save(next)

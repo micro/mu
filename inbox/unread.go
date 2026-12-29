@@ -11,6 +11,7 @@ import (
 	"html"
 	"net/http"
 	"net/url"
+	"sort"
 	"strings"
 	"time"
 
@@ -146,4 +147,36 @@ func markRead(w http.ResponseWriter, r *http.Request, owner string) {
 		destination += "?filter=" + f
 	}
 	http.Redirect(w, r, destination, http.StatusSeeOther)
+}
+
+func unreadThreads(rows []thread.Thread) []thread.Thread {
+	out := rows[:0]
+	for _, t := range rows {
+		if thread.Unread(t) {
+			out = append(out, t)
+		}
+	}
+	return out
+}
+
+// UnreadRow is the metadata needed by Home and Micro, without message bodies.
+type UnreadRow struct {
+	ID, Subject, Client, Group string
+	Updated                    time.Time
+}
+
+// UnreadRows follows /inbox?filter=unread, including local and shared chats.
+func UnreadRows(owner string) []UnreadRow {
+	var out []UnreadRow
+	for _, t := range unreadThreads(inboxThreads(owner, "/inbox")) {
+		out = append(out, UnreadRow{t.ID, t.Subject, t.Client, "", t.Updated})
+	}
+	shared := sharedChatRows(owner, true)
+	for _, c := range shared {
+		out = append(out, UnreadRow{c.ID, c.Title, "group", c.Group, c.Updated})
+	}
+	if len(shared) > 0 {
+		sort.SliceStable(out, func(i, j int) bool { return out[i].Updated.After(out[j].Updated) })
+	}
+	return out
 }

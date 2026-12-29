@@ -65,6 +65,12 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 	}
 	auth.SetCSRFCookie(w, r)
 	if r.URL.Query().Get("view") == "widgets" {
+		if r.URL.Query().Get("refresh") == "inbox" {
+			w.Header().Set("Cache-Control", "private, no-store")
+			line, question := personalUpdate(acc, account.LocalNow(acc.ID))
+			app.RespondJSON(w, map[string]any{"html": homeWidgets(acc.ID), "line": line, "question": question})
+			return
+		}
 		events.Overview(acc.ID, events.PreviewLimit)
 		app.RespondJSON(w, map[string]any{"html": homeWidgets(acc.ID)})
 		return
