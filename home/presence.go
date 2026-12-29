@@ -16,7 +16,7 @@ import (
 // contact a calendar provider or create a conversation.
 func presence(acc *auth.Account, now time.Time) string {
 	line, question := personalUpdate(acc, now)
-	return `<button type="button" class="home-presence" data-ask-update="` + html.EscapeString(question) + `" aria-haspopup="dialog" aria-controls="micro-chat" aria-expanded="false">` + html.EscapeString(line) + `</button>`
+	return `<button type="button" class="home-presence" data-ask-update="` + html.EscapeString(question) + `" aria-haspopup="dialog" aria-controls="micro-chat" aria-expanded="false"><span class="home-sender">Micro</span><span>` + html.EscapeString(line) + `</span></button>`
 }
 
 func personalUpdate(acc *auth.Account, now time.Time) (string, string) {

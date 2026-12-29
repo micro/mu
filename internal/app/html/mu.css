@@ -2099,9 +2099,9 @@ body>.page>header{background:var(--surface-raised)}
 
 /* Personal workspace: a command bar, a glance at today, recent work and apps. */
 .home-launcher{margin-top:10px}
-.home-launcher .home-presence{display:flex;align-items:flex-start;gap:9px;width:fit-content;max-width:100%;margin:0 0 10px;padding:9px 13px;border:0;border-radius:14px 14px 14px 4px;background:var(--surface);color:inherit;box-shadow:none;text-align:left;white-space:normal;overflow-wrap:anywhere;font:inherit;line-height:1.4}
-.home-launcher .home-presence::before{content:"@";font-weight:600;color:var(--text-secondary)}
-.home-launcher .home-presence:hover{background:var(--surface-active)}
+.home-launcher .home-presence{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:fit-content;max-width:100%;margin:0 0 10px;padding:9px 13px;border:0;border-radius:12px;background:#fafafa;color:inherit;box-shadow:none;text-align:left;white-space:normal;overflow-wrap:anywhere;font:inherit;line-height:1.4}
+.home-launcher .home-presence .home-sender{font-size:.75rem;line-height:1.25;font-weight:600;color:var(--text-secondary)}
+.home-launcher .home-presence:hover{background:var(--surface)}
 .home-launcher [data-home-prompt-slot] .ask-home-trigger{display:flex;align-items:center;justify-content:flex-start;width:100%;margin:0;padding:12px 14px;border:1px solid var(--border);border-radius:12px;background:var(--surface-raised);color:var(--text-muted,#555);font-weight:400;text-align:left}
 .home-launcher .service-shortcuts{grid-column:1/-1;justify-content:center;justify-self:center;width:fit-content;max-width:100%;gap:8px 4px}
 .home-launcher .service-shortcuts>a{width:82px;min-width:0;padding:4px 0;gap:5px;font-size:.8125rem}
@@ -2140,7 +2140,9 @@ body>.page>header{background:var(--surface-raised)}
  .page-controls:has(.home-date){gap:4px}
  .signed-in .page-controls .home-date{margin:0}
  .home-launcher{margin-top:6px}
- .home-launcher .home-presence{padding-block:5px;margin-bottom:6px}
+ .home-launcher .home-presence{padding-block:4px;margin-bottom:6px}
+ .home-launcher #home-apps .launcher-tile{padding-block:1px}
+ .home-launcher .home-links{margin-top:4px}
  .home-launcher [data-home-library]{gap:10px;margin-top:10px}
  .home-launcher-main,.home-widgets{gap:10px}
  .home-launcher .home-widgets>.section-card{padding-block:10px}
