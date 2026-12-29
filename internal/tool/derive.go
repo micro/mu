@@ -179,13 +179,23 @@ func PreviewDerived() []api.Tool {
 			if !ok {
 				continue
 			}
-			out = append(out, derivedTool(spec, action.Endpoint, action.Tool, reqType))
+			out = append(out, derivedTool(spec, action, reqType))
 		}
 	}
 	return out
 }
 
-func derivedTool(spec service.Spec, ep service.Endpoint, name string, reqType reflect.Type) api.Tool {
+func derivedTool(spec service.Spec, action service.Action, reqType reflect.Type) api.Tool {
+	ep, name := action.Endpoint, action.Tool
+	fields := params(reqType)
+	if action.Contract != nil && spec.Adapt == nil {
+		input := action.Contract.Input().Fields()
+		for i, p := range fields {
+			if fd := input.ByJSONName(p.Name); fd != nil {
+				fields[i].Description, fields[i].Required = service.FieldOptions(fd)
+			}
+		}
+	}
 	return api.Tool{
 		Name:        name,
 		Aliases:     ep.Aliases,
@@ -197,14 +207,14 @@ func derivedTool(spec service.Spec, ep service.Endpoint, name string, reqType re
 		// to wherever a stranger names.
 		AccountOnly:  ep.Needs >= service.Account,
 		OperatorOnly: ep.Needs == service.Operator,
-		Params:       params(reqType),
+		Params:       fields,
 	}
 }
 
 func registerDerived(spec service.Spec, action service.Action, reqType reflect.Type) {
-	endpoint, svc, ep, name := action.RPC, action.Service, action.Endpoint, action.Tool
+	endpoint, svc, ep := action.RPC, action.Service, action.Endpoint
 
-	t := derivedTool(spec, ep, name, reqType)
+	t := derivedTool(spec, action, reqType)
 
 	// The context comes from the door rather than being made here. It was
 	// context.Background(), which threw away everything the door knew before the
@@ -217,8 +227,17 @@ func registerDerived(spec service.Spec, action service.Action, reqType reflect.T
 		if err != nil {
 			return "", err
 		}
-		req := reflect.New(reqType).Interface()
-		if err := json.Unmarshal(raw, req); err != nil {
+		var req any
+		if action.Contract != nil && spec.Adapt == nil {
+			if args == nil {
+				raw = []byte("{}")
+			}
+			req, err = spec.DecodeInput(action.Contract, raw)
+		} else {
+			req = reflect.New(reqType).Interface()
+			err = json.Unmarshal(raw, req)
+		}
+		if err != nil {
 			return "", fmt.Errorf("bad arguments: %w", err)
 		}
 

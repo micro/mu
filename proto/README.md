@@ -9,12 +9,17 @@ Credentials are binding context, not envelope metadata.
 
 `assistant/v1` defines the client composition surface: Home, Inbox, Assistant
 (agent discovery, personal threads and execution), and Services (catalogue).
-`service/<name>/v1` defines contracts for the registered services. Chat, Groups, Notes, Tasks, Bookmarks, Alerts and Notify use their generated request/response types in the service
-implementations and are exposed through MUCP alongside Contacts. Contacts adapts its own Go types. Mail exposes only
-`Mail.Source` through a dedicated adapter. The other
-contracts are draft schemas derived from existing service RPC types, not a claim
-that those operations are available over MUCP. Micro adapts these to
-existing packages; there is no second assistant engine or `service/assistant`.
+`service/<name>/v1` defines the RPCs of every built-in service. The runtime
+links the generated descriptors and checks method ownership, handlers and
+policy at registration. Call `service.Invoke(ctx, "Dns.Lookup", request)`
+with a generated message to receive the corresponding protobuf response.
+Existing native clients can continue to use `service.Call`.
+
+Chat, Groups, Notes, Tasks, Bookmarks, Alerts and Notify accept generated
+messages directly. Contacts adapts pagination and response shapes. Other
+handlers retain their domain types behind the protobuf adapter. Public MUCP
+access is a separate decision. The seven direct services, Contacts and
+`Mail.Source` are published.
 
 The shared HTTPS/JSON binding lives in `internal/mucp`; `internal/server` composes
 explicit adapters from home, inbox, agent and services. `/` detects MUCP headers;
@@ -127,17 +132,12 @@ Public service contracts are authored in proto. Implement their generated Go
 request/response types; do not maintain duplicate RPC structs or regenerate the
 public schema from Go. Storage records remain an implementation detail.
 
-For the remaining **unpublished draft schemas only**, run
-`go run ./proto/generate` from the repository root after changing service RPC
-request/response types, then regenerate Go types with protoc. CI runs
-`go run ./proto/generate -check`, compiles every schema, and checks generated Go
-code for drift. The generator reads each existing `Spec.Handler` and endpoint
-description without starting services or exposing new endpoints. A coverage test
-requires every service to be included. Chat, Groups, Notes, Tasks, Bookmarks, Alerts and Notify are now proto-first: edit their source `.proto` files and
-regenerate their Go types, rather than deriving schemas from Go. Their handlers
-use generated types directly (local type aliases preserve package call sites).
-Storage records remain separate and are projected into public response messages.
-Contacts retains its explicit published pagination contract.
+Edit the service schema first, regenerate Go with protoc as in the protocol
+workflow and update the handler and policy. Then run `go run ./proto/generate`
+from the repository root to link contracts and update the field ledger. It
+checks compatible native projections without rewriting the source schemas.
+Run `go test ./proto/generate` and `go run ./proto/generate -check` in CI.
+New services must be listed in `proto/generate/catalogue.go`.
 
 `service/fields.json` is the field-number ledger. Keep it in version control:
 reordering Go fields must not renumber the wire contract; deleted numbers are

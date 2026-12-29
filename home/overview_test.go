@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"mu/internal/auth"
 	"mu/internal/service"
-	"mu/service/apps"
+	"mu/service/prayer"
 	"strings"
 	"testing"
 	"time"
@@ -14,14 +14,16 @@ func TestOverviewRefreshDoesNotBlockAndNeverSharesPersonalCards(t *testing.T) {
 	entered, release := make(chan string, 2), make(chan struct{})
 	defer close(release)
 	name := "prayer"
-	if err := service.Register(service.Spec{Name: name, Handler: &apps.Server{}, Page: "/" + name, Card: service.Personal(func(who service.Viewer) string {
+	spec := prayer.Spec
+	spec.Card = service.Personal(func(who service.Viewer) string {
 		if !strings.HasPrefix(who.Account, "overview-cache-") {
 			return ""
 		}
 		entered <- who.Account
 		<-release
 		return fmt.Sprintf("private:%s", who.Account)
-	})}); err != nil {
+	})
+	if err := service.Register(spec); err != nil {
 		t.Fatal(err)
 	}
 	a := &auth.Account{ID: "overview-cache-a", Pinned: []string{name}}

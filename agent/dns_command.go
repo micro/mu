@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"mu/internal/service"
+	dnspb "mu/proto/service/dns/v1"
 	"mu/service/dns"
 	"strings"
 )
@@ -39,10 +40,11 @@ func dnsCommand(account, prompt string, opts QueryOpts) (string, bool) {
 		ctx = context.Background()
 	}
 	ctx = service.WithAgentRun(service.WithAccount(ctx, account))
-	var r dns.LookupResponse
-	if err := service.Call(ctx, "dns", "Dns.Lookup", &dns.LookupRequest{Name: name, Type: typ}, &r); err != nil {
+	reply, err := service.Invoke(ctx, "Dns.Lookup", &dnspb.LookupRequest{Name: name, Type: typ})
+	if err != nil {
 		return "DNS lookup failed. Please try again later.", true
 	}
+	r := reply.(*dnspb.LookupResponse)
 	switch r.Status {
 	case "NXDOMAIN":
 		return fmt.Sprintf("DNS name `%s` does not exist.", r.Name), true
@@ -55,7 +57,7 @@ func dnsCommand(account, prompt string, opts QueryOpts) (string, bool) {
 	var b strings.Builder
 
 	for _, rr := range r.Records {
-		fmt.Fprintf(&b, "%s  %ds  %s  %s\n", rr.Name, rr.TTL, rr.Type, rr.Value)
+		fmt.Fprintf(&b, "%s  %ds  %s  %s\n", rr.Name, rr.Ttl, rr.Type, rr.Value)
 	}
 	// DNS data, particularly TXT, must stay inside the literal block.
 	return "DNS · " + r.Name + "\n\n```text\n" + strings.ReplaceAll(b.String(), "`", "\\x60") + "```", true

@@ -188,6 +188,9 @@ func Register(spec Spec) error {
 	if spec.Handler == nil {
 		return fmt.Errorf("service: %s has no Handler", spec.Name)
 	}
+	if err := spec.ValidateContract(); err != nil {
+		return err
+	}
 	svc, err := startService(spec)
 	if err != nil {
 		return err

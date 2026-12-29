@@ -155,6 +155,7 @@ func Load() {
 }
 
 var Spec = service.Spec{
+	Adapt:       adaptContacts,
 	Name:        "contacts",
 	Handler:     new(Server),
 	Description: "Manage your address book",

@@ -1,6 +1,7 @@
 package contacts
 
 import (
+	"context"
 	"google.golang.org/protobuf/proto"
 	"mu/internal/api"
 	"mu/internal/mucp"
@@ -25,7 +26,10 @@ func contactMessage(c *Contact) *pb.Contact {
 	return &pb.Contact{Id: c.ID, Name: c.Name, Email: c.Email, Phone: c.Phone, Note: c.Note}
 }
 func contactsCall(_ http.ResponseWriter, r *http.Request, owner, _ string, q proto.Message) (proto.Message, error) {
-	ctx := service.WithAccount(r.Context(), owner)
+	return adaptContacts(service.WithAccount(r.Context(), owner), q)
+}
+func adaptContacts(ctx context.Context, q proto.Message) (proto.Message, error) {
+	owner := service.AccountFrom(ctx)
 	switch q := q.(type) {
 	case *pb.ListRequest:
 		var rsp ListResponse

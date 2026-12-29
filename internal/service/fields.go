@@ -32,6 +32,14 @@ func FieldMetadata(t reflect.Type, f reflect.StructField) (description string, r
 	if fd == nil {
 		return
 	}
+	return FieldOptions(fd)
+}
+
+// FieldOptions is shared by compiled service contracts and generated messages.
+func FieldOptions(fd protoreflect.FieldDescriptor) (description string, required bool) {
+	if fd == nil {
+		return
+	}
 	if v, ok := proto.GetExtension(fd.Options(), servicepb.E_Description).(string); ok {
 		description = v
 	}
