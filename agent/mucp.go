@@ -276,18 +276,9 @@ func assistantAsk(w http.ResponseWriter, r *http.Request, owner, ref string, q *
 		}
 		return &pb.AskResponse{Text: text}, nil
 	}
-	selected, err := assistantAgent(owner, q.AgentId)
+	selected, err := requestAgent(owner, q.AgentId, q.Thread)
 	if err != nil {
 		return nil, err
-	}
-	if q.Thread != "" {
-		t, e := assistantOwnedThread(owner, q.Thread)
-		if e != nil {
-			return nil, e
-		}
-		if assistantThreadInfo(*t).AgentId != selected {
-			return nil, missing()
-		}
 	}
 	if reason, ok := affordable(owner); !ok {
 		return nil, &assistantError{402, "payment_required", reason}
@@ -365,4 +356,22 @@ func assistantContent(items []result.Item) []*pb.Content {
 		out = append(out, c)
 	}
 	return out
+}
+
+func requestAgent(owner, id, conversation string) (string, error) {
+	if conversation != "" {
+		t, err := assistantOwnedThread(owner, conversation)
+		if err != nil {
+			return "", err
+		}
+		existing := assistantThreadInfo(*t).AgentId
+		if id != "" && existing != id {
+			return "", missing()
+		}
+		return existing, nil
+	}
+	if id == "" {
+		id = DefaultAgent(owner)
+	}
+	return assistantAgent(owner, id)
 }

@@ -520,6 +520,9 @@ func registerRoutes() {
 		if sess, _ := auth.TrySession(r); sess != nil {
 			owner = sess.Account
 		}
+		if id == "" && r.URL.Query().Get("session") == "" {
+			id = agent.DefaultAgent(owner)
+		}
 		to := agent.Path(owner, id)
 		// Everything except the agent's name, which is in the path now.
 		rest := r.URL.Query()

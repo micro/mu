@@ -15,6 +15,7 @@ package account
 import (
 	"fmt"
 	htmlpkg "html"
+	"mu/agent"
 	"mu/x402/billing"
 	"mu/x402/registration"
 	"net/http"
@@ -388,6 +389,9 @@ func Account(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if agent.HandleConnection(w, r, acc.ID) {
+		return
+	}
 	if r.URL.Path == "/account/avatar" {
 		avatarHandler(w, r, acc)
 		return
@@ -607,7 +611,7 @@ func Account(w http.ResponseWriter, r *http.Request) {
 	content += `<section id="details" class="account-group"><h2>Personal information</h2>` + profile + avatarCard(r, acc) + renderEmailCard(acc) + renderPhoneCard(acc.ID) + language + PlaceCard(r, acc.ID) + `</section>`
 	content += `<section id="security" class="account-group"><h2>Security</h2>` + passwordCard(acc) + PasskeyListHTML(acc.ID) + sshaccess.Card(r, acc.ID, "/account", "SSH keys", "Use a public SSH key for terminal and SFTP access. Add your .pub file contents and keep the private key on your device.", "ssh") + `</section>`
 	content += app.SectionID("notifications", "Notifications", forwardingToggle(acc), push.Card(r, acc.ID, "This device"))
-	content += `<section class="account-group" id="connections"><h2>Connected accounts</h2>` + renderGoogleCard(r, acc, r.URL.Query().Get("connection")) + codexCard(acc) + `</section>`
+	content += `<section class="account-group" id="connections"><h2>Connections</h2>` + agent.ConnectionSettings(acc.ID, auth.CSRFToken(r)) + renderGoogleCard(r, acc, r.URL.Query().Get("connection")) + codexCard(acc) + `</section>`
 
 	// Forms return to their owning tab; credentials and mutations stay in POST.
 	content = strings.ReplaceAll(content, `action="/account"`, `action="`+accountPath+`"`)

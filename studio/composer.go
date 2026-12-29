@@ -1,6 +1,7 @@
 package studio
 
 import (
+	"encoding/json"
 	"errors"
 	"html"
 	"net/http"
@@ -31,7 +32,7 @@ func agentsHTML(acc *auth.Account) string {
 			b.WriteString(`<p>` + html.EscapeString(a.Description) + `</p>`)
 		}
 		b.WriteString(`<div class="form-actions"><a href="` + path + `">Open chat</a>`)
-		if acc.Admin {
+		if acc.Admin || a.Ready() {
 			b.WriteString(`<a href="/studio?view=agents&amp;id=` + html.EscapeString(url.QueryEscape(a.ID)) + `">Edit</a>`)
 		}
 		b.WriteString(`</div></section>`)
@@ -40,6 +41,7 @@ func agentsHTML(acc *auth.Account) string {
 }
 
 func agentEditor(r *http.Request) string {
+	_, acc := auth.TrySession(r)
 	tools := agent.AllAgentTools()
 	sort.Slice(tools, func(i, j int) bool { return agent.ToolLabel(tools[i]) < agent.ToolLabel(tools[j]) })
 	var b strings.Builder
@@ -53,7 +55,7 @@ func agentEditor(r *http.Request) string {
 		for _, tool := range tools {
 			b.WriteString(`<label class="check-label"><input type="checkbox" name="services" value="` + html.EscapeString(tool) + `"> ` + html.EscapeString(agent.ToolLabel(tool)) + `</label>`)
 		}
-		b.WriteString(`</div></fieldset><div class="form-actions"><button type="submit">Create agent</button><a href="/services">Explore services</a></div></form>`)
+		b.WriteString(`</div></fieldset>` + agent.ConnectionFields(acc.ID, "") + `<div class="form-actions"><button type="submit">Create agent</button><a href="/services">Explore services</a></div></form>`)
 	}
 	return app.EditorPage("/studio?view=agents", "My agents", b.String())
 }
@@ -75,11 +77,33 @@ func createAgent(w http.ResponseWriter, r *http.Request) {
 		app.Forbidden(w, r, "Refresh Studio before submitting the form.")
 		return
 	}
+	_, acc := auth.TrySession(r)
+	if acc == nil || auth.TokenFromRequest(r) != nil {
+		app.Unauthorized(w, r)
+		return
+	}
+	choice, err := agent.ReadChoices(acc.ID, r, true)
+	if err != nil {
+		app.BadRequest(w, r, err.Error())
+		return
+	}
+	if id := r.PostFormValue("edit_connections"); id != "" {
+		if a := agent.For(acc.ID, id); !a.Ready() {
+			app.NotFound(w, r, "Unknown agent")
+			return
+		}
+		if err := choice.Save(id); err != nil {
+			app.BadRequest(w, r, err.Error())
+			return
+		}
+		http.Redirect(w, r, "/studio?view=agents", 303)
+		return
+	}
 	var scope []any
 	for _, name := range r.PostForm["services"] {
 		scope = append(scope, name)
 	}
-	_, err := api.Call(r, "agent_create", map[string]any{
+	created, err := api.Call(r, "agent_create", map[string]any{
 		"name": r.PostForm.Get("name"), "prompt": r.PostForm.Get("prompt"), "services": scope,
 	})
 	if err != nil {
@@ -89,6 +113,12 @@ func createAgent(w http.ResponseWriter, r *http.Request) {
 		} else {
 			app.Error(w, r, http.StatusInternalServerError, "Agent creation failed. Check My agents before retrying.")
 		}
+		return
+	}
+	raw, _ := json.Marshal(created)
+	var result struct{ ID string }
+	if json.Unmarshal(raw, &result) != nil || result.ID == "" || choice.Save(result.ID) != nil {
+		app.ServerError(w, r, "Agent created. Review its model and tools before using it.")
 		return
 	}
 	http.Redirect(w, r, "/studio?view=agents", http.StatusSeeOther)
@@ -128,4 +158,9 @@ func templatesHTML(owner string) string {
 		b.WriteString(`<div class="list-row"><div class="grow"><a class="record-title" href="` + workflowLink(item.Ref) + `">` + html.EscapeString(item.Name) + `</a><p>` + html.EscapeString(item.Description) + `</p><div class="text-muted text-sm">` + strconv.Itoa(len(item.Steps)) + calls + `</div></div><a href="` + workflowLink(item.Ref) + `">Run</a></div>`)
 	}
 	return b.String() + `</section></div>`
+}
+
+func editConnections(w http.ResponseWriter, r *http.Request, owner string, a *agent.Agent) {
+	form := `<form method="post" action="/studio?view=agents&amp;new=1" class="form record-editor">` + app.CSRFField(auth.CSRFToken(r)) + `<input type="hidden" name="edit_connections" value="` + html.EscapeString(a.ID) + `">` + agent.ConnectionFields(owner, a.ID) + `<div class="form-actions"><button type="submit">Save changes</button><a href="/studio?view=agents">Cancel</a></div></form>`
+	app.Respond(w, r, app.Response{Title: a.Name, BodyClass: "studio-page", HTML: app.EditorPage("/studio?view=agents", "My agents", form)})
 }

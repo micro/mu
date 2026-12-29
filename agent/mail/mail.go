@@ -171,6 +171,8 @@ func answerMail(m mail.InboundMail) {
 		unknownTag string
 	)
 	switch {
+	case m.Shared && m.Tag == "" && agent.DefaultAgent(m.Owner) != "":
+		a = agent.For(m.Owner, agent.DefaultAgent(m.Owner))
 	case m.Shared:
 		var ok bool
 		if platID, platName, ok = agent.PlatformNamed(m.Tag); !ok {

@@ -550,7 +550,7 @@ if(inline){
  form.addEventListener('submit',()=>{
    if(!input.value.trim())return;
    if(dismissed&&!busy)log.replaceChildren();
-   dismissed=false;exchange.inert=false;input.placeholder='Reply to Micro…';
+   dismissed=false;exchange.inert=false;input.placeholder='Reply to '+(form.dataset.agentName||'Micro')+'…';
    requestAnimationFrame(resizeExchange);
    if(matchMedia('(max-width:700px)').matches)input.blur();
  });

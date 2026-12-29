@@ -24,18 +24,9 @@ func assistantSubmit(owner string, q *pb.SubmitRequest) (*pb.Operation, error) {
 	if !utf8.ValidString(req.Prompt) || strings.TrimSpace(req.Prompt) == "" || len(req.Prompt) > askLimit {
 		return nil, invalid("Write a message of up to 8,000 UTF-8 bytes")
 	}
-	selected, err := assistantAgent(owner, req.AgentId)
+	selected, err := requestAgent(owner, req.AgentId, req.Thread)
 	if err != nil {
 		return nil, err
-	}
-	if req.Thread != "" {
-		t, e := assistantOwnedThread(owner, req.Thread)
-		if e != nil {
-			return nil, e
-		}
-		if assistantThreadInfo(*t).AgentId != selected {
-			return nil, missing()
-		}
 	}
 	if !auth.Trusted(owner) {
 		return nil, &assistantError{403, "forbidden", "Account verification required"}

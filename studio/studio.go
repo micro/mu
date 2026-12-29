@@ -67,6 +67,12 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 		app.Respond(w, r, app.Response{Title: "Studio", BodyClass: "studio-page", HTML: app.PageControls("", tabs("templates"), "") + templatesHTML(acc.ID)})
 		return
 	case "agents":
+		if id := r.URL.Query().Get("id"); id != "" && !acc.Admin {
+			if a := agent.For(acc.ID, id); a.Ready() {
+				editConnections(w, r, acc.ID, a)
+				return
+			}
+		}
 		if r.URL.Query().Get("id") != "" || (acc.Admin && r.URL.Query().Get("new") == "1") {
 			agent.NewAgentHandler(w, r)
 			return

@@ -83,13 +83,18 @@ func answer(t texted) {
 		return
 	}
 	started := time.Now()
-	res, err := agent.Ask(agent.AskRequest{
+	selected := agent.DefaultAgent(t.Owner)
+	key := t.From
+	if selected != "" {
+		key += ":" + selected
+	}
+	res, err := agent.Ask(agent.AskRequest{Agent: selected,
 		Account:    t.Owner,
 		MessageRef: t.ID,
 		Client:     clientFor(t.Channel),
 		// The number is the conversation, so a second text continues the first.
 		// A phone has no threads; the person on the other end is the thread.
-		Thread:  t.From,
+		Thread:  key,
 		Text:    t.Text,
 		Trigger: "sms",
 	})

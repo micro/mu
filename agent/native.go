@@ -305,6 +305,22 @@ type nativeRun struct {
 // provider is configured, signalling the caller to fall back.
 func buildNativeAgent(accountID, prompt string, opts QueryOpts, wrappers ...gmai.ToolWrapper) (run nativeRun, ok bool) {
 	provider, key, model, baseURL, ok := nativeModelForAccount(accountID, opts)
+	var external []gmagent.Option
+	aliases := map[string]bool{}
+	if opts.walletAgent != "" && !opts.Public && !opts.anonymousTools && !opts.NoTools && !strings.HasPrefix(accountID, "group:") {
+		a := For(accountID, opts.walletAgent)
+		if a.Ready() && a.RemoteTools != "" {
+			for _, c := range connections(accountID).Items {
+				for _, t := range c.Tools {
+					alias := c.alias(t)
+					if a.grants(alias) && !aliases[alias] {
+						aliases[alias] = true
+						external = append(external, c.option(accountID, a.ID, t))
+					}
+				}
+			}
+		}
+	}
 	if !ok {
 		return nativeRun{}, false
 	}
@@ -419,7 +435,7 @@ func buildNativeAgent(accountID, prompt string, opts QueryOpts, wrappers ...gmai
 	// per-agent conversation state keyed by name, so reusing a stable "assistant"
 	// name can leak prior independent prompts into fresh requests.
 	toolAccount, toolWalletAgent := nativeToolPrincipal(accountID, opts)
-	toolWrappers := append([]gmai.ToolWrapper{acceptToolNamesWeAdvertise(), enforceNativeScope(services, !restrictedServices(opts) && !opts.NoTools && !strings.HasPrefix(accountID, "group:")), groupToolGuard(accountID, opts.GroupActor), blockDestructiveTools(), injectPrincipal(toolAccount, toolWalletAgent, restrictedServices(opts)), dedupeNativeToolCalls(), limitNativeSearches(searchLimit()), retainEvidence(accountID, opts)}, wrappers...)
+	toolWrappers := append([]gmai.ToolWrapper{acceptToolNamesWeAdvertise(), enforceNativeScope(services, !restrictedServices(opts) && !opts.NoTools && !strings.HasPrefix(accountID, "group:"), aliases), groupToolGuard(accountID, opts.GroupActor), blockDestructiveTools(), injectPrincipal(toolAccount, toolWalletAgent, restrictedServices(opts)), dedupeNativeToolCalls(), limitNativeSearches(searchLimit()), retainEvidence(accountID, opts)}, wrappers...)
 	if opts.Stream.wants() {
 		toolWrappers = append([]gmai.ToolWrapper{streamToolReporter(opts.Stream)}, toolWrappers...)
 	}
@@ -468,6 +484,9 @@ func buildNativeAgent(accountID, prompt string, opts QueryOpts, wrappers ...gmai
 	}
 	if baseURL != "" {
 		agentOpts = append(agentOpts, gmagent.BaseURL(baseURL))
+	}
+	if operation == "" && !opts.inboxReview {
+		agentOpts = append(agentOpts, external...)
 	}
 	if operation == "" {
 		agentOpts = append(agentOpts, managementTools(accountID, opts)...)
@@ -925,6 +944,13 @@ func runNative(accountID, prompt string, opts QueryOpts) (answer string, runErr 
 	}
 	final := ""
 	if opts.Stream.Token != nil || opts.Stream.Start != nil {
+		if run.provider == "connected" {
+			resp, e := a.Ask(ctx, question)
+			if e != nil {
+				return "", fmt.Errorf("agent: %w", e)
+			}
+			return checkedAnswer(resp.Reply)
+		}
 		if run.provider == "codex" {
 			ctx = codex.Live(ctx, opts.Stream.Start, func(tok string) {
 				if !shouldBufferNativeToken(recorder) && opts.Stream.Token != nil {
@@ -984,7 +1010,7 @@ func composedModel(opts QueryOpts) model.Model {
 // the model. Framework delegation creates a new agent without Mu's wrappers;
 // external A2A delegation can also send private context to another server.
 // Keep delegation disabled until it can carry the same grant and audience.
-func enforceNativeScope(services []string, management bool) gmai.ToolWrapper {
+func enforceNativeScope(services []string, management bool, remote ...map[string]bool) gmai.ToolWrapper {
 	allowed := map[string]bool{}
 	for _, name := range services {
 		allowed[name] = true
@@ -992,6 +1018,9 @@ func enforceNativeScope(services []string, management bool) gmai.ToolWrapper {
 	return func(next gmai.ToolHandler) gmai.ToolHandler {
 		return func(ctx context.Context, call gmai.ToolCall) gmai.ToolResult {
 			name := strings.ToLower(strings.TrimSpace(call.Name))
+			if len(remote) == 1 && remote[0][call.Name] {
+				return next(ctx, call)
+			}
 			if name == "plan" || name == "request_input" {
 				return next(ctx, call)
 			}
@@ -1040,6 +1069,19 @@ func selectedServices(opts QueryOpts, available []string) []string {
 }
 
 func nativeModelForAccount(accountID string, opts QueryOpts) (provider, key, modelID, baseURL string, ok bool) {
+	if opts.walletAgent != "" && !opts.Public && !opts.anonymousTools && !strings.HasPrefix(accountID, "group:") {
+		a := For(accountID, opts.walletAgent)
+		if !a.Ready() {
+			return "", "", "", "", false
+		}
+		if a.ProviderID != "" {
+			c := connections(accountID).get(a.ProviderID)
+			if c == nil || c.Model == "" {
+				return "", "", "", "", false
+			}
+			return "connected", c.Token, c.Model, c.URL, true
+		}
+	}
 	composition := composedModel(opts)
 	if composition.LLM.Provider != "" {
 		p, k, id, base, err := model.ResolveLLM(composition.LLM, opts.Public)
