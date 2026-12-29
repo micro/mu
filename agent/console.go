@@ -366,9 +366,10 @@ func HomeComposer(owner string) string {
 		return `<button type="button" class="ask-home-trigger" data-ask-open aria-haspopup="dialog" aria-controls="micro-chat">Ask Micro…</button>`
 	}
 	form := commandForm(owner, "", thread.Root(owner).ID, "Micro", Path(owner, ""), "Ask Micro…", `<span aria-hidden="true">↑</span>`, true)
-	return `<div class="conversation is-active home-ask">` + form + `
- <div class="home-exchange"><div><div class="home-exchange-actions"><button type="button" data-ask-open aria-haspopup="dialog" aria-controls="micro-chat">Full chat</button><button type="button" data-dismiss-answer aria-label="Dismiss answer">×</button></div>
- <div id="responses" role="log" aria-label="Quick questions"></div></div></div></div>`
+	return `<div class="conversation is-active home-ask">
+ <div class="home-exchange"><div>
+ <div id="responses" role="log" aria-label="Quick questions"></div>
+ <div class="home-exchange-actions"><button type="button" data-ask-open aria-haspopup="dialog" aria-controls="micro-chat">Full chat</button><button type="button" data-dismiss-answer aria-label="Dismiss answer">×</button></div></div></div>` + form + `</div>`
 }
 
 func commandForm(owner, selected, session, agentName, basePath, placeholder, button string, inline bool) string {

@@ -70,6 +70,8 @@ type QueryMessage struct {
 }
 
 type QueryOpts struct {
+	inboxReview       bool
+	reviewTarget      *inboxTarget
 	walletAgent       string       // server-resolved roster identity
 	PaidSession       string       // Internal authorisation propagated by Ask.
 	Definition        *model.Model // Optional composed model; run restrictions still apply.

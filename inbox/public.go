@@ -70,15 +70,14 @@ func PublicOperations() []api.Operation {
 			if seen && (req.All || thread.Get(account, req.ID) == nil) {
 				return MarkInboxRead(account, req.ID, req.All)
 			}
-			if thread.Get(account, req.ID) == nil {
+			if t := thread.Get(account, req.ID); t == nil || t.Held {
 				return nil, api.Fail(404, "not_found", "No conversation with that ID")
 			}
 			if seen {
-				thread.MarkSeen(account, req.ID)
-			} else {
-				thread.MarkUnread(account, req.ID)
+				return MarkReviewed(account, req.ID, time.Now().UTC())
 			}
-			return map[string]any{"id": req.ID, "unread": !seen}, nil
+			thread.MarkUnread(account, req.ID)
+			return readState(account, req.ID)
 		}})
 	}
 	return ops
@@ -128,4 +127,25 @@ func MarkInboxRead(owner, id string, all bool) (json.RawMessage, error) {
 	thread.MarkSeenThrough(owner, ids, reviewed)
 	b, err := json.Marshal(map[string]int{"unread": len(UnreadRows(owner))})
 	return b, err
+}
+
+// MarkReviewed advances only through the item that was shown. A newer arrival
+// stays unread, even if it landed between the review and the user's reply.
+func MarkReviewed(owner, id string, through time.Time) (ReadState, error) {
+	thread.MarkSeenThrough(owner, []string{id}, through)
+	return readState(owner, id)
+}
+
+type ReadState struct {
+	ID        string `json:"id"`
+	Unread    bool   `json:"unread"`
+	Remaining int    `json:"remaining"`
+}
+
+func readState(owner, id string) (ReadState, error) {
+	t := thread.Get(owner, id)
+	if t == nil || t.Held {
+		return ReadState{}, api.Fail(404, "not_found", "Conversation unavailable")
+	}
+	return ReadState{ID: id, Unread: thread.Unread(*t), Remaining: len(UnreadRows(owner))}, nil
 }

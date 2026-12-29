@@ -527,6 +527,7 @@ if(inline){
  const update=card.querySelector('[data-ask-update]');
  const exchange=card.querySelector('.home-exchange');
  const content=exchange.firstElementChild;
+ const initialPlaceholder=input.placeholder;
  let dismissed=true;exchange.inert=true;
  function resizeExchange(){
    exchange.style.height=(dismissed?0:content.scrollHeight)+'px';
@@ -534,6 +535,7 @@ if(inline){
  new ResizeObserver(resizeExchange).observe(content);
  function dismiss(){
    dismissed=true;
+   input.placeholder=initialPlaceholder;
    exchange.inert=true;
    resizeExchange();
 
@@ -548,7 +550,7 @@ if(inline){
  form.addEventListener('submit',()=>{
    if(busy||!input.value.trim())return;
    if(dismissed)log.replaceChildren();
-   dismissed=false;exchange.inert=false;
+   dismissed=false;exchange.inert=false;input.placeholder='Reply to Micro…';
    requestAnimationFrame(resizeExchange);
    if(matchMedia('(max-width:700px)').matches)input.blur();
  });
@@ -683,7 +685,7 @@ async function run(command){
  const question=document.createElement('section');question.className='turn';const q=document.createElement('div');q.className='request';
  const message=document.createElement('div');message.className='message-body';message.textContent=command;q.append(byline('You'),message);question.append(q);
  const turn=document.createElement('section');turn.className='turn';
- const response=document.createElement('div');response.className='answer';response.append(byline(form.dataset.agentName||'Micro'));const answer=document.createElement('div');answer.className='message-body';answer.setAttribute('aria-live','polite');answer.textContent='Working…';response.append(answer);turn.append(response);if(inline){log.replaceChildren(question,turn);}else log.append(question,turn);
+ const response=document.createElement('div');response.className='answer';response.append(byline(form.dataset.agentName||'Micro'));const answer=document.createElement('div');answer.className='message-body';answer.setAttribute('aria-live','polite');answer.textContent='Working…';response.append(answer);turn.append(response);log.append(question,turn);
  requestAnimationFrame(anchorQuestion);
  try{await assistant(command,answer,version);if(version===viewVersion)status.textContent='';}catch(error){if(version===viewVersion){answer.textContent=error.message;answer.classList.add('error');status.textContent='Message not confirmed.';if(receipt&&!input.value)input.value=command;}}finally{if(version===viewVersion){busy=false;send.disabled=false;sizeInput();}}
 }

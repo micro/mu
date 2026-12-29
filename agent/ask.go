@@ -451,9 +451,14 @@ func Ask(r AskRequest) (Answer, error) {
 	opts.onResults = func(results []result.Item) {
 		items = append([]result.Item(nil), results...)
 	}
+	var reviewed inboxTarget
+	opts.reviewTarget = &reviewed
 	answer, err := QueryWithOpts(r.Account, r.Text, opts)
 
 	updateFlow(id, func(f *Flow) {
+		if err == nil && reviewed.ID != "" {
+			f.ReviewedInbox = &reviewed
+		}
 		f.Answer = answer
 		if answer != "" {
 			f.HTML = `<div class="card" id="agent-response">` + app.RenderString(answer) + `</div>`

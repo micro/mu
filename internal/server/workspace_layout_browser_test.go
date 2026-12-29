@@ -332,7 +332,7 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 				if err := chromedp.Run(ctx, chromedp.Evaluate(`(() => {
 					const searchEl=document.querySelector('.home-links a[href="/search"]');
 					const chatsEl=document.querySelector('.home-links a[href="/inbox?view=chats"]');
-					const inputEl=document.querySelector('[data-home-prompt] .composer, [data-home-prompt] [data-ask-open]');
+					const inputEl=document.querySelector('[data-home-prompt] .composer, [data-home-prompt] .ask-home-trigger');
 					if(!searchEl || !chatsEl || !inputEl) return false;
 					const message=document.querySelector('.home-presence').getBoundingClientRect(), date=document.querySelector('.home-date').getBoundingClientRect();
 					const card=document.querySelector('[data-home-prompt].section-card').getBoundingClientRect(), field=inputEl.getBoundingClientRect();
@@ -753,10 +753,10 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 	if err := chromedp.Run(ctx,
 		chromedp.Poll(`document.querySelector('.home-exchange .answer strong')?.textContent==='Inline answer' && !document.querySelector('#send').disabled && !document.querySelector('[data-ask-panel]').open`, nil),
 		chromedp.Poll(`!document.querySelector('[data-ask-update]').textContent.includes('unread conversation')`, nil),
-		chromedp.Click("[data-dismiss-answer]", chromedp.ByQuery),
-		chromedp.Poll(`document.querySelector('.home-exchange').offsetHeight===0`, nil),
+		chromedp.Poll(`document.querySelector('#command-input').getBoundingClientRect().top>=document.querySelector('#responses').getBoundingClientRect().bottom && document.querySelector('#command-input').placeholder==='Reply to Micro…'`, nil),
+		chromedp.Click("#command-input", chromedp.ByQuery),
 		chromedp.Evaluate(submit+`('First quick question')`, nil),
-		chromedp.Poll(`window.accepted && !document.querySelector('[data-ask-panel]').open && document.querySelector('.home-exchange').offsetHeight>60 && document.querySelector('#responses .request').textContent.includes('First quick question') && document.querySelector('#responses').getBoundingClientRect().top>document.querySelector('#command-input').getBoundingClientRect().bottom`, nil),
+		chromedp.Poll(`window.accepted && !document.querySelector('[data-ask-panel]').open && document.querySelectorAll('#responses .request').length===2 && document.querySelector('#responses .answer strong')?.textContent==='Inline answer' && document.querySelectorAll('#responses .request')[1].textContent.includes('First quick question') && document.querySelector('#command-input').getBoundingClientRect().top>=document.querySelector('#responses').getBoundingClientRect().bottom`, nil),
 		chromedp.Click("[data-dismiss-answer]", chromedp.ByQuery),
 		chromedp.Poll(`document.querySelector('.home-exchange').offsetHeight===0`, nil),
 		chromedp.Navigate(srv.URL+"/apps"),
