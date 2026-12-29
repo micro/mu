@@ -34,6 +34,18 @@ func UnreadCount(account string) int {
 	return n
 }
 
+// UnreadInbox is the shared view used by Home and personal Micro chat.
+// It excludes local chats and never advances the read position.
+func UnreadInbox(owner string) []Thread {
+	var items []Thread
+	for _, t := range List(owner, 0) {
+		if Arrived(t) && Unread(t) {
+			items = append(items, t)
+		}
+	}
+	return items
+}
+
 // MarkSeen records that the owner has read a conversation up to now.
 //
 // Called when one is opened. Silent about whether anything changed: the caller

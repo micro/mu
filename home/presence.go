@@ -66,12 +66,7 @@ func personalUpdate(acc *auth.Account, now time.Time) (string, string) {
 	if latest != nil && latest.Status == tasks.StatusFailed {
 		return greeting + "A task failed. Shall we look into it?", "Check my latest failed task and explain what went wrong."
 	}
-	unread := 0
-	for _, t := range thread.List(acc.ID, 0) {
-		if thread.Arrived(t) && thread.Unread(t) {
-			unread++
-		}
-	}
+	unread := len(thread.UnreadInbox(acc.ID))
 	if unread > 0 {
 		count := fmt.Sprintf("%d unread conversations", unread)
 		if unread == 1 {
@@ -83,4 +78,11 @@ func personalUpdate(acc *auth.Account, now time.Time) (string, string) {
 		return greeting + "A task finished recently. Want the highlights?", "Summarise my most recently completed task."
 	}
 	return greeting + "What would you like to get done?", "Help me plan the rest of my day."
+}
+
+// AssistantUpdate reconstructs the current Home signal without sending page
+// text, location, names or conversation bodies from the browser.
+func AssistantUpdate(owner string, now time.Time) string {
+	line, _ := personalUpdate(&auth.Account{ID: owner}, now)
+	return line
 }

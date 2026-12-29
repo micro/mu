@@ -352,6 +352,22 @@ function microphoneIcon(){return '<svg width="20" height="20" viewBox="0 0 24 24
    mic.innerHTML=microphoneIcon();
    mic.hidden=false;
  }
+ const full=dialog.querySelector('[data-ask-full]');
+ function mode(quick){
+   dialog.toggleAttribute('data-quick',quick);
+   full.hidden=!quick;
+   const doc=frame.contentDocument;
+   if(!doc?.body.classList.contains('root-conversation'))return;
+   doc.body.classList.toggle('quick-chat',quick);
+   const log=doc.querySelector('#responses');
+   if(log && quick && !log.hasAttribute('data-home-update')){
+     log.dataset.homeUpdate=document.querySelector('[data-ask-update]')?.textContent||'Ask Micro';
+     if(doc.querySelector('#command-form')?.dataset.pending==='true'||doc.querySelector('#send')?.disabled)return;
+     for(const turn of log.children)turn.classList.add('before-quick');
+   }
+ }
+ function showFull(){mode(false);notify();focusComposer();}
+ full.addEventListener('click',showFull);
  let opener,suggestion,offered,dictate;
  function notify(){
    frame.contentWindow?.postMessage({type:'mu-root-visibility',visible:dialog.open},location.origin);
@@ -373,6 +389,7 @@ function microphoneIcon(){return '<svg width="20" height="20" viewBox="0 0 24 24
  }
  function open(trigger){
    if(dialog.open)return;
+   mode(!!trigger.closest('[data-home-prompt]'));
    opener=trigger;
    dictate=trigger===mic;
    suggestion=trigger.dataset.askUpdate||'';
@@ -380,7 +397,7 @@ function microphoneIcon(){return '<svg width="20" height="20" viewBox="0 0 24 24
    dialog.show();
    fit();
    triggers.forEach(el=>el.setAttribute('aria-expanded','true'));
-   if(!frame.hasAttribute('src'))frame.src='/agent?view=root';
+   if(!frame.hasAttribute('src')){dialog.setAttribute('data-loading','');frame.src='/agent?view=root';}
    else {notify();focusComposer();}
  }
  function close(restore=true){
@@ -402,8 +419,13 @@ function microphoneIcon(){return '<svg width="20" height="20" viewBox="0 0 24 24
    notify();
    if(restore)opener?.focus({preventScroll:true});
  }
- frame.addEventListener('load',()=>{notify();focusComposer();});
- triggers.forEach(trigger=>trigger.addEventListener('click',()=>dialog.open?close():open(trigger)));
+ frame.addEventListener('load',()=>{
+   if(!frame.hasAttribute('src'))return;
+   mode(dialog.hasAttribute('data-quick'));
+   notify();
+   requestAnimationFrame(()=>{dialog.removeAttribute('data-loading');focusComposer();});
+ });
+ triggers.forEach(trigger=>trigger.addEventListener('click',()=>dialog.open?(dialog.hasAttribute('data-quick') && trigger.matches('.ask-trigger')?showFull():close()):open(trigger)));
  dialog.querySelector('[data-ask-close]').addEventListener('click',close);
  dialog.addEventListener('cancel',event=>{event.preventDefault();close();});
  document.addEventListener('keydown',event=>{
@@ -482,13 +504,13 @@ if(root){
  let top=null,ready=false;
  try{const saved=sessionStorage.getItem(scrollKey);if(saved!==null&&Number.isFinite(+saved))top=+saved;}catch{}
  function savePosition(){
-   if(!ready||!panelVisible||!log.clientHeight)return;
+   if(!ready||!panelVisible||!log.clientHeight||document.body.classList.contains('quick-chat'))return;
    top=log.scrollHeight-log.clientHeight-log.scrollTop<=12?null:log.scrollTop;
    try{if(top===null)sessionStorage.removeItem(scrollKey);else sessionStorage.setItem(scrollKey,String(top));}catch{}
  }
  function restorePosition(){
    if(!panelVisible||!log.clientHeight)return;
-   log.scrollTop=top??log.scrollHeight;
+   log.scrollTop=document.body.classList.contains('quick-chat')?log.scrollHeight:(top??log.scrollHeight);
    ready=true;
    form.dataset.scrollReady='true';
  }
@@ -503,7 +525,10 @@ if(root){
      const page=window.parent.location;
      const area=page.pathname.split('/')[1]||'home';
      if(area==='home'&&new URLSearchParams(page.search).get('view')==='feed')return 'feed';
+     if(area==='home'&&new URLSearchParams(page.search).get('view')==='apps')return 'apps';
      if(['home','feed','inbox','mail','work','studio','apps','agents','agent','services','account','admin'].includes(area))return area;
+     const directory=window.parent.document.querySelector('[data-recent-services]');
+     if(directory && JSON.parse(directory.textContent).some(s=>s.url==='/'+area))return area;
    }catch{}
  }
  const area=currentRoom();
@@ -606,7 +631,8 @@ async function waitForAnswer(answer,messageID,version=viewVersion,targetThread=t
    }else {failures++;answer.textContent='Reconnecting…';}
   }
   // Retry a transient disconnect promptly. Back off on persistent failures.
-  const delay = failures === 0 ? muPollDelay(started,3000) :
+  const elapsed=Date.now()-started;
+  const delay = failures === 0 ? (root&&elapsed<500?350:root&&elapsed<1800?750:muPollDelay(started,3000)) :
     failures === 1 ? 1000 : Math.min(60000 * 2 ** (failures - 2), 300000);
   await muPollWait(delay);
  }

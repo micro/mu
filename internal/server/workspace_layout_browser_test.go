@@ -335,8 +335,8 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 					const inputEl=document.querySelector('[data-home-prompt] .composer, [data-home-prompt] [data-ask-open]');
 					if(!searchEl || !chatsEl || !inputEl) return false;
 					const message=document.querySelector('.home-presence').getBoundingClientRect(), date=document.querySelector('.home-date').getBoundingClientRect();
-					const card=document.querySelector('#home-apps').getBoundingClientRect(), field=inputEl.getBoundingClientRect();
-					if(message.top-date.bottom>14 || Math.abs(field.left-card.left)>1 || Math.abs(field.right-card.right)>1 && innerWidth<=760 || getComputedStyle(searchEl).textDecorationLine!=='none')return false;
+					const card=document.querySelector('[data-home-prompt].section-card').getBoundingClientRect(), field=inputEl.getBoundingClientRect();
+					if(card.top-date.bottom>14 || message.top<card.top || message.bottom>field.top || field.left<=card.left || Math.abs(message.left-field.left)>1 || Math.abs((field.left-card.left)-(card.right-field.right))>1 || getComputedStyle(searchEl).textDecorationLine!=='none')return false;
 					const search=searchEl.getBoundingClientRect(), chats=chatsEl.getBoundingClientRect(), input=inputEl.getBoundingClientRect();
 					const gap=search.top-input.bottom;
 					return Math.abs(chats.top-search.top)<2 && gap>=4 && gap<=24 && input.width>0 && input.height>0 && input.left>=0 && input.right<=innerWidth;
@@ -358,6 +358,7 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 						const p=panel.getBoundingClientRect(), f=frame.getBoundingClientRect(), c=composer.getBoundingClientRect();
 						const header=document.querySelector('body>.page>header').getBoundingClientRect();
 						const nav=document.querySelector('.runtime-navigation').getBoundingClientRect();
+						if(!panel.hasAttribute('data-quick') || !frame.contentDocument.body.classList.contains('quick-chat') || p.height>421)return false;
 						const clear=innerWidth<=700 ? p.bottom<=nav.top+1 : p.left>=nav.right && Math.abs(p.right-header.right)<=1;
 						return clear && p.left>=0 && p.right<=innerWidth && p.top>=header.bottom-1 && p.bottom<=innerHeight &&
 							!!document.querySelector('.ask-trigger svg') && panel.querySelector('strong').textContent==='Micro' &&
@@ -365,6 +366,9 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 					})()`, &panelReady),
 				); err != nil || !panelReady {
 					t.Fatalf("Home Ask Micro panel and composer must fit at %dpx: %v", width, err)
+				}
+				if err := chromedp.Run(ctx, chromedp.Click("[data-ask-full]", chromedp.ByQuery), chromedp.Evaluate(`(()=>{const p=document.querySelector('[data-ask-panel]');return p.open && !p.hasAttribute('data-quick') && !p.querySelector('iframe').contentDocument.body.classList.contains('quick-chat')})()`, &panelReady)); err != nil || !panelReady {
+					t.Fatalf("Full chat at %dpx: %v", width, err)
 				}
 				if err := chromedp.Run(ctx, chromedp.Click("[data-ask-close]", chromedp.ByQuery),
 					chromedp.Click("[data-ask-update]", chromedp.ByQuery),

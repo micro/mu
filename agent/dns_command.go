@@ -16,7 +16,7 @@ func dnsCommand(account, prompt string, opts QueryOpts) (string, bool) {
 	if len(words) < 2 || (len(words) > 3 && !explicit) || (!strings.EqualFold(words[0], "dig") && !strings.EqualFold(words[0], "dns")) {
 		return "", false
 	}
-	if account == "" || !defaultMicroChat(opts) || opts.NoTools || opts.anonymousTools || opts.Context.Room != "" || len(opts.Context.Messages) > 0 || opts.Extra != "" {
+	if account == "" || !defaultMicroChat(opts) || opts.NoTools || opts.anonymousTools || len(opts.Context.Messages) > 0 || opts.Extra != "" {
 		return "", false
 	}
 	call, ok := service.MatchCommandFor(prompt, selectedServices(opts, nativeServices(false)), true)

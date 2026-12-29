@@ -172,7 +172,13 @@ func consoleHandler(w http.ResponseWriter, r *http.Request) {
 
 // conversationTurns renders the same saved messages on Home and in the full chat.
 func conversationTurns(owner, selected, session string) string {
-	initial := ""
+	var initial strings.Builder
+	agentName := "Micro"
+	if a := For(owner, selected); a != nil {
+		agentName = a.Name
+	} else if a := Platform(selected); a != nil {
+		agentName = a.Name
+	}
 	messages := thread.Messages(owner, session, 100)
 	delivered := map[string]bool{}
 	for _, message := range messages {
@@ -189,28 +195,25 @@ func conversationTurns(owner, selected, session string) string {
 		}
 
 		class := "answer"
-		content := app.RenderString(message.Text) + app.Results(results)
+		var content string
 		if message.Role == thread.RolePerson {
 			class = "request"
 			content = html.EscapeString(message.Text)
+		} else {
+			content = app.RenderString(message.Text) + app.Results(results)
 		}
 		who := "You"
 		if message.Role == thread.RoleAgent {
-			who = "Micro"
-			if a := For(owner, selected); a != nil {
-				who = a.Name
-			} else if a := Platform(selected); a != nil {
-				who = a.Name
-			}
+			who = agentName
 		}
 		content = `<div class="ib-from metadata-row"><span class="ib-who-l">` + html.EscapeString(who) + `</span><time class="ib-at" datetime="` + message.At.Format(time.RFC3339) + `" title="` + message.At.Format("2 Jan 2006, 15:04 MST") + `">` + html.EscapeString(app.TimeAgo(message.At)) + `</time></div><div class="message-body">` + content + `</div>`
 		delivery := ""
 		if strings.HasPrefix(message.Ref, "app-build:") || strings.HasPrefix(message.Ref, "task-result:") {
 			delivery = ` data-delivery-id="` + html.EscapeString(message.Ref) + `"`
 		}
-		initial += `<section class="turn"` + delivery + `><div class="` + class + `">` + content + `</div></section>`
+		initial.WriteString(`<section class="turn"` + delivery + `><div class="` + class + `">` + content + `</div></section>`)
 	}
-	return initial
+	return initial.String()
 }
 
 // TitleHandler changes only the signed-in owner's web thread.

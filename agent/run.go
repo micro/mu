@@ -31,6 +31,9 @@ func scopeOf(agentID string) string {
 // Private service content is read through the agent's permitted tools.
 var UserContextFunc func(accountID string) string
 
+// HomeUpdateFunc supplies the personal Home update when area sharing is on.
+var HomeUpdateFunc func(accountID string) string
+
 type RunRequest struct {
 	Prompt    string `json:"prompt"`
 	Model     string `json:"model"`

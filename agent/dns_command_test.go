@@ -36,7 +36,7 @@ func TestDNSCommand(t *testing.T) {
 	if _, ok := service.SpecFor("dns"); !ok {
 		dns.Load()
 	}
-	opts := QueryOpts{interactive: true}
+	opts := QueryOpts{interactive: true, Context: ClientContext{Room: "home"}}
 	if op := namedOperation("DNS Lookup example.org", []string{"dns"}, opts); op != "dns_lookup" {
 		t.Fatalf("operation %q", op)
 	}
