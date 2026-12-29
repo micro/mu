@@ -86,15 +86,6 @@ func serveToolPage(w http.ResponseWriter, r *http.Request, serviceLinks bool, ex
 	})
 }
 
-// toolPage is what one tool is: what it does, what it costs, what it takes, what
-// runs it, and how to call it.
-func toolPage(t Tool) string { return toolPageWithLinks(t, true) }
-func toolPageWithLinks(t Tool, serviceLinks bool) string {
-	return renderToolPage(t, serviceLinks, false)
-}
-func renderToolPage(t Tool, serviceLinks, host bool) string {
-	return renderReference(t, serviceLinks, host, "", "")
-}
 func renderReference(t Tool, serviceLinks, host bool, sample, guide string) string {
 	var b strings.Builder
 	b.WriteString(`<div class="tool-page">`)

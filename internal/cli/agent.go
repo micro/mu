@@ -320,13 +320,6 @@ func fetchCatalogue(ctx context.Context, server string) ([]remoteTool, error) {
 	return resp.Result.Tools, nil
 }
 
-func truncate(s string, n int) string {
-	if len(s) <= n {
-		return s
-	}
-	return s[:n] + "…"
-}
-
 // mcpPost sends a JSON-RPC request to an MCP endpoint and returns the body.
 //
 // Only used for tools/list, which is free and unauthenticated. Anything that

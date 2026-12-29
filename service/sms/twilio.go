@@ -110,8 +110,8 @@ func deliverOn(c Channel, to, body string) (string, error) {
 
 // The provider's answers, under this package's names, so the rest of the
 // service reads as it did before the provider moved out.
-func AccountSID() string                  { return twilio.AccountSID() }
-func pathSID() string                     { return twilio.PathSID() }
+func AccountSID() string { return twilio.AccountSID() }
+
 func authToken() string                   { return twilio.AuthToken() }
 func credentials() (string, string)       { return twilio.Credentials() }
 func signedURLs(r *http.Request) []string { return twilio.SignedURLs(r) }

@@ -908,23 +908,6 @@ func registerRoutes() {
 	http.Handle("/", app.Serve(billing.Script))
 }
 
-// Only redirects remain for shared links to retired entry pages.
-func conversationRedirect(w http.ResponseWriter, r *http.Request) {
-	if r.Method != http.MethodGet && r.Method != http.MethodHead {
-		w.Header().Set("Allow", "GET, HEAD")
-		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
-		return
-	}
-	w.Header().Set("Cache-Control", "private, no-store")
-	target := "/"
-	if r.URL.Query().Get("view") == "feed" || r.URL.Query().Get("mode") == "display" {
-		target = "/services"
-	} else if r.URL.RawQuery != "" {
-		target += "?" + r.URL.RawQuery
-	}
-	http.Redirect(w, r, target, http.StatusSeeOther)
-}
-
 // inboxPageHandler composes the mixed chat projection without introducing a
 // second conversation store or changing existing Inbox protocol operations.
 func inboxPageHandler(w http.ResponseWriter, r *http.Request) {

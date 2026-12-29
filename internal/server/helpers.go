@@ -3,7 +3,6 @@ package server
 // Small things the server needs and nothing else does.
 
 import (
-	"fmt"
 	"net"
 	"net/http"
 	"os"
@@ -25,20 +24,6 @@ import (
 	"mu/service/social"
 	"mu/service/video"
 )
-
-func argFloat(v any) float64 {
-	switch n := v.(type) {
-	case float64:
-		return n
-	case int:
-		return float64(n)
-	case string:
-		var f float64
-		fmt.Sscanf(n, "%g", &f)
-		return f
-	}
-	return 0
-}
 
 // setSecurityHeaders applies the site-wide response headers. Handlers that
 // need something stricter (the app sandbox at /apps/run) overwrite these.
@@ -262,10 +247,4 @@ func runHealthChecks() []app.ServiceHealth {
 	}
 
 	return results
-}
-
-// argString reads an optional string argument from a tool call.
-func argString(args map[string]any, key string) string {
-	v, _ := args[key].(string)
-	return v
 }

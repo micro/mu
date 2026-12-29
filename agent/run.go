@@ -6,26 +6,9 @@ import (
 	"strings"
 	"time"
 
-	"mu/agent/micro"
 	"mu/internal/app"
 	"mu/internal/auth"
 )
-
-// scopeOf is the memory namespace of the agent that answered, empty for the
-// general one and for an agent somebody made themselves.
-//
-// A user's own agent has no scope on purpose. They made one thing and they get
-// one memory; namespacing it would split their own facts across agents they did
-// not know were separate, and there is no registry entry to declare a scope in.
-func scopeOf(agentID string) string {
-	if agentID == "" {
-		return ""
-	}
-	if a := micro.Get(agentID); a != nil {
-		return a.MemoryScope
-	}
-	return ""
-}
 
 // UserContextFunc supplies minimal profile context (name, place and time).
 // Private service content is read through the agent's permitted tools.

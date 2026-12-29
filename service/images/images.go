@@ -172,9 +172,6 @@ func themeFor(day int) struct{ name, prompt string } {
 	return dailyThemes[(day*themeStride)%len(dailyThemes)]
 }
 
-// aiReady reports whether an AI provider (and thus image generation) is usable.
-func aiReady() bool { return model.Configured() }
-
 // getDaily returns a copy of the current daily image.
 func getDaily() Daily {
 	dailyMu.RLock()

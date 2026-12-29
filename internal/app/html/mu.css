@@ -1881,16 +1881,7 @@ a.traffic-row:focus-visible{outline:2px solid var(--text-primary);outline-offset
   .traffic-stat-n{font-size:20px}
 }
 
-.usage-card .traffic-chart svg{height:84px}
-.usage-card-total{margin-bottom:10px}
 
-/* Public index shell. */
-.index-shell{font-family:var(--font-sans);background:var(--background);color:var(--foreground);min-height:100vh;display:flex;flex-direction:column}.index-shell .index-page{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:0 20px 40px;position:relative;width:100%}.index-shell .index-head{width:100%;max-width:760px;margin:0 auto;
-  display:flex;align-items:center;justify-content:center;padding:20px 0 0}.index-shell .brand{font-size:1.05rem;font-weight:800;letter-spacing:-.2px;line-height:1.25}.index-shell .index-body{flex:1;display:flex;flex-direction:column;justify-content:center;
-  width:100%;padding:6vh 0}.index-shell .tagline{color:#111;font-size:18px;font-weight:700;margin-bottom:6px}.index-shell .subtag{color:#666;font-size:15px;margin-bottom:32px;max-width:520px;text-align:center;line-height:1.5}.index-shell .login-link{position:absolute;right:20px;top:20px;
-  display:flex;align-items:center;gap:14px}.index-shell .login-link a,.index-shell .login-link button{color:#555;text-decoration:none;font-size:14px;font-weight:600;
-  background:none;border:0;padding:0;font-family:inherit;line-height:20px;cursor:pointer}.index-shell .login-link a:hover,.index-shell .login-link button:hover{color:#111}.index-shell .login-link a.primary{color:#111;font-weight:700}.index-shell .login-link [hidden]{display:none}.index-shell .also{text-align:center;margin:32px 0;font-size:14px;color:#888}.index-shell .footer{padding:20px;text-align:center;font-size:13px;color:#999}.index-shell .footer a{color:#555;text-decoration:none}.index-shell .footer a:hover{text-decoration:underline}@media (max-height:720px){.index-shell .index-body{padding-top:6vh}}@media (max-width:600px){.index-shell .index-body{padding-top:8vh}}@media (max-width:600px){.index-shell .lcards,.index-shell .pcards{flex-direction:column;align-items:stretch;gap:10px}.index-shell .lcards .lcard,.index-shell .pcards .pcard{flex:0 0 auto;max-width:none;min-width:0;width:100%;box-sizing:border-box}.index-shell .lctas{flex-direction:column}.index-shell .lctas .lcta{width:100%;box-sizing:border-box;text-align:center}
-}
 
 
 
@@ -2099,7 +2090,7 @@ body>.page>header{background:var(--surface-raised)}
 :is(.reader-content,.thread-message).record-card{border:0;border-radius:var(--card-radius);background:var(--surface-raised);padding:var(--section-padding)}
 .reader-content.record-card>:last-child{margin-bottom:0}
 /* Text actions stay flat; only actual controls use elevation. */
-:is(.btn-quiet,.btn-plain,.record-link,.link-button,.pin-btn,.push-dev-off),.assistant-thread-title>button,.index-shell .login-link button{box-shadow:none}
+:is(.btn-quiet,.btn-plain,.record-link,.link-button,.pin-btn,.push-dev-off),.assistant-thread-title>button{box-shadow:none}
 :is(.composer,.search-bar)>button{box-shadow:none;background:var(--surface);color:var(--button-text)}
 :is(.composer,.search-bar)>button:hover{background:var(--surface-active)}
 :is(.card,.section-card,.record-card,.launcher-section,.page-section) :is(.collection-list,.card,.section-card,.record-card){box-shadow:none}

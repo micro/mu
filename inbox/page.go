@@ -249,116 +249,6 @@ func arrivals(accountID string) []thread.Thread {
 	return out
 }
 
-// list is the inbox proper.
-func row(r *http.Request, accountID string, t thread.Thread) string {
-	return rowWith(r, accountID, t, "")
-}
-
-// rowWith is row, with the option of saying what to preview.
-//
-// Search needs it. The preview is normally the last thing said, which is the
-// right answer for a list you are glancing down and the wrong one for a list of
-// results: a search for "invoice" that shows the last line of each conversation
-// makes you open every one to find out why it matched.
-func rowWith(r *http.Request, accountID string, t thread.Thread, preview string) string {
-	subject := strings.TrimSpace(t.Subject)
-	if subject == "" {
-		subject = "Untitled"
-	}
-
-	// Who the conversation is *with*, which is not who spoke last.
-	//
-	// It was the last speaker, so an inbound email from Henrik was labelled
-	// "Agent" the moment the agent answered it — the row said the message was
-	// from an agent when it was from a person, and the whole list relabelled
-	// itself as replies landed. No mail client does that: the first column is
-	// who you are corresponding with, and it does not change because the last
-	// word happened to be yours.
-	who, full := party(accountID, t)
-	// The preview, with the subject taken off the front of it. Mail recorded
-	// before thread.Name existed has the subject inside the message, so the
-	// preview read "Invoice 4021 Attached is this month's…" — the subject
-	// twice, once as the subject. See withoutSubject.
-	// And with the quoted tail off it too, so a reply that says "Yes, do that"
-	// above three exchanges of history previews as "Yes, do that" — see
-	// quoted.go.
-	snippet := ""
-	if preview != "" {
-		snippet = trimTo(strings.TrimSpace(withoutSubject(preview, subject)), 110)
-	} else if msgs := thread.Messages(accountID, t.ID, 1); len(msgs) > 0 {
-		text, _ := unquoted(withoutSubject(msgs[0].Text, subject))
-		snippet = trimTo(text, 110)
-	}
-
-	var tags []string
-	if name := agentLabel(accountID, t.Agent); name != "" {
-		tags = append(tags, trimTo(name, labelChars))
-	}
-
-	// Unread, which is what makes this a mailbox rather than a log. Without it
-	// every row looks the same and the page has to be read top to bottom every
-	// time, because nothing says which of these you have dealt with.
-	cls := "list-link ib-row"
-	if thread.Unread(t) {
-		cls += " unseen"
-	}
-
-	// Delete, on the row.
-	//
-	// It was only on the conversation, so throwing away a thread you can see is
-	// junk meant opening it — which marks it read on the way in, and reading
-	// something in order to discard it is the one interaction a mailbox exists
-	// to save you. Every mail client puts it on the row for that reason.
-	//
-	// Beside the link rather than inside it: a form cannot live in an <a>, and
-	// nesting a submit inside a navigation target means a click has two
-	// meanings. The row reserves an action column even when there is no form.
-	return `<div class="ib-item">` +
-		`<a class="` + cls + `" href="` + html.EscapeString(inboxURL(r, t.ID)) + `"` + titleAttr(full) + `>` +
-		rowMeta(who, app.ClientName(t.Client), tags, time.Time{}) +
-		`<span class="ib-subject">` + html.EscapeString(trimTo(subject, 90)) + `</span>` +
-		`<span class="ib-snip text-muted">` + html.EscapeString(snippet) + `</span></a>` +
-		rowDelete(r, t.ID) + rowTime(t.Updated) + `</div>`
-}
-
-// rowMeta gives every inbox kind the same label and date positions. The
-// context can wrap on narrow screens; the date keeps its own column.
-func rowMeta(who, kind string, tags []string, at time.Time) string {
-	context := ""
-	if who != "" {
-		context = `<span class="ib-who metadata-name">` + html.EscapeString(who) + `</span>`
-	}
-	if kind != "" {
-		context += `<span class="ib-kind metadata-kind">` + html.EscapeString(kind) + `</span>`
-	}
-	if len(tags) > 0 {
-		context += `<span class="ib-tags metadata-detail">` + html.EscapeString(strings.Join(tags, " · ")) + `</span>`
-	}
-	return `<span class="ib-meta metadata-row metadata-columns"><span class="metadata-identity">` + context +
-		`</span>` + rowTime(at) + `</span>`
-}
-
-func rowTime(at time.Time) string {
-	if at.IsZero() {
-		return ""
-	}
-	return `<time class="ib-when metadata-time" datetime="` + at.Format(time.RFC3339) + `">` + html.EscapeString(app.TimeAgo(at)) + `</time>`
-}
-
-// rowDelete is the cross at the end of a row.
-//
-// A glyph rather than the word, because it repeats down the page and twenty
-// "Delete"s is a column of warnings. It is labelled for anything not reading
-// the shape, and it asks first — thread.Delete is not recoverable.
-func rowDelete(r *http.Request, id string) string {
-	return `<form class="form-action ib-del" method="post" action="/inbox/delete" ` +
-		`onsubmit="return confirm('Delete this conversation? What was said in it is gone.')">` +
-		`<input type="hidden" name="id" value="` + html.EscapeString(id) + `">` +
-		`<input type="hidden" name="_csrf" value="` + html.EscapeString(auth.CSRFToken(r)) + `">` +
-		`<button class="ib-del-go" type="submit" title="Delete" aria-label="Delete this conversation">` +
-		`&times;</button></form>`
-}
-
 // party is who a conversation is with, and the address behind the name.
 //
 // The other people on it — anybody who is not this account and not an agent.
@@ -522,37 +412,6 @@ func agentLabel(accountID, id string) string {
 	return strings.TrimSpace(AgentName(accountID, id))
 }
 
-// boxPath is a mailbox's own address.
-func boxPath(box string) string {
-	if box == "" {
-		return "/inbox"
-	}
-	return "/inbox/" + box
-}
-
-// boxes is the switcher: one per agent, and All.
-//
-// It was derived from what had arrived, on the argument that "a box that
-// appears the moment it has something in it is a truer statement than one that
-// appears because an agent exists and has never been written to". That was
-// right while a box was only a filter over this list, and it stopped being
-// right when the box began carrying the agent's address: the agent you have
-// never written to is exactly the one whose address you need, and it was the
-// one with no box to select.
-//
-// So it is the roster, and a box with nothing in it says so rather than being
-// missing. The other half of the old reason — that this package may not import
-// agent/ — is answered by the hook, the same way AgentName already was.
-//
-// Silent when there are no agents, because a switcher with one destination is a
-// control that cannot do anything.
-func boxAddress(accountID, box string) string {
-	if box == "" {
-		return ""
-	}
-	return mail.EmailForUser(mail.Handle(accountID, box), mail.ConfiguredDomain())
-}
-
 // No howTo, and the reasoning that put it here is the reasoning against it.
 //
 // It was four numbered lines above the filters: write to the address, make a
@@ -570,22 +429,6 @@ func boxAddress(accountID, box string) string {
 // The address bar above still says what this page is for and links to the
 // agents. That is the orientation this needed.
 
-// writeTo is an address you can write to: the address, and a click that opens
-// New with it in the To box.
-//
-// Not a button beside it. The address is the thing on the page a reader is
-// already looking at when they decide to write, and a second control next to it
-// asks them to notice two things where there is one.
-func writeTo(addr string) string {
-	code := `<code>` + html.EscapeString(addr) + `</code>`
-	if !mail.Reachable() {
-		return code
-	}
-	return `<a class="ib-addr-write" href="/inbox/new?to=` +
-		html.EscapeString(url.QueryEscape(addr)) + `" title="Write to ` +
-		html.EscapeString(addr) + `">` + code + `</a>`
-}
-
 // Mailboxes is the rail's view of this account's boxes: All, and one per agent
 // that has something in it. The same list the switcher draws, so the sidebar
 // and the page cannot disagree about what boxes exist.
@@ -599,14 +442,6 @@ func senderName(accountID, threadID, addr string) string {
 		return trimTo(local, 22)
 	}
 	return trimTo(addr, 22)
-}
-
-// titleAttr is a hover label, and nothing at all when there is nothing to say.
-func titleAttr(s string) string {
-	if strings.TrimSpace(s) == "" {
-		return ""
-	}
-	return ` title="` + html.EscapeString(s) + `"`
 }
 
 // publicInbox describes the private workspace without reading account data.

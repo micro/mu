@@ -430,14 +430,6 @@ func tokenBalance(token, wallet string) (*big.Int, error) {
 	return v, nil
 }
 
-func hexToBigInt(s string) *big.Int {
-	s = strings.TrimPrefix(s, "0x")
-	if v, ok := new(big.Int).SetString(s, 16); ok {
-		return v
-	}
-	return big.NewInt(0)
-}
-
 // FormatUnits renders a raw integer amount with the given decimals, trimming
 // trailing zeros (e.g. 1500000 @ 6 → "1.5").
 func FormatUnits(raw *big.Int, decimals int) string {

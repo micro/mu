@@ -110,15 +110,6 @@ func envOr(key, fallback string) string {
 	return fallback
 }
 
-func envIntOr(key string, fallback int) int {
-	if v := strings.TrimSpace(os.Getenv(key)); v != "" {
-		if n, err := strconv.Atoi(v); err == nil {
-			return n
-		}
-	}
-	return fallback
-}
-
 // NormalizeNetwork accepts either CAIP-2 ids (eip155:8453) or the short v1
 // names (base) and returns the CAIP-2 id, which the CDP facilitator uses.
 func NormalizeNetwork(n string) string {
@@ -537,16 +528,6 @@ func (v *Verified) Payer() string {
 	auth, _ := inner["authorization"].(map[string]any)
 	from, _ := auth["from"].(string)
 	return strings.ToLower(strings.TrimSpace(from))
-}
-
-// settlePayload verifies then settles a decoded payment payload against the
-// requirements for operation (the server-side x402 path, VerifyAndSettle).
-func settlePayload(payload map[string]any, operation, resource string) (*SettleResponse, error) {
-	req := matchRequirement(BuildPaymentRequirements(operation, resource), payload)
-	if req == nil {
-		return nil, fmt.Errorf("no matching payment requirement for the presented payment")
-	}
-	return settleRequirement(payload, req)
 }
 
 // verifyRequirement asks the facilitator whether a payment would succeed.

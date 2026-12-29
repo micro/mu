@@ -1140,8 +1140,6 @@ func runContext(opts QueryOpts) context.Context {
 	return context.Background()
 }
 
-func stepReporter(onStep func(Step)) gmai.ToolWrapper { return detailedStepReporter(nil, onStep) }
-
 func detailedStepReporter(onStart, onStep func(Step)) gmai.ToolWrapper {
 	return func(next gmai.ToolHandler) gmai.ToolHandler {
 		return func(ctx context.Context, call gmai.ToolCall) gmai.ToolResult {

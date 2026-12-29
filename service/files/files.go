@@ -31,10 +31,6 @@ func Share(owner, id string, public bool) (*File, error) {
 func UsedBytes(owner string) int { return store.UsedBytes(owner) }
 func DeleteAll(owner string)     { store.DeleteAll(owner) }
 
-// Kept package-local because the page and the existing storage tests describe
-// these details from the service surface.
-func blobKey(owner, id string) string { return store.BlobKey(owner, id) }
-
 func human(n int) string {
 	switch {
 	case n >= 1<<20:

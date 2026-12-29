@@ -407,15 +407,6 @@ func number(value string, fallback int) int {
 	return fallback
 }
 
-// trimTo shortens a line for the usage record.
-func trimTo(s string, n int) string {
-	r := []rune(s)
-	if len(r) <= n {
-		return string(r)
-	}
-	return string(r[:n]) + "…"
-}
-
 // quoted is a string a shell will take as one word, whatever is in it.
 //
 // Single quotes, with the only character they cannot hold spliced in. Used for

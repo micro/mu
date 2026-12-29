@@ -516,10 +516,6 @@ func categoryOf(text string) string {
 	return ""
 }
 
-// containsWord matches a whole word, so "ai" does not match "said" and "uk"
-// does not match "duke".
-func containsWord(text, word string) bool { return len(occurrences(text, word)) > 0 }
-
 // occurrences lists every whole-word position of word in an already-lowercased
 // text.
 func occurrences(text, word string) []int {

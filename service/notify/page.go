@@ -104,57 +104,6 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 		Description: "Reach yourself when you are not looking at the page", HTML: b.String()})
 }
 
-// devicesCard is where you can be reached, and the way to change that.
-//
-// It does not repeat the button. /account owns turning it on — that flow needs
-// the browser's permission prompt and the subscription it hands back, and two
-// copies of it on two pages is two things to keep working. This says what the
-// server knows and points at the one place that can change it.
-func devicesCard(devices []push.Subscription) string {
-	var b strings.Builder
-	b.WriteString(`<div class="card"><h3>Where you can be reached</h3>`)
-
-	if len(devices) == 0 {
-		b.WriteString(`<p class="text-sm text-muted">No device is registered, so nothing sent ` +
-			`here can arrive. Turn it on at ` + app.TextLink("/account", "/account") +
-			` — the browser asks first, on the device you want to be reached on.</p>`)
-		b.WriteString(`</div>`)
-		return b.String()
-	}
-
-	b.WriteString(`<ul class="notify-devices">`)
-	for _, d := range devices {
-		label := strings.TrimSpace(d.Label)
-		if label == "" {
-			// Not "Unknown device". The browser is simply not obliged to say
-			// what it is, and a row that says so is more useful than a row that
-			// implies something went wrong.
-			label = "A device that did not say what it was"
-		}
-		b.WriteString(`<li><span class="notify-device">` + html.EscapeString(label) + `</span>`)
-		b.WriteString(`<span class="notify-when">on since ` + html.EscapeString(app.TimeAgo(d.Added)) + `</span>`)
-		// The truth about this device, which is not the same as the truth about
-		// the account. One phone can be delivering while a dead laptop refuses
-		// everything, and an account-wide "on" hides that.
-		switch {
-		case d.Failed.After(d.Sent) && d.Error != "":
-			b.WriteString(`<span class="notify-bad">last try failed: ` +
-				html.EscapeString(d.Error) + `</span>`)
-		case !d.Sent.IsZero():
-			b.WriteString(`<span class="notify-ok">last delivered ` +
-				html.EscapeString(app.TimeAgo(d.Sent)) + `</span>`)
-		default:
-			b.WriteString(`<span class="notify-when">nothing sent here yet</span>`)
-		}
-		b.WriteString(`</li>`)
-	}
-	b.WriteString(`</ul>`)
-	b.WriteString(`<p class="text-sm text-muted">Turn devices on and off, and send a test, at ` +
-		app.TextLink("/account", "/account") + `.</p>`)
-	b.WriteString(`</div>`)
-	return b.String()
-}
-
 // historyCard is what has been sent, newest first.
 func historyCard(sent []push.Sent) string {
 	var b strings.Builder

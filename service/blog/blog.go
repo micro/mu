@@ -427,14 +427,6 @@ func (d *postDeleter) RefreshCache() {
 	updateCache()
 }
 
-// countComments returns the number of comments for a given post
-func countComments(post *Post) int {
-	if post == nil {
-		return 0
-	}
-	return len(post.Comments)
-}
-
 // populateComments links comments to their respective blog posts
 func populateComments() {
 	// Clear existing comments on blog posts
@@ -1917,13 +1909,6 @@ func PostHandler(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("X-Robots-Tag", "noindex, nofollow")
 	}
 	app.Respond(w, r, app.Response{Title: title, BodyClass: "reading-page editorial-reading", HTML: content, Discovery: metadata})
-}
-
-func min(a, b int) int {
-	if a < b {
-		return a
-	}
-	return b
 }
 
 // renderComments displays comments for a post

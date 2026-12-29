@@ -97,15 +97,6 @@ type QueryOpts struct {
 	onResults         func([]result.Item) // Only called after final presentation safety review.
 }
 
-func microStepper(opts QueryOpts) func(string, map[string]any, bool, time.Duration) {
-	if opts.OnStep == nil {
-		return nil
-	}
-	return func(tool string, args map[string]any, ok bool, took time.Duration) {
-		opts.OnStep(Step{Tool: tool, Args: args, OK: ok, Took: took})
-	}
-}
-
 type Step struct {
 	ID       string
 	Started  time.Time
@@ -893,13 +884,6 @@ func isLatestTechnologyNewsPrompt(lower string) bool {
 	return false
 }
 
-func shouldReplayFinalNativeAnswer(prompt string, nativeTools []string, capturedLen int) bool {
-	if capturedLen > 0 {
-		return true
-	}
-	return shouldHoldNativeNewsStreamTokens(prompt, nativeTools)
-}
-
 func shouldHoldNativeNewsStreamTokens(prompt string, nativeTools []string) bool {
 	if !isLatestTechnologyNewsPrompt(strings.ToLower(prompt)) {
 		return false
@@ -914,55 +898,6 @@ func shouldHoldNativeNewsStreamTokens(prompt string, nativeTools []string) bool 
 		}
 	}
 	return false
-}
-
-func toolLabel(tool string) string {
-	switch tool {
-	case "news":
-		return "📰 Reading latest news"
-	case "news_headlines", "news_list":
-		return "📰 Scanning headlines"
-	case "news_read":
-		return "📖 Reading article"
-	case "news_search":
-		return "Searching news"
-	case "recall", "index":
-		return "🧠 Searching your world"
-	case "web_search", "search_web":
-		return "🌐 Searching the web"
-	case "web_fetch", "search_fetch":
-		return "Fetching web page"
-	case "video_search":
-		return "🎬 Searching videos"
-	case "markets", "markets_list":
-		return "📈 Checking market prices"
-	case "weather_forecast":
-		return "🌤 Getting weather forecast"
-	case "places_search":
-		return "📍 Searching places"
-	case "places_nearby":
-		return "📍 Finding nearby places"
-	case "prayer_reflection", "islam_today", "islam":
-		return "📿 Getting today's reflection"
-	case "search":
-		return "Searching Micro"
-	case "blog_list":
-		return "📝 Reading blog posts"
-	case "wallet_balance":
-		return "💳 Checking wallet balance"
-	case "apps_search":
-		return "📱 Searching apps"
-	case "apps_read":
-		return "📱 Reading app"
-	case "apps_build":
-		return "🔨 Building app"
-	case "apps_edit":
-		return "✏️ Editing app"
-	case "apps_embed":
-		return "📱 Getting the embed code"
-	default:
-		return "⚙ Calling " + tool
-	}
 }
 
 func resolveAgent(accountID, id string) *micro.Agent {

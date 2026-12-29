@@ -2,7 +2,7 @@ package shell
 
 // What is on somebody's machine, for a page that has to show it.
 //
-// Exported for the same reason apps.AuthoredBy is: the page that composes a
+// The page that composes a
 // machine, an agent and somewhere to put what it builds is not in this package
 // and must not be — see agent/code. What it needs is the answer, not the means
 // of getting one. Every rule about where an account's files live and which

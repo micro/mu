@@ -147,13 +147,6 @@ func isHexStr(s string) bool {
 	return len(s) > 0
 }
 
-func orNotSet(s string) string {
-	if s == "" {
-		return "(not set)"
-	}
-	return s
-}
-
 // dotenvValue best-effort reads KEY from ~/.env when it isn't in the environment.
 func dotenvValue(key string) string {
 	home, _ := os.UserHomeDir()

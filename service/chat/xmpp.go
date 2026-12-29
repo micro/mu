@@ -356,6 +356,3 @@ func Online(accountID string) bool {
 	defer connectedMu.RUnlock()
 	return len(connected[strings.ToLower(accountID)+"@"+Domain()]) > 0
 }
-
-// io.EOF is the ordinary end of a session and not worth a line in the log.
-func quiet(err error) bool { return err == nil || err == io.EOF }

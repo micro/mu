@@ -71,26 +71,6 @@ func StaticControls(contentType, contentID string) string {
 	return ""
 }
 
-// contentURL returns the permalink for a content item.
-func contentURL(contentType, contentID string) string {
-	switch contentType {
-	case "post":
-		return "/blog/post?id=" + contentID
-	case "app":
-		return "/apps/" + contentID
-	case "social":
-		return "/social/thread?id=" + contentID
-	case "video":
-		return "/video?id=" + contentID
-	case "news":
-		return "/news?id=" + contentID
-	case "web":
-		return "/web/read?url=" + contentID
-	default:
-		return ""
-	}
-}
-
 // renderMenu renders an Actions button with a dropdown containing all actions.
 func renderMenu(actions []Action) string {
 	if len(actions) == 0 {

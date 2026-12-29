@@ -517,13 +517,6 @@ func buildReferences(refs []ref) string {
 	return sb.String()
 }
 
-func cleanResponse(s string) string {
-	s = stripPreamble(s)
-	s = normalizeHeadings(s)
-	s = app.StripLatexDollars(s)
-	return s
-}
-
 func setError(msg string) {
 	mu.Lock()
 	lastStatus = "error"
@@ -538,40 +531,4 @@ func setSuccess() {
 	lastError = ""
 	mu.Unlock()
 	data.SaveFile("digest_last.txt", lastDigest.Format(time.RFC3339))
-}
-
-func normalizeHeadings(s string) string {
-	lines := strings.Split(s, "\n")
-	var out []string
-	for i, line := range lines {
-		out = append(out, line)
-		if strings.HasPrefix(strings.TrimSpace(line), "#") && i+1 < len(lines) {
-			next := strings.TrimSpace(lines[i+1])
-			if next != "" && !strings.HasPrefix(next, "#") {
-				out = append(out, "")
-			}
-		}
-	}
-	return strings.Join(out, "\n")
-}
-
-func stripPreamble(s string) string {
-	s = strings.TrimSpace(s)
-	lines := strings.SplitN(s, "\n", -1)
-	for len(lines) > 0 {
-		line := strings.TrimSpace(lines[0])
-		lower := strings.ToLower(line)
-		if line == "" ||
-			strings.HasPrefix(lower, "here is") ||
-			strings.HasPrefix(lower, "here's") ||
-			strings.HasPrefix(lower, "below is") ||
-			strings.HasPrefix(lower, "i've") ||
-			strings.HasPrefix(lower, "i have") ||
-			strings.HasSuffix(lower, ":") && !strings.HasPrefix(line, "**") && !strings.HasPrefix(line, "#") && !strings.HasPrefix(line, "-") {
-			lines = lines[1:]
-			continue
-		}
-		break
-	}
-	return strings.TrimSpace(strings.Join(lines, "\n"))
 }

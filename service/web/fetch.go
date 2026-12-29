@@ -261,27 +261,6 @@ func fetchAndSanitize(rawURL string, proxy bool) (string, string, error) {
 	return title, readable, nil
 }
 
-// resolveLink resolves a potentially relative href against the base URL.
-// Returns the absolute URL string, or the original href if resolution fails.
-func resolveLink(href string, base *url.URL) string {
-	href = strings.TrimSpace(href)
-	// Keep fragment-only and contact links unchanged, but neutralize script/data URLs.
-	if href == "" || strings.HasPrefix(href, "#") ||
-		hasHrefScheme(href, "mailto") ||
-		hasHrefScheme(href, "tel") {
-		return href
-	}
-	if isUnsafeHref(href) {
-		return "#"
-	}
-	ref, err := url.Parse(href)
-	if err != nil {
-		return href
-	}
-	resolved := base.ResolveReference(ref)
-	return resolved.String()
-}
-
 // isProxyableLink returns true if the link should be routed through the reader.
 // Only proxy http/https links to external web pages, not fragments, mailto, etc.
 func isProxyableLink(href string) bool {

@@ -66,19 +66,6 @@ var SignupTemplate = `
 	<p class="text-center mt-5"><a href="/login">Log in</a> if you have an account</p>
 `
 
-// renderSignup renders the signup template with a fresh captcha challenge
-// and the given error HTML (or empty string).
-func renderSignup(errHTML string) string { return renderSignupTo(errHTML, "") }
-
-// renderSignupTo threads a redirect through the form action. Without it the
-// POST goes to a bare /signup and the destination is lost between showing the
-// form and submitting it — which is how someone sent here by a client's OAuth
-// flow would create an account and then land on /home, with the client still
-// waiting.
-func renderSignupTo(errHTML, redirectParam string) string {
-	return renderSignupInvite(errHTML, redirectParam, "")
-}
-
 func renderSignupInvite(errHTML, redirectParam, invite string) string {
 	c := app.NewCaptchaChallenge()
 	inviteField := ""
