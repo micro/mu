@@ -205,6 +205,10 @@ func enrichToolsList(body []byte) []byte {
 			t = Tool{Name: name}
 		}
 		a := annotate(t)
+		if op := operation(name); op != nil && op.Workspace {
+			a.ReadOnlyHint = !op.Writes
+			a.IdempotentHint = !op.Writes
+		}
 		if a.Title != "" {
 			entry["title"] = a.Title
 		}

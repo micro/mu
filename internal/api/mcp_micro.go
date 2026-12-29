@@ -75,6 +75,23 @@ func mcpResolverFor(r *http.Request) gwmcp.Resolver {
 				return &gwmcp.CallResult{Text: bounded(text), IsError: isErr}, nil
 			})
 	}
+	for _, op := range workspaceFor(r) {
+		res.Add(gwmcp.Tool{Name: op.Name, Description: op.Description, InputSchema: ToolSchema(Tool{Params: op.Params})}, func(ctx context.Context, args map[string]any) (*gwmcp.CallResult, error) {
+			req, _ := ctx.Value(mcpReqKey{}).(*http.Request)
+			if req == nil {
+				return &gwmcp.CallResult{IsError: true, Text: "Authentication required"}, nil
+			}
+			result, err := Call(req, op.Name, args)
+			if err != nil {
+				return &gwmcp.CallResult{IsError: true, Text: failure(err).Message}, nil
+			}
+			b, err := json.Marshal(result)
+			if err != nil || len(b) > maxResultBytes {
+				return &gwmcp.CallResult{IsError: true, Text: "Request a smaller result"}, nil
+			}
+			return &gwmcp.CallResult{Text: string(b)}, nil
+		})
+	}
 	// Retired names must keep resolving. The gateway dispatches against the
 	// names it was handed, so aliases have to be mapped back here — registering
 	// them as tools would list them, which defeats the point of retiring them.

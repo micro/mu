@@ -12,6 +12,7 @@ import (
 // ClientContext belongs to one request, never account or conversation state.
 // Queued requests retain it only until their outcome has been saved.
 type ClientContext struct {
+	InboxID  string           `json:"inbox_id,omitempty"`
 	Room     string           `json:"room,omitempty"`
 	Messages []ContextMessage `json:"messages,omitempty"`
 	Voice    bool             `json:"voice,omitempty"`
@@ -89,6 +90,8 @@ func workspaceRoom(room string) string {
 	switch room {
 	case "home":
 		return "Home (overview, pinned apps and shortcuts)"
+	case "library":
+		return "Library (notes, documents, apps and files)"
 	case "feed":
 		return "Feed (Home's brief, news, markets and updates)"
 	case "inbox":

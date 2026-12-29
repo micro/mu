@@ -239,8 +239,17 @@ read as inconsistent when it is a gradient with an uneven fan-out. Which
 protocol carries you is the caller's business, which is the only way "an address
 is the smallest interface" means anything.
 
-Product resource handlers serve both people and programs. Service HTTP and
-MCP expose the service registry with its existing scope checks.
+Product resource handlers serve both people and programs. Every workspace view
+or action needs a programmatic equivalent. Keep the query or command in the
+owning package and use it from the page and its api.Operation. Register it in
+workspaceOperations. Set Workspace only after checking permissions, output
+fields, side effects and suitability for personal Micro and MCP. Document
+exceptions such as device-local state or an interactive consent step.
+
+Test a representative account through the page and the operation. Check
+that the same IDs, filters, order and read positions survive a round trip.
+Exercise a second account, a read-only token and a service-scoped token.
+Keep the service registry separate. See docs/ARCHITECTURE.md, Workspace operations.
 
 ## What may travel in a URL
 

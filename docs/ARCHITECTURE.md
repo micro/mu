@@ -455,9 +455,48 @@ the token owner's account; they do not isolate an application's conversations
 or disable memory. Service scopes do not grant agent execution, and assistant
 capabilities do not grant direct service calls.
 
-The service interfaces at `/api/v1/<service>/<method>` and `/mcp` expose service
-tools, not the assistant composition. Direct MUCP service bindings use the same
-service permission boundary. A separately configured x402 host retains its
+### Workspace operations
+
+A service owns a capability. A workspace page combines capabilities into a
+view a person recognises. For example, Mail can count email while Inbox also
+shows local conversations and group rooms. Asking Mail for the Inbox count
+loses information.
+
+Keep each workspace query or command in its owning package. The server
+assembles these operations in `workspaceOperations`. A reviewed operation
+with `Workspace: true` supplies its name, parameters, read/write classification
+and handler to three clients.
+
+- A token client can discover permitted operations with `GET /workspace`
+  and call one with `POST /workspace` using the same bearer token. For example,
+  send `{"name":"inbox_unread","arguments":{}}` with JSON content type.
+- MCP clients use `tools/list` and `tools/call` on `/mcp`. Workspace tools
+  require an explicit API credential. The dedicated assistant plugin at
+  `/mcp/assistant` retains its own typed contract.
+- Personal Micro installs the operations as tools on unrestricted interactive
+  requests. An open Inbox item can contribute an ID through the current area
+  control. The server resolves ownership before mentioning it to the model.
+  Turning the control off omits that selection.
+
+The account comes from the authenticated caller. A scoped token needs the
+matching `api:<area>` grant plus read or write authority. Service-only tokens
+cannot list or invoke workspace operations. Discovery filters never grant
+access. Each call checks its own authority. Writes use the account rate limit.
+Never add recursive agent execution, work retries or payment approval as
+automatic tools.
+
+| Area | Operations | Coverage boundary |
+| --- | --- | --- |
+| Home | `home_overview`, `home_activity`, `home_apps`, `home_feed`, `home_library` | Feed returns card configuration and topics. Services supply live content. Recent app use stays on the device. |
+| Inbox | `inbox_list`, `inbox_unread`, `inbox_read`, `inbox_mark_read`, `inbox_mark_unread` | Unread includes shared rooms. List, message history and mark-unread address personal threads. |
+| Work | `work_list`, `work_get`, `work_schedules` | Delegated work and scheduled runs. Existing submission and retry routes remain separate. |
+| Studio | `studio_apps`, `studio_builds` | Project and build metadata. Editing and publishing stay in the app tools and Studio. |
+| Agents | `agent_list` | Execution uses the assistant endpoints. |
+| Services | `services_list`, `services_pin` | Directory and Home pins. Calling a service requires its own authorization. |
+| Account | `account_profile` | Name, status and timezone. Excludes credentials, billing details and device permissions. |
+
+The service interface at `/api/v1/<service>/<method>` and direct MUCP
+service bindings keep the service permission boundary. A separately configured x402 host retains its
 existing payment contract.
 
 ### Services running outside Micro

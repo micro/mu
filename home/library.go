@@ -74,27 +74,7 @@ func libraryView(w http.ResponseWriter, r *http.Request, acc *auth.Account) {
 	default:
 		filter = ""
 	}
-	var items []libraryItem
-	if filter == "" || filter == "note" {
-		for _, n := range notes.All(acc.ID) {
-			items = append(items, libraryItem{n.Title, "note", "/notes?id=" + url.QueryEscape(n.ID), "", libraryPreview(n.Text), n.UpdatedAt})
-		}
-	}
-	if filter == "" || filter == "document" {
-		for _, d := range docs.All(acc.ID, "", 500) {
-			items = append(items, libraryItem{d.Title, "document", "/docs?id=" + url.QueryEscape(d.ID), "", "", d.Updated})
-		}
-	}
-	if filter == "" || filter == "app" {
-		for _, a := range apps.OwnedBy(acc.ID) {
-			items = append(items, libraryItem{a.Name, "app", "/apps/" + url.PathEscape(a.Slug), "Saved", "", a.UpdatedAt})
-		}
-	}
-	if filter == "" || filter == "file" {
-		for _, f := range files.List(acc.ID) {
-			items = append(items, libraryItem{f.Name, "file", f.URL, "Saved", "", f.Created})
-		}
-	}
+	items := libraryItems(acc.ID, filter)
 	controls := app.ViewNavigation("Library type", filter, []app.ViewLink{
 		{Key: "", Label: "All", URL: "/home?view=library"},
 		{Key: "note", Label: "Notes", URL: "/home?view=library&type=note"},
@@ -103,12 +83,7 @@ func libraryView(w http.ResponseWriter, r *http.Request, acc *auth.Account) {
 		{Key: "file", Label: "Files", URL: "/home?view=library&type=file"},
 	}, true)
 	b.WriteString(app.PageControls(libraryDescription, tabs("library"), controls+libraryActions(filter)))
-	sort.SliceStable(items, func(i, j int) bool {
-		if items[i].updated.Equal(items[j].updated) {
-			return items[i].href < items[j].href
-		}
-		return items[i].updated.After(items[j].updated)
-	})
+
 	pager := app.Paginate(r, len(items), 25)
 	if len(items) == 0 {
 		empty := map[string]string{"": "No saved records yet.", "note": "No notes yet.", "document": "No documents yet.", "app": "No apps yet.", "file": "No saved files yet."}
@@ -219,4 +194,35 @@ func filePreview(w http.ResponseWriter, r *http.Request, acc *auth.Account) {
 		body += `<p class="text-muted">Preview limited to 64 KB.</p>`
 	}
 	app.Respond(w, r, app.Response{Title: "Library", HTML: `<div class="page-stack">` + body + `</div>`})
+}
+
+func libraryItems(owner, filter string) []libraryItem {
+	var items []libraryItem
+	if filter == "" || filter == "note" {
+		for _, n := range notes.All(owner) {
+			items = append(items, libraryItem{n.Title, "note", "/notes?id=" + url.QueryEscape(n.ID), "", libraryPreview(n.Text), n.UpdatedAt})
+		}
+	}
+	if filter == "" || filter == "document" {
+		for _, d := range docs.All(owner, "", 500) {
+			items = append(items, libraryItem{d.Title, "document", "/docs?id=" + url.QueryEscape(d.ID), "", "", d.Updated})
+		}
+	}
+	if filter == "" || filter == "app" {
+		for _, a := range apps.OwnedBy(owner) {
+			items = append(items, libraryItem{a.Name, "app", "/apps/" + url.PathEscape(a.Slug), "Saved", "", a.UpdatedAt})
+		}
+	}
+	if filter == "" || filter == "file" {
+		for _, f := range files.List(owner) {
+			items = append(items, libraryItem{f.Name, "file", f.URL, "Saved", "", f.Created})
+		}
+	}
+	sort.SliceStable(items, func(i, j int) bool {
+		if items[i].updated.Equal(items[j].updated) {
+			return items[i].href < items[j].href
+		}
+		return items[i].updated.After(items[j].updated)
+	})
+	return items
 }
