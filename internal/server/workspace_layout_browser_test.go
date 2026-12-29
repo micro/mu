@@ -55,7 +55,7 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 	const owner = "workspace_ui_fixture"
 	payment.RecordSettlement(&payment.PaymentRequirements{Network: "eip155:8453", PayTo: "0x2222222222222222222222222222222222222222", Asset: "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913", Amount: "10000"}, payment.Receipt{Operation: "weather", Tool: "weather_forecast", Host: "m3o.example", Path: "/api/v1/weather/forecast", Transaction: "0x" + strings.Repeat("a", 64), Payer: "0x" + strings.Repeat("b", 40), DiscoverySource: "agentic.market", DiscoveryVia: "router.example, client.example", DiscoveryMethod: "extension"})
 	usage.RecordActivity(usage.Activity{Surface: "x402", PaymentMethod: "x402", Outcome: "challenge", Host: "m3o.example", Tool: "weather_forecast", Price: "0.01 USDC", ReferrerHost: "router.example", DiscoverySource: "agentic.market", DiscoveryVia: "router.example, client.example", DiscoveryMethod: "header"})
-	auth.SetAccountForTest(&auth.Account{ID: owner, Approved: true, Admin: true})
+	auth.SetAccountForTest(&auth.Account{ID: owner, Approved: true, Admin: true, Pinned: []string{"docs", "files", "contacts", "news"}})
 	defer auth.RemoveAccountForTest(owner)
 	for _, spec := range []service.Spec{docs.Spec, files.Spec, contacts.Spec, images.Spec, news.Spec} {
 		if _, ok := service.SpecFor(spec.Name); !ok {
@@ -587,17 +587,19 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 					if (apps) {
 						{
 							const grid = document.querySelector('[data-home-library]');
-							const row = grid.querySelector(':scope > .service-shortcuts');
-							if (!row || row.clientWidth > grid.clientWidth + 1) return false;
+							const card = grid.querySelector(':scope > #home-services.section-card');
+							if(!card?.querySelector('h4 a[href="/services"]'))return false;
+							const row = card.querySelector('.service-shortcuts');
+							if (!row || row.children.length!==4 || row.querySelector('a[href="/services"]') || row.clientWidth > grid.clientWidth + 1) return false;
 							const rects=[...row.children].map(a=>a.getBoundingClientRect()),bounds=grid.getBoundingClientRect();
 							for(const top of new Set(rects.map(r=>r.top))){
 								const links=rects.filter(r=>r.top===top);
 								if(Math.abs(links[0].left+links.at(-1).right-bounds.left-bounds.right)>2)return false;
 							}
-							if (innerWidth>760 && row.children.length*86<=grid.clientWidth && new Set([...row.children].map(link => link.offsetTop)).size !== 1) return false;
-							const sections=[...grid.querySelectorAll('.section-card')].filter(el=>el.offsetWidth);
-							if (row.getBoundingClientRect().top < Math.max(...sections.map(el=>el.getBoundingClientRect().bottom))-1) return false;
-							if(document.querySelector('.home-sender') || document.querySelector('.view-tabs [aria-current]').textContent.trim()!=='Today')return false;
+							if (innerWidth>760 && row.children.length*86<=row.clientWidth && new Set([...row.children].map(link => link.offsetTop)).size !== 1) return false;
+							const sections=[...grid.querySelectorAll('.section-card')].filter(el=>el!==card && el.offsetWidth);
+							if (card.getBoundingClientRect().top < Math.max(...sections.map(el=>el.getBoundingClientRect().bottom))-1) return false;
+							if(document.querySelector('.home-sender') || document.querySelector('.view-tabs [aria-current]').textContent.trim()!=='Overview')return false;
 							if(innerWidth<=760){
 								const ids=['home-events-card','home-recent','home-inbox-preview','home-apps'];
 								const positions=sections.sort((a,b)=>ids.indexOf(a.id)-ids.indexOf(b.id)).map(el=>el.getBoundingClientRect().top);
