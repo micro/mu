@@ -2451,8 +2451,14 @@ body.root-conversation main:has(.assistant-workspace){padding:var(--space-3) var
  box-sizing:border-box;min-height:var(--control-height);margin-block:0;
 }
 :is(.form-actions,.section-actions,.actions-set) > form.form-inline{margin:0}
-:is(.form-actions,.section-actions,.actions-set,.form-row,.form-inline) > :is(.btn,button):not(.mini-btn,.btn-sm,.link-button){
- --button-inset:0px;
+@media(max-width:700px),(pointer:coarse){
+ :is(.form-actions,.section-actions,.actions-set,.form-row,.form-inline) > select,
+ .form-actions>.view-picker>summary.mini-btn{
+  --inset:calc((var(--touch-target) - var(--button-face-height))/2);
+  border-block:var(--inset) solid transparent;border-inline:0;background-clip:padding-box;
+  border-radius:var(--border-radius) / calc(var(--border-radius) + var(--inset));
+  box-shadow:inset 0 0 0 1px var(--button-border);padding-block:0
+ }
 }
 :is(.form-actions,.section-actions,.actions-set,.form-row,.form-inline) > .link-button{
  color:var(--link-color);padding-inline:0;border:0;background:transparent;box-shadow:none

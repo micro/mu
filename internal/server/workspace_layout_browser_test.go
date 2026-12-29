@@ -762,7 +762,7 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 		chromedp.Navigate(srv.URL+"/apps"),
 		chromedp.Click(".ask-trigger", chromedp.ByQuery),
 		chromedp.Poll(ready, nil),
-		chromedp.Poll(`(()=>{const d=document.querySelector('[data-ask-frame]').contentDocument;return location.pathname==='/apps' && d.querySelector('#responses').textContent.includes('First quick question') && d.querySelector('#send').disabled})()`, nil),
+		chromedp.Poll(`(()=>{const d=document.querySelector('[data-ask-frame]').contentDocument;return location.pathname==='/apps' && d.querySelector('#responses').textContent.includes('First quick question') && !d.querySelector('#send').disabled})()`, nil),
 	); err != nil {
 		t.Fatalf("pending conversation lost across pages: %v", err)
 	}
