@@ -14,9 +14,10 @@ import (
 
 // Flow represents a saved agent query with tool calls and rendered response.
 type Flow struct {
-	ID        string `json:"id"`
-	AccountID string `json:"account_id"`
-	Prompt    string `json:"prompt"`
+	ReviewedInbox *inboxTarget `json:"reviewed_inbox,omitempty"`
+	ID            string       `json:"id"`
+	AccountID     string       `json:"account_id"`
+	Prompt        string       `json:"prompt"`
 	// Title is a name given to the conversation this flow starts, replacing the
 	// first prompt in the rail. Only ever set on a root flow.
 	Title  string     `json:"title,omitempty"`

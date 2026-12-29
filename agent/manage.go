@@ -32,9 +32,12 @@ func managementTools(owner string, opts QueryOpts) []gmagent.Option {
 		}),
 		gmagent.WithTool("micro_create_agent", "Create a focused agent when the user asks for one. Specify the minimum service scope. Does not create a token or connect external accounts.", map[string]any{"name": map[string]any{"type": "string"}, "prompt": map[string]any{"type": "string"}, "services": map[string]any{"type": "array", "items": map[string]any{"type": "string"}}}, func(_ context.Context, in map[string]any) (string, error) { return createFocusedAgent(owner, in) }),
 	}
+	if opts.inboxReview {
+		optsList = nil
+	}
 	if defaultMicroChat(opts) {
 		for _, op := range api.Operations {
-			if !op.Workspace {
+			if !op.Workspace || (opts.inboxReview && op.Name != "inbox_unread" && op.Name != "inbox_read") {
 				continue
 			}
 			props := api.ToolSchema(api.Tool{Params: op.Params})["properties"].(map[string]any)
