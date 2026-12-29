@@ -243,7 +243,7 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
  start(){window.micStarted=true}
  stop(){window.micStopped=true;this.onend()}
  };
- if(location.search==='?view=root')window.confirm=()=>{window.micConsent=true;return true};
+ window.confirm=()=>{window.micConsent=true;return true};
  }`).Do(ctx)
 		return err
 	})); err != nil {
@@ -345,50 +345,19 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 				}
 			}
 			if route == "/home" {
-				var panelReady bool
-				if err := chromedp.Run(ctx,
-					chromedp.Click("[data-home-prompt] [data-ask-open]", chromedp.ByQuery),
-					chromedp.Poll(`(()=>{const d=document.querySelector('[data-ask-frame]').contentDocument;return d?.readyState==='complete' && !!d.querySelector('#command-form')})()`, &panelReady),
-					chromedp.Evaluate(`(() => {
-						const panel=document.querySelector('[data-ask-panel]'), frame=panel.querySelector('iframe');
-						const composer=frame.contentDocument.querySelector('.composer');
-						if(!panel.open || !composer || panel.querySelector("[data-ask-expand]")) return false;
-						const input=composer.querySelector('textarea'), style=frame.contentWindow.getComputedStyle(input);
-						if(input.placeholder!=='Ask Micro' || Math.abs(input.clientHeight-parseFloat(style.lineHeight)-2*parseFloat(style.paddingTop))>1) return false;
-						const p=panel.getBoundingClientRect(), f=frame.getBoundingClientRect(), c=composer.getBoundingClientRect();
-						const header=document.querySelector('body>.page>header').getBoundingClientRect();
-						const nav=document.querySelector('.runtime-navigation').getBoundingClientRect();
-						if(!panel.hasAttribute('data-quick') || !frame.contentDocument.body.classList.contains('quick-chat') || p.height>421)return false;
-						const clear=innerWidth<=700 ? p.bottom<=nav.top+1 : p.left>=nav.right && Math.abs(p.right-header.right)<=1;
-						return clear && p.left>=0 && p.right<=innerWidth && p.top>=header.bottom-1 && p.bottom<=innerHeight &&
-							!!document.querySelector('.ask-trigger svg') && panel.querySelector('strong').textContent==='Micro' &&
-							(innerWidth>700 || (p.width>=header.width-1 && Math.abs(c.left-16)<1 && Math.abs(f.width-c.right-16)<1)) && c.width>0 && c.height>0 && c.left>=0 && c.right<=f.width+1 && c.top>=0 && c.bottom<=f.height+1;
-					})()`, &panelReady),
-				); err != nil || !panelReady {
-					t.Fatalf("Home Ask Micro panel and composer must fit at %dpx: %v", width, err)
-				}
-				if err := chromedp.Run(ctx, chromedp.Click("[data-ask-full]", chromedp.ByQuery), chromedp.Evaluate(`(()=>{const p=document.querySelector('[data-ask-panel]');return p.open && !p.hasAttribute('data-quick') && !p.querySelector('iframe').contentDocument.body.classList.contains('quick-chat')})()`, &panelReady)); err != nil || !panelReady {
-					t.Fatalf("Full chat at %dpx: %v", width, err)
-				}
-				if err := chromedp.Run(ctx, chromedp.Click("[data-ask-close]", chromedp.ByQuery),
-					chromedp.Click("[data-ask-update]", chromedp.ByQuery),
-					chromedp.Evaluate(`(()=>{
- const panel=document.querySelector('[data-ask-panel]'),input=panel.querySelector('iframe').contentDocument.querySelector('#command-input'),update=document.querySelector('[data-ask-update]');
- if (!panel.open || !input.value || input.value!==update.dataset.askUpdate || update.getBoundingClientRect().bottom>document.querySelector('.ask-home-trigger').getBoundingClientRect().top) return false;
- input.value='My draft';panel.querySelector('[data-ask-close]').click();update.click();
- const kept=input.value==='My draft';input.value='';input.dispatchEvent(new Event('input',{bubbles:true}));return kept;
- })()`, &panelReady), chromedp.Click("[data-ask-close]", chromedp.ByQuery)); err != nil || !panelReady {
-					t.Fatalf("Home update and draft at %dpx: %v", width, err)
-				}
-				if err := chromedp.Run(ctx, chromedp.Evaluate(`(()=>{
- const frame=document.querySelector('[data-ask-frame]'), win=frame.contentWindow;
- if(win.micStarted || !document.querySelector('[data-home-mic]').offsetWidth)return false;
- document.querySelector('[data-home-mic]').click();
- if(!win.micStarted || !win.micConsent)return false;
- document.querySelector('[data-ask-close]').click();
- return win.micStopped===true;
- })()`, &panelReady)); err != nil || !panelReady {
-					t.Fatalf("Home dictation at %dpx: %v", width, err)
+				var valid bool
+				if err := chromedp.Run(ctx, chromedp.Click("#command-input", chromedp.ByQuery), chromedp.Evaluate(`(()=>{
+ const input=document.querySelector('#command-input'),update=document.querySelector('[data-ask-update]'),panel=document.querySelector('[data-ask-panel]');
+ if(document.activeElement!==input||panel.open||panel.querySelector('iframe').hasAttribute('src')||!document.querySelector('#page-title').offsetHeight)return false;
+ update.click();if(input.value!==update.dataset.askUpdate)return false;
+ input.value='My draft';update.click();if(input.value!=='My draft')return false;
+ input.value='';input.dispatchEvent(new Event('input',{bubbles:true}));
+ const mic=document.querySelector('[data-home-prompt] .dictation-button');
+ if(!mic||window.micStarted)return false;
+ mic.click();mic.click();
+ return !panel.open&&window.micConsent&&window.micStarted&&window.micStopped;
+ })()`, &valid)); err != nil || !valid {
+					t.Fatalf("Home inline focus, update or dictation at %dpx: %v", width, err)
 				}
 			}
 			if route == "/agents" {
@@ -512,7 +481,7 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 					t.Fatalf("Native Studio Requests at %dpx: %v", width, err)
 				}
 			}
-			if title, ok := map[string]string{"/apps?view=kids": "Kids", "/home?view=feed&edit=1": "Edit feed"}[route]; ok {
+			if title, ok := map[string]string{"/home": "Home", "/apps?view=kids": "Kids", "/home?view=feed&edit=1": "Edit feed"}[route]; ok {
 				var visible bool
 				expr := fmt.Sprintf(`(()=>{const h=document.querySelector('#page-title');return !!h && h.offsetWidth>0 && h.offsetHeight>0 && h.textContent===%q})()`, title)
 				if err := chromedp.Run(ctx, chromedp.Evaluate(expr, &visible)); err != nil || !visible {
@@ -757,10 +726,10 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 	}
 	capture("workspace-1280-compact-home")
 
-	// Submit through the real dialog and reopen from another page while pending.
+	// Submit inline and reopen from another page while pending.
 	const ready = `(()=>{const d=document.querySelector('[data-ask-frame]').contentDocument;return d?.readyState==='complete' && !!d.querySelector('#command-form')})()`
 	const submit = `(text=>{
-		const doc=document.querySelector('[data-ask-frame]').contentDocument;
+		const doc=document.querySelector('[data-ask-panel]').open?document.querySelector('[data-ask-frame]').contentDocument:document;
 		const form=doc.querySelector('#command-form'), input=doc.querySelector('#command-input');
 		window.accepted=false;
 		form.addEventListener('message-accepted',()=>window.accepted=true,{once:true});
@@ -771,11 +740,21 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 	if err := chromedp.Run(ctx,
 		emulation.SetDeviceMetricsOverride(390, 900, 1, true),
 		chromedp.Navigate(srv.URL+"/home"),
-		chromedp.Click("[data-home-prompt] [data-ask-open]", chromedp.ByQuery),
-		chromedp.Poll(ready, nil),
-		chromedp.Evaluate(submit+`('First quick question')`, nil),
+		chromedp.Click("#command-input", chromedp.ByQuery),
+		chromedp.Evaluate(submit+`('Inline preview')`, nil),
 		chromedp.Poll(`window.accepted===true`, nil),
-		chromedp.Click("[data-ask-close]", chromedp.ByQuery),
+	); err != nil {
+		t.Fatalf("submit Home preview: %v", err)
+	}
+	thread.Add(thread.Message{Account: owner, Thread: thread.Root(owner).ID, Role: thread.RoleAgent, Text: "**Inline answer**"})
+	if err := chromedp.Run(ctx,
+		chromedp.Poll(`document.querySelector('.home-exchange .answer strong')?.textContent==='Inline answer' && !document.querySelector('#send').disabled && !document.querySelector('[data-ask-panel]').open`, nil),
+		chromedp.Click("[data-dismiss-answer]", chromedp.ByQuery),
+		chromedp.Poll(`document.querySelector('.home-exchange').offsetHeight===0`, nil),
+		chromedp.Evaluate(submit+`('First quick question')`, nil),
+		chromedp.Poll(`window.accepted && !document.querySelector('[data-ask-panel]').open && document.querySelector('.home-exchange').offsetHeight>60 && document.querySelector('#responses .request').textContent.includes('First quick question') && document.querySelector('#responses').getBoundingClientRect().top>document.querySelector('#command-input').getBoundingClientRect().bottom`, nil),
+		chromedp.Click("[data-dismiss-answer]", chromedp.ByQuery),
+		chromedp.Poll(`document.querySelector('.home-exchange').offsetHeight===0`, nil),
 		chromedp.Navigate(srv.URL+"/apps"),
 		chromedp.Click(".ask-trigger", chromedp.ByQuery),
 		chromedp.Poll(ready, nil),
@@ -812,7 +791,7 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 		chromedp.Click("[data-ask-close]", chromedp.ByQuery),
 		chromedp.Poll(`location.pathname==='/apps' && !document.querySelector('[data-ask-panel]').open`, nil),
 		chromedp.Navigate(srv.URL+"/home"),
-		chromedp.Poll(`!document.querySelector('[data-ask-frame]').hasAttribute('src') && !document.body.textContent.includes('First quick question')`, nil),
+		chromedp.Poll(`!document.querySelector('[data-ask-frame]').hasAttribute('src') && !document.querySelector('#responses').textContent.includes('First quick question')`, nil),
 		chromedp.Click(".ask-trigger", chromedp.ByQuery),
 		chromedp.Poll(ready, nil),
 		chromedp.Poll(`['First quick question','First answer','Second quick question'].every(s=>document.querySelector('[data-ask-frame]').contentDocument.querySelector('#responses').textContent.includes(s))`, nil),

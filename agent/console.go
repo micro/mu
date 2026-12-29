@@ -312,7 +312,7 @@ func consoleBody(owner, selected, session, agentName, description, initial, head
 		}
 	}
 
-	prompt := `<div class="prompt-panel"><div class="prompt-welcome"><h1>` + html.EscapeString(agentName) + `</h1>` + description + `</div><form id="command-form" data-path="` + html.EscapeString(basePath) + `" data-account="` + html.EscapeString(owner) + `" data-thread="` + html.EscapeString(session) + `" data-pending="` + fmt.Sprint(session != "" && Pending(owner, session)) + `" data-agent="` + html.EscapeString(selected) + `" data-agent-name="` + html.EscapeString(agentName) + `"><label class="sr-only" for="command-input">Message</label><div class="composer"><textarea id="command-input" rows="1" maxlength="8000" placeholder="` + html.EscapeString(placeholder) + `" required></textarea><button id="send" type="submit" aria-label="Send message">` + button + `</button></div><p id="status" role="status"></p>` + `</form></div>`
+	prompt := `<div class="prompt-panel"><div class="prompt-welcome"><h1>` + html.EscapeString(agentName) + `</h1>` + description + `</div>` + commandForm(owner, selected, session, agentName, basePath, placeholder, button, false) + `</div>`
 	if !app.AgentIsReady() {
 		action := ""
 		if account, err := auth.GetAccount(owner); err == nil && account.Admin {
@@ -357,4 +357,20 @@ func RecentConversation(owner, selected string) *thread.Thread {
 		}
 	}
 	return recent
+}
+
+// HomeComposer shares the root conversation and submission path but starts
+// with an empty display. Opening Home never fetches conversation history.
+func HomeComposer(owner string) string {
+	if !app.AgentIsReady() {
+		return `<button type="button" class="ask-home-trigger" data-ask-open aria-haspopup="dialog" aria-controls="micro-chat">Ask Micro…</button>`
+	}
+	form := commandForm(owner, "", thread.Root(owner).ID, "Micro", Path(owner, ""), "Ask Micro…", `<span aria-hidden="true">↑</span>`, true)
+	return `<div class="conversation is-active home-ask">` + form + `
+ <div class="home-exchange"><div><div class="home-exchange-actions"><button type="button" data-ask-open aria-haspopup="dialog" aria-controls="micro-chat">Full chat</button><button type="button" data-dismiss-answer aria-label="Dismiss answer">×</button></div>
+ <div id="responses" role="log" aria-label="Quick questions"></div></div></div></div>`
+}
+
+func commandForm(owner, selected, session, agentName, basePath, placeholder, button string, inline bool) string {
+	return `<form id="command-form" data-path="` + html.EscapeString(basePath) + `" data-account="` + html.EscapeString(owner) + `" data-thread="` + html.EscapeString(session) + `" data-pending="` + fmt.Sprint(!inline && session != "" && Pending(owner, session)) + `" data-agent="` + html.EscapeString(selected) + `" data-agent-name="` + html.EscapeString(agentName) + `"><label class="sr-only" for="command-input">Message</label><div class="composer"><textarea id="command-input" rows="1" maxlength="8000" placeholder="` + html.EscapeString(placeholder) + `" required></textarea><button id="send" type="submit" aria-label="Send message">` + button + `</button></div><p id="status" role="status"></p>` + `</form>`
 }
