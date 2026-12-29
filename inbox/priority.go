@@ -61,7 +61,7 @@ func priority(w http.ResponseWriter, r *http.Request, owner string, loadGmail fu
 		b.WriteString(`<div class="conversation-list">`)
 	}
 	filter := messageFilter(r)
-	if app.InboxClient(filter) == "" {
+	if filter != "messages" && app.InboxClient(filter) == "" {
 		b.WriteString(waitingHTML(r, owner))
 	}
 	if box == "" && messageFilter(r) == "all" {
@@ -118,6 +118,8 @@ func priority(w http.ResponseWriter, r *http.Request, owner string, loadGmail fu
 				b.WriteString(`<p class="text-muted">No saved conversations. Open a conversation and choose Add to Saved to bookmark it here.</p>`)
 			} else if messageFilter(r) == "sent" {
 				b.WriteString(`<p class="text-muted">Conversations you have sent messages to will appear here.</p>`)
+			} else if filter == "messages" {
+				b.WriteString(`<p class="text-muted">No SMS or WhatsApp conversations.</p>`)
 			} else if app.InboxClient(filter) != "" {
 				b.WriteString(`<p class="text-muted">No conversations of this type.</p>`)
 			} else if unreadOnly(r) {
@@ -217,7 +219,7 @@ func messageFilter(r *http.Request) string {
 		return f
 	}
 	switch f {
-	case "unread", "saved", "sent":
+	case "messages", "unread", "saved", "sent":
 		return f
 	}
 	return "all"
@@ -229,6 +231,8 @@ func matchesFilter(r *http.Request, t thread.Thread) bool {
 		return t.Client == client
 	}
 	switch filter {
+	case "messages":
+		return t.Client == thread.SMSClient || t.Client == thread.WhatsAppClient
 	case "unread":
 		return thread.Unread(t)
 	case "saved":

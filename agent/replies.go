@@ -19,6 +19,7 @@ import (
 )
 
 type pendingReply struct {
+	Deferred       bool          `json:"deferred,omitempty"`
 	Ref            string        `json:"ref,omitempty"`
 	EnvelopeDigest string        `json:"envelope_digest,omitempty"`
 	MessageRef     string        `json:"message_ref,omitempty"`
@@ -108,7 +109,11 @@ func restoreReplies() error {
 
 // A queued receipt can survive a crash between saving the job and its message.
 func persistReplyMessage(j pendingReply) error {
-	if thread.Add(thread.Message{Account: j.Account, Thread: j.Thread, Role: thread.RolePerson, Text: j.Text, Ref: replyMessageRef(j), At: j.Created}) == "" {
+	at := j.Created
+	if j.Deferred {
+		at = time.Now().UTC()
+	}
+	if thread.Add(thread.Message{Account: j.Account, Thread: j.Thread, Role: thread.RolePerson, Text: j.Text, Ref: replyMessageRef(j), At: at}) == "" {
 		return errNoConversation
 	}
 	return thread.Flush()
@@ -163,11 +168,12 @@ func submitReply(accountID, threadID, text, ref string, context ClientContext) e
 		if j.Digest != hex.EncodeToString(digest[:]) || (j.EnvelopeDigest != "" && j.EnvelopeDigest != replyEnvelope(text, t.Agent, context.Voice)) {
 			return fmt.Errorf("message identifier already used")
 		}
-		if j.State == "queued" {
+		if j.State == "queued" && !j.Deferred {
 			return persistReplyMessage(j)
 		}
 		return thread.Flush()
 	}
+	deferred := false
 	total, own := 0, 0
 	for key, j := range replies.jobs {
 		if j.State == "done" {
@@ -180,7 +186,7 @@ func submitReply(accountID, threadID, text, ref string, context ClientContext) e
 		if j.Account == accountID {
 			own++
 			if j.Thread == threadID {
-				return fmt.Errorf("a reply is already pending in this conversation")
+				deferred = true
 			}
 		}
 	}
@@ -195,7 +201,7 @@ func submitReply(accountID, threadID, text, ref string, context ClientContext) e
 		return err
 	}
 	digest := sha256.Sum256([]byte(text))
-	j := pendingReply{Ref: ref, EnvelopeDigest: replyEnvelope(text, t.Agent, context.Voice), Context: context, Digest: hex.EncodeToString(digest[:]), ID: id, Account: accountID, Thread: threadID, Text: text, Agent: t.Agent, State: "queued", Created: time.Now().UTC()}
+	j := pendingReply{Deferred: deferred, Ref: ref, EnvelopeDigest: replyEnvelope(text, t.Agent, context.Voice), Context: context, Digest: hex.EncodeToString(digest[:]), ID: id, Account: accountID, Thread: threadID, Text: text, Agent: t.Agent, State: "queued", Created: time.Now().UTC()}
 	if strings.HasPrefix(ref, "<") && strings.HasSuffix(ref, ">") && !strings.ContainsAny(ref, "\r\n ") && len(ref) <= 998 {
 		j.MessageRef = ref
 	}
@@ -204,9 +210,12 @@ func submitReply(accountID, threadID, text, ref string, context ClientContext) e
 		delete(replies.jobs, id)
 		return err
 	}
-	// The worker cannot start until the message is visible and flushed.
-	if err := persistReplyMessage(j); err != nil {
-		return err
+	// A follow-up belongs after the preceding answer. Keep it only in the
+	// durable queue until its turn so it cannot leak into earlier history.
+	if !deferred {
+		if err := persistReplyMessage(j); err != nil {
+			return err
+		}
 	}
 	select {
 	case replyReady <- struct{}{}:

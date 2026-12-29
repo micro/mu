@@ -92,6 +92,35 @@ func TestReplyQueueRecovery(t *testing.T) {
 			t.Fatalf("false interruption: %+v", msgs)
 		}
 	})
+	t.Run("follow ups survive restart and wait for earlier history", func(t *testing.T) {
+		replies.jobs = map[string]pendingReply{}
+		th := thread.Open(owner, thread.WebClient, "fifo")
+		for _, text := range []string{"one", "two", "two", "three"} {
+			if err := SubmitReply(owner, th.ID, text, "unique-reference-"+text); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if len(thread.Messages(owner, th.ID, 0)) != 1 {
+			t.Fatal("future message exposed")
+		}
+		replies.jobs = nil
+		if err := restoreReplies(); err != nil {
+			t.Fatal(err)
+		}
+		for i, want := range []string{"one", "two", "three"} {
+			called := false
+			processReply(func(r AskRequest) (Answer, error) {
+				called = true
+				if r.Text != want || len(thread.Messages(owner, th.ID, 0)) != 2*i+1 {
+					t.Fatalf("wrong turn %s", r.Text)
+				}
+				return Answer{Text: "ok"}, AnsweredOnce(owner, th.ID, "ok", "", r.AnswerRef)
+			})
+			if !called {
+				t.Fatal("no turn")
+			}
+		}
+	})
 	t.Run("deduplicated acceptance", func(t *testing.T) {
 		replies.jobs = map[string]pendingReply{}
 		th := thread.Open(owner, thread.WebClient, "retry")

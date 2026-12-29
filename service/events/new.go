@@ -37,6 +37,6 @@ func eventForm(csrf string, draft *Draft) string {
  <label class="field-label">Title<input type="text" name="title" required maxlength="140" placeholder="What is happening?" value="`+html.EscapeString(title)+`"></label>
  <label class="field-label">Date and time<input type="datetime-local" name="whenlocal" required></label>
 	<label class="field-label">Note (optional)<textarea name="note" rows="3" maxlength="280">`+html.EscapeString(note)+`</textarea></label>
-	<div class="form-actions"><button type="submit">Schedule</button><a href="`+html.EscapeString(cancel)+`" class="btn btn-quiet">Cancel</a></div>
+	<div class="form-actions"><button type="submit">Schedule</button><a href="`+html.EscapeString(cancel)+`" class="link-button">Cancel</a></div>
  </form>`)
 }

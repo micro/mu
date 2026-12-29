@@ -33,7 +33,7 @@ import (
 // import TestNoServiceImportsTheAccount forbids, wearing a function variable.
 func SignedOut() string {
 	return `<div class="card page-stack">` +
-		`<p class="form-actions"><a href="/login" class="btn">Sign in</a> <a href="/signup" class="btn btn-secondary">Sign up</a></p></div>`
+		`<p class="form-actions"><a href="/login" class="btn">Sign in</a> <a href="/signup" class="link-button">Sign up</a></p></div>`
 }
 
 // Page renders the signed-in wallet.

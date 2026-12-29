@@ -616,5 +616,5 @@ func publicInbox() string {
 <article class="record-card"><h2>Keep conversations together</h2><p>Read messages, follow replies and return to conversations with your assistants.</p></article>
 <article class="record-card"><h2>Find what matters</h2><p>See unread messages and save conversations you want to come back to.</p></article>
 <article class="record-card"><h2>Follow up with Micro</h2><p>Continue a conversation with your assistant and keep its responses alongside your messages.</p></article>
-</div><div class="form-actions"><a class="btn btn-primary" href="/login?redirect=%2Finbox">Sign in to your inbox</a><a class="btn" href="/signup">Create an account</a></div>`
+</div><div class="form-actions"><a class="btn btn-primary" href="/login?redirect=%2Finbox">Sign in to your inbox</a><a class="link-button" href="/signup">Create an account</a></div>`
 }

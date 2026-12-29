@@ -3,6 +3,7 @@ package app
 import (
 	"context"
 	"fmt"
+	"github.com/chromedp/cdproto/input"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -196,10 +197,10 @@ func TestResponsiveRuntimeNavigation(t *testing.T) {
 		}
 		if err := chromedp.Run(ctx,
 			chromedp.Evaluate(`(()=>{const input=document.querySelector('#command-input');input.value='';input.dispatchEvent(new Event('input',{bubbles:true}))})()`, nil),
-			chromedp.SendKeys("#command-input", "First line"+kb.Enter+"Second line"),
+			chromedp.SendKeys("#command-input", "First line"), chromedp.KeyEvent(kb.Enter, chromedp.KeyModifiers(input.ModifierShift)), chromedp.SendKeys("#command-input", "Second line"),
 			chromedp.Evaluate(`document.querySelector('#command-input').value==='First line\nSecond line'`, &valid),
 		); err != nil || !valid {
-			t.Fatalf("width %d: Enter must preserve the multiline draft: %v", width, err)
+			t.Fatalf("width %d: Shift+Enter must preserve the multiline draft: %v", width, err)
 		}
 	}
 }

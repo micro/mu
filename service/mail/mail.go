@@ -1325,11 +1325,11 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 		}
 		navigation.WriteString(`<option value="` + folder.value + `"` + selected + `>` + folder.label + `</option>`)
 	}
-	navigation.WriteString(`</select><noscript><button>Open</button></noscript></form><a class="btn" href="/mail?compose=true">Compose</a><a class="btn btn-quiet" href="` + SettingsURL + `">Mail settings</a>`)
+	navigation.WriteString(`</select><noscript><button>Open</button></noscript></form><a class="btn btn-primary" href="/mail?compose=true">Compose</a><a class="link-button" href="` + SettingsURL + `">Mail settings</a>`)
 
 	readAction := ""
 	if unreadCount > 0 && view != "sent" && view != "filtered" {
-		readAction = `<form method="POST" action="/mail" class="form-action section-actions">` + app.CSRFField(auth.CSRFToken(r)) + `<input type="hidden" name="action" value="mark_read"><input type="hidden" name="all" value="true"><button type="submit" class="btn btn-quiet">Mark all as read</button></form>`
+		readAction = `<form method="POST" action="/mail" class="form-action section-actions">` + app.CSRFField(auth.CSRFToken(r)) + `<input type="hidden" name="action" value="mark_read"><input type="hidden" name="all" value="true"><button type="submit" class="link-button">Mark all as read</button></form>`
 	}
 	navigation.WriteString(readAction + `</div>`)
 	// Search bar

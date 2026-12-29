@@ -548,8 +548,8 @@ if(inline){
  });
  card.addEventListener('keydown',e=>{if(e.key==='Escape'&&log.childElementCount)dismiss();});
  form.addEventListener('submit',()=>{
-   if(busy||!input.value.trim())return;
-   if(dismissed)log.replaceChildren();
+   if(!input.value.trim())return;
+   if(dismissed&&!busy)log.replaceChildren();
    dismissed=false;exchange.inert=false;input.placeholder='Reply to Micro…';
    requestAnimationFrame(resizeExchange);
    if(matchMedia('(max-width:700px)').matches)input.blur();
@@ -563,7 +563,7 @@ function anchorQuestion(){
 }
 if(!root&&conversation.classList.contains('is-active'))requestAnimationFrame(anchorQuestion);
 const home=document.querySelector('[data-home-workspace]');
-let busy=false,thread=form.dataset.thread||'';
+let busy=0,thread=form.dataset.thread||'';
 let viewVersion=0,navigationVersion=0,navigating=false,submission=null,currentURL=location.pathname+location.search;
 const scrollPositions=new Map();
 function remember(title){
@@ -659,26 +659,33 @@ async function waitForAnswer(answer,messageID,version=viewVersion,targetThread=t
  }
 }
 async function assistant(command,answer,version){
+ const room=form.currentRoom?.(),inboxID=form.inboxSelection?.();
+ const previous=submission;
+ // Serialize acceptance only. Each response is polled by its own receipt.
+ const accepted=submission=(async()=>{
+ if(previous)await previous;
+ if(version!==viewVersion)throw Error('Conversation changed.');
 
 
  const key=receiptKey();
  if(!receipt||receipt.text!==command||receipt.thread!==thread)receipt=savedReceipt(key);
- if(!receipt||receipt.text!==command||receipt.thread!==thread)receipt={text:command,thread,id:crypto.randomUUID(),at:Date.now(),room:form.currentRoom?.(),inboxID:form.inboxSelection?.()};
+ if(!receipt||receipt.text!==command||receipt.thread!==thread)receipt={text:command,thread,id:crypto.randomUUID(),at:Date.now(),room,inboxID};
  try{sessionStorage.setItem(key,JSON.stringify(receipt));}catch{}
  const pendingReceipt=receipt;
- submission=(async()=>{
   const response=await fetch('/agent',{method:'POST',credentials:'same-origin',signal:AbortSignal.timeout(15000),headers:{'Content-Type':'application/json',Accept:'application/vnd.micro.queued+json','X-CSRF-Token':decodeURIComponent((document.cookie.match(/(?:^|; )csrf_token=([^;]+)/)||[])[1]||'')},body:JSON.stringify({prompt:command,context:pendingReceipt.room?{room:pendingReceipt.room,inbox_id:pendingReceipt.inboxID}:undefined,context_id:pendingReceipt.thread,agent:form.dataset.agent||'',message_id:pendingReceipt.id})});
   if(!response.ok)throw Error(await failure(response));
   const result=await response.json();thread=result.thread;remember(result.title);receipt=null;try{sessionStorage.removeItem(key);}catch{}form.dispatchEvent(new Event('message-accepted'));
+ return pendingReceipt;
  })();
- try{await submission;}finally{submission=null;}
+ let pendingReceipt;
+ try{pendingReceipt=await accepted;}finally{if(submission===accepted)submission=null;}
  if(version!==viewVersion)return;
  status.textContent='';
  await waitForAnswer(answer,pendingReceipt.id,version,thread);
 }
 function byline(name){const row=document.createElement('div');row.className='ib-from metadata-row';const who=document.createElement('span');who.className='ib-who-l';who.textContent=name;const at=document.createElement('time');at.className='ib-at';const now=new Date();at.dateTime=now.toISOString();at.title=now.toLocaleString();at.textContent=now.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});row.append(who,at);return row;}
 async function run(command){
- if(busy||navigating||!command.trim())return;busy=true;send.disabled=true;status.textContent='';input.value='';
+ if(navigating||!command.trim())return;busy++;status.textContent='';input.value='';
  // Home keeps using the same thread for each turn.
  const version=viewVersion,first=!conversation.classList.contains('is-active');sizeInput();
  if(first){conversation.classList.add('is-active');if(!document.querySelector('[data-home-workspace]')&&document.querySelector('[data-home-overview]')){document.querySelectorAll('[data-home-overview]').forEach(el=>el.remove());document.querySelector('#page-title')?.remove();document.body.classList.replace('document-page','command-page');document.title='Micro';}}
@@ -687,16 +694,16 @@ async function run(command){
  const turn=document.createElement('section');turn.className='turn';
  const response=document.createElement('div');response.className='answer';response.append(byline(form.dataset.agentName||'Micro'));const answer=document.createElement('div');answer.className='message-body';answer.setAttribute('aria-live','polite');answer.textContent='Working…';response.append(answer);turn.append(response);log.append(question,turn);
  requestAnimationFrame(anchorQuestion);
- try{await assistant(command,answer,version);if(version===viewVersion)status.textContent='';}catch(error){if(version===viewVersion){answer.textContent=error.message;answer.classList.add('error');status.textContent='Message not confirmed.';if(receipt&&!input.value)input.value=command;}}finally{if(version===viewVersion){busy=false;send.disabled=false;sizeInput();}}
+ try{await assistant(command,answer,version);if(version===viewVersion)status.textContent='';}catch(error){if(version===viewVersion){answer.textContent=error.message;answer.classList.add('error');status.textContent='Message not confirmed.';if(receipt?.text===command&&!input.value)input.value=command;}}finally{if(version===viewVersion){busy--;sizeInput();}}
 }
 function resumePending(){
 if(thread&&form.dataset.pending==='true'){
  const version=viewVersion;
- busy=true;send.disabled=true;status.textContent='';
+ busy++;status.textContent='';
  const response=document.createElement('div');response.className='answer';response.append(byline(form.dataset.agentName||'Micro'));
  const answer=document.createElement('div');answer.className='message-body';answer.setAttribute('aria-live','polite');answer.textContent='Working…';response.append(answer);
  const turn=document.createElement('section');turn.className='turn';turn.append(response);log.append(turn);
- waitForAnswer(answer,undefined,version,thread).then(()=>{if(version===viewVersion)status.textContent='';}).catch(error=>{if(version===viewVersion){answer.textContent=error.message;answer.classList.add('error');status.textContent='';}}).finally(()=>{if(version===viewVersion){busy=false;send.disabled=false;}});
+ waitForAnswer(answer,undefined,version,thread).then(()=>{if(version===viewVersion)status.textContent='';}).catch(error=>{if(version===viewVersion){answer.textContent=error.message;answer.classList.add('error');status.textContent='';}}).finally(()=>{if(version===viewVersion){busy--;}});
 }
 }
 resumePending();
@@ -744,7 +751,7 @@ async function navigateThread(url,push=true){
   if(!nextForm||!nextLog||nextForm.dataset.account!==form.dataset.account)throw Error('Sign in again to continue.');
   form.dispatchEvent(new Event('thread-leaving'));
   scrollPositions.set(currentURL,log.scrollTop);
-  viewVersion++;busy=false;send.disabled=false;receipt=null;
+  viewVersion++;busy=0;send.disabled=false;receipt=null;
   thread=nextForm.dataset.thread||'';form.dataset.thread=thread;
   if(push)history.pushState(null,'',url.pathname+url.search);else history.replaceState(null,'',url.pathname+url.search);
   currentURL=url.pathname+url.search;
@@ -760,7 +767,7 @@ async function navigateThread(url,push=true){
   form.dispatchEvent(new CustomEvent('thread-changed',{detail:{thread}}));sizeInput();
   resumePending();
   requestAnimationFrame(()=>{if(scrollPositions.has(currentURL))log.scrollTop=scrollPositions.get(currentURL);else anchorQuestion();});
- }catch(error){if(navigation===navigationVersion){if(!push)history.replaceState(null,'',currentURL);status.textContent=error.message;}}finally{if(navigation===navigationVersion){navigating=false;send.disabled=busy;}}
+ }catch(error){if(navigation===navigationVersion){if(!push)history.replaceState(null,'',currentURL);status.textContent=error.message;}}finally{if(navigation===navigationVersion){navigating=false;send.disabled=false;}}
 }
 document.querySelector('.assistant-workspace')?.addEventListener('click',event=>{
  const link=event.target.closest('a');
@@ -771,7 +778,7 @@ document.querySelector('.assistant-workspace')?.addEventListener('click',event=>
 });
 window.addEventListener('popstate',()=>{if(!home&&location.pathname===(form.dataset.path||'/'))navigateThread(new URL(location.href),false);});
 form.addEventListener('submit',e=>{e.preventDefault();run(input.value.trim());});
-input.addEventListener('keydown',e=>{if(e.key==='Enter'&&(inline||e.ctrlKey||e.metaKey)&&!e.shiftKey&&!e.altKey&&!e.isComposing&&e.keyCode!==229){e.preventDefault();form.requestSubmit();}});
+input.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.repeat&&!e.shiftKey&&!e.altKey&&!e.isComposing&&e.keyCode!==229){e.preventDefault();form.requestSubmit();}});
 try{if(!inline&&location.hash){input.value=decodeURIComponent(location.hash.slice(1));history.replaceState(null,'',location.pathname+location.search);}}catch{}
 })();
 
