@@ -25,22 +25,9 @@ func mcpResolverFor(r *http.Request) gwmcp.Resolver {
 		if t.OperatorOnly && !operatorAllowed(r) {
 			continue
 		}
-		props := map[string]interface{}{}
-		var required []string
-		for _, p := range t.Params {
-			props[p.Name] = map[string]interface{}{"type": p.Type, "description": p.Description}
-			if p.Required {
-				required = append(required, p.Name)
-			}
-		}
-		schema := map[string]interface{}{"type": "object", "properties": props}
-		if len(required) > 0 {
-			schema["required"] = required
-		}
-
 		name := t.Name
 		walletOp := t.WalletOp
-		res.Add(gwmcp.Tool{Name: name, Description: t.Description, InputSchema: schema},
+		res.Add(gwmcp.Tool{Name: name, Description: t.Description, InputSchema: ToolSchema(t)},
 			func(ctx context.Context, args map[string]interface{}) (*gwmcp.CallResult, error) {
 				r, _ := ctx.Value(mcpReqKey{}).(*http.Request)
 
@@ -70,7 +57,7 @@ func mcpResolverFor(r *http.Request) gwmcp.Resolver {
 			})
 	}
 	for _, op := range workspaceFor(r) {
-		res.Add(gwmcp.Tool{Name: op.Name, Description: op.Description, InputSchema: ToolSchema(Tool{Params: op.Params})}, func(ctx context.Context, args map[string]any) (*gwmcp.CallResult, error) {
+		res.Add(gwmcp.Tool{Name: op.Name, Description: op.Description, InputSchema: op.InputSchema()}, func(ctx context.Context, args map[string]any) (*gwmcp.CallResult, error) {
 			req, _ := ctx.Value(mcpReqKey{}).(*http.Request)
 			if req == nil {
 				return &gwmcp.CallResult{IsError: true, Text: "Authentication required"}, nil

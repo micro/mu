@@ -9,6 +9,7 @@ import (
 	"mu/internal/thread"
 	pb "mu/proto/assistant/v1"
 	"net/http"
+	"time"
 )
 
 func MUCPOperations() []mucp.Operation {
@@ -18,41 +19,38 @@ func MUCPOperations() []mucp.Operation {
 		{Service: "assistant", Endpoint: "Inbox.MarkRead", Capability: "inbox", Writes: true, Request: func() proto.Message { return &pb.MarkInboxReadRequest{} }, Handle: inboxCall},
 	}
 }
-func inboxItem(t thread.Thread) *pb.InboxItem {
-	return &pb.InboxItem{Id: t.ID, Subject: t.Subject, Channel: t.Client, Unread: t.Updated.After(t.Seen), Held: t.Held, Updated: timestamppb.New(t.Updated), Actions: []string{"Inbox.Read", "Inbox.MarkRead"}}
+func inboxItem(t conversationState) *pb.InboxItem {
+	return &pb.InboxItem{Id: t.ID, Subject: t.Subject, Channel: t.Client, Unread: t.IsUnread, Held: t.Held, Updated: timestamppb.New(t.Updated), Actions: []string{"Inbox.Read", "Inbox.MarkRead"}}
 }
 
-// ClientItems projects account-owned inbox records without internal routing or credentials.
 func ClientItems(owner string, limit int) []*pb.InboxItem {
-	out := []*pb.InboxItem{}
-	for _, t := range thread.List(owner, limit) {
-		out = append(out, inboxItem(t))
+	return clientItems(owner, "all", limit)
+}
+func clientItems(owner, filter string, limit int) []*pb.InboxItem {
+	rows := list(owner, "", filter, limit)
+	out := make([]*pb.InboxItem, 0, len(rows))
+	for _, row := range rows {
+		out = append(out, inboxItem(row.conversationState()))
 	}
 	return out
 }
 func inboxCall(_ http.ResponseWriter, _ *http.Request, owner, _ string, q proto.Message) (proto.Message, error) {
 	switch q := q.(type) {
 	case *pb.ListInboxRequest:
-		items := ClientItems(owner, 0)
+		filter := "all"
 		if q.UnreadOnly {
-			filtered := []*pb.InboxItem{}
-			for _, item := range items {
-				if item.Unread {
-					filtered = append(filtered, item)
-				}
-			}
-			items = filtered
+			filter = "unread"
 		}
+		items := clientItems(owner, filter, 0)
 		page, next, err := mucp.Page(items, q.PageSize, q.PageToken, fmt.Sprintf("%s/inbox/list/%t", owner, q.UnreadOnly))
 		return &pb.ListInboxResponse{Items: page, NextPageToken: next}, err
 	case *pb.ReadInboxRequest:
-		t := thread.Get(owner, q.Id)
-		if t == nil {
-			return nil, api.Fail(404, "not_found", "Inbox item not found")
+		t, messages, err := read(owner, q.Id, 0)
+		if err != nil {
+			return nil, err
 		}
-		messages := thread.Messages(owner, t.ID, 0)
 		page, next, err := mucp.Page(messages, q.PageSize, q.PageToken, owner+"/inbox/read/"+t.ID)
-		out := &pb.ReadInboxResponse{Item: inboxItem(*t), NextPageToken: next}
+		out := &pb.ReadInboxResponse{Item: inboxItem(t), NextPageToken: next}
 		for _, m := range page {
 			role := pb.Role_ROLE_PERSON
 			if m.Role == thread.RoleAgent {
@@ -64,22 +62,11 @@ func inboxCall(_ http.ResponseWriter, _ *http.Request, owner, _ string, q proto.
 		}
 		return out, err
 	case *pb.MarkInboxReadRequest:
-		if thread.Get(owner, q.Id) == nil {
-			return nil, api.Fail(404, "not_found", "Inbox item not found")
-		}
-		if q.Unread {
-			thread.MarkUnread(owner, q.Id)
-		} else {
-			thread.MarkSeen(owner, q.Id)
-		}
-		if err := thread.Flush(); err != nil {
+		t, err := setRead(owner, q.Id, !q.Unread, time.Now().UTC())
+		if err != nil {
 			return nil, err
 		}
-		t := thread.Get(owner, q.Id)
-		if t == nil {
-			return nil, api.Fail(404, "not_found", "Inbox item not found")
-		}
-		return inboxItem(*t), nil
+		return inboxItem(t), nil
 	}
 	return nil, api.Fail(400, "invalid_arguments", "Unknown inbox request")
 }

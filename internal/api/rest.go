@@ -128,10 +128,18 @@ func RequestTool(path string, body []byte) string {
 // do.
 func RESTHandler(w http.ResponseWriter, r *http.Request) {
 	if strings.Trim(strings.TrimPrefix(r.URL.Path, RESTRoot), "/") == "" {
-		restCatalogue(w, r)
+		restCatalogue(w, r, "")
 		return
 	}
 
+	// Discovery uses exactly the same visibility rules as the full index.
+	if r.Method == http.MethodGet && strings.HasPrefix(r.URL.Path, RESTPrefix) {
+		part := strings.TrimSuffix(strings.TrimPrefix(r.URL.Path, RESTPrefix), "/")
+		if part != "" && !strings.Contains(part, "/") {
+			restCatalogue(w, r, part)
+			return
+		}
+	}
 	name := RESTToolName(r.URL.Path)
 	if name == "" {
 		app.RespondError(w, http.StatusNotFound,
@@ -342,21 +350,26 @@ func restStatus(text string, err error) int {
 	}
 }
 
-// restCatalogue lists what can be called, derived from the same specs the tool
-// list is derived from. A client that wants to know what exists asks here
-// rather than reading a document that has to be kept in step.
-func restCatalogue(w http.ResponseWriter, r *http.Request) {
+func actionPath(a service.Action) string {
+	return RESTPrefix + a.Service + "/" + strings.ToLower(a.Method)
+}
+
+func restCatalogue(w http.ResponseWriter, r *http.Request, only string) {
 	catalogueHeaders(w, r)
 	type method struct {
-		Method      string `json:"method"`
-		Path        string `json:"path"`
-		Doc         string `json:"doc,omitempty"`
-		Cost        string `json:"cost,omitempty"`
-		Destructive bool   `json:"destructive,omitempty"`
-		NeedsAuth   bool   `json:"needs_auth"`
+		Method      string         `json:"method"`
+		Tool        string         `json:"tool"`
+		Writes      bool           `json:"writes"`
+		InputSchema map[string]any `json:"input_schema,omitempty"`
+		Path        string         `json:"path"`
+		Doc         string         `json:"doc,omitempty"`
+		Cost        string         `json:"cost,omitempty"`
+		Destructive bool           `json:"destructive,omitempty"`
+		NeedsAuth   bool           `json:"needs_auth"`
 	}
 	type svc struct {
 		Service     string   `json:"service"`
+		Page        string   `json:"page,omitempty"`
 		Description string   `json:"description,omitempty"`
 		Scoped      bool     `json:"scoped"`
 		Methods     []method `json:"methods"`
@@ -364,18 +377,30 @@ func restCatalogue(w http.ResponseWriter, r *http.Request) {
 
 	var out []svc
 	for _, sp := range service.Specs() {
+		if only != "" && sp.Name != only {
+			continue
+		}
 		if tok := auth.TokenFromRequest(r); tok != nil && !tok.AllowsService(sp.Name) {
 			continue
 		}
-		s := svc{Service: sp.Name, Description: sp.Description, Scoped: sp.Scoped}
-		for name, ep := range sp.Endpoints {
+		s := svc{Service: sp.Name, Page: sp.Page, Description: sp.Description, Scoped: sp.Scoped}
+		for _, ep := range sp.Actions() {
 			if ep.Needs == service.Operator && !operatorAllowed(r) {
 				continue
 			}
-			tool := sp.Name + "_" + strings.ToLower(name)
+			tool := ep.Tool
+			var schema map[string]any
+			if only != "" {
+				if t, ok := Lookup(tool); ok {
+					schema = ToolSchema(t)
+				}
+			}
 			s.Methods = append(s.Methods, method{
-				Method:      name,
-				Path:        RESTPrefix + sp.Name + "/" + strings.ToLower(name),
+				Tool:        tool,
+				Writes:      ep.Writes || ep.Destructive,
+				InputSchema: schema,
+				Method:      ep.Method,
+				Path:        actionPath(ep),
 				Doc:         ep.Doc,
 				Cost:        ep.Cost,
 				Destructive: ep.Destructive,
@@ -383,9 +408,17 @@ func restCatalogue(w http.ResponseWriter, r *http.Request) {
 			})
 		}
 		sort.Slice(s.Methods, func(i, j int) bool { return s.Methods[i].Method < s.Methods[j].Method })
+		if only != "" {
+			app.RespondJSON(w, s)
+			return
+		}
 		out = append(out, s)
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].Service < out[j].Service })
 
+	if only != "" {
+		app.RespondError(w, http.StatusNotFound, "Unknown service")
+		return
+	}
 	app.RespondJSON(w, map[string]any{"services": out})
 }

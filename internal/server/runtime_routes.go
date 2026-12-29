@@ -8,12 +8,6 @@ import (
 	"net/http"
 )
 
-func init() {
-	http.HandleFunc("GET /mcp", publicMCPHandler)
-	http.HandleFunc("GET /tools", api.ServiceToolsPageHandler)
-	http.HandleFunc("GET /tools/", api.ToolPageHandler)
-}
-
 // Runtime endpoints always serve services, on both the primary and x402 hosts.
 func publicRESTHandler(w http.ResponseWriter, r *http.Request) {
 	api.RESTHandler(w, api.CredentialRequest(r))

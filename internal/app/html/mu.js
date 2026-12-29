@@ -1164,7 +1164,7 @@ document.querySelector('[data-copy-token]')?.addEventListener('click',async()=>{
       btn.disabled = true;
       var done = function(){ row.remove(); };
       var drop = function(){
-        return fetch('/push/unsubscribe', {
+        return fetch('/notify/unsubscribe', {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',

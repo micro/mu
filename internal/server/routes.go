@@ -34,48 +34,28 @@ import (
 	"mu/internal/imageproxy"
 	"mu/internal/pay"
 	"mu/internal/push"
+	"mu/internal/service"
 	"mu/internal/settings"
 	"mu/internal/setup"
 	"mu/internal/user"
-	"mu/service/alerts"
-	"mu/service/archive"
 	"mu/service/audio"
 	"mu/service/blog"
 	"mu/service/bookmarks"
 	"mu/service/browser"
 	"mu/service/chat"
-	"mu/service/code"
 	"mu/service/contacts"
-	"mu/service/dns"
-	"mu/service/docs"
 	"mu/service/files"
-	"mu/service/flights"
-	"mu/service/food"
 	"mu/service/forms"
-	"mu/service/hazards"
 	"mu/service/images"
-	"mu/service/islam"
 	"mu/service/mail"
 	"mu/service/maps"
-	"mu/service/markets"
-	"mu/service/news"
-	"mu/service/notes"
-	"mu/service/notify"
 	"mu/service/places"
-	"mu/service/prayer"
-	"mu/service/recall"
-	"mu/service/routes"
-	"mu/service/search"
 	"mu/service/shell"
 	"mu/service/sms"
 	"mu/service/social"
 	"mu/service/stream"
-	"mu/service/text"
-	"mu/service/transit"
-	"mu/service/users"
 	"mu/service/video"
 	"mu/service/wallet"
-	"mu/service/weather"
 	"mu/service/web"
 	"mu/studio"
 	"mu/work"
@@ -92,14 +72,13 @@ func authRequired() map[string]bool {
 		"/tools":                      false, // Public — the catalogue, agent lens
 		"/tools/":                     false, // Public — one tool, same as the catalogue
 		"/services":                   false, // Public — the catalogue, person lens
-		"/service/":                   false,
-		"/services/":                  false, // Public — one service, what it is and how to call it
-		"/card/":                      false, // Public — a service rendered at a glance
-		"/usage":                      true,  // Your own calls and spend
-		"/video":                      false, // Public viewing, auth for interactive features
-		"/video/thumb":                false, // Public — thumbnails for the public feed
-		"/news":                       false, // Public viewing, auth for search
-		"/chat":                       false, // Public viewing, auth for chatting
+
+		"/services/":   false, // Public — one service, what it is and how to call it
+		"/card/":       false, // Public — a service rendered at a glance
+		"/video":       false, // Public viewing, auth for interactive features
+		"/video/thumb": false, // Public — thumbnails for the public feed
+		"/news":        false, // Public viewing, auth for search
+		"/chat":        false, // Public viewing, auth for chatting
 		// SASL inside the stream, with an access token — so no session is
 		// required to open it and none would be honoured. See xmpp_ws.go.
 		"/xmpp-websocket":             false,
@@ -171,23 +150,22 @@ func authRequired() map[string]bool {
 		// The token in the link is the credential, the same as /verify: it
 		// arrived at an address only the recipient reads. An unsubscribe link
 		// that asks you to sign in first is not an unsubscribe link.
-		"/mail/unsubscribe":  false,
-		"/logout":            true,
-		"/account":           true,
-		"/report":            true,  // Telling an operator about somebody else's item
-		"/verify":            false, // Public — token in URL is the credential
-		"/token":             true,  // PAT token management
-		"/passkey":           false, // Passkey login/register (auth checked in handler)
-		"/session":           false, // Public - used to check auth status
-		"/api":               false, // Public - API documentation
-		"/admin/flag":        true,
-		"/admin":             true,
-		"/admin/users":       true,
-		"/admin/flagged":     true,
-		"/admin/moderate":    true,
-		"/admin/blocklist":   true,
-		"/admin/spam":        true,
-		"/admin/email":       true,
+		"/mail/unsubscribe": false,
+		"/logout":           true,
+		"/account":          true,
+		"/report":           true,  // Telling an operator about somebody else's item
+		"/verify":           false, // Public — token in URL is the credential
+		"/token":            true,  // PAT token management
+		"/passkey":          false, // Passkey login/register (auth checked in handler)
+		"/session":          false, // Public - used to check auth status
+		"/api":              false, // Public - API documentation
+		"/admin/flag":       true,
+		"/admin":            true,
+		"/admin/users":      true,
+		"/admin/flagged":    true,
+
+		"/admin/spam": true,
+
 		"/admin/mail":        true,
 		"/admin/log":         true,
 		"/admin/config":      true,
@@ -229,17 +207,17 @@ func authRequired() map[string]bool {
 		"/.well-known/mcp-registry-auth": false, // Public - registry domain proof
 		// Public at the door, decided per tool inside. The same answer /mcp
 		// gives, for the same reason: news and weather must not need an account.
-		"/api/v1":  false,
-		"/api/v1/": false,
-		"/agent":   false, // Redirects to the named page; auth checked in handler
-		"/pay/":    false,
-		"/agent/":  false, // /agent/<name> — one agent's page; auth checked in handler
-		"/push/":   true,  // Subscribing this device to notifications (old name)
-		"/notify/": true,  // The same, under the name the feature actually has
-		"/work":    true,
-		"/inbox":   true,  // The mailbox — yours, so it needs a session
-		"/inbox/":  true,  // One alias's mail
-		"/setup":   false, // First-run setup (open only until an admin exists)
+		"/api/v1":        false,
+		"/api/v1/":       false,
+		"/agent":         false, // Redirects to the named page; auth checked in handler
+		"/pay/":          false,
+		"/agent/":        false, // /agent/<name> — one agent's page; auth checked in handler
+		"/push/received": true,  // Subscribing this device to notifications (old name)
+		"/notify/":       true,  // The same, under the name the feature actually has
+		"/work":          true,
+		"/inbox":         true,  // The mailbox — yours, so it needs a session
+		"/inbox/":        true,  // One alias's mail
+		"/setup":         false, // First-run setup (open only until an admin exists)
 	}
 	return authenticated
 }
@@ -255,6 +233,7 @@ func staticSuffixes() []string {
 // registerRoutes attaches every handler to the default mux.
 func registerRoutes() {
 	startDownloadRefresh()
+	registerServicePages(http.DefaultServeMux, service.Specs())
 	http.HandleFunc("/download", DownloadHandler)
 	http.HandleFunc("/download/", DownloadHandler)
 	http.HandleFunc("/whitepaper.pdf", func(w http.ResponseWriter, r *http.Request) {
@@ -264,29 +243,15 @@ func registerRoutes() {
 	http.HandleFunc("/robots.txt", robotsHandler)
 	http.HandleFunc("/sitemap.xml", sitemapHandler)
 	http.HandleFunc("/blog/rss.xml", blogRSSHandler)
-	// Older open pages ask this endpoint whether to use the assistant.
-	// Keep that handshake without restoring keyword execution.
-	http.HandleFunc("/command", func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Cache-Control", "no-store")
-		if r.Method != http.MethodPost {
-			http.NotFound(w, r)
-			return
-		}
-		app.RespondJSON(w, map[string]bool{"assistant": true})
-	})
 	api.Operations = workspaceOperations()
 	http.HandleFunc("/workspace", api.WorkspaceHandler)
 	http.HandleFunc("/services/call/", api.ServiceCallHandler)
 	http.HandleFunc("/work", work.Handler)
 	http.HandleFunc("/work/", work.Handler)
 	// serve video
-	http.HandleFunc("/video", video.Handler)
 	http.HandleFunc("/video/thumb", video.ThumbHandler)
 
-	// serve news
-	http.HandleFunc("/news", news.Handler)
 	// serve chat
-	http.HandleFunc("/chat", chat.Handler)
 	// XMPP for the browser (RFC 7395), so the web page is a carrier of the chat
 	// protocol rather than a second protocol beside it — and host-meta, which is
 	// how a browser finds this endpoint from a domain, since it cannot look up
@@ -294,10 +259,6 @@ func registerRoutes() {
 	http.HandleFunc("/xmpp-websocket", chat.XMPPWebSocketHandler)
 	http.HandleFunc("/.well-known/host-meta.json", chat.WellKnownHostMeta)
 
-	// serve blog (full list)
-	http.HandleFunc("/blog", blog.Handler)
-
-	// serve individual blog post (public, no auth)
 	// Serves ActivityPub JSON-LD when requested via Accept header
 	http.HandleFunc("/blog/post", func(w http.ResponseWriter, r *http.Request) {
 		if r.Method == "GET" && blog.WantsActivityPub(r) {
@@ -321,24 +282,8 @@ func registerRoutes() {
 
 	// moderation queue
 	http.HandleFunc("/admin/flagged", admin.FlaggedHandler)
-	http.HandleFunc("/admin/moderate", func(w http.ResponseWriter, r *http.Request) {
-		target := "/admin/flagged"
-		if r.URL.RawQuery != "" {
-			target += "?" + r.URL.RawQuery
-		}
-		http.Redirect(w, r, target, http.StatusTemporaryRedirect)
-	})
-
-	// mail blocklist management
-	http.HandleFunc("/admin/blocklist", admin.BlocklistMoved)
-
 	// spam filter management
 	http.HandleFunc("/admin/spam", admin.SpamHandler)
-
-	// email log
-	http.HandleFunc("/admin/email", admin.MailLogMoved)
-
-	// external API call log
 
 	// system log
 	http.HandleFunc("/admin/log", admin.LogHandler)
@@ -393,40 +338,17 @@ func registerRoutes() {
 	http.HandleFunc("/stripe/checkout", billing.BalanceHandler)
 	http.HandleFunc("/stripe/success", billing.BalanceHandler)
 
-	// The service is web — searching the open web is one of the things it does,
-	// and a service is named for a domain rather than an action. Its page was
-	// at /search and everything under it at /web/fetch, /web/read,
-	// /web/preview, so one service had its URL tree split in half and was the
-	// only exception to service name == route in the catalogue.
-	//
-	// /search now owns universal local search; old query links still lead to Web.
-	// A real browser, for the pages a fetch cannot read. /browser is the page;
-	// the pictures it takes are at /browser/shot/<id>.png. See service/browser.
-	// A machine of your own, in a container. See service/shell.
-	http.HandleFunc("/shell", shell.Handler)
 	http.HandleFunc("/shell/terminal.js", shell.TerminalScriptHandler)
-	// The address this had until it was renamed. Kept because links to it
-	// exist — in mail this instance has already sent, and in anybody's
-	// bookmarks — and breaking a URL to tidy a name is a bad trade.
-	http.HandleFunc("/browser", browser.Handler)
 	http.HandleFunc("/browser/shot/", browser.ShotHandler)
 
-	http.HandleFunc("/web", web.Handler)
-	// Search composes local account records and the public Archive. Old GET query links redirect to Web.
-	http.HandleFunc("/search", search.Handler)
-
-	// serve web fetch page (fetch and clean a URL)
 	http.HandleFunc("/web/fetch", web.FetchHandler)
 
-	// serve clean reader page for web results
 	// Stopping the copies, from inside one of them. No session: see
 	// service/mail/unsubscribe.go.
 	http.HandleFunc("/mail/unsubscribe", mail.UnsubscribeHandler)
 	http.HandleFunc("/web/read", web.ReadHandler)
 	// A search that has an address. See service/web/shared.go.
 	http.HandleFunc("/web/r/", web.ResultsHandler)
-
-	// serve fact-check page and API
 
 	// Old shared entry URLs resolve to the conversation or optional Services feed.
 	http.HandleFunc("/home", home.Handler)
@@ -454,13 +376,9 @@ func registerRoutes() {
 	// that rendered it. See pricing.go.
 	http.HandleFunc("/pricing", PricingHandler)
 
-	http.HandleFunc("/code", code.Handler)
-	http.HandleFunc("/dns", dns.Handler)
-
 	// first-run setup wizard (open only until an admin exists)
 	http.HandleFunc("/setup", setup.Handler)
 
-	// serve the agent
 	// The inbox is /inbox, and the agent family is /agent*.
 	//
 	// It was /agent for the conversation and /agents for the roster — a
@@ -538,8 +456,6 @@ func registerRoutes() {
 	http.HandleFunc("/agent/modbot/appeal", modbot.AppealHandler)
 	http.HandleFunc("/agent/", agent.Handler)
 	http.HandleFunc("/agents/data", agent.AgentsHandler)
-	// The old path, so a page cached with the previous script keeps working.
-	http.HandleFunc("/agent/agents", agent.AgentsHandler)
 	http.HandleFunc("/agent/new", agent.NewAgentHandler)
 	http.HandleFunc("/agent/run", agent.RunHandler)
 	http.HandleFunc("/agent/run/catalogue", agent.CatalogueHandler)
@@ -547,36 +463,11 @@ func registerRoutes() {
 	http.HandleFunc("/agent/pending", agent.PendingHandler)
 
 	// serve mail inbox
-	http.HandleFunc("/mail", mail.Handler)
 	http.HandleFunc("/.well-known/jmap", mail.JMAPHandler)
 	http.HandleFunc("/mail/jmap", mail.JMAPHandler)
 	http.HandleFunc("/mail/jmap/", mail.JMAPHandler)
 
-	// serve markets page
-	http.HandleFunc("/markets", markets.Handler)
-	http.HandleFunc("/text", text.Handler)
-	http.HandleFunc("/food", food.Handler)
-	http.HandleFunc("/transit", transit.Handler)
-	// The basemap under anything spatial. /maps is the page; the images are at
-	// /tiles/<style>/<z>/<x>/<y>.png, which is the shape every map library
-	// takes and the only shape any of them take. See service/maps.
-	//
-	// Everything the service serves lives under the service's route, which is
-	// what "service name == route" means and what /apps/<slug>/icon.svg already
-	// does. The tile path was left at /tiles when the service was renamed, on
-	// the argument that map configs somewhere point at it — a guess about a
-	// service days old, which bought a top-level route with no service behind
-	// it.
-	//
-	// /tiles/ still answers, permanently redirected. Browsers and map libraries
-	// cache a 301, so a config that has not been updated costs one extra round
-	// trip and then stops costing anything.
-	http.HandleFunc("/maps", maps.Handler)
 	http.HandleFunc("/maps/", maps.TileHandler)
-	// What you have, and the key that can spend it. One destination: x402 is a
-	// substrate and a substrate does not get a page of its own, the same way
-	// SMTP has none and its connect details are a section under /inbox.
-	http.HandleFunc("/wallet", billing.Wallet)
 	// Taking your key with you. A page action and never a tool: an agent that
 	// can read a private key is a prompt injection away from posting it
 	// somewhere. It re-checks the password, so it is not in authRequired()
@@ -590,28 +481,15 @@ func registerRoutes() {
 	// Its own route rather than a case in BalanceHandler because it is a POST
 	// that moves money on a chain, and the CSRF and method checks want to be
 	// obvious rather than nested three switches deep.
-	http.HandleFunc("/wallet/convert", billing.ConvertUSDC)
 	http.HandleFunc("/account/convert", billing.ConvertUSDC)
 	http.HandleFunc("/account/crypto", billing.CryptoHandler)
 	// The money actions. account/ owns them because it owns the ledger.
 	http.HandleFunc("/wallet/", billing.BalanceHandler)
 	http.HandleFunc(imageproxy.Path, imageproxy.Handler)
-	// Who is here. See service/users: the directory that did not exist, so a
-	// person could sign up alongside a hundred and eighty others and meet none
-	// of them.
-	http.HandleFunc("/users", users.Handler)
-	http.HandleFunc("/groups", groupsHandler)
 	http.HandleFunc("/join", groupJoinHandler)
-	http.HandleFunc("/contacts", contacts.Handler)
-	http.HandleFunc("/docs", docs.Handler)
-	http.HandleFunc("/forms", forms.Handler)
 	http.HandleFunc("/forms/view", forms.PublicHandler)
 	http.HandleFunc("/forms/submit", forms.SubmissionHandler)
 	http.HandleFunc("/forms/received", forms.ReceivedHandler)
-	http.HandleFunc("/notes", notes.Handler)
-	http.HandleFunc("/notify", notify.Handler)
-	// Preserve the complete conversation UI until the SDK app replaces it.
-	http.HandleFunc("/sms", sms.Handler)
 
 	// Twilio posts everything arriving on a Messaging Service to one webhook,
 	// so both paths answer and whichever is configured works.
@@ -621,58 +499,27 @@ func registerRoutes() {
 	// credential, the same as the inbound webhook beside it.
 	http.HandleFunc("/sms/status", sms.StatusHandler)
 	http.HandleFunc("/contacts/", contacts.Handler)
-	taskPage := work.TasksHandler
-	http.HandleFunc("/tasks", taskPage)
-	http.HandleFunc("/tasks/", taskPage)
-	http.HandleFunc("/images", images.Handler)
+
+	http.HandleFunc("/tasks/", work.TasksHandler)
 	http.HandleFunc("/images/daily/", images.DailyImageHandler)
 	http.HandleFunc("/images/file/", images.GeneratedImageHandler)
-	http.HandleFunc("/events", eventsPageHandler)
 	// /files lists a person's files; /files/<id> serves one. A stored file's URL
 	// has to be fetchable by an ordinary HTTP client, or handing someone a link
 	// to it is worthless.
-	http.HandleFunc("/files", files.Handler)
 	http.HandleFunc("/files/", files.Handler)
-	http.HandleFunc("/audio", audio.Handler)
 	http.HandleFunc("/audio/new", audio.Handler)
 	http.HandleFunc("/audio/play/", audio.Handler)
 
 	// serve social page
-	http.HandleFunc("/social", social.Handler)
 	http.HandleFunc("/social/thread", social.ThreadHandler)
 
 	// Stream (console) routes
-	http.HandleFunc("/stream", stream.Handler)
 	http.HandleFunc("/stream/fragment", stream.FragmentHandler)
 
-	// Weather negotiates its forecast page and the existing JSON response.
-	http.HandleFunc("/weather", weather.Handler)
-	http.HandleFunc("/prayer", prayer.Handler)
-	http.HandleFunc("/islam", islam.Handler)
-
-	// Every service answers at its own name. This was the one that did not —
-	// see service/hazards/page.go for how the route went missing.
-	http.HandleFunc("/hazards", hazards.Handler)
-
-	// serve places page
-	http.HandleFunc("/places", places.Handler)
 	http.HandleFunc("/places/", places.Handler)
 
-	// serve weather page
-
-	// serve flights page
-	http.HandleFunc("/flights", flights.Handler)
-
-	// serve routes page
-	http.HandleFunc("/routes", routes.Handler)
-
 	// serve apps
-	http.HandleFunc("/apps", home.AppPage)
 	http.HandleFunc("/apps/", home.AppPage)
-
-	// Writing one. A door onto the apps service rather than a service of its
-	// own: the output is an app, the store is apps, and a service named for an
-	// action would have to import that one to do anything at all.
 
 	// Work is registered above as the delegated execution destination.
 
@@ -835,23 +682,8 @@ func registerRoutes() {
 	// now, every method with its arguments and its price, and a form that makes
 	// the call for real. See internal/api/service_ref.go.
 	http.HandleFunc("/services/", api.ServiceRefHandler)
-	http.HandleFunc("/service/", api.ServiceRefHandler)
-	// What your agents did. Flows were recorded and never served.
-	// Runs belong to the agent, so they live under it and the agent surface
-	// tabs between them. /runs still works — links to it exist.
 	http.HandleFunc("/agent/connect", agent.ConnectHandler)
-	// Search everything you have ever said to an agent. The list of your
-	// conversations is /agent; this is the search over all of them.
-	http.HandleFunc("/recall", recall.Handler)
-	http.HandleFunc("/bookmarks", bookmarks.Handler)
-	http.HandleFunc("/alerts", alerts.Handler)
-	http.HandleFunc("/saved", bookmarks.Handler)
-	http.HandleFunc("/saved/search", bookmarks.Handler)
 	http.HandleFunc("/bookmarks/search", bookmarks.Handler)
-	// And the search over what the instance has collected, which is the other
-	// archive and belongs to nobody.
-	http.HandleFunc("/archive", archive.Handler)
-	// Deleting a conversation. The list of them is the rail on /agent.
 	http.HandleFunc("/agent/session/", inbox.SessionHandler)
 	// Putting a conversation back to unread. Its own path, because /inbox's POST
 	// is the instruction box and the two are not variations of each other.
@@ -867,40 +699,14 @@ func registerRoutes() {
 	// Where you are, which every specialist needs and nothing server-side
 	// held — see account/place.go.
 	http.HandleFunc("/account/place", account.PlaceHandler)
-	// Telling a device something happened while the page is closed.
-	//
-	// Under /notify, which is what this feature is called. It was /push — so the
-	// product had /notify, a service with tools and a page, and /push, four
-	// endpoints doing the same feature under a second name, and nothing said
-	// which was which. One noun. internal/push stays what it is, the mechanism
-	// underneath, the way x402/payment sits under the wallet.
-	//
-	// The old paths still answer. A service worker installed months ago has
-	// "/push/received" compiled into it and will go on posting there until the
-	// browser takes a new copy, and a receipt that 404s is the same silence this
-	// whole feature has been drowning in.
-	for _, p := range []string{"/notify/", "/push/"} {
-		http.HandleFunc(p+"subscribe", push.SubscribeHandler)
-		http.HandleFunc(p+"unsubscribe", push.SubscribeHandler)
-		http.HandleFunc(p+"test", push.SubscribeHandler)
-		http.HandleFunc(p+"received", push.SubscribeHandler)
+	for _, action := range []string{"subscribe", "unsubscribe", "test", "received"} {
+		http.HandleFunc("/notify/"+action, push.SubscribeHandler)
 	}
-	// Two pages that were tabs and are not any more: one listed the same
-	// conversations the rail lists, the other listed the workflow records behind
-	// them. Both are on /agent now — the conversation, and the tools each answer
-	// came from beside the answer.
-	// /runs, /agent/runs and /agent/threads are gone. They were three routes
-	// redirecting to /inbox — the remains of a page listing every workflow
-	// record, prompt by prompt, which was a fourth name on a surface that
-	// already had three. A redirect kept for links that existed is worth
-	// keeping; three of them for one deleted page, long after anything linked
-	// to it, is a route table remembering something nobody does.
+	// Pre-upgrade service workers can still report delivery.
+	http.HandleFunc("/push/received", push.SubscribeHandler)
 	// A service rendered at a glance — see internal/api/card.go.
 	http.HandleFunc("/card", api.CardHandler)
 	http.HandleFunc("/card/", api.CardHandler)
-	// Your own usage — the caller-facing half of /admin/traffic.
-	http.HandleFunc("/usage", account.UsageMoved)
-	http.HandleFunc("/billing", account.BillingMoved)
 	http.HandleFunc("/mcp", publicMCPHandler)
 	http.HandleFunc("/mcp/assistant", assistantPluginHandler)
 

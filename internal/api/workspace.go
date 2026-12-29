@@ -10,6 +10,10 @@ import (
 	"strings"
 )
 
+// InputSchema is shared by Micro and external MCP clients. Both dispatch
+// through Operation.invoke after checking the authority of their caller.
+func (op Operation) InputSchema() map[string]any { return ToolSchema(Tool{Params: op.Params}) }
+
 // Workspace operations are explicitly reviewed for direct assistant and MCP use.
 // Keep service tools and actions that start another agent out of this path.
 func WorkspaceOperation(name string) bool {

@@ -71,10 +71,6 @@ func LogHandler(w http.ResponseWriter, r *http.Request) {
 	app.Respond(w, r, app.Response{Title: "Logs", HTML: `<div class="page-stack log-tables">` + content.String() + `</div>`})
 }
 
-func MailLogMoved(w http.ResponseWriter, r *http.Request) {
-	http.Redirect(w, r, "/admin/log?view=mail", http.StatusSeeOther)
-}
-
 func technicalLogTabs(on string) string {
 	if on != "api" && on != "mail" && on != "x402" {
 		on = ""

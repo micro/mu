@@ -40,7 +40,7 @@ func managementTools(owner string, opts QueryOpts) []gmagent.Option {
 			if !op.Workspace || (opts.inboxReview && op.Name != "inbox_unread" && op.Name != "inbox_read") {
 				continue
 			}
-			props := api.ToolSchema(api.Tool{Params: op.Params})["properties"].(map[string]any)
+			props := op.InputSchema()["properties"].(map[string]any)
 			optsList = append(optsList, gmagent.WithTool(op.Name, op.Description, props, func(_ context.Context, in map[string]any) (string, error) {
 				return api.CallPersonal(owner, op.Name, in)
 			}))

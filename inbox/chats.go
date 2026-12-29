@@ -125,9 +125,15 @@ func sharedChatRows(owner string, unreadOnly bool) []Chat {
 					continue
 				}
 				preview, at := "", c.Created
+				if g.Activity[c.ID].After(at) {
+					at = g.Activity[c.ID]
+				}
 				if len(messages.Messages) > 0 {
 					last := messages.Messages[len(messages.Messages)-1]
-					preview, at = PreviewText(last.Content), last.Timestamp.AsTime()
+					preview = PreviewText(last.Content)
+					if last.Timestamp.AsTime().After(at) {
+						at = last.Timestamp.AsTime()
+					}
 				}
 				if at.IsZero() {
 					at = c.Created

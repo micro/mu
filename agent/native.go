@@ -6,7 +6,6 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"reflect"
 	"sort"
 	"strings"
 	"sync"
@@ -210,17 +209,8 @@ func advertisedToolNames() map[string]string {
 		if spec.Handler == nil {
 			continue
 		}
-		t := reflect.TypeOf(spec.Handler)
-		for t.Kind() == reflect.Ptr {
-			t = t.Elem()
-		}
-		handler := t.Name()
-		if handler == "" {
-			continue
-		}
-		for method := range spec.Endpoints {
-			shown := strings.ToLower(spec.Name + "_" + method)
-			out[shown] = spec.Name + "." + handler + "." + method
+		for _, action := range spec.Actions() {
+			out[action.Tool] = action.Service + "." + action.RPC
 		}
 	}
 	return out

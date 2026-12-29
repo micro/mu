@@ -56,7 +56,8 @@ func RESTReference(w http.ResponseWriter, r *http.Request, example string) {
 		b.WriteString(`<p class="card-desc">Every service method as a plain HTTP call. ` +
 			`JSON in, JSON out, one URL per method.</p>`)
 		b.WriteString(`<pre class="bg-soft p-2 text-sm scroll-x">` +
-			html.EscapeString("GET  "+base+RESTPrefix+"<service>/<method>?arg=value\n"+
+			html.EscapeString("GET  "+base+RESTPrefix+"<service>\n"+
+				"GET  "+base+RESTPrefix+"<service>/<method>?arg=value\n"+
 				"POST "+base+RESTPrefix+"<service>/<method>   {\"arg\":\"value\"}") +
 			`</pre>`)
 		b.WriteString(`<p class="card-meta">` +
@@ -166,8 +167,8 @@ type restMethod struct {
 func restMethods() []restMethod {
 	var out []restMethod
 	for _, sp := range service.Specs() {
-		for name, ep := range sp.Endpoints {
-			tool := sp.Name + "_" + strings.ToLower(name)
+		for _, ep := range sp.Actions() {
+			tool := ep.Tool
 			t, ok := ToolByName(tool)
 			if !ok {
 				continue
@@ -178,9 +179,9 @@ func restMethods() []restMethod {
 			}
 			out = append(out, restMethod{
 				Service:       sp.Name,
-				Method:        name,
+				Method:        ep.Method,
 				Tool:          tool,
-				Path:          RESTPrefix + sp.Name + "/" + strings.ToLower(name),
+				Path:          actionPath(ep),
 				Doc:           ep.Doc,
 				Cost:          cost,
 				Destructive:   ep.Destructive,
