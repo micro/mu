@@ -125,14 +125,6 @@ func TransactionAmount(tx *Transaction) string {
 	return fmt.Sprintf("-%d", abs(tx.Amount))
 }
 
-// QuotaExceededPage renders the quota exceeded message
-func pluralize(n int) string {
-	if n == 1 {
-		return ""
-	}
-	return "s"
-}
-
 func abs(n int) int {
 	if n < 0 {
 		return -n

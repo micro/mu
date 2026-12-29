@@ -59,7 +59,7 @@ Use `protocol` because it defines what an exchange means. A future `network` pac
 | `internal/thread`, `internal/result`, `internal/app` | Existing. Reuse durable messages, typed embeds and the web renderer. |
 | `internal/cli`, `agent`, `work`, `service/apps` | Existing. Supply terminal access, planning, durable work and app storage respectively. |
 
-The current service package includes `MatchCommandsFor`, a matcher for up to four independent read clauses. It is not a pipeline interpreter. Keep phrase matching separate from explicit source. A parse failure must never fall through to model execution. A failed model plan must never fall through to a shell.
+The service package uses `MatchCommandFor` to match a single command. Keep phrase matching separate from explicit source. A parse failure must never fall through to model execution. A failed model plan must never fall through to a shell.
 
 ## Implementation sketch
 

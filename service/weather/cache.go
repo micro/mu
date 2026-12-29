@@ -54,15 +54,6 @@ var (
 	now = time.Now
 )
 
-// resetCache empties the cache. Tests that stand up a fake provider need it:
-// without it, a forecast one test stored is served to the next, which is a real
-// property of the cache and would otherwise show up as a mystery.
-func resetCache() {
-	cacheMu.Lock()
-	weatherHit = map[string]cacheEntry{}
-	cacheMu.Unlock()
-}
-
 // cacheKey rounds a location to the precision the weather is actually reported
 // at, so nearby requests share one answer.
 func cacheKey(kind string, lat, lon float64) string {

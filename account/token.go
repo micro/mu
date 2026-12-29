@@ -5,7 +5,7 @@ import (
 	"errors"
 	htmlpkg "html"
 	"net/http"
-	"sort"
+
 	"strconv"
 	"strings"
 	"time"
@@ -405,13 +405,6 @@ func handleDeleteToken(w http.ResponseWriter, r *http.Request, accountID string)
 		// Redirect back to token page for form submission
 		http.Redirect(w, r, "/account/tokens", http.StatusSeeOther)
 	}
-}
-
-// tokenScopeChoices is every service a token can be confined to, by label.
-func tokenScopeChoices() []service.Spec {
-	specs := service.Specs()
-	sort.Slice(specs, func(i, j int) bool { return specs[i].NavLabel() < specs[j].NavLabel() })
-	return specs
 }
 
 // validScopeNames drops anything that is not a registered service, so a stray

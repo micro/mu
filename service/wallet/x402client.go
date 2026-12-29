@@ -203,11 +203,6 @@ func choosePayableChallenge(body []byte) (x402.PaymentRequirements, map[string]a
 	return x402.PaymentRequirements{}, nil, nil, fmt.Errorf("no payable requirement offered")
 }
 
-func choosePayable(body []byte) (x402.PaymentRequirements, error) {
-	req, _, _, err := choosePayableChallenge(body)
-	return req, err
-}
-
 func challengeError(body []byte) string {
 	var c struct {
 		Error string `json:"error"`

@@ -241,7 +241,6 @@ func wireHooks() {
 	// lands in their real calendar. Only for users with a verified email (e.g.
 	// via Google sign-in) and only when this instance can send mail.
 
-	app.ToolCountFunc = api.ToolCount
 
 	// Mail arriving is a fact on the bus, not a call into the agent.
 	//

@@ -566,17 +566,6 @@ func splitTitleBody(s string) (string, string) {
 	return "", strings.TrimSpace(s)
 }
 
-// renderReflectionPage renders the whole payload: Verse, Saying, Name and
-// Reflection, each with a link to its source on reminder.dev.
-//
-// The headings are the plain words rather than Quran, hadith and name of Allah.
-// The content is unchanged and the links say where each one comes from — a
-// reader who knows the tradition loses nothing, and one who does not is not
-// asked to know it before they can read a line.
-func renderReflectionPage(rd *ReminderData) string {
-	return renderPrayerPage(rd, "verse")
-}
-
 func renderPrayerPage(rd *ReminderData, view string, dates ...string) string {
 	date := ""
 	if len(dates) > 0 {

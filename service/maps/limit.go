@@ -94,11 +94,3 @@ func mayFetch(accountID string) error {
 	b.n++
 	return nil
 }
-
-// forgetFetches drops the counters. Nothing calls it in the server; it is here
-// so a test can start from a known state without reaching into the map.
-func forgetFetches() {
-	coldMu.Lock()
-	defer coldMu.Unlock()
-	coldBuckets = map[string]*bucket{}
-}

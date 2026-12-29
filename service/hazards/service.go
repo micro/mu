@@ -12,7 +12,7 @@ import (
 	"context"
 	"fmt"
 	"html"
-	"strconv"
+
 	"strings"
 	"time"
 
@@ -228,11 +228,4 @@ func Card() string {
 	}
 	b.WriteString(`<p class="hmore"><a href="/services/hazards">All hazards</a></p>`)
 	return b.String()
-}
-
-// trimF renders a magnitude without a trailing zero, so the links read M6+
-// rather than M6.0+.
-func trimF(f float64) string {
-	s := strconv.FormatFloat(f, 'f', -1, 64)
-	return s
 }

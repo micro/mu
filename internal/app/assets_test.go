@@ -17,7 +17,7 @@ func TestShellAssetsUseContentVersions(t *testing.T) {
 		}
 		digest := sha256.Sum256(source)
 		expected := "/" + name + "?v=" + fmt.Sprintf("%x", digest[:8])
-		for _, page := range []string{ConsoleHTML("Home", "", nil), RenderIndex(Index{Title: "Micro"})} {
+		for _, page := range []string{ConsoleHTML("Home", "", nil), PublicConsoleHTML("Micro", "", &DiscoveryMetadata{Title: "Micro"})} {
 			if !strings.Contains(page, expected) {
 				t.Fatalf("shell does not version %s by its contents", name)
 			}

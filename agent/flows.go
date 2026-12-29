@@ -490,31 +490,6 @@ func sessionChain(accountID, anyID string) []*Flow {
 	return chain
 }
 
-// getConversationHistory walks the parent chain from a flow and returns
-// up to maxTurns prior turns in chronological order (oldest first).
-func getConversationHistory(flowID string, maxTurns int) []*Flow {
-	var chain []*Flow
-	seen := map[string]bool{}
-	id := flowID
-	for i := 0; i < maxTurns && id != ""; i++ {
-		if seen[id] {
-			break
-		}
-		seen[id] = true
-		f := getFlow(id)
-		if f == nil {
-			break
-		}
-		chain = append(chain, f)
-		id = f.ParentID
-	}
-	// Reverse to chronological order
-	for i, j := 0, len(chain)-1; i < j; i, j = i+1, j-1 {
-		chain[i], chain[j] = chain[j], chain[i]
-	}
-	return chain
-}
-
 // persistFlows writes the in-memory store to disk. Caller must hold flowMu.
 func persistFlows() error {
 	flows := make([]*Flow, 0, len(flowStore))

@@ -189,10 +189,3 @@ func Shared(id string) (string, []BraveResult, bool) {
 	}
 	return s.Query, s.Results, true
 }
-
-// resetShares is for the tests.
-func resetShares() {
-	shareMu.Lock()
-	defer shareMu.Unlock()
-	shares = map[string]share{}
-}

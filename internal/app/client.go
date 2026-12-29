@@ -300,18 +300,3 @@ func GuestAllowed(r *http.Request) bool {
 	}
 	return allow("ip:"+ip, EnvInt("GUEST_MAX_PER_IP", 30), window) && allow("guest:instance", EnvInt("GUEST_MAX_TOTAL", 100), window)
 }
-
-// resetRates is for the tests, which have to start from nothing.
-func resetRates() {
-	rateMu.Lock()
-	defer rateMu.Unlock()
-	rates = map[string]*rateBucket{}
-}
-
-// resetProxies is for the tests, which have to be able to change TRUSTED_PROXY
-// and have it read again. Kept beside the once it resets, so the coupling is
-// visible from here rather than only from the test file.
-func resetProxies() {
-	proxyOnce = sync.Once{}
-	proxyNets = nil
-}

@@ -17,12 +17,6 @@ import (
 // guards, wallet metering and authenticated execution see the real caller.
 type mcpReqKey struct{}
 
-// mcpResolver builds a go-micro MCP manual resolver from the registered tools.
-// go-micro owns the MCP protocol/transport; mu keeps ownership of which tools
-// exist and how they execute — the per-IP guard, wallet metering and
-// authenticated dispatch ExecuteTool performs. No framework internals are
-// exposed (no store/broker tools).
-func mcpResolver() gwmcp.Resolver { return mcpResolverFor(nil) }
 func mcpResolverFor(r *http.Request) gwmcp.Resolver {
 	res := gwmcp.NewManualResolver()
 	st := mcpToolsFor(r)

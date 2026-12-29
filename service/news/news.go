@@ -376,113 +376,6 @@ func saveHtml(head, content []byte) {
 	app.Log("news", "Saved news.html (%d bytes)", len(newsBodyHtml))
 }
 
-// generateNewsHtml generates fresh HTML from the feed data with current timestamps
-func generateNewsHtml() string {
-	mutex.RLock()
-	defer mutex.RUnlock()
-
-	var content []byte
-	var categories = make(map[string][]*Post)
-
-	// Group canonical posts by category so repeated provider entries collapse on /news.
-	for _, post := range dedupePosts(feed) {
-		categories[post.Category] = append(categories[post.Category], post)
-	}
-
-	// Sort categories
-	var sortedCategories []string
-	for cat := range categories {
-		sortedCategories = append(sortedCategories, cat)
-	}
-	sort.Strings(sortedCategories)
-
-	// Sort posts within each category by timestamp (newest first)
-	for _, posts := range categories {
-		sort.Slice(posts, func(i, j int) bool {
-			return posts[i].PostedAt.After(posts[j].PostedAt)
-		})
-	}
-
-	// Generate HTML for each category
-	for _, cat := range sortedCategories {
-		posts := categories[cat]
-		if len(posts) == 0 {
-			continue
-		}
-
-		content = append(content, []byte(`<div class=section>`)...)
-		content = append(content, []byte(`<hr id="`+cat+`" class="anchor">`)...)
-		content = append(content, []byte(`<h1>`+displayNewsCategory(cat)+`</h1>`)...)
-
-		for _, post := range posts {
-			cleanDescription := strings.TrimSpace(post.Description)
-			if len(cleanDescription) > 300 {
-				cleanDescription = cleanDescription[:300] + "..."
-			}
-
-			link := post.URL
-			if post.ID != "" {
-				link = "/news?id=" + post.ID
-			}
-
-			summary := getSummary(post)
-			summaryLink := ""
-			if post.ID != "" {
-				summaryLink = fmt.Sprintf(` · <a href="/news?id=%s">Read</a>`, post.ID)
-			}
-
-			controls := app.StaticControls("news", post.ID)
-			categoryBadge := ""
-			if post.Category != "" {
-				categoryBadge = fmt.Sprintf(`<div class="category-header"><a href="/news?category=%s" class="category">%s</a></div>`, url.QueryEscape(post.Category), htmlpkg.EscapeString(displayNewsCategory(post.Category)))
-			}
-
-			var val string
-			imgTag := `<img class="cover">`
-			if len(post.Image) > 0 {
-				// Served from here, not from the publisher's CDN — see
-				// internal/imageproxy for why.
-				imgTag = fmt.Sprintf(`<img class="cover" src="%s" onerror="this.hidden=true">`, htmlpkg.EscapeString(imageproxy.URL(post.Image)))
-			}
-			val = fmt.Sprintf(`
-	<div id="%s" class="news">
-	    %s
-	    %s
-	    <div class="blurb">
-	      <a href="%s"><span class="title">%s</span></a>
-	      <span class="description">%s</span>
-	    </div>
-	  <div class="summary">%s%s%s</div>
-				`, post.ID, categoryBadge, imgTag, link, post.Title, cleanDescription, summary, summaryLink, controls)
-
-			val += `</div>`
-			content = append(content, []byte(val)...)
-		}
-
-		content = append(content, []byte(`</div>`)...)
-	}
-
-	searchForm := `<form id="news-search" class="search-bar" action="/news" method="GET">
-  <input id="news-query" name="query" type="text" placeholder="Search...">
-  <button type="submit">Search</button>
-</form>`
-
-	// Get cached headlines
-	mutex.RLock()
-	headlines := headlinesHtml
-	mutex.RUnlock()
-
-	// Get topics header
-	var sortedFeeds []string
-	for name := range feeds {
-		sortedFeeds = append(sortedFeeds, name)
-	}
-	sort.Strings(sortedFeeds)
-	head := app.Head("news", sortedFeeds)
-
-	return fmt.Sprintf(`%s<div id="topics">%s</div><div>%s</div>`, searchForm, head, headlines+string(content))
-}
-
 func loadFeed() {
 	// load the feeds file
 	data, _ := f.ReadFile("feeds.json")
@@ -493,8 +386,6 @@ func loadFeed() {
 	}
 	mutex.Unlock()
 }
-
-func getMetadataPath(uri string) string { return linkmeta.Path(uri) }
 
 func loadCachedMetadata(uri string) (*Metadata, bool) { return linkmeta.Lookup(uri) }
 

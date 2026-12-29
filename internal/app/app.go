@@ -186,13 +186,6 @@ func Respond(w http.ResponseWriter, r *http.Request, resp Response) {
 //go:embed html/*
 var htmlFiles embed.FS
 
-func footerFor(acc *auth.Account) string {
-	if acc != nil {
-		return ""
-	}
-	return `<div id="footer">` + FooterLinks() + `</div>`
-}
-
 func FooterLinks() string {
 	return `<a href="/about">About</a> · <a href="/download">Download</a> · <a href="/privacy">Privacy</a> · <a href="/status">Status</a>`
 }
@@ -477,53 +470,6 @@ func VerifyBanner(r *http.Request) string {
 }
 
 var TopUpConfigured func() bool
-
-func navAdmin(acc *auth.Account) string {
-	if acc == nil || !acc.Admin {
-		return ""
-	}
-	return `<a id="nav-admin" href="/admin"><img src="/admin.svg?` + Version + `"><span class="label">Admin</span></a>`
-}
-
-func navPinned(acc *auth.Account) string {
-	if acc == nil {
-		return ""
-	}
-	pinned := service.Pinned(acc.Pinned)
-	if len(pinned) == 0 {
-		return ""
-	}
-
-	var b strings.Builder
-	b.WriteString(`<div class="nav-group"><div class="nav-heading">Services</div>`)
-	for _, s := range pinned {
-		b.WriteString(`<a href="` + htmlpkg.EscapeString(s.Page) + `">` +
-			`<img src="/` + htmlpkg.EscapeString(s.NavIcon()) + `?` + Version + `">` +
-			`<span class="label">` + htmlpkg.EscapeString(s.NavLabel()) + `</span></a>`)
-	}
-	b.WriteString(`</div>`)
-	return b.String()
-}
-
-func loginBack(here string) string {
-	if here == "" || here == "/" {
-		return ""
-	}
-	return "?redirect=" + url.QueryEscape(here)
-}
-
-func navBottom(acc *auth.Account, here string) string {
-	if acc == nil {
-		return `<a id="nav-login" href="/login` + loginBack(here) + `"><img src="/account.png?` + Version + `"><span class="label">Login</span></a>`
-	}
-	username := htmlpkg.EscapeString(acc.ID)
-
-	return `<details class="nav-account-disclosure"><summary class="nav-me-who" aria-label="Account menu"><img src="/account.png" alt="" aria-hidden="true"><span id="nav-username">@` + username + `</span></summary><div class="nav-account-menu">
-          <a id="nav-account" href="/account"><img src="/account.png?` + Version + `"><span class="label">Account</span></a>
-` + navAdmin(acc) + `
-          <a id="nav-logout" href="/logout"><img src="/logout.png?` + Version + `"><span class="label">Logout</span></a></div></details>
-          <a id="nav-login" href="/login" class="d-none"><img src="/account.png?` + Version + `"><span class="label">Login</span></a>`
-}
 
 func renderWithLang(title, desc, html, lang string, acc *auth.Account) string {
 	if lang == "" {

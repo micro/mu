@@ -236,17 +236,6 @@ func copyFile(from, to string) error {
 	return out.Close()
 }
 
-func indexInto(src, dst string) error {
-	if _, err := os.Stat(filepath.Join(src, "index.db")); err != nil {
-		return nil // no index on this instance
-	}
-	to := filepath.Join(dst, "index.db")
-	if IndexSnapshot != nil {
-		return IndexSnapshot(to)
-	}
-	return copyFile(filepath.Join(src, "index.db"), to)
-}
-
 // skip leaves out what is not worth keeping: the temporary files an atomic
 // write leaves behind, and the copies the data package sets aside — those are
 // already the thing being protected, and backing up a backup doubles the

@@ -229,12 +229,3 @@ func AuthenticateRequest(r *http.Request, host string) (*http.Request, string) {
 	}
 	return r.WithContext(context.WithValue(r.Context(), WalletSignerKey, addr)), addr
 }
-
-// decodeKey parses a hex private key, with or without the 0x.
-func decodeKey(s string) ([]byte, bool) {
-	k, err := hex.DecodeString(strings.TrimPrefix(strings.TrimSpace(s), "0x"))
-	if err != nil || len(k) != 32 {
-		return nil, false
-	}
-	return k, true
-}
