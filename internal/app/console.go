@@ -38,7 +38,7 @@ func shellHTML(title, body string, acc *auth.Account, returnTo ...string) string
 	}
 	links := `<a href="/signup">Signup</a><a href="` + html.EscapeString(login) + `">Login</a>`
 	if acc != nil {
-		links = `<details class="account-menu"><summary aria-label="Account menu" title="` + html.EscapeString(acc.ID) + `">` + Avatar(acc) + `</summary><div class="account-menu-links">` +
+		links = `<button type="button" class="ask-trigger" data-ask-open aria-haspopup="dialog" aria-controls="micro-chat" aria-expanded="false" title="Ask Micro" aria-label="Ask Micro">` + lineIcon("M16 12a4 4 0 1 1-8 0 4 4 0 1 1 8 0M16 8v5.5c0 4.5 6 3.5 6-1.5a10 10 0 1 0-5 8.66") + `<span>Micro</span>` + lineIcon("M6 9l6 6 6-6") + `</button>` + `<details class="account-menu"><summary aria-label="Account menu" title="` + html.EscapeString(acc.ID) + `">` + Avatar(acc) + `</summary><div class="account-menu-links">` +
 			menuLink("/account", "Account", "M4 6h16M4 12h16M4 18h16M8 4v4M16 10v4M10 16v4") +
 			menuLink("/@"+acc.ID, "Profile", "M16 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM4 21v-2a8 5 0 0 1 16 0v2")
 		links += menuLink("/logout", "Logout", "M10 3H4v18h6M10 12h11m-5-5 5 5-5 5") + `</div></details>`
@@ -89,8 +89,7 @@ func shellHTML(title, body string, acc *auth.Account, returnTo ...string) string
 	if acc != nil {
 		recent = RecentContext(acc.ID)
 		assistant = `<style>
-.ask-trigger,.ask-panel-header button{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;padding:0;border:0;background:transparent;color:inherit;box-shadow:none}
-.ask-trigger,.ask-trigger:hover{background:transparent;color:inherit;border-radius:50%;-webkit-tap-highlight-color:transparent}
+.ask-panel-header button{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;padding:0;border:0;background:transparent;color:inherit;box-shadow:none}
 dialog.ask-panel{position:fixed;inset:var(--chat-top,52px) 0 auto auto;padding:0;margin:0;width:min(480px,60vw);height:calc(var(--workspace-height,100dvh) - var(--chat-top,52px) - var(--chat-bottom,0px));max-width:none;max-height:none;box-sizing:border-box;color:inherit;border:0;border-left:1px solid var(--border);border-radius:0;box-shadow:-6px 0 20px rgb(0 0 0 / 6%)}
 .ask-panel-header button[data-room-toggle]{width:auto;margin-inline:auto 4px;font-size:.875rem;padding-inline:8px;color:var(--text-muted)}
 .ask-panel .ask-panel-header{padding:0 4px 0 var(--space-4)}
@@ -173,7 +172,7 @@ var workspaceDestinations = []destination{
 	{"/home", "Home", `M3 10 12 3l9 7M5 9v12h5v-7h4v7h5V9`, false},
 	{"/inbox", "Inbox", `M4 4h16l2 11v5H2v-5L4 4ZM2 15h6l2 3h4l2-3h6`, false},
 	{"/work", "Work", workShape, false},
-	{"/studio", "Studio", studioShape, true},
+	{"/studio", "Studio", studioShape, false},
 	{"/agents", "Agents", `M12 3v3M5 7h14v12H5zM2 11v4M22 11v4M9 12h.01M15 12h.01M9 16h6`, true},
 	{"/services", "Services", servicesShape, true},
 	{"/admin", "Admin", "M12 2 4 5v6c0 5 4 9 8 11 4-2 8-6 8-11V5ZM8 11l3 3 5-5", true},
@@ -184,7 +183,6 @@ func runtimeNavigation(here string, admin bool) string {
 	var b, more strings.Builder
 	moreCurrent := ""
 	b.WriteString(`<nav class="runtime-navigation" aria-label="Main navigation">`)
-	b.WriteString(`<button type="button" class="ask-trigger" data-ask-open aria-haspopup="dialog" aria-controls="micro-chat" aria-expanded="false" title="Ask Micro" aria-label="Ask Micro">` + lineIcon("M16 12a4 4 0 1 1-8 0 4 4 0 1 1 8 0M16 8v5.5c0 4.5 6 3.5 6-1.5a10 10 0 1 0-5 8.66") + `</button>`)
 	for _, item := range workspaceDestinations {
 		if item.path == "/admin" && !admin {
 			continue
