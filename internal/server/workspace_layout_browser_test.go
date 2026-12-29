@@ -348,9 +348,17 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 				); err != nil || !panelReady {
 					t.Fatalf("Home Ask Micro panel and composer must fit at %dpx: %v", width, err)
 				}
-				if err := chromedp.Run(ctx, chromedp.Click("[data-ask-close]", chromedp.ByQuery)); err != nil {
-					t.Fatal(err)
+				if err := chromedp.Run(ctx, chromedp.Click("[data-ask-close]", chromedp.ByQuery),
+					chromedp.Click("[data-ask-update]", chromedp.ByQuery),
+					chromedp.Evaluate(`(()=>{
+ const panel=document.querySelector('[data-ask-panel]'),input=panel.querySelector('iframe').contentDocument.querySelector('#command-input'),update=document.querySelector('[data-ask-update]');
+ if (!panel.open || !input.value || input.value!==update.dataset.askUpdate || update.getBoundingClientRect().bottom>document.querySelector('.ask-home-trigger').getBoundingClientRect().top) return false;
+ input.value='My draft';panel.querySelector('[data-ask-close]').click();update.click();
+ const kept=input.value==='My draft';input.value='';input.dispatchEvent(new Event('input',{bubbles:true}));return kept;
+ })()`, &panelReady), chromedp.Click("[data-ask-close]", chromedp.ByQuery)); err != nil || !panelReady {
+					t.Fatalf("Home update and draft at %dpx: %v", width, err)
 				}
+
 			}
 			if route == "/agents" {
 				var direct bool
