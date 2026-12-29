@@ -119,8 +119,6 @@ dd{margin:0 0 12px;overflow-wrap:anywhere}
 .command-page header{flex-shrink:0}
 .command-page main{flex:1;min-height:0;padding:24px 0 0;display:flex;flex-direction:column;align-items:stretch}
 .conversation{display:flex;flex-direction:column;flex:1;min-width:0;min-height:0}
-.ask-trigger{grid-column:1;justify-self:start}
-.runtime-navigation>.ask-trigger{justify-self:center;align-self:center;min-height:52px;color:var(--text-secondary)}
 .ask-panel{position:fixed;z-index:100;right:var(--page-gutter);bottom:20px;width:min(460px,calc(100vw - 32px));height:min(680px,calc(100dvh - 40px));display:flex;flex-direction:column;background:var(--surface-raised);border:1px solid var(--border);border-radius:var(--card-radius);overflow:hidden}
 .ask-panel[hidden]{display:none}
 .ask-panel[data-loading] iframe{visibility:hidden}
@@ -128,7 +126,7 @@ dd{margin:0 0 12px;overflow-wrap:anywhere}
 @media(prefers-reduced-motion:no-preference){
  dialog.ask-panel[open]{animation:micro-enter .16s ease-out}
  .ask-panel:not([data-loading]) iframe{animation:micro-reveal .12s ease-out}
- @keyframes micro-enter{from{opacity:0;clip-path:inset(0 0 0 12px)}}
+ @keyframes micro-enter{from{opacity:.5;transform:translateX(24px)}}
  @keyframes micro-reveal{from{opacity:0}}
 }
 .ask-panel.is-expanded{inset:12px;width:auto;height:auto}
@@ -1068,6 +1066,12 @@ body.signed-in:has(.room-layout,.conversation-layout)>footer{display:none}
 
 /* Account controls stay compact at every screen width. */
 .desktop-navigation{align-items:center;flex-wrap:nowrap}
+header>.desktop-navigation:has(.ask-trigger){gap:6px}
+header .ask-trigger{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:44px;min-width:44px;padding:0 7px;border:0;background:transparent;box-shadow:none;color:var(--text);font:inherit;font-weight:500;border-radius:10px;white-space:nowrap}
+header .ask-trigger svg:last-child{width:14px;height:14px;stroke-width:2;color:var(--text-secondary)}
+header .ask-trigger[aria-expanded=true] svg:last-child{transform:rotate(180deg)}
+header .ask-trigger:is(:hover,[aria-expanded=true]){background:var(--surface-active);color:inherit;box-shadow:none}
+@media(max-width:420px){header .ask-trigger{padding:0 2px;gap:2px}header>.desktop-navigation:has(.ask-trigger){gap:0}}
 .account-menu{position:relative;flex:none}
 .account-menu>summary{width:44px;height:44px;padding:0;display:flex;align-items:center;justify-content:center;font-weight:var(--font-weight-medium);line-height:1}
 
@@ -1467,7 +1471,8 @@ body.signed-in:has(.room-layout,.conversation-layout)>footer{display:none}
  .runtime-navigation{left:0;right:0;top:auto;bottom:0;width:100%;height:calc(64px + env(safe-area-inset-bottom));grid-template-columns:repeat(5,minmax(0,1fr));align-content:stretch;gap:0;padding:4px max(8px,env(safe-area-inset-right)) calc(4px + env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));border-right:0;border-top:1px solid var(--border)}
  .signed-in{padding-bottom:calc(64px + env(safe-area-inset-bottom))}
  .signed-in>.page,.signed-in>footer{margin-left:0}
- .runtime-navigation a{padding:6px 0;gap:2px;font-size:.7rem}
+ .runtime-navigation a,.runtime-navigation>.runtime-more>summary{padding:6px 0;gap:2px;font-size:.7rem;line-height:16px}
+ .runtime-navigation>.runtime-more>summary{height:100%;box-sizing:border-box}
  .runtime-more{display:block;margin:0!important;min-width:0}
  .signed-in>.page>header{min-height:48px;padding:4px var(--page-gutter)}
  :root{--page-gutter:var(--space-4);--section-gap:20px;--section-padding:var(--space-4)}
@@ -1638,10 +1643,7 @@ body:not(.signed-in) .desktop-navigation{flex-wrap:wrap}
 
 .account-menu>summary{width:auto;min-width:44px;padding:0;gap:8px}
 .account-menu>summary>.account-name{width:auto;height:auto;line-height:1.4}
-.ask-trigger svg,.account-avatar{display:inline-flex;align-items:center;justify-content:center;flex:none;width:30px;height:30px;border-radius:50%}
-.ask-trigger svg{box-sizing:border-box;padding:6px;stroke-width:2;background:var(--surface-raised);border:1px solid var(--card-border)}
-@media (hover:hover){.ask-trigger:hover svg{background:var(--surface)}}
-.ask-trigger:is(:active,[aria-expanded=true]) svg{background:var(--surface-active)}
+.account-avatar{display:inline-flex;align-items:center;justify-content:center;flex:none;width:30px;height:30px;border-radius:50%}
 .account-avatar{background:var(--surface);color:var(--text-secondary);font-size:14px;line-height:1;object-fit:cover}
 
 .account-group>.card+.card{border-top:1px solid var(--border);border-radius:0;margin-top:12px;padding-top:20px}
