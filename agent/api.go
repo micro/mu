@@ -166,6 +166,16 @@ func APIHandler(w http.ResponseWriter, r *http.Request) {
 		app.BadRequest(w, r, "paid sessions cannot use public_only")
 		return
 	}
+	if slug == "" && !req.PublicOnly && req.Session == "" && req.Thread != "" {
+		if th := thread.Get(accountID, req.Thread); th != nil && th.Agent != "" {
+			agentID = th.Agent
+		}
+	}
+	if slug == "" && !req.PublicOnly && req.Session == "" && req.Thread == "" {
+		if id := DefaultAgent(accountID); id != "" {
+			agentID = id
+		}
+	}
 	if err := pay.Check(accountID, agentID, req.Session, req.Thread); err != nil {
 		http.Error(w, err.Error(), http.StatusPaymentRequired)
 		return

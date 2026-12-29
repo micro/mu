@@ -98,7 +98,9 @@ type Agent struct {
 	// A model no provider here serves fails at the model call, minutes later,
 	// on a run somebody is waiting for — and the person who could fix it is
 	// the one who typed it, at the moment they typed it.
-	Model string `json:"model,omitempty"`
+	Model       string `json:"model,omitempty"`
+	ProviderID  string `json:"-"`
+	RemoteTools string `json:"-"`
 	// Description is the one-line the router reads when deciding which agent
 	// should answer.
 	Description string `json:"description,omitempty"`
@@ -360,7 +362,7 @@ func validServices(in []string) []string {
 func fields(a *Agent) map[string]any {
 	return map[string]any{
 		"name": a.Name, "kind": a.Kind, "prompt": a.Prompt,
-		"description": a.Description, "model": a.Model, "profile_public": a.ProfilePublic, "website": a.Website, "booking_url": a.BookingURL, "pay": a.Pay, "pay_secret": a.PaySecret, "app": a.App,
+		"provider_id": a.ProviderID, "remote_tools": a.RemoteTools, "description": a.Description, "model": a.Model, "profile_public": a.ProfilePublic, "website": a.Website, "booking_url": a.BookingURL, "pay": a.Pay, "pay_secret": a.PaySecret, "app": a.App,
 		"token_id": a.TokenID, "services": strings.Join(a.Services, ","),
 		"tag":            a.Tag,
 		"former":         strings.Join(a.Former, ","),
@@ -523,7 +525,7 @@ func fromRecord(owner string, rec userdb.Record) *Agent {
 	a := &Agent{
 		ID: rec.ID, Owner: owner, Name: str("name"), Kind: str("kind"),
 		Prompt: str("prompt"), Description: str("description"), TokenID: str("token_id"),
-		Tag: str("tag"), Model: str("model"),
+		Tag: str("tag"), Model: str("model"), ProviderID: str("provider_id"), RemoteTools: str("remote_tools"),
 	}
 	a.ProfilePublic, _ = rec.Data["profile_public"].(bool)
 	a.PendingReview, _ = rec.Data["pending_review"].(bool)
@@ -696,6 +698,9 @@ func UpdateAgent(owner, id, name, prompt, description string, services []string)
 // the person who could fix it is the one who chose it — at the moment they
 // chose it. See model.Offered.
 func SetModel(owner, id, modelID string) error {
+	return saveChoices(owner, id, modelID, "", nil, false)
+}
+func saveChoices(owner, id, modelID, provider string, tools []string, explicit bool) error {
 	rosterMutation.Lock()
 	defer rosterMutation.Unlock()
 	a := For(owner, id)
@@ -705,6 +710,12 @@ func SetModel(owner, id, modelID string) error {
 	modelID = strings.TrimSpace(modelID)
 	if !model.Offered(modelID) {
 		return fmt.Errorf("this instance cannot run %q — it has no key for a provider that serves it", modelID)
+	}
+	if explicit {
+		a.ProviderID = provider
+		a.RemoteTools = strings.Join(tools, ",")
+	} else if a.ProviderID != "" {
+		return fmt.Errorf("change external model in agent settings")
 	}
 	a.Model = modelID
 	return a.save()

@@ -124,6 +124,17 @@ func AgentsHandler(w http.ResponseWriter, r *http.Request) {
 				_ = json.NewEncoder(w).Encode(map[string]any{"error": "Select at least one valid service"})
 				return
 			}
+			explicit := r.PostFormValue("connections") == "true"
+			if explicit && (auth.TokenFromRequest(r) != nil || !auth.StrictCSRF(r)) {
+				app.Unauthorized(w, r)
+				return
+			}
+			choices, errChoice := ReadChoices(acc.ID, r, explicit)
+			if errChoice != nil {
+				w.WriteHeader(400)
+				_ = json.NewEncoder(w).Encode(map[string]string{"error": errChoice.Error()})
+				return
+			}
 			desc := strings.TrimSpace(r.FormValue("description"))
 			var saved *Agent
 			var secret string
@@ -148,7 +159,7 @@ func AgentsHandler(w http.ResponseWriter, r *http.Request) {
 			// quietly dropped is the failure this whole field exists to stop,
 			// one level up. The agent is saved either way, which is why this
 			// says what did not take rather than claiming nothing did.
-			if err := SetModel(acc.ID, saved.ID, r.FormValue("model")); err != nil {
+			if err := choices.Save(saved.ID); err != nil {
 				w.WriteHeader(http.StatusBadRequest)
 				_ = json.NewEncoder(w).Encode(map[string]any{
 					"error": "Saved, but the model was not: " + err.Error(),
@@ -373,34 +384,7 @@ func NewAgentHandler(w http.ResponseWriter, r *http.Request) {
 	// Options are derived, never listed — see model.Choices. Model ids change
 	// often enough that a hand-written menu is wrong within a month, and the
 	// place it is written down is not the place anybody updates.
-	modelHTML := ""
-	if choices := model.Choices(); len(choices) > 1 {
-		var opts strings.Builder
-		cur := ""
-		if a := For(acc.ID, editID); a != nil {
-			cur = a.Model
-		}
-		// Alphabetical, because a menu is scanned rather than read. The order
-		// model.Choices returns is best-of-each-provider-first, which is a
-		// judgement about quality and tells somebody looking for Sonnet
-		// nothing about where to find it.
-		sort.Slice(choices, func(i, j int) bool { return choices[i].Label < choices[j].Label })
-
-		// The default, named. It said "Instance default", which is a menu entry
-		// that does not say what it selects — on the one screen whose whole
-		// point is knowing which model is running.
-		opts.WriteString(`<option value="">` + html.EscapeString(model.DefaultLabel()) + `</option>`)
-		for _, c := range choices {
-			sel := ""
-			if strings.EqualFold(c.ID, cur) {
-				sel = " selected"
-			}
-			opts.WriteString(`<option value="` + html.EscapeString(c.ID) + `"` + sel + `>` +
-				html.EscapeString(c.Label) + `</option>`)
-		}
-		modelHTML = `<label class="field-label">Model<select class="field field-wide" id="b-model">` + opts.String() + `</select></label>`
-
-	}
+	modelHTML := ConnectionFields(acc.ID, editID)
 
 	// Nothing here asks where it runs.
 	//
@@ -458,7 +442,7 @@ function bSave(e){e.preventDefault();
   // Only when the select is on the page. One provider means no menu, and
   // sending an empty model then would be sending a choice nobody made — which
   // is the same value it already has, but says so on every save.
-  var bm=document.getElementById('b-model');if(bm)b.append('model',bm.value);
+  b.append('connections','true');document.querySelectorAll('#bform input[name=remote]:checked').forEach(el=>b.append('remote',el.value));var bm=document.getElementById('b-model');if(bm)b.append('model',bm.value);
   fetch('/agents/data',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded','X-CSRF-Token':bCsrf()},body:b.toString()})
     .then(function(r){return r.json();}).then(function(a){if(a.error){alert(a.error);return;}
       if(!a.id){location.href='/agents';return;}
@@ -474,4 +458,88 @@ function bSave(e){e.preventDefault();
 </script>`
 
 	app.Respond(w, r, app.Response{Title: title, Description: "Build a custom agent", HTML: b})
+}
+
+func ConnectionFields(owner, editID string) string {
+	modelHTML := ""
+	if choices := model.Choices(); len(choices) > 1 || len(connections(owner).Items) > 0 || For(owner, editID) != nil {
+		var opts strings.Builder
+		cur := ""
+		if a := For(owner, editID); a != nil {
+			cur = a.Model
+			if a.ProviderID != "" {
+				cur = "external:" + a.ProviderID
+			}
+		}
+		// Alphabetical, because a menu is scanned rather than read. The order
+		// model.Choices returns is best-of-each-provider-first, which is a
+		// judgement about quality and tells somebody looking for Sonnet
+		// nothing about where to find it.
+		sort.Slice(choices, func(i, j int) bool { return choices[i].Label < choices[j].Label })
+
+		// The default, named. It said "Instance default", which is a menu entry
+		// that does not say what it selects — on the one screen whose whole
+		// point is knowing which model is running.
+		opts.WriteString(`<option value="">` + html.EscapeString(model.DefaultLabel()) + `</option>`)
+		for _, c := range choices {
+			sel := ""
+			if strings.EqualFold(c.ID, cur) {
+				sel = " selected"
+			}
+			opts.WriteString(`<option value="` + html.EscapeString(c.ID) + `"` + sel + `>` +
+				html.EscapeString(c.Label) + `</option>`)
+		}
+		found := false
+		for _, v := range connections(owner).Items {
+			if v.Model == "" {
+				continue
+			}
+			sel := ""
+			if cur == "external:"+v.ID {
+				sel = " selected"
+				found = true
+			}
+			opts.WriteString(`<option value="external:` + v.ID + `"` + sel + `>` + html.EscapeString(v.Name+" · "+v.Model) + `</option>`)
+		}
+		if strings.HasPrefix(cur, "external:") && !found {
+			opts.WriteString(`<option selected value="external:missing">Disconnected — choose another model</option>`)
+		}
+		modelHTML = `<label class="field-label">Model<select class="field field-wide" id="b-model" name="model">` + opts.String() + `</select></label>`
+
+	}
+
+	return modelHTML + remoteFields(owner, editID)
+}
+
+type Choices struct {
+	owner, modelID, provider string
+	tools                    []string
+	explicit                 bool
+}
+
+func ReadChoices(owner string, r *http.Request, explicit bool) (Choices, error) {
+	choice := Choices{owner: owner, modelID: r.PostFormValue("model"), explicit: explicit}
+	if explicit {
+		c := connections(owner)
+		if strings.HasPrefix(choice.modelID, "external:") {
+			choice.provider = strings.TrimPrefix(choice.modelID, "external:")
+			if v := c.get(choice.provider); v == nil || v.Model == "" {
+				return Choices{}, fmt.Errorf("choose a connected model")
+			}
+			choice.modelID = ""
+		}
+		for _, key := range r.PostForm["remote"] {
+			if !c.hasTool(key) {
+				return Choices{}, fmt.Errorf("tool disconnected")
+			}
+			choice.tools = append(choice.tools, key)
+		}
+	}
+	if !model.Offered(choice.modelID) {
+		return Choices{}, fmt.Errorf("model unavailable")
+	}
+	return choice, nil
+}
+func (c Choices) Save(id string) error {
+	return saveChoices(c.owner, id, c.modelID, c.provider, c.tools, c.explicit)
 }

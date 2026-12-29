@@ -63,7 +63,7 @@ func PublicOperations() []api.Operation {
 				return nil, api.Fail(400, "invalid_arguments", "Prompt must contain 1–8000 bytes")
 			}
 			// An omitted agent continues the conversation with its existing agent.
-			id := ""
+			id := DefaultAgent(account)
 			if req.Thread != "" {
 				t := thread.Get(account, req.Thread)
 				if t == nil {

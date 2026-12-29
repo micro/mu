@@ -743,6 +743,9 @@ func handleQuery(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
+	if !guest && threadID == "" && req.Agent == "" && !strings.Contains(r.Header.Get("Accept"), "application/vnd.micro.queued+json") {
+		req.Agent = DefaultAgent(accountID)
+	}
 	selectedAgent := resolveAgent(accountID, req.Agent)
 	if req.Agent != "" && (guest || selectedAgent == nil) {
 		app.RespondError(w, http.StatusNotFound, "Agent not found")

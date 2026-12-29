@@ -25,12 +25,12 @@ func rootPanelHandler(w http.ResponseWriter, r *http.Request) {
 	auth.SetCSRFCookie(w, r)
 	w.Header().Set("Cache-Control", "private, no-store")
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	root := thread.Root(acc.ID)
+	selected, name, root := defaultConversation(acc.ID)
 	session := root.ID
 	thread.Visit(acc.ID, session)
-	initial := conversationTurns(acc.ID, "", session)
+	initial := conversationTurns(acc.ID, selected, session)
 	state := "conversation is-active"
-	body := consoleBody(acc.ID, "", session, "Micro", "", initial, "", state, Path(acc.ID, ""), auth.CSRFToken(r))
+	body := consoleBody(acc.ID, selected, session, name, "", initial, "", state, Path(acc.ID, selected), auth.CSRFToken(r))
 	body = strings.Replace(body, app.ConversationActivity("/agent?view=activity-status&thread="+url.QueryEscape(session)), "", 1)
 	body = strings.Replace(body, `<form id="command-form"`, `<form id="command-form" data-root="true"`, 1)
 	if err := rootPanelTemplate.Execute(w, htmltemplate.HTML(body)); err != nil {

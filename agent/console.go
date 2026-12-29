@@ -82,6 +82,9 @@ func consoleHandler(w http.ResponseWriter, r *http.Request) {
 	agentDescription := "A personal assistant"
 
 	ref := r.URL.Query().Get("agent")
+	if acc != nil && r.URL.Path == "/agent" && ref == "" && r.URL.Query().Get("session") == "" {
+		selected = DefaultAgent(acc.ID)
+	}
 	if strings.HasPrefix(r.URL.Path, "/agent/") {
 		ref = strings.TrimPrefix(r.URL.Path, "/agent/")
 	}
@@ -365,7 +368,8 @@ func HomeComposer(owner string) string {
 	if !app.AgentIsReady() {
 		return `<button type="button" class="ask-home-trigger" data-ask-open aria-haspopup="dialog" aria-controls="micro-chat">Ask Micro…</button>`
 	}
-	form := commandForm(owner, "", thread.Root(owner).ID, "Micro", Path(owner, ""), "Ask Micro…", `<span aria-hidden="true">↑</span>`, true)
+	selected, name, t := defaultConversation(owner)
+	form := commandForm(owner, selected, t.ID, name, Path(owner, selected), "Ask "+name+"…", `<span aria-hidden="true">↑</span>`, true)
 	return `<div class="conversation is-active home-ask">
  <div class="home-exchange"><div>
  <div id="responses" role="log" aria-label="Quick questions"></div>
