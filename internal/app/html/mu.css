@@ -2115,7 +2115,7 @@ body>.page>header{background:var(--surface-raised)}
 .home-ask .composer:focus-within{border-color:var(--field-focus)}
 .home-ask .composer textarea{padding:11px 10px;min-height:44px;max-height:28dvh;line-height:22px;font-size:16px;box-shadow:none;resize:none;box-sizing:border-box}
 .home-ask .composer button,.home-exchange-actions button{display:grid;place-items:center;min-width:44px;min-height:44px;padding:0;margin:0;color:inherit;background:transparent;box-shadow:none;border:0}
-.home-ask .composer #send{font-size:1.3rem;border-radius:50%;color:white;background:#222}
+.home-ask .composer #send{font-size:1.3rem;border-radius:calc(var(--card-radius) - var(--composer-inset));color:white;background:#222}
 .home-ask .composer:has(textarea:placeholder-shown) #send:not(:disabled){display:none}
 .home-ask #status:empty{display:none}
 .home-exchange{height:0;overflow:hidden}

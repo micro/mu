@@ -967,7 +967,7 @@ func enforceNativeScope(services []string, management bool) gmai.ToolWrapper {
 			if name == "plan" || name == "request_input" {
 				return next(ctx, call)
 			}
-			if management && (name == "micro_agents" || name == "micro_create_agent" || name == "micro_unread") {
+			if management && (name == "micro_agents" || name == "micro_create_agent" || name == "micro_unread" || name == "micro_mark_read") {
 				return next(ctx, call)
 			}
 			parts := nativeToolNameParts(name)
