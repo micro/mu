@@ -107,10 +107,9 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 			http.Redirect(w, r, agent.Path(acc.ID, "")+"?session="+url.QueryEscape(conversation.ID), http.StatusSeeOther)
 			return
 		}
-		prompt := microLauncher
 		now := account.LocalNow(acc.ID)
 		header := `<div class="home-date"><time datetime="` + now.Format("2006-01-02") + `">` + now.Format("Monday, 2 January") + `</time><span id="home-weather">` + weatherLine(acc.ID) + `</span></div>`
-		app.Respond(w, r, app.Response{Title: "Home", HTML: app.PageControls("", tabs("overview"), header) + workspace(acc.ID, prompt+`<span class="home-links">`+todayBrief(acc.ID, now)+`<a href="/search">Search workspace</a><a href="/inbox?view=chats">All chats</a></span>`)})
+		app.Respond(w, r, app.Response{Title: "Home", HTML: app.PageControls("", tabs("overview"), header) + workspace(acc.ID, presence(acc, now)+microLauncher+`<span class="home-links">`+todayBrief(acc.ID, now)+`<a href="/search">Search workspace</a><a href="/inbox?view=chats">All chats</a></span>`)})
 		return
 	}
 	snapshot, pending := overview(acc)
@@ -141,7 +140,7 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 		if quota.Charging() && !acc.Admin && !acc.Agent && quota.Available(acc.ID) < quota.OperationCost(quota.OpAgentRun) {
 			body += `<section class="record-card"><h2>Activate your assistant</h2><p>Choose a monthly plan or add prepaid credits for personal chat and tools.</p><div class="form-actions"><a class="btn" href="/pricing">Choose a plan</a><a href="/account/topup">Add credit</a></div></section>`
 		} else {
-			body += workspace(acc.ID, microLauncher)
+			body += workspace(acc.ID, presence(acc, now)+microLauncher)
 		}
 	}
 	body += `</div><div data-home-overview id="home-overview-content" data-source="` + html.EscapeString(source) + `" data-pending="` + fmt.Sprint(pending) + `">` + content + `</div>`

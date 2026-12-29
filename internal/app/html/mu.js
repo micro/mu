@@ -335,7 +335,7 @@ if (typeof document !== "undefined") {
  const frame=dialog.querySelector('[data-ask-frame]');
  const header=document.querySelector('body>.page>header');
  const nav=document.querySelector('.runtime-navigation');
- const triggers=document.querySelectorAll('[data-ask-open]');
+ const triggers=document.querySelectorAll('[data-ask-open],[data-ask-update]');
  const phone=matchMedia('(max-width:700px)');
  function fit(){
    if(!dialog.open)return;
@@ -346,16 +346,26 @@ if (typeof document !== "undefined") {
  if(header)observer.observe(header);
  if(nav)observer.observe(nav);
  phone.addEventListener('change',fit);
- let opener;
+ let opener,suggestion,offered;
  function notify(){
    frame.contentWindow?.postMessage({type:'mu-root-visibility',visible:dialog.open},location.origin);
  }
  function focusComposer(){
-   if(dialog.open)frame.contentDocument?.querySelector('#command-input')?.focus({preventScroll:true});
+   if(!dialog.open)return;
+   const input=frame.contentDocument?.querySelector('#command-input');
+   if(!input)return;
+   if(suggestion && !input.value && !input.disabled){
+     offered=suggestion;
+     input.value=suggestion;
+     input.dispatchEvent(new Event('input',{bubbles:true}));
+   }
+   suggestion='';
+   input.focus({preventScroll:true});
  }
  function open(trigger){
    if(dialog.open)return;
    opener=trigger;
+   suggestion=trigger.dataset.askUpdate||'';
    dialog.hidden=false;
    dialog.show();
    fit();
@@ -366,6 +376,13 @@ if (typeof document !== "undefined") {
  function close(restore=true){
    if(!dialog.open)return;
    triggers.forEach(el=>el.setAttribute('aria-expanded','false'));
+   // An untouched suggestion is not a draft for the next quick question.
+   const input=frame.contentDocument?.querySelector('#command-input');
+   if(offered && input?.value===offered){
+     input.value='';
+     input.dispatchEvent(new Event('input',{bubbles:true}));
+   }
+   offered=suggestion='';
    // Capture the visible offset before display:none collapses the frame.
    frame.contentDocument?.dispatchEvent(new Event('mu-before-hide'));
    dialog.close();
@@ -381,7 +398,7 @@ if (typeof document !== "undefined") {
    if(dialog.open&&event.key==='Escape'){event.preventDefault();close();}
  });
  document.addEventListener('click',event=>{
-   if(dialog.open&&!dialog.contains(event.target)&&!event.target.closest('[data-ask-open]'))close(false);
+   if(dialog.open&&!dialog.contains(event.target)&&!event.target.closest('[data-ask-open],[data-ask-update]'))close(false);
  });
  window.addEventListener('message',event=>{
    if(event.origin===location.origin&&event.source===frame.contentWindow&&event.data?.type==='mu-root-close')close();
