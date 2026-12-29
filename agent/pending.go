@@ -128,7 +128,15 @@ func PendingHandler(w http.ResponseWriter, r *http.Request) {
 
 	end := len(msgs)
 	if ref := r.URL.Query().Get("message"); ref != "" {
-		wanted := "reply:" + replyID(acc.ID, id, ref)
+		jobID := replyID(acc.ID, id, ref)
+		replies.Lock()
+		job := replies.jobs[jobID]
+		replies.Unlock()
+		if job.Deferred && job.State == "queued" {
+			app.RespondJSON(w, map[string]any{"waiting": true, "status": "Queued"})
+			return
+		}
+		wanted := "reply:" + jobID
 		cut = -1
 		for i, m := range msgs {
 			if m.Ref == wanted {

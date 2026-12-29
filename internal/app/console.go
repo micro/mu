@@ -49,7 +49,7 @@ func shellHTML(title, body string, acc *auth.Account, returnTo ...string) string
 	navigation := ""
 
 	if acc != nil {
-		navigation = runtimeNavigation(here)
+		navigation = runtimeNavigation(here, acc.Admin)
 	}
 
 	if title != "Micro" {
@@ -181,10 +181,18 @@ var workspaceDestinations = []destination{
 	{"/services", "Services", servicesShape, true},
 }
 
-func runtimeNavigation(here string) string {
+func runtimeNavigation(here string, admin bool) string {
 	active := activeDestination(here)
 	var b, more strings.Builder
 	moreCurrent := ""
+	if admin {
+		current := ""
+		if here == "/admin" || strings.HasPrefix(here, "/admin/") || strings.HasPrefix(here, "/admin?") {
+			current = ` aria-current="page"`
+			moreCurrent = ` data-current="true"`
+		}
+		more.WriteString(`<a href="/admin"` + current + `>` + lineIcon("M12 2 4 5v6c0 5 4 9 8 11 4-2 8-6 8-11V5ZM8 11l3 3 5-5") + "Admin</a>")
+	}
 	b.WriteString(`<nav class="runtime-navigation" aria-label="Main navigation">`)
 	for _, item := range workspaceDestinations {
 		current := ""

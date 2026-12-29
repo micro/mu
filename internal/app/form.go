@@ -191,6 +191,9 @@ func (b Button) HTML() string {
 	}
 
 	if b.Href != "" {
+		if b.Kind == Quiet {
+			cls = "link-button"
+		}
 		return `<a class="` + cls + `" href="` + htmlpkg.EscapeString(b.Href) + `">` +
 			htmlpkg.EscapeString(b.Label) + `</a>`
 	}

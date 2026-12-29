@@ -2,9 +2,21 @@ package app
 
 // InboxSections distinguishes communication destinations from message filters.
 func InboxSections(active string) string {
+	switch active {
+	case "mail", "junk":
+		active = "mail"
+	case "sms", "whatsapp", "messages":
+		active = "messages"
+	case "chats", "chat", "assistant":
+		active = "chats"
+	default:
+		active = "all"
+	}
 	return ViewNavigation("Inbox sections", active, []ViewLink{
-		{Key: "messages", Label: "Messages", URL: "/inbox"},
+		{Key: "all", Label: "All", URL: "/inbox"},
+		{Key: "messages", Label: "Messages", URL: "/inbox?filter=messages"},
 		{Key: "chats", Label: "Chats", URL: "/inbox?view=chats"},
+		{Key: "mail", Label: "Mail", URL: "/inbox?filter=mail"},
 	}, false)
 }
 
@@ -22,7 +34,7 @@ func InboxClient(filter string) string {
 // InboxViewNavigation is shared by the conversation inbox and its mail
 // folders. The agent mailbox path is retained for its normal filters.
 func InboxViewNavigation(path, active string) string {
-	return InboxSections("messages") + inboxFolders(path, active, "")
+	return InboxSections(active) + inboxFolders(path, active, "")
 }
 func inboxFolders(path, active, actions string) string {
 	if active == "" {
@@ -34,6 +46,7 @@ func inboxFolders(path, active, actions string) string {
 		{Key: "saved", Label: "Saved", URL: path + "?filter=saved"},
 		{Key: "sent", Label: "Sent", URL: path + "?filter=sent"},
 	}
+	links = append(links, ViewLink{Key: "messages", Label: "Messages", URL: path + "?filter=messages"})
 	for _, key := range []string{"mail", "assistant", "chat", "sms", "whatsapp", "calendar"} {
 		links = append(links, ViewLink{Key: key, Label: ClientName(InboxClient(key)), URL: path + "?filter=" + key})
 	}
@@ -49,7 +62,7 @@ func InboxControls(path, filter, query, csrf, settingsURL string) string {
 	case "junk":
 		action, placeholder = "/inbox?view=junk", "Search junk mail"
 	default:
-		if filter == "unread" || filter == "saved" || filter == "sent" || InboxClient(filter) != "" {
+		if filter == "messages" || filter == "unread" || filter == "saved" || filter == "sent" || InboxClient(filter) != "" {
 			action += "?filter=" + filter
 		}
 	}
@@ -61,5 +74,5 @@ func InboxControls(path, filter, query, csrf, settingsURL string) string {
 	}
 	controls := inboxFolders(path, filter, actions)
 	controls += searchBar(action, placeholder, query, csrf, true)
-	return PageControls("", InboxSections("messages"), controls)
+	return PageControls("", InboxSections(filter), controls)
 }

@@ -806,7 +806,7 @@ func handleGetBlog(w http.ResponseWriter, r *http.Request) {
 							<option value="private">Private (draft)</option>
 						</select>
 						<div class="form-actions">
-							<a href="/blog" class="btn btn-secondary">Cancel</a>
+							<a href="/blog" class="link-button">Cancel</a>
 							<button type="submit">Post</button>
 						</div>
 					</div>
@@ -1823,7 +1823,7 @@ func PostHandler(w http.ResponseWriter, r *http.Request) {
 				</div>
 				<div class="form-actions">
 					<button type="submit">Save Changes</button>
-					<a href="/blog/post?id=%s" class="btn btn-secondary">Cancel</a>
+					<a href="/blog/post?id=%s" class="link-button">Cancel</a>
 				</div>
 			</form>
 		</div>`, post.ID, stdhtml.EscapeString(post.Title), stdhtml.EscapeString(post.Content), stdhtml.EscapeString(post.Tags), publicSelected, privateSelected, post.ID)

@@ -204,7 +204,7 @@ func groupsHandler(w http.ResponseWriter, r *http.Request) {
 	fmt.Fprintf(&b, `<p class="text-muted">%d members · Shared group context. Your personal messages stay private.</p>`, len(g.Members))
 	b.WriteString(`<div class="form-actions"><a class="btn" href="/chat?id=` + group.General(g).ID + `">Open chat</a>`)
 	if group.Admin(id, acc.ID) {
-		b.WriteString(`<a class="btn" href="` + base + `&view=members">Invite people</a>`)
+		b.WriteString(`<a class="link-button" href="` + base + `&view=members">Invite people</a>`)
 	}
 	b.WriteString(`</div>`)
 
@@ -231,7 +231,7 @@ func groupsHandler(w http.ResponseWriter, r *http.Request) {
 		} else {
 			b.WriteString(`<p class="text-muted">A place to talk, make plans and get help together.</p>`)
 		}
-		b.WriteString(`<p>` + strconv.Itoa(len(g.Members)) + ` members · Created ` + g.Created.Format("2 Jan 2006") + `</p><div class="form-actions"><a class="btn" href="` + base + `">Open chats</a><a class="btn" href="` + base + `&view=members">Members and invitations</a></div></section>`)
+		b.WriteString(`<p>` + strconv.Itoa(len(g.Members)) + ` members · Created ` + g.Created.Format("2 Jan 2006") + `</p><div class="form-actions"><a class="btn" href="` + base + `">Open chats</a><a class="link-button" href="` + base + `&view=members">Members and invitations</a></div></section>`)
 		if admin {
 			b.WriteString(`<section class="record-card"><h2>Edit description</h2>` + form("describe", `<label>What is this group for?<textarea name="value" maxlength="1000" rows="3" placeholder="Plans, ideas, and everyday life…">`+html.EscapeString(g.Description)+`</textarea></label><button>Save description</button>`) + `</section>`)
 		}

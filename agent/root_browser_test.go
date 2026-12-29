@@ -130,7 +130,7 @@ func TestRootPanelBrowser(t *testing.T) {
 		chromedp.Navigate(server.URL+"/work"),
 		chromedp.Click(".ask-trigger", chromedp.ByQuery),
 		chromedp.Poll(frameReady, &ok),
-		chromedp.Poll(`(()=>{const d=document.querySelector('[data-ask-frame]').contentDocument;return d.querySelector('#responses').textContent.includes('queued question')&&d.querySelector('#send').disabled})()`, &ok),
+		chromedp.Poll(`(()=>{const d=document.querySelector('[data-ask-frame]').contentDocument;return d.querySelector('#responses').textContent.includes('queued question')&&!d.querySelector('#send').disabled})()`, &ok),
 	); err != nil {
 		t.Fatalf("navigation interrupted queued response: %v", err)
 	}

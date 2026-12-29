@@ -2445,3 +2445,23 @@ body.root-conversation main:has(.assistant-workspace){padding:var(--space-3) var
  .bulk-read:not(:has(input[name=id]:checked)) > .selection-actions{display:none}
  .bulk-read:has(input[name=id]:checked) > .selection-actions{position:sticky;top:var(--space-2);z-index:2;background:var(--surface-raised)}
 }
+
+/* Action rows share one control height, including folder and view selectors. */
+:is(.form-actions,.section-actions,.actions-set,.form-row,.form-inline) > :is(button,.btn,.link-button,select):not(.mini-btn,.btn-sm){
+ box-sizing:border-box;min-height:var(--control-height);margin-block:0;
+}
+:is(.form-actions,.section-actions,.actions-set) > form.form-inline{margin:0}
+@media(max-width:700px),(pointer:coarse){
+ :is(.form-actions,.section-actions,.actions-set,.form-row,.form-inline) > select,
+ .form-actions>.view-picker>summary.mini-btn{
+  --inset:calc((var(--touch-target) - var(--button-face-height))/2);
+  border-block:var(--inset) solid transparent;border-inline:0;background-clip:padding-box;
+  border-radius:var(--border-radius) / calc(var(--border-radius) + var(--inset));
+  box-shadow:inset 0 0 0 1px var(--button-border);padding-block:0
+ }
+}
+:is(.form-actions,.section-actions,.actions-set,.form-row,.form-inline) > .link-button{
+ color:var(--link-color);padding-inline:0;border:0;background:transparent;box-shadow:none
+}
+:is(.form-actions,.section-actions,.actions-set,.form-row,.form-inline) > .link-button:hover{text-decoration:underline}
+.form-actions>.view-picker>summary.mini-btn{min-height:var(--control-height);box-sizing:border-box;margin:0}
