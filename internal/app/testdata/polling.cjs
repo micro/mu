@@ -15,7 +15,7 @@ function harness() {
     window: {addEventListener: on, removeEventListener: off}, navigator: {onLine: true},
     setTimeout(fn, delay) { const id = ++serial; timers.set(id, {fn, at: now + delay}); return id; },
     clearTimeout: id => timers.delete(id), Event: class { constructor(type) { this.type = type; } },
-    AbortSignal, console, Date: {now: () => now}, panelVisible: true, resumePanel: null,
+    AbortSignal, console, Date: {now: () => now}, root: false, panelVisible: true, resumePanel: null,
   };
   vm.createContext(context); vm.runInContext(scheduler, context);
   async function settle() { for (let i = 0; i < 30; i++) await Promise.resolve(); }
@@ -98,13 +98,13 @@ function harness() {
 
   // Queued chats show real tool progress and then replace it with the answer.
   const progress = harness(), pc = progress.context;
-  pc.viewVersion = 0; pc.thread = 'test'; pc.answer = {};
+  pc.root = true; pc.viewVersion = 0; pc.thread = 'test'; pc.answer = {};
   let progressState = {waiting: true, status: 'Queued.'};
   pc.fetch = async () => ({ok: true, json: async () => progressState});
   vm.runInContext(waitingSource + "\nwaitForAnswer(answer, 'message');", pc);
   await progress.settle(); assert.equal(pc.answer.textContent, 'Queued.');
   progressState = {waiting: true, steps: [{label: 'Checking your calendar', status: 'running'}]};
-  await progress.advance(3000); assert.equal(pc.answer.textContent, 'Checking your calendar');
+  await progress.advance(350); assert.equal(pc.answer.textContent, "Checking your calendar");
   progressState = {waiting: true, steps: [{label: '<route>', status: 'done'}]};
   await progress.advance(3000); assert.equal(pc.answer.textContent, '<route> — finished. Preparing reply…');
   progressState = {waiting: false, answer_html: 'Your route'};
