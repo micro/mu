@@ -35,3 +35,31 @@ func TestPersonalInboxScope(t *testing.T) {
 		}
 	}
 }
+
+func TestMarkInboxRead(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	const owner = "inbox-read-test"
+	add := func(account, channel string) string {
+		th := thread.Open(account, channel, channel)
+		thread.Add(thread.Message{Account: account, Thread: th.ID, Role: thread.RoleAgent, Text: "test"})
+		return th.ID
+	}
+	sms := add(owner, "sms")
+	add(owner, "mail")
+	other := add("another-read-test", "mail")
+	local := add(owner, thread.WebClient)
+	for _, id := range []string{"", other, local} {
+		if _, err := markInboxRead(owner, id, false); err == nil {
+			t.Fatal("accepted invalid selection", id)
+		}
+	}
+	if _, err := markInboxRead(owner, sms, true); err == nil {
+		t.Fatal("ambiguous selection")
+	}
+	if got, err := markInboxRead(owner, sms, false); err != nil || got != `{"unread":1}` || thread.UnreadInbox(owner)[0].Client != "mail" {
+		t.Fatal(got, err)
+	}
+	if got, err := markInboxRead(owner, "", true); err != nil || got != `{"unread":0}` || len(thread.UnreadInbox("another-read-test")) != 1 {
+		t.Fatal(got, err)
+	}
+}
