@@ -20,7 +20,7 @@ func Resolve(account, slug string) (string, error) {
 }
 
 func PublicOperations() []api.Operation {
-	return []api.Operation{
+	return append(briefOperations(), []api.Operation{
 		{Name: "agent_create", Description: "Create an owned agent with instructions and an explicit service scope. Does not issue a token. Do not blindly retry creation.", Writes: true, Params: []api.ToolParam{
 			{Name: "name", Type: "string", Description: "Agent name, up to 60 bytes.", Required: true},
 			{Name: "prompt", Type: "string", Description: "Reusable instructions, up to 8000 bytes.", Required: true},
@@ -88,5 +88,5 @@ func PublicOperations() []api.Operation {
 			thread.MarkSeen(account, res.Thread)
 			return apiAnswer{Text: res.Text, Thread: res.Thread, Agent: SlugFor(account, id)}, nil
 		}},
-	}
+	}...)
 }
