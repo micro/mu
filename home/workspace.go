@@ -14,9 +14,6 @@ import (
 	"mu/service/events"
 )
 
-// Both Home actions open the same Micro conversation.
-const microLauncher = `<div class="home-ask"><button type="button" class="ask-home-trigger" data-ask-open aria-haspopup="dialog" aria-controls="micro-chat" aria-expanded="false">Ask Micro…</button><button type="button" hidden data-home-mic data-ask-open aria-label="Dictate to Micro" aria-haspopup="dialog" aria-controls="micro-chat" aria-expanded="false"></button></div>`
-
 func launcher(owner string) string {
 	var saved apps.CollectionResponse
 	err := (apps.Server{}).Collection(service.WithAccount(context.Background(), owner), &apps.CollectionRequest{}, &saved)

@@ -207,7 +207,7 @@ func TestQuickAskRestoresOnlyOwnedMicroConversation(t *testing.T) {
 	}
 	w = request("/home")
 	body := w.Body.String()
-	if w.Code != 200 || strings.Contains(body, "Plan a rail trip") || strings.Contains(body, `id="command-form"`) ||
+	if w.Code != 200 || strings.Contains(body, "Plan a rail trip") || !strings.Contains(body, `id="command-form"`) ||
 		strings.Contains(body, "data-ask-expand") || !strings.Contains(body, `data-ask-frame`) || !strings.Contains(body, `data-ask-open`) {
 		t.Fatal("Home must keep the transcript inside the on-demand dialog")
 	}
