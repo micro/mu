@@ -217,13 +217,7 @@ func buildHistory(items []apps.BuildStatusResponse) string {
 		case "complete":
 			state, action = "Ready", "Open app"
 		}
-		title := []rune(strings.Join(strings.Fields(item.Prompt), " "))
-		if len(title) > 90 {
-			title = append(title[:90], '…')
-		}
-		if len(title) == 0 {
-			title = []rune("App build")
-		}
+		title := buildTitle(item.Prompt)
 		link := "/apps/builds/" + html.EscapeString(url.PathEscape(item.ID))
 		if item.State == "complete" && strings.HasPrefix(item.URL, "/apps/") {
 			link = html.EscapeString(item.URL)
@@ -270,4 +264,15 @@ func pilotStatus() string {
 		action = `<p>One build only. An interrupted attempt will not restart automatically.</p>`
 	}
 	return `<section class="record-card"><h2>Studio pilot · ` + state + `</h2><h3>` + html.EscapeString(c.Title) + `</h3><p>` + html.EscapeString(c.Brief) + `</p><p class="text-muted">XYZ roadmap item ` + strconv.Itoa(c.Issue) + ` · Matching public requests: ` + strconv.Itoa(c.Requests) + ` · ` + app.TimeAgo(c.Started) + `</p><p>` + html.EscapeString(c.Detail) + `</p>` + action + `</section>`
+}
+
+func buildTitle(prompt string) string {
+	title := []rune(strings.Join(strings.Fields(prompt), " "))
+	if len(title) > 90 {
+		title = append(title[:90], '…')
+	}
+	if len(title) == 0 {
+		title = []rune("App build")
+	}
+	return string(title)
 }

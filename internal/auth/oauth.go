@@ -302,7 +302,7 @@ func getIssuer(r *http.Request) string { return origin.URL(r) }
 
 // oauthCapabilities is shared by discovery and consent. These permissions grant
 // product access, independently of the registered service scopes.
-var oauthCapabilities = []string{"agent", "inbox", "work", "home", "services"}
+var oauthCapabilities = []string{"agent", "inbox", "work", "home", "services", "studio", "account"}
 
 func oauthScopes() []string {
 	scopes := []string{"read", "write"}

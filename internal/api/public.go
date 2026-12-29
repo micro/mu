@@ -16,6 +16,7 @@ import (
 )
 
 type Operation struct {
+	Workspace   bool                                       `json:"-"`
 	Name        string                                     `json:"name"`
 	Description string                                     `json:"description"`
 	Params      []ToolParam                                `json:"parameters"`
@@ -122,6 +123,13 @@ func Call(r *http.Request, name string, args map[string]any) (any, error) {
 	if r.Header.Get("Authorization") == "" && r.Header.Get(TokenHeader) == "" && op.Writes && !auth.StrictCSRF(r) {
 		return nil, Fail(403, "csrf", "A session call needs X-CSRF-Token")
 	}
+	return op.invoke(sess.Account, args)
+}
+
+func (op Operation) invoke(owner string, args map[string]any) (any, error) {
+	if args == nil {
+		args = map[string]any{}
+	}
 	allowed := map[string]bool{}
 	for _, p := range op.Params {
 		allowed[p.Name] = true
@@ -140,12 +148,12 @@ func Call(r *http.Request, name string, args map[string]any) (any, error) {
 		return nil, Fail(400, "invalid_arguments", "Invalid JSON arguments")
 	}
 	if op.Writes {
-		if err := auth.CheckPostRate(sess.Account); err != nil {
+		if err := auth.CheckPostRate(owner); err != nil {
 			return nil, Fail(429, "rate_limited", err.Error())
 		}
 	}
-	usage.Record("api", op.Name, sess.Account)
-	return op.Handle(sess.Account, raw)
+	usage.Record("api", op.Name, owner)
+	return op.Handle(owner, raw)
 }
 func writeFailure(w http.ResponseWriter, r *http.Request, err error) {
 	e := failure(err)

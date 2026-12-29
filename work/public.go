@@ -27,6 +27,13 @@ func publicTask(t *tasks.Task) map[string]any {
 func PublicOperations() []api.Operation {
 	id := api.ToolParam{Name: "id", Type: "string", Description: "An owned work ID.", Required: true}
 	return []api.Operation{
+		{Workspace: true, Name: "work_schedules", Description: "Read scheduled Work, including latest run status and schedules needing attention.", Handle: func(owner string, _ json.RawMessage) (any, error) {
+			out := []map[string]any{}
+			for _, v := range scheduledGroups(owner) {
+				out = append(out, map[string]any{"id": v.ID, "title": v.Title, "status": v.Status, "label": v.Label, "updated": v.Updated})
+			}
+			return out, nil
+		}},
 		{Name: "work_submit", Description: "Start background work. Returns a durable ID; use work_get for the result. Do not blindly retry submissions.", Writes: true, Params: []api.ToolParam{
 			{Name: "prompt", Type: "string", Description: "The goal, up to 8000 bytes.", Required: true},
 			{Name: "agent", Type: "string", Description: "Agent name; defaults to Micro."},
@@ -83,7 +90,7 @@ func PublicOperations() []api.Operation {
 			}
 			return publicTask(t), nil
 		}},
-		{Name: "work_get", Description: "Read work status, result and execution steps.", Params: []api.ToolParam{id}, Handle: func(account string, raw json.RawMessage) (any, error) {
+		{Workspace: true, Name: "work_get", Description: "Read work status, result and execution steps.", Params: []api.ToolParam{id}, Handle: func(account string, raw json.RawMessage) (any, error) {
 			var req publicRequest
 			if err := api.Decode(raw, &req); err != nil {
 				return nil, err
@@ -94,7 +101,7 @@ func PublicOperations() []api.Operation {
 			}
 			return publicTask(t), nil
 		}},
-		{Name: "work_list", Description: "List delegated work: open jobs first, then recent completions. Personal todo items are excluded.", Params: []api.ToolParam{
+		{Workspace: true, Name: "work_list", Description: "List delegated work: open jobs first, then recent completions. Personal todo items are excluded.", Params: []api.ToolParam{
 			{Name: "status", Type: "string", Description: "Optional todo, doing, done, failed or blocked filter."},
 			{Name: "offset", Type: "integer", Description: "Number of matching jobs to skip."},
 			{Name: "limit", Type: "integer", Description: "Page size, 1–100; default 20."},

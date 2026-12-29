@@ -122,13 +122,9 @@ func togglePin(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	name := strings.ToLower(strings.TrimSpace(pin + unpin))
-	if _, ok := service.SpecFor(name); ok {
-		if unpin != "" {
-			acc.Unpin(name)
-		} else {
-			acc.Pin(name)
-		}
-		auth.UpdateAccount(acc)
+	if err := setServicePin(acc, name, unpin == ""); err != nil {
+		app.BadRequest(w, r, "Could not update this service")
+		return
 	}
 	http.Redirect(w, r, app.ReturnTo(r, "/services"), http.StatusSeeOther)
 }
@@ -525,4 +521,16 @@ func ToolsHTML(r *http.Request, price func(Tool) string) string {
 		body += grid
 	}
 	return `<div class="page-stack">` + body + `</div>`
+}
+
+func setServicePin(acc *auth.Account, name string, pinned bool) error {
+	if _, ok := service.SpecFor(name); !ok {
+		return Fail(404, "not_found", "Unknown service")
+	}
+	if pinned {
+		acc.Pin(name)
+	} else {
+		acc.Unpin(name)
+	}
+	return auth.UpdateAccount(acc)
 }

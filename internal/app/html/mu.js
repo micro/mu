@@ -488,6 +488,7 @@ if(root&&!inline){
    try{
      const page=window.parent.location;
      const area=page.pathname.split('/')[1]||'home';
+     if(area==='home'&&new URLSearchParams(page.search).get('view')==='library')return 'library';
      if(area==='home'&&new URLSearchParams(page.search).get('view')==='feed')return 'feed';
      if(area==='home'&&new URLSearchParams(page.search).get('view')==='apps')return 'apps';
      if(['home','feed','inbox','mail','work','studio','apps','agents','agent','services','account','admin'].includes(area))return area;
@@ -508,6 +509,10 @@ if(root&&!inline){
      toggle.setAttribute('aria-pressed',String(enabled));
      toggle.setAttribute('aria-label','Share current area with Micro, '+label);
      form.currentRoom=()=>enabled?area:undefined;
+     form.inboxSelection=()=>{
+       if(!enabled||area!=='inbox'||!window.parent.document.querySelector('[data-inbox-watch]'))return;
+       return new URLSearchParams(window.parent.location.search).get('id')||undefined;
+     };
    }
    toggle.onclick=()=>setRoom(toggle.getAttribute('aria-pressed')!=='true');
    setRoom(true);
@@ -656,11 +661,11 @@ async function assistant(command,answer,version){
 
  const key=receiptKey();
  if(!receipt||receipt.text!==command||receipt.thread!==thread)receipt=savedReceipt(key);
- if(!receipt||receipt.text!==command||receipt.thread!==thread)receipt={text:command,thread,id:crypto.randomUUID(),at:Date.now(),room:form.currentRoom?.()};
+ if(!receipt||receipt.text!==command||receipt.thread!==thread)receipt={text:command,thread,id:crypto.randomUUID(),at:Date.now(),room:form.currentRoom?.(),inboxID:form.inboxSelection?.()};
  try{sessionStorage.setItem(key,JSON.stringify(receipt));}catch{}
  const pendingReceipt=receipt;
  submission=(async()=>{
-  const response=await fetch('/agent',{method:'POST',credentials:'same-origin',signal:AbortSignal.timeout(15000),headers:{'Content-Type':'application/json',Accept:'application/vnd.micro.queued+json','X-CSRF-Token':decodeURIComponent((document.cookie.match(/(?:^|; )csrf_token=([^;]+)/)||[])[1]||'')},body:JSON.stringify({prompt:command,context:pendingReceipt.room?{room:pendingReceipt.room}:undefined,context_id:pendingReceipt.thread,agent:form.dataset.agent||'',message_id:pendingReceipt.id})});
+  const response=await fetch('/agent',{method:'POST',credentials:'same-origin',signal:AbortSignal.timeout(15000),headers:{'Content-Type':'application/json',Accept:'application/vnd.micro.queued+json','X-CSRF-Token':decodeURIComponent((document.cookie.match(/(?:^|; )csrf_token=([^;]+)/)||[])[1]||'')},body:JSON.stringify({prompt:command,context:pendingReceipt.room?{room:pendingReceipt.room,inbox_id:pendingReceipt.inboxID}:undefined,context_id:pendingReceipt.thread,agent:form.dataset.agent||'',message_id:pendingReceipt.id})});
   if(!response.ok)throw Error(await failure(response));
   const result=await response.json();thread=result.thread;remember(result.title);receipt=null;try{sessionStorage.removeItem(key);}catch{}form.dispatchEvent(new Event('message-accepted'));
  })();

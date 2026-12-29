@@ -19,10 +19,7 @@ func launcher(owner string) string {
 	err := (apps.Server{}).Collection(service.WithAccount(context.Background(), owner), &apps.CollectionRequest{}, &saved)
 	var b, tiles strings.Builder
 
-	shortcuts, shortcutErr := apps.HomeShortcuts(owner)
-	sort.SliceStable(shortcuts, func(i, j int) bool {
-		return strings.ToLower(shortcuts[i].Name) < strings.ToLower(shortcuts[j].Name)
-	})
+	shortcuts, shortcutErr := launcherShortcuts(owner)
 	if err != nil || shortcutErr != nil {
 		b.WriteString(`<p>Some apps could not be loaded. Please refresh Home.</p>`)
 	}
@@ -94,4 +91,24 @@ func pinnedServicesForOwner(owner string) string {
 		return ""
 	}
 	return pinnedServices(acc)
+}
+
+func launcherShortcuts(owner string) ([]apps.App, error) {
+	rows, err := apps.HomeShortcuts(owner)
+	if err != nil {
+		return nil, err
+	}
+	sort.SliceStable(rows, func(i, j int) bool {
+		return strings.ToLower(rows[i].Name) < strings.ToLower(rows[j].Name)
+	})
+	out := rows[:0]
+	seen := map[string]bool{}
+	for _, v := range rows {
+		if v.Price > 0 || v.Cents > 0 || seen[v.Slug] {
+			continue
+		}
+		seen[v.Slug] = true
+		out = append(out, v)
+	}
+	return out, nil
 }

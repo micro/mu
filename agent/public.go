@@ -36,7 +36,7 @@ func PublicOperations() []api.Operation {
 			}
 			return json.RawMessage(result), nil
 		}},
-		{Name: "agent_list", Description: "List the agents you can ask.", Handle: func(account string, raw json.RawMessage) (any, error) {
+		{Workspace: true, Name: "agent_list", Description: "List the agents you can ask.", Handle: func(account string, raw json.RawMessage) (any, error) {
 			out := []map[string]any{{"name": SlugFor(account, DefaultPlatformAgent), "description": "The default agent"}}
 			for _, a := range Agents(account) {
 				if !a.Ready() {

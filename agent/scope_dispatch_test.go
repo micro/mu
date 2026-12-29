@@ -15,7 +15,7 @@ func TestNativeScopeEnforcedAtDispatch(t *testing.T) {
 	}{
 		{"notes.Server.List", true}, {"notes_list", true},
 		{"mail.Server.Search", false}, {"search_find", false},
-		{"delegate", false}, {"micro_agents", false}, {"micro_unread", false}, {"micro_mark_read", false},
+		{"delegate", false}, {"micro_agents", false}, {"inbox_unread", false}, {"inbox_mark_read", false}, {"work_list", false},
 	} {
 		ran := false
 		handler := enforceNativeScope([]string{"notes"}, false)(func(_ context.Context, call gmai.ToolCall) gmai.ToolResult {

@@ -274,8 +274,8 @@ func registerRoutes() {
 		}
 		app.RespondJSON(w, map[string]bool{"assistant": true})
 	})
-	api.Operations = append(agent.PublicOperations(), work.PublicOperations()...)
-	api.Operations = append(api.Operations, inbox.PublicOperations()...)
+	api.Operations = workspaceOperations()
+	http.HandleFunc("/workspace", api.WorkspaceHandler)
 	http.HandleFunc("/services/call/", api.ServiceCallHandler)
 	http.HandleFunc("/work", work.Handler)
 	http.HandleFunc("/work/", work.Handler)
@@ -935,3 +935,12 @@ func inboxPageHandler(w http.ResponseWriter, r *http.Request) {
 
 //go:embed whitepaper.pdf
 var whitepaperPDF []byte
+
+func workspaceOperations() []api.Operation {
+	ops := append(agent.PublicOperations(), work.PublicOperations()...)
+	ops = append(ops, inbox.PublicOperations()...)
+	ops = append(ops, home.PublicOperations()...)
+	ops = append(ops, studio.PublicOperations()...)
+	ops = append(ops, account.PublicOperations()...)
+	return append(ops, api.ServiceOperations()...)
+}
