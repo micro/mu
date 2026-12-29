@@ -71,30 +71,9 @@ func priority(w http.ResponseWriter, r *http.Request, owner string, loadGmail fu
 	if q := strings.TrimSpace(r.PostFormValue("q")); q != "" {
 		found(&b, r, owner, box, q)
 	} else {
-		all := inboxThreads(owner, r.URL.Path)
-		if unreadOnly(r) {
-			all = unreadThreads(all)
-		} else {
-			all = filterThreads(r, all)
-		}
-		type entry struct {
-			t     *thread.Thread
-			chat  *Chat
-			gmail *google.GmailMessage
-			at    time.Time
-		}
-		var entries []entry
+		entries := list(owner, box, filter, 0)
 		var gmailNext string
 		gmailLoading := false
-		for i := range all {
-			entries = append(entries, entry{t: &all[i], at: all[i].Updated})
-		}
-		if box == "" && (filter == "all" || filter == "chat" || unreadOnly(r)) {
-			for _, c := range sharedChatRows(owner, unreadOnly(r)) {
-				c := c
-				entries = append(entries, entry{chat: &c, at: c.Updated})
-			}
-		}
 		if box == "" && (filter == "all" || filter == "mail") && google.HasScope(owner, google.GmailScope) {
 			result, err := loadGmail(r.Context(), owner)
 			switch {
@@ -107,7 +86,7 @@ func priority(w http.ResponseWriter, r *http.Request, owner string, loadGmail fu
 				gmailNext = result.NextPage
 				for i := range result.Messages {
 					msg := &result.Messages[i]
-					entries = append(entries, entry{gmail: msg, at: msg.ReceivedAt})
+					entries = append(entries, item{gmail: msg, at: msg.ReceivedAt})
 				}
 			}
 		}
@@ -129,8 +108,8 @@ func priority(w http.ResponseWriter, r *http.Request, owner string, loadGmail fu
 			}
 		}
 		unread := 0
-		for _, t := range all {
-			if thread.Unread(t) {
+		for _, row := range entries {
+			if row.t != nil && row.unread() {
 				unread++
 			}
 		}
@@ -225,23 +204,7 @@ func messageFilter(r *http.Request) string {
 	return "all"
 }
 
-func matchesFilter(r *http.Request, t thread.Thread) bool {
-	filter := messageFilter(r)
-	if client := app.InboxClient(filter); client != "" {
-		return t.Client == client
-	}
-	switch filter {
-	case "messages":
-		return t.Client == thread.SMSClient || t.Client == thread.WhatsAppClient
-	case "unread":
-		return thread.Unread(t)
-	case "saved":
-		return t.Saved
-	case "sent":
-		return thread.Sent(t.Account, t.ID)
-	}
-	return true
-}
+func matchesFilter(r *http.Request, t thread.Thread) bool { return matches(messageFilter(r), t) }
 
 func filterThreads(r *http.Request, all []thread.Thread) []thread.Thread {
 	out := make([]thread.Thread, 0, len(all))

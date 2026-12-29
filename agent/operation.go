@@ -28,9 +28,9 @@ func namedOperation(prompt string, allowed []string, opts QueryOpts) string {
 	if !ok || spec.Handler == nil {
 		return ""
 	}
-	for method, ep := range spec.Endpoints {
-		if strings.EqualFold(words[1], method) && !ep.Writes && !ep.Destructive && ep.Needs != service.Operator {
-			return spec.Tool(method)
+	for _, ep := range spec.Actions() {
+		if strings.EqualFold(words[1], ep.Method) && !ep.Writes && !ep.Destructive && ep.Needs != service.Operator {
+			return ep.Tool
 		}
 	}
 	return ""

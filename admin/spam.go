@@ -62,11 +62,6 @@ func SpamHandler(w http.ResponseWriter, r *http.Request) {
 	app.Respond(w, r, app.Response{Title: "Spam", Description: "What is filtered, and who is refused outright", HTML: content})
 }
 
-// BlocklistMoved sends the old address to the page that absorbed it.
-func BlocklistMoved(w http.ResponseWriter, r *http.Request) {
-	http.Redirect(w, r, "/admin/spam", http.StatusSeeOther)
-}
-
 // blocked applies a blocklist action, and reports whether the page may go on
 // to redirect. It writes its own error when it cannot.
 func blocked(w http.ResponseWriter, r *http.Request) bool {

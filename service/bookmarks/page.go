@@ -14,13 +14,6 @@ import (
 )
 
 func Handler(w http.ResponseWriter, r *http.Request) {
-	// Old bookmarks and forms keep working, including POST searches.
-	if r.URL.Path == "/saved" || r.URL.Path == "/saved/search" {
-		r = r.Clone(r.Context())
-		u := *r.URL
-		u.Path = strings.Replace(u.Path, "/saved", "/bookmarks", 1)
-		r.URL = &u
-	}
 	sess, _, err := auth.RequireSession(r)
 	if err != nil {
 		if app.WantsJSON(r) {

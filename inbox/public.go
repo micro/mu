@@ -24,9 +24,14 @@ func PublicOperations() []api.Operation {
 			if err != nil {
 				return nil, err
 			}
-			return map[string]any{"conversations": thread.List(account, n)}, nil
+			rows := list(account, "", "all", n)
+			conversations := make([]conversationState, 0, len(rows))
+			for _, row := range rows {
+				conversations = append(conversations, row.conversationState())
+			}
+			return map[string]any{"conversations": conversations}, nil
 		}},
-		{Workspace: true, Name: "inbox_read", Description: "Read the latest messages of a conversation without changing its unread state. Use agent_ask with its thread ID to ask about it.", Params: []api.ToolParam{id, limit}, Handle: func(account string, raw json.RawMessage) (any, error) {
+		{Workspace: true, Name: "inbox_read", Description: "Read the latest messages of a conversation without changing its unread state. Use the ID returned by inbox_list or inbox_unread.", Params: []api.ToolParam{id, limit}, Handle: func(account string, raw json.RawMessage) (any, error) {
 			var req struct {
 				ID    string `json:"id"`
 				Limit int    `json:"limit"`
@@ -38,17 +43,17 @@ func PublicOperations() []api.Operation {
 			if err != nil {
 				return nil, err
 			}
-			t := thread.Get(account, req.ID)
-			if t == nil {
-				return nil, api.Fail(404, "not_found", "No conversation with that ID")
+			c, messages, err := read(account, req.ID, n)
+			if err != nil {
+				return nil, err
 			}
-			return map[string]any{"conversation": t, "messages": thread.Messages(account, req.ID, n)}, nil
+			return map[string]any{"conversation": c, "messages": messages}, nil
 		}},
 	}
 	for _, seen := range []bool{true, false} {
 		seen := seen
 		name := "inbox_mark_unread"
-		description := "Mark a conversation unread."
+		description := "Mark a personal conversation unread."
 		if seen {
 			name = "inbox_mark_read"
 			description = "Mark a conversation read."
@@ -56,28 +61,30 @@ func PublicOperations() []api.Operation {
 		params := []api.ToolParam{id}
 		if seen {
 			params[0].Required = false
+			params = append(params, api.ToolParam{Name: "through", Type: "string", Description: "For a single item, pass its updated timestamp from the Inbox review. Newer arrivals stay unread."})
 			params = append(params, api.ToolParam{Name: "all", Type: "boolean", Description: "Only for an explicit request to mark the entire Inbox read."})
 			description = "Mark an Inbox conversation read by id, or all=true for all conversations. Only on user request."
 		}
 		ops = append(ops, api.Operation{Workspace: true, Name: name, Description: description, Writes: true, Params: params, Handle: func(account string, raw json.RawMessage) (any, error) {
 			var req struct {
-				All bool   `json:"all"`
-				ID  string `json:"id"`
+				Through string `json:"through"`
+				All     bool   `json:"all"`
+				ID      string `json:"id"`
 			}
 			if err := api.Decode(raw, &req); err != nil {
 				return nil, err
 			}
-			if seen && (req.All || thread.Get(account, req.ID) == nil) {
-				return MarkInboxRead(account, req.ID, req.All)
+			if req.Through != "" {
+				through, err := time.Parse(time.RFC3339Nano, req.Through)
+				if err != nil || through.IsZero() || req.All || !seen || req.ID == "" {
+					return nil, api.Fail(400, "invalid_arguments", "through needs a single Inbox item and its RFC3339 timestamp")
+				}
+				return MarkReviewed(account, req.ID, through)
 			}
-			if t := thread.Get(account, req.ID); t == nil || t.Held {
-				return nil, api.Fail(404, "not_found", "No conversation with that ID")
+			if seen && req.All {
+				return MarkInboxRead(account, req.ID, true)
 			}
-			if seen {
-				return MarkReviewed(account, req.ID, time.Now().UTC())
-			}
-			thread.MarkUnread(account, req.ID)
-			return readState(account, req.ID)
+			return changeRead(account, req.ID, seen, time.Now().UTC())
 		}})
 	}
 	return ops
@@ -97,7 +104,7 @@ func UnreadSummary(owner string) (json.RawMessage, error) {
 	items := make([]map[string]string, 0, min(20, len(all)))
 	for _, t := range all[:min(20, len(all))] {
 		subject := []rune(t.Subject)
-		items = append(items, map[string]string{"id": t.ID, "channel": t.Client, "subject": string(subject[:min(len(subject), 160)])})
+		items = append(items, map[string]string{"id": t.ID, "channel": t.Client, "updated": t.Updated.UTC().Format(time.RFC3339Nano), "subject": string(subject[:min(len(subject), 160)])})
 	}
 	b, err := json.Marshal(map[string]any{"unread": len(all), "items": items})
 	return b, err
@@ -132,8 +139,7 @@ func MarkInboxRead(owner, id string, all bool) (json.RawMessage, error) {
 // MarkReviewed advances only through the item that was shown. A newer arrival
 // stays unread, even if it landed between the review and the user's reply.
 func MarkReviewed(owner, id string, through time.Time) (ReadState, error) {
-	thread.MarkSeenThrough(owner, []string{id}, through)
-	return readState(owner, id)
+	return changeRead(owner, id, true, through)
 }
 
 type ReadState struct {
@@ -142,10 +148,10 @@ type ReadState struct {
 	Remaining int    `json:"remaining"`
 }
 
-func readState(owner, id string) (ReadState, error) {
-	t := thread.Get(owner, id)
-	if t == nil || t.Held {
-		return ReadState{}, api.Fail(404, "not_found", "Conversation unavailable")
+func changeRead(owner, id string, seen bool, through time.Time) (ReadState, error) {
+	c, err := setRead(owner, id, seen, through)
+	if err != nil {
+		return ReadState{}, err
 	}
-	return ReadState{ID: id, Unread: thread.Unread(*t), Remaining: len(UnreadRows(owner))}, nil
+	return ReadState{ID: c.ID, Unread: c.IsUnread, Remaining: len(UnreadRows(owner))}, nil
 }

@@ -70,28 +70,29 @@ import (
 // registered before this and wins the name, so this only fills gaps — see
 // DeriveTools.
 func Load(specs []service.Spec) {
-	DeriveTools()
+	deriveTools(specs)
 	api.ToolsRegistered()
 }
 
 // DeriveTools registers a tool for every Spec endpoint that has none.
 //
 // Call it after the hand-written registrations and before ToolsRegistered.
-func DeriveTools() {
-	for _, spec := range service.Specs() {
+func DeriveTools() { deriveTools(service.Specs()) }
+
+func deriveTools(specs []service.Spec) {
+	for _, spec := range specs {
 		if spec.Handler == nil {
 			continue
 		}
-		for method, ep := range spec.Endpoints {
-			name := spec.Tool(method)
-			if api.HasTool(name) {
+		for _, action := range spec.Actions() {
+			if api.HasTool(action.Tool) {
 				continue
 			}
-			reqType, ok := requestType(spec.Handler, method)
+			reqType, ok := requestType(spec.Handler, action.Method)
 			if !ok {
 				continue
 			}
-			registerDerived(spec, method, ep, name, reqType)
+			registerDerived(spec, action, reqType)
 		}
 	}
 }
@@ -173,12 +174,12 @@ func PreviewDerived() []api.Tool {
 		if spec.Handler == nil {
 			continue
 		}
-		for method, ep := range spec.Endpoints {
-			reqType, ok := requestType(spec.Handler, method)
+		for _, action := range spec.Actions() {
+			reqType, ok := requestType(spec.Handler, action.Method)
 			if !ok {
 				continue
 			}
-			out = append(out, derivedTool(spec, ep, spec.Tool(method), reqType))
+			out = append(out, derivedTool(spec, action.Endpoint, action.Tool, reqType))
 		}
 	}
 	return out
@@ -200,9 +201,8 @@ func derivedTool(spec service.Spec, ep service.Endpoint, name string, reqType re
 	}
 }
 
-func registerDerived(spec service.Spec, method string, ep service.Endpoint, name string, reqType reflect.Type) {
-	endpoint := service.HandlerName(spec.Handler) + "." + method
-	svc := spec.Name
+func registerDerived(spec service.Spec, action service.Action, reqType reflect.Type) {
+	endpoint, svc, ep, name := action.RPC, action.Service, action.Endpoint, action.Tool
 
 	t := derivedTool(spec, ep, name, reqType)
 

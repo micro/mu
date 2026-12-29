@@ -13,6 +13,79 @@ handlers. Go Micro is the underlying framework. The same ownership and permissio
 checks apply whether a request comes from the website, an app, a mail client or
 an external assistant.
 
+## From intent to a verified action
+
+A workspace belongs to a person. Its agents can use tools within the authority
+that person granted. Services implement the capabilities behind those tools.
+The workspace also owns actions that combine several services, such as reviewing
+an Inbox. A chat turn, a button and an API call can request the same action.
+
+| Concept | Responsibility | Example |
+|---|---|---|
+| Intent | Describe the outcome in the user's words | Mark that read |
+| Context | Resolve the subject using the signed-in actor, conversation, selected item and review time | The WhatsApp conversation just reviewed |
+| Action | Check access, apply the operation and return the observed state | `inbox_mark_read` returns the item state and remaining count for one conversation |
+| Services | Own domain behaviour and data | SMS supplies messages, while Inbox owns the user's read state |
+
+Use the actor from the authenticated request or run. Never accept a model-supplied
+account as proof of access. An item ID identifies a subject. Check ownership or
+membership again on each action. If a follow-up has several plausible targets,
+resolve the ambiguity before mutating anything. A successful tool call can still
+leave an item unread when a more recent message has arrived.
+
+### One service action across clients
+
+The DNS service declares Lookup. Its page is `/dns`. The tool is `dns_lookup`
+and its RPC endpoint is `Server.Lookup` on service `dns`. A normal request such
+as “dns lookup example.org” can select the same action inside Micro.
+`service.Spec.Actions()` derives these identities from declared endpoints.
+`internal/tool` builds tools from them. The assistant narrows available services
+using its scope and the current context. Discovery never authorises execution.
+
+| Route family | Purpose |
+|---|---|
+| `/{service}` | Native service page. Mount only declared names. Headless services have no page. |
+| `/services/{service}` | Human-readable reference and signed-in playground |
+| `GET /api/v1` | Discover service methods |
+| `GET /api/v1/{service}` | Discover one service, its page, tools, inputs and write flags |
+| `/api/v1/{service}/{method}` | Run an action subject to authentication, cost, scope and method checks. Writes require POST. |
+| `/mcp` | Discover and invoke permitted service tools and workspace operations |
+| `/workspace` | Discover and invoke authorised workspace actions with a token |
+| `/mucp` | Typed client operations over the protocol |
+
+Keep page composition in the owning product package. Bind service pages in
+`internal/server/service_pages.go`. Preserve specific subresources, protocol
+callbacks and webhooks where an external client depends on them. Avoid inventing
+a new URL for each phrasing of an intent.
+
+Workspace domains declare `api.Operation` values. The server assembles them in
+`workspaceOperations`. Micro and MCP share the parameter schema and execution
+checks. General Micro, a scoped agent, a guest and an API token can have different
+grants. Adding a service or an operation must never silently expand a grant.
+
+### Inbox as a worked example
+
+The page, Home client, workspace tools and MUCP share the local Inbox selection.
+Merge personal threads and accessible shared chats before applying limits. Gmail
+is a separately authorised read-only addition to the web page. Held items have
+a separate review flow. The web bulk action is explicitly limited to personal
+conversations, while an explicit whole-Inbox action includes shared rooms.
+
+When acting on one reviewed row, pass its `updated` timestamp as `through` to
+`inbox_mark_read`. A new message after that timestamp remains unread. Without a
+timestamp, a direct mark-read command applies through the time of the request.
+Verify against the same Inbox view. Do not substitute a mail provider's count.
+
+### Retired routes
+
+Use `/agents/data`, `/bookmarks`, `/bookmarks/search`, `/services/{service}`,
+`/account/usage`, `/account/billing` and `/account/convert` in place of the older
+agent picker, saved, singular service, usage, billing and wallet conversion paths.
+Use `/admin/flagged`, `/admin/spam` and `/admin/log?view=mail` for moderation,
+blocklists and mail logs. Device operations use `/notify/{action}`. Installed
+service workers can still report delivery to `/push/received`. The obsolete
+`/command` handshake has no replacement. Submit a conversation turn to `/agent`.
+
 ## Client, protocol and server
 
 For the proposed MuCI, MuCL and MUCP package boundaries, see [Mu as a personal computer](MU.md).

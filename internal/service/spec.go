@@ -374,6 +374,27 @@ func (s Spec) Tool(method string) string {
 	return s.Name + "_" + strings.ToLower(method)
 }
 
+// Action is the identity of one declared service method across adapters.
+// Its Endpoint carries the policy. Selecting an action never grants access.
+type Action struct {
+	Service string
+	Method  string
+	Tool    string
+	RPC     string
+	Endpoint
+}
+
+// Actions derives names from the same definition as the RPC registration.
+// The order is unspecified. Sort at the presentation boundary.
+func (s Spec) Actions() []Action {
+	out := make([]Action, 0, len(s.Endpoints))
+	handler := HandlerName(s.Handler)
+	for method, ep := range s.Endpoints {
+		out = append(out, Action{Service: s.Name, Method: method, Tool: s.Tool(method), RPC: handler + "." + method, Endpoint: ep})
+	}
+	return out
+}
+
 // NavLabel is the label, defaulting to the title-cased name.
 func (s Spec) NavLabel() string {
 	if s.Label != "" {
