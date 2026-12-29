@@ -487,13 +487,25 @@ automatic tools.
 
 | Area | Operations | Coverage boundary |
 | --- | --- | --- |
-| Home | `home_overview`, `home_activity`, `home_apps`, `home_feed`, `home_library` | Feed returns card configuration and topics. Services supply live content. Recent app use stays on the device. |
+| Home | `home_brief`, `home_overview`, `home_activity`, `home_apps`, `home_feed`, `home_library` | Feed returns card configuration and topics. Services supply live content. Recent app use stays on the device. |
 | Inbox | `inbox_list`, `inbox_unread`, `inbox_read`, `inbox_mark_read`, `inbox_mark_unread` | Unread includes shared rooms. List, message history and mark-unread address personal threads. |
-| Work | `work_list`, `work_get`, `work_schedules` | Delegated work and scheduled runs. Existing submission and retry routes remain separate. |
+| Work | `work_brief`, `work_list`, `work_get`, `work_schedules` | Delegated work and scheduled runs. Existing submission and retry routes remain separate. |
 | Studio | `studio_apps`, `studio_builds` | Project and build metadata. Editing and publishing stay in the app tools and Studio. |
 | Agents | `agent_list` | Execution uses the assistant endpoints. |
 | Services | `services_list`, `services_pin` | Directory and Home pins. Calling a service requires its own authorization. |
 | Account | `account_profile` | Name, status and timezone. Excludes credentials, billing details and device permissions. |
+
+A request for the latest brief reads the same current world edition as
+`/brief`. A request for a morning brief reads the owner's most recent
+completed scheduled edition and labels its date. Neither substitutes live
+headlines for a missing edition. Personal Micro handles an unambiguous
+lookup after access, quota and safety checks, before model preparation.
+Questions about an edition use the normal agent loop and the same readers.
+
+For SMS and WhatsApp, compare `message_answer` (the full Ask call) with
+`message_submit` (submission to the gateway). The latter excludes carrier
+delivery. `direct_read` records a local lookup instead of a model call.
+These durations overlap. Do not add the lookup to the total.
 
 The service interface at `/api/v1/<service>/<method>` and direct MUCP
 service bindings keep the service permission boundary. A separately configured x402 host retains its

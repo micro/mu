@@ -14,6 +14,7 @@ import (
 	"mu/internal/service"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"mu/agent"
 	"mu/internal/app"
@@ -81,6 +82,7 @@ func answer(t texted) {
 	if !verified || owner != t.Owner {
 		return
 	}
+	started := time.Now()
 	res, err := agent.Ask(agent.AskRequest{
 		Account:    t.Owner,
 		MessageRef: t.ID,
@@ -91,6 +93,7 @@ func answer(t texted) {
 		Text:    t.Text,
 		Trigger: "sms",
 	})
+	app.Log("timing", "phase=message_answer channel=%s duration_ms=%.3f failed=%t", t.Channel.Label(), float64(time.Since(started))/float64(time.Millisecond), err != nil)
 	if err != nil {
 		app.Log("sms", "agent could not answer %s: %v", t.From, err)
 		return
@@ -108,10 +111,11 @@ func answer(t texted) {
 	// rationed by what a segment costs, and a WhatsApp message costs one
 	// conversation however long it is. Trimming a WhatsApp reply to 460
 	// characters would cut an answer short for a reason that does not apply.
-	if limit := replyLimitFor(t.Channel); len(reply) > limit {
-		reply = strings.TrimSpace(reply[:limit-1]) + "…"
-	}
-	if _, err := svcsms.ReplyOn(t.Channel, t.Owner, t.From, reply, t.ID); err != nil {
+	reply = fitReply(reply, replyLimitFor(t.Channel))
+	started = time.Now()
+	_, err = svcsms.ReplyOn(t.Channel, t.Owner, t.From, reply, t.ID)
+	app.Log("timing", "phase=message_submit channel=%s duration_ms=%.3f failed=%t", t.Channel.Label(), float64(time.Since(started))/float64(time.Millisecond), err != nil)
+	if err != nil {
 		app.Log("sms", "could not answer %s on %s: %v", t.From, t.Channel.Label(), err)
 	}
 }
@@ -135,6 +139,17 @@ func replyLimitFor(channel svcsms.Channel) int {
 	return replyLimit
 }
 
-// whatsAppReplyLimit is well under the protocol's 4096. The limit here is
-// attention rather than money.
-const whatsAppReplyLimit = 1500
+// Match the channel's byte cap, including the ellipsis, without splitting UTF-8.
+const whatsAppReplyLimit = 4096
+
+func fitReply(text string, limit int) string {
+	if len(text) <= limit {
+		return text
+	}
+	const suffix = "…"
+	end := limit - len(suffix)
+	for end > 0 && !utf8.RuneStart(text[end]) {
+		end--
+	}
+	return strings.TrimSpace(text[:end]) + suffix
+}

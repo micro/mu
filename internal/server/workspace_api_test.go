@@ -26,7 +26,7 @@ func TestWorkspaceAccess(t *testing.T) {
 		}
 		seen[op.Name] = true
 	}
-	for _, name := range []string{"home_overview", "home_library", "account_profile", "inbox_unread", "inbox_mark_read", "agent_list", "work_list", "work_schedules", "studio_apps", "studio_builds", "services_list", "services_pin", "home_activity", "home_apps", "home_feed"} {
+	for _, name := range []string{"home_brief", "work_brief", "home_overview", "home_library", "account_profile", "inbox_unread", "inbox_mark_read", "agent_list", "work_list", "work_schedules", "studio_apps", "studio_builds", "services_list", "services_pin", "home_activity", "home_apps", "home_feed"} {
 		if !seen[name] {
 			t.Fatal(name)
 		}
@@ -63,7 +63,7 @@ func TestWorkspaceAccess(t *testing.T) {
 		}
 		return w.Body.String()
 	}
-	for _, name := range []string{"home_overview", "home_activity", "agent_list", "inbox_unread", "home_library", "work_list", "work_schedules", "studio_apps", "studio_builds", "account_profile", "services_list", "home_feed", "home_apps"} {
+	for _, name := range []string{"home_brief", "work_brief", "home_overview", "home_activity", "agent_list", "inbox_unread", "home_library", "work_list", "work_schedules", "studio_apps", "studio_builds", "account_profile", "services_list", "home_feed", "home_apps"} {
 		if got, err := api.CallPersonal(owner, name, nil); err != nil || !json.Valid([]byte(got)) {
 			t.Errorf("%s: %v", name, err)
 		}
