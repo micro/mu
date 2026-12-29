@@ -319,6 +319,9 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 					const chatsEl=document.querySelector('.home-links a[href="/inbox?view=chats"]');
 					const inputEl=document.querySelector('[data-home-prompt] .composer, [data-home-prompt] [data-ask-open]');
 					if(!searchEl || !chatsEl || !inputEl) return false;
+					const message=document.querySelector('.home-presence').getBoundingClientRect(), date=document.querySelector('.home-date').getBoundingClientRect();
+					const card=document.querySelector('#home-apps').getBoundingClientRect(), field=inputEl.getBoundingClientRect();
+					if(message.top-date.bottom>14 || Math.abs(field.left-card.left)>1 || Math.abs(field.right-card.right)>1 && innerWidth<=760 || getComputedStyle(searchEl).textDecorationLine!=='none')return false;
 					const search=searchEl.getBoundingClientRect(), chats=chatsEl.getBoundingClientRect(), input=inputEl.getBoundingClientRect();
 					const gap=search.top-input.bottom;
 					return Math.abs(chats.top-search.top)<2 && gap>=4 && gap<=24 && input.width>0 && input.height>0 && input.left>=0 && input.right<=innerWidth;
@@ -558,11 +561,16 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 					if (icons.length !== (innerWidth<=700?5:6) || icons.some(icon => getComputedStyle(icon).color !== getComputedStyle(icon.closest("a,summary")).color)) return false;
 					const apps = document.querySelector('#home-apps');
 					if (apps) {
-						if (innerWidth > 760) {
+						{
 							const grid = document.querySelector('[data-home-library]');
 							const row = grid.querySelector(':scope > .service-shortcuts');
-							if (!row || row.clientWidth < grid.clientWidth - 1) return false;
-							if (new Set([...row.children].map(link => link.offsetTop)).size !== 1) return false;
+							if (!row || row.clientWidth > grid.clientWidth + 1) return false;
+							const rects=[...row.children].map(a=>a.getBoundingClientRect()),bounds=grid.getBoundingClientRect();
+							for(const top of new Set(rects.map(r=>r.top))){
+								const links=rects.filter(r=>r.top===top);
+								if(Math.abs(links[0].left+links.at(-1).right-bounds.left-bounds.right)>2)return false;
+							}
+							if (innerWidth>760 && row.children.length*86<=grid.clientWidth && new Set([...row.children].map(link => link.offsetTop)).size !== 1) return false;
 							if (row.getBoundingClientRect().top < Math.max(...[...grid.children].filter(el => el !== row).map(el => el.getBoundingClientRect().bottom)) - 1) return false;
 						}
 						const upcoming = document.querySelector('#home-events-card');
