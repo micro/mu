@@ -50,7 +50,7 @@ func caller(ctx context.Context) (string, error) {
 // is spinning. The hash is what makes it correct: an id may contain characters
 // docker will not take, two different ids may clean to the same string, and a
 // collision here would hand one account another's files.
-func boxOf(accountID string) string    { return namePrefix + slug(accountID) }
+func boxOf(accountID string) string    { return namePrefix + "v2-" + slug(accountID) }
 func volumeOf(accountID string) string { return "mu-work-" + slug(accountID) }
 
 // namePrefix is what every machine this instance starts is called. One place,
@@ -284,7 +284,7 @@ func image() string {
 func limits() container.Limits {
 	network := setting("SHELL_NETWORK")
 	if network == "" {
-		network = "bridge"
+		network = "none"
 	}
 	return container.Limits{
 		Memory:  text(setting("SHELL_MEMORY"), defaultMemory()),

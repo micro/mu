@@ -316,27 +316,24 @@ func Start(ctx context.Context, name, image, volume string, l Limits, mounts ...
 		return fmt.Errorf("refusing to start %s with no limits set", name)
 	}
 
-	switch state, err := inspect(ctx, name); {
-	case err != nil:
+	network, err := shellNetwork(l.Network)
+	if err != nil {
 		return err
-	case state == "running":
+	}
+	state, err := inspect(ctx, name)
+	if err != nil {
+		return err
+	}
+	if state != "" {
+		// Never resume an old machine with a wider policy. Idle stops remove
+		// the disposable layer and leave only the named workspace volume.
+		if state != "running true "+network {
+			return fmt.Errorf("shell machine policy changed; stop the machine before retrying")
+		}
 		return nil
-	case state != "":
-		// There and stopped: an instance that restarted, or an idle reap. The
-		// files are in the volume either way, so this is a resume.
-		_, err := run(ctx, startWait, "start", name)
-		return err
 	}
-
-	network := l.Network
-	if network == "" {
-		network = "none"
-	}
-	// --rm is deliberately absent. A container that removes itself on exit
-	// takes its own logs with it, and the failure worth debugging here is the
-	// one where it died on its own.
 	argv := []string{
-		"run", "--detach",
+		"run", "--detach", "--rm",
 		"--name", name,
 		"--memory", l.Memory,
 		// The same number again, which is how docker is told "no swap".
@@ -372,7 +369,7 @@ func Start(ctx context.Context, name, image, volume string, l Limits, mounts ...
 		"sleep", "infinity",
 	)
 
-	_, err := run(ctx, startWait, argv...)
+	_, err = run(ctx, startWait, argv...)
 	return err
 }
 
@@ -380,9 +377,20 @@ func Start(ctx context.Context, name, image, volume string, l Limits, mounts ...
 // machine pulls an image over the network.
 const startWait = 10 * time.Minute
 
-// inspect is a container's state, or "" if there is no such container.
+func shellNetwork(value string) (string, error) {
+	switch value {
+	case "", "none":
+		return "none", nil
+	case "bridge":
+		return "bridge", nil
+	default:
+		return "", fmt.Errorf("SHELL_NETWORK must be none or bridge")
+	}
+}
+
+// inspect returns the existing machine state and isolation settings.
 func inspect(ctx context.Context, name string) (string, error) {
-	out, err := run(ctx, probeWait, "inspect", "--format", "{{.State.Status}}", name)
+	out, err := run(ctx, probeWait, "inspect", "--format", "{{.State.Status}} {{.HostConfig.AutoRemove}} {{.HostConfig.NetworkMode}}", name)
 	if err != nil {
 		// "there is no such container" is an answer, not a failure — it is how
 		// the first call for an account reports that nothing has been made yet.
@@ -602,6 +610,28 @@ func Exec(ctx context.Context, r Run) (Result, error) {
 	return Result{}, err
 }
 
+// The working directory is the workspace root. Treat every component as
+// data, reject symlink parents, and replace the directory entry atomically.
+// No file contents or filenames are interpolated into the script.
+const workspaceWrite = `set -efu
+file=$1
+case "$file" in ""|/*|*/|*//*) exit 1;; esac
+IFS=/
+set -- $file
+for part do
+ case "$part" in ""|.|..) exit 1;; esac
+done
+while [ "$#" -gt 1 ]; do
+ [ ! -L "./$1" ] || exit 1
+ [ -d "./$1" ] || mkdir "./$1"
+ cd -P "./$1"
+ shift
+done
+tmp=$(mktemp ./.mu-write.XXXXXXXX)
+trap 'rm -f "$tmp"' EXIT
+cat > "$tmp"
+mv -fT "$tmp" "./$1"`
+
 // WriteFile puts a file inside a container.
 //
 // Through the shell's own redirection rather than `docker cp`, which wants a
@@ -609,10 +639,10 @@ func Exec(ctx context.Context, r Run) (Result, error) {
 // than inside the script, so a name with a quote or a space in it is a name and
 // not an injection — this takes paths an agent chose.
 func WriteFile(ctx context.Context, r Run, path string, content []byte) error {
-	if strings.TrimSpace(path) == "" {
-		return fmt.Errorf("no path")
+	if r.Dir == "" || !strings.HasPrefix(path, r.Dir+"/") {
+		return fmt.Errorf("expected a workspace file")
 	}
-	argv := append(r.argv(), "sh", "-c", `mkdir -p "$(dirname "$0")" && cat > "$0"`, path)
+	argv := append(r.argv(), "sh", "-c", workspaceWrite, "write", strings.TrimPrefix(path, r.Dir+"/"))
 	// --interactive has to reach docker before the container name, so it goes
 	// in ahead of the shared argv rather than being appended to it.
 	argv = append([]string{argv[0], "--interactive"}, argv[1:]...)

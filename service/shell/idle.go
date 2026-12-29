@@ -208,8 +208,10 @@ func DeleteMachine(accountID string) {
 	// Removing rather than stopping, and errors logged rather than returned:
 	// there is no machine when an account never used one, which is the common
 	// case and not a failure.
-	if err := container.Remove(ctx, name); err != nil {
-		app.Log("shell", "removing %s: %v", name, err)
+	for _, machine := range []string{name, namePrefix + slug(accountID)} {
+		if err := container.Remove(ctx, machine); err != nil {
+			app.Log("shell", "removing %s: %v", machine, err)
+		}
 	}
 	if err := container.RemoveVolume(ctx, volumeOf(accountID)); err != nil {
 		app.Log("shell", "removing the files of %s: %v", accountID, err)
