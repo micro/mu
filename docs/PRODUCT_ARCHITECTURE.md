@@ -26,9 +26,9 @@ constraints.
 
 `internal/server/routes.go` currently wires handlers and aliases. The shared
 shell in `internal/app/console.go` separately declares primary navigation,
-active-route matching, More links and account-menu entries. The console shows Home, Inbox, Work, Studio and More (Agents and Services) at every width.
+active-route matching, More links and account-menu entries. Ask Micro (@) comes first, followed by Home, Inbox and Work. Desktop continues with Studio, Agents and Services. Mobile More contains Studio, Agents and Services.
 The Apps tab in Home retains the public /apps URLs.
-The account menu is Account, Profile, authorised Admin and Logout. These
+Administrators see Admin in desktop navigation and mobile More. The account menu is Account, Profile and Logout. These
 responsive rules are implemented behavior, not generated from package
 declarations.
 

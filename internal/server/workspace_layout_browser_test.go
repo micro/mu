@@ -555,7 +555,7 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 				var verified bool
 				expression := `(() => {
 					const icons = [...document.querySelectorAll('.runtime-navigation > a > svg, .runtime-navigation > details > summary > svg')].filter(icon => icon.closest("a,summary").getClientRects().length);
-					if (icons.length !== (innerWidth<=700?5:6) || icons.some(icon => getComputedStyle(icon).color !== getComputedStyle(icon.closest("a,summary")).color)) return false;
+					if (icons.length !== (innerWidth<=700?4:7) || icons.some(icon => getComputedStyle(icon).color !== getComputedStyle(icon.closest("a,summary")).color)) return false;
 					const apps = document.querySelector('#home-apps');
 					if (apps) {
 						{
@@ -564,10 +564,10 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 							if(!card?.querySelector('h4 a[href="/services"]'))return false;
 							const row = card.querySelector('.service-shortcuts');
 							if (!row || row.children.length!==4 || row.querySelector('a[href="/services"]') || row.clientWidth > grid.clientWidth + 1) return false;
-							const rects=[...row.children].map(a=>a.getBoundingClientRect()),bounds=grid.getBoundingClientRect();
+							const rects=[...row.children].map(a=>a.getBoundingClientRect()),bounds=row.getBoundingClientRect();
 							for(const top of new Set(rects.map(r=>r.top))){
 								const links=rects.filter(r=>r.top===top);
-								if(Math.abs(links[0].left+links.at(-1).right-bounds.left-bounds.right)>2)return false;
+								if(Math.abs(links[0].left-bounds.left)>2)return false;
 							}
 							if (innerWidth>760 && row.children.length*86<=row.clientWidth && new Set([...row.children].map(link => link.offsetTop)).size !== 1) return false;
 							const sections=[...grid.querySelectorAll('.section-card')].filter(el=>el!==card && el.offsetWidth);

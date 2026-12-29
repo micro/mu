@@ -51,7 +51,7 @@ func TestSignedInShellPreservesContentLayoutClasses(t *testing.T) {
 	}
 }
 
-// The account menu is identity and administration only.
+// The account menu is identity only.
 func TestAccountMenuOrder(t *testing.T) {
 	for _, admin := range []bool{false, true} {
 		page := ConsoleHTML("Home", "", &auth.Account{ID: "menu-reader", Admin: admin}, "/home")
@@ -61,10 +61,8 @@ func TestAccountMenuOrder(t *testing.T) {
 			t.Fatal("account menu missing")
 		}
 		want := []string{`href="/account"`, `href="/@menu-reader"`}
-		if admin {
-			want = append(want, `href="/admin"`)
-		} else if strings.Contains(menu, `href="/admin"`) {
-			t.Fatal("Admin link exposed to non-admin")
+		if strings.Contains(menu, `href="/admin"`) {
+			t.Fatal("Admin belongs in navigation")
 		}
 		want = append(want, `href="/logout"`)
 		for _, product := range []string{"/studio", "/services", "/home?view=kids"} {
