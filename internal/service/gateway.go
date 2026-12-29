@@ -106,7 +106,11 @@ func gateway(spec Spec) server.HandlerWrapper {
 
 			// Enforce private-service identity at dispatch as well as at each
 			// entrypoint. A missing caller must never select shared/default data.
-			ep := spec.Endpoints[methodName(req.Method())]
+			method := methodName(req.Method())
+			if err := executionPolicy(ctx, spec.Name, method); err != nil {
+				return err
+			}
+			ep := spec.Endpoints[method]
 			if spec.FullAccount && RestrictedCaller(ctx) {
 				return fmt.Errorf("this service requires full account access")
 			}

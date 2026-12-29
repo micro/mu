@@ -41,15 +41,12 @@ func shellHTML(title, body string, acc *auth.Account, returnTo ...string) string
 		links = `<details class="account-menu"><summary aria-label="Account menu" title="` + html.EscapeString(acc.ID) + `">` + Avatar(acc) + `</summary><div class="account-menu-links">` +
 			menuLink("/account", "Account", "M4 6h16M4 12h16M4 18h16M8 4v4M16 10v4M10 16v4") +
 			menuLink("/@"+acc.ID, "Profile", "M16 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM4 21v-2a8 5 0 0 1 16 0v2")
-		if acc.Admin {
-			links += menuLink("/admin", "Admin", "M12 2 4 5v6c0 5 4 9 8 11 4-2 8-6 8-11V5ZM8 11l3 3 5-5")
-		}
 		links += menuLink("/logout", "Logout", "M10 3H4v18h6M10 12h11m-5-5 5 5-5 5") + `</div></details>`
 	}
 	navigation := ""
 
 	if acc != nil {
-		navigation = runtimeNavigation(here)
+		navigation = runtimeNavigation(here, acc.Admin)
 	}
 
 	if title != "Micro" {
@@ -89,10 +86,8 @@ func shellHTML(title, body string, acc *auth.Account, returnTo ...string) string
 	brandPath := "/"
 	recent := ""
 	assistant := ""
-	askTrigger := ""
 	if acc != nil {
 		recent = RecentContext(acc.ID)
-		askTrigger = `<button type="button" class="ask-trigger" data-ask-open aria-haspopup="dialog" aria-controls="micro-chat" aria-expanded="false" title="Ask Micro" aria-label="Ask Micro">` + lineIcon("M16 12a4 4 0 1 1-8 0 4 4 0 1 1 8 0M16 8v5.5c0 4.5 6 3.5 6-1.5a10 10 0 1 0-5 8.66") + `</button>`
 		assistant = `<style>
 .ask-trigger,.ask-panel-header button{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;padding:0;border:0;background:transparent;color:inherit;box-shadow:none}
 .ask-trigger,.ask-trigger:hover{background:transparent;color:inherit;border-radius:50%;-webkit-tap-highlight-color:transparent}
@@ -107,7 +102,7 @@ body:has(dialog.ask-panel[open])>.page>header{position:sticky;top:0;z-index:31;b
 }
 </style><dialog id="micro-chat" class="ask-panel" data-ask-panel aria-labelledby="micro-title" hidden><div class="ask-panel-header"><strong id="micro-title">Micro</strong><button type="button" data-ask-close aria-label="Close conversation">` + lineIcon("M6 6l12 12M18 6L6 18") + `</button></div><iframe data-ask-frame title="Micro conversation"></iframe></dialog>`
 	}
-	return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content, viewport-fit=cover"><meta name="apple-mobile-web-app-title" content="Micro"><meta name="application-name" content="Micro"><link rel="manifest" href="/manifest.webmanifest"><meta name="referrer" content="no-referrer"><title>` + html.EscapeString(title) + `</title><link rel="icon" href="/favicon.ico"><link rel="stylesheet" href="/mu.css?v=` + stylesVersion + `"><script defer src="/mu.js?v=` + scriptsVersion + `"></script><link rel="apple-touch-icon" href="/icon-192.png"><meta name="theme-color" content="#ffffff"></head><body class="` + pageClass + `">` + recent + navigation + `<div class="page"><header>` + askTrigger + `<a href="` + brandPath + `" class="brand" aria-label="Micro home">Mu</a><nav class="desktop-navigation" aria-label="Navigation">` + links + `</nav></header><main>` + body + `</main></div>` + assistant + footer + `</body></html>`
+	return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content, viewport-fit=cover"><meta name="apple-mobile-web-app-title" content="Micro"><meta name="application-name" content="Micro"><link rel="manifest" href="/manifest.webmanifest"><meta name="referrer" content="no-referrer"><title>` + html.EscapeString(title) + `</title><link rel="icon" href="/favicon.ico"><link rel="stylesheet" href="/mu.css?v=` + stylesVersion + `"><script defer src="/mu.js?v=` + scriptsVersion + `"></script><link rel="apple-touch-icon" href="/icon-192.png"><meta name="theme-color" content="#ffffff"></head><body class="` + pageClass + `">` + recent + navigation + `<div class="page"><header><a href="` + brandPath + `" class="brand" aria-label="Micro home">Mu</a><nav class="desktop-navigation" aria-label="Navigation">` + links + `</nav></header><main>` + body + `</main></div>` + assistant + footer + `</body></html>`
 }
 
 func lineIcon(shape string) string {
@@ -126,6 +121,8 @@ func activeDestination(here string) string {
 	u, err := url.Parse(here)
 	active := ""
 	switch {
+	case path == "/admin" || strings.HasPrefix(path, "/admin/"):
+		active = "Admin"
 	case path == "/home" || strings.HasPrefix(path, "/home/"):
 		active = "Home"
 	case path == "/inbox" || strings.HasPrefix(path, "/inbox/"):
@@ -176,17 +173,22 @@ var workspaceDestinations = []destination{
 	{"/home", "Home", `M3 10 12 3l9 7M5 9v12h5v-7h4v7h5V9`, false},
 	{"/inbox", "Inbox", `M4 4h16l2 11v5H2v-5L4 4ZM2 15h6l2 3h4l2-3h6`, false},
 	{"/work", "Work", workShape, false},
-	{"/studio", "Studio", studioShape, false},
+	{"/studio", "Studio", studioShape, true},
 	{"/agents", "Agents", `M12 3v3M5 7h14v12H5zM2 11v4M22 11v4M9 12h.01M15 12h.01M9 16h6`, true},
 	{"/services", "Services", servicesShape, true},
+	{"/admin", "Admin", "M12 2 4 5v6c0 5 4 9 8 11 4-2 8-6 8-11V5ZM8 11l3 3 5-5", true},
 }
 
-func runtimeNavigation(here string) string {
+func runtimeNavigation(here string, admin bool) string {
 	active := activeDestination(here)
 	var b, more strings.Builder
 	moreCurrent := ""
 	b.WriteString(`<nav class="runtime-navigation" aria-label="Main navigation">`)
+	b.WriteString(`<button type="button" class="ask-trigger" data-ask-open aria-haspopup="dialog" aria-controls="micro-chat" aria-expanded="false" title="Ask Micro" aria-label="Ask Micro">` + lineIcon("M16 12a4 4 0 1 1-8 0 4 4 0 1 1 8 0M16 8v5.5c0 4.5 6 3.5 6-1.5a10 10 0 1 0-5 8.66") + `</button>`)
 	for _, item := range workspaceDestinations {
+		if item.path == "/admin" && !admin {
+			continue
+		}
 		current := ""
 		if active == item.label {
 			current = ` aria-current="page"`

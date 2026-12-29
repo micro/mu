@@ -29,20 +29,8 @@
 // process cap — see internal/container, where the argv is built in one place so
 // that "it never mounts the docker socket" is checkable by reading one function.
 //
-// # The network is on, and that is a decision
-//
-// A machine that cannot fetch a dependency or push a branch cannot do the thing
-// this was built for. So it has one by default, and SHELL_NETWORK=none is
-// there for an operator who wants the other trade. Say it plainly rather than
-// implying isolation this does not have: what is bounded is the host, not the
-// internet.
-//
-// The sharper edge is not the network, it is what a caller leaves lying in
-// /work. An agent given a token to push with is an agent that can push, and
-// nothing here can tell a good push from a bad one. That is the caller's
-// decision to make deliberately — a scoped token and a protected branch — and
-// this package's job is to say so rather than to pretend it has an answer.
-//
+// Machines are offline unless the operator enables networking. The named
+// workspace persists across idle stops. Keep credentials out of /work.
 // # It needs Docker, and says so without it
 //
 // The same shape as service/browser and Chromium: an instance with no container

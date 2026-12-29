@@ -252,7 +252,11 @@ type BuildRequest struct {
 	// Reuse this key when retrying the same request. Omit to deduplicate identical descriptions.
 	RequestKey string `protobuf:"bytes,1,opt,name=request_key,proto3" json:"request_key,omitempty"`
 	// Description of the app to build, e.g. 'an expense tracker', 'a packing checklist', 'a water intake counter'
-	Prompt        string `protobuf:"bytes,2,opt,name=prompt,proto3" json:"prompt,omitempty"`
+	Prompt string `protobuf:"bytes,2,opt,name=prompt,proto3" json:"prompt,omitempty"`
+	// Optional list of public services to use for live data. Use registered service names only.
+	Services []string `protobuf:"bytes,3,rep,name=services,proto3" json:"services,omitempty"`
+	// Include an Ask Micro button for requests the reader reviews and submits.
+	AskMicro      bool `protobuf:"varint,4,opt,name=ask_micro,proto3" json:"ask_micro,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -299,6 +303,20 @@ func (x *BuildRequest) GetPrompt() string {
 		return x.Prompt
 	}
 	return ""
+}
+
+func (x *BuildRequest) GetServices() []string {
+	if x != nil {
+		return x.Services
+	}
+	return nil
+}
+
+func (x *BuildRequest) GetAskMicro() bool {
+	if x != nil {
+		return x.AskMicro
+	}
+	return false
 }
 
 type BuildResponse struct {
@@ -2682,10 +2700,12 @@ const file_service_apps_v1_apps_proto_rawDesc = "" +
 	"\x05query\x18\x01 \x01(\tB-\x8a\xb5\x18)Search query — name, description or tagR\x05query\x126\n" +
 	"\x03tag\x18\x02 \x01(\tB$\x8a\xb5\x18 Filter to apps carrying this tagR\x03tag\"V\n" +
 	"\x11AppSearchResponse\x12A\n" +
-	"\x04text\x18\x01 \x01(\tB-\x8a\xb5\x18)Matching apps: name, slug and descriptionR\x04text\"\x9f\x02\n" +
+	"\x04text\x18\x01 \x01(\tB-\x8a\xb5\x18)Matching apps: name, slug and descriptionR\x04text\"\x86\x04\n" +
 	"\fBuildRequest\x12\x80\x01\n" +
 	"\vrequest_key\x18\x01 \x01(\tB^\x8a\xb5\x18ZReuse this key when retrying the same request. Omit to deduplicate identical descriptions.R\vrequest_key\x12\x8b\x01\n" +
-	"\x06prompt\x18\x02 \x01(\tBs\x8a\xb5\x18kDescription of the app to build, e.g. 'an expense tracker', 'a packing checklist', 'a water intake counter'\x90\xb5\x18\x01R\x06prompt\"\xb6\x01\n" +
+	"\x06prompt\x18\x02 \x01(\tBs\x8a\xb5\x18kDescription of the app to build, e.g. 'an expense tracker', 'a packing checklist', 'a water intake counter'\x90\xb5\x18\x01R\x06prompt\x12y\n" +
+	"\bservices\x18\x03 \x03(\tB]\x8a\xb5\x18YOptional list of public services to use for live data. Use registered service names only.R\bservices\x12j\n" +
+	"\task_micro\x18\x04 \x01(\bBL\x8a\xb5\x18HInclude an Ask Micro button for requests the reader reviews and submits.R\task_micro\"\xb6\x01\n" +
 	"\rBuildResponse\x123\n" +
 	"\x04item\x18\x01 \x01(\v2\x1f.mu.service.apps.v1.ResultEmbedR\x04item\x12\x0e\n" +
 	"\x02id\x18\x02 \x01(\tR\x02id\x12\x14\n" +

@@ -162,3 +162,20 @@ accessible through their existing REST/MCP interfaces until an adapter ships.
 the [product HTTP binding](../docs/PAY.md). These use snake_case JSON keys and
 numeric Unix timestamps in the existing product endpoints. `PaidSessions` is not
 registered in the MUCP dispatcher or advertised as a MUCP capability.
+
+### Building a connected app
+
+Agents can use the same Studio build queue as a person. For example, call
+`Apps.Build` with a request like this when News is available for public reads.
+
+```json
+{"prompt":"Show the latest headlines with a filter","services":["news"],"ask_micro":true}
+```
+
+The optional service names select public read schemas for generation.
+They confer no permissions. The optional Ask Micro control lets the reader
+review and submit a question. Follow the returned ID with `Apps.BuildStatus`.
+The app starts private. Reuse a request key only for the same description,
+thread and connections. Literal service calls outside the selected public
+interfaces go through Studio's repair loop. Runtime permission checks still
+apply to every call.

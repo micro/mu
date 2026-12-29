@@ -20,8 +20,22 @@ type Server struct{}
 // BuildRequest describes an app to generate. The owner is the authenticated
 // caller, taken from the call context — never a model-supplied author.
 type BuildRequest struct {
-	RequestKey string `json:"request_key" description:"Reuse this key when retrying the same request. Omit to deduplicate identical descriptions."`
-	Prompt     string `json:"prompt" required:"true" description:"Description of the app to build, e.g. 'an expense tracker', 'a packing checklist', 'a water intake counter'"`
+	RequestKey string   `json:"request_key" description:"Reuse this key when retrying the same request. Omit to deduplicate identical descriptions."`
+	Prompt     string   `json:"prompt" required:"true" description:"Description of the app to build, e.g. 'an expense tracker', 'a packing checklist', 'a water intake counter'"`
+	Services   []string `json:"services,omitempty" description:"Optional list of public services to use for live data. Use registered service names only."`
+	AskMicro   bool     `json:"ask_micro,omitempty" description:"Include an Ask Micro button for requests the reader reviews and submits."`
+}
+
+// Match Studio's sorted choices so retries are independent of selection order.
+func (r BuildRequest) connections() (buildConnections, error) {
+	names := append([]string(nil), r.Services...)
+	sort.Strings(names)
+	for i, n := range names {
+		if n == "" || strings.Contains(n, ",") || (i > 0 && n == names[i-1]) {
+			return buildConnections{}, fmt.Errorf("choose distinct service names")
+		}
+	}
+	return buildConnections{Services: strings.Join(names, ","), Agent: r.AskMicro}, nil
 }
 
 // BuildResponse is the saved app's identity and URLs.
@@ -43,7 +57,11 @@ func (Server) Build(ctx context.Context, req *BuildRequest, rsp *BuildResponse) 
 	if strings.TrimSpace(account) == "" {
 		return fmt.Errorf("authentication required to build an app")
 	}
-	j, err := submitBuild(req.Prompt, account, req.RequestKey, service.SourceThreadFrom(ctx))
+	connections, err := req.connections()
+	if err != nil {
+		return err
+	}
+	j, err := submitConnectedBuild(req.Prompt, account, req.RequestKey, connections, service.SourceThreadFrom(ctx))
 	if err != nil {
 		return err
 	}

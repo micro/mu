@@ -85,6 +85,10 @@ message BuildRequest {
   string request_key = 1 [json_name = "request_key", (mu.service.description) = "Reuse this key when retrying the same request. Omit to deduplicate identical descriptions."];
   // Description of the app to build, e.g. 'an expense tracker', 'a packing checklist', 'a water intake counter'
   string prompt = 2 [json_name = "prompt", (mu.service.description) = "Description of the app to build, e.g. 'an expense tracker', 'a packing checklist', 'a water intake counter'", (mu.service.required) = true];
+  // Optional list of public services to use for live data. Use registered service names only.
+  repeated string services = 3 [json_name = "services", (mu.service.description) = "Optional list of public services to use for live data. Use registered service names only."];
+  // Include an Ask Micro button for requests the reader reviews and submits.
+  bool ask_micro = 4 [json_name = "ask_micro", (mu.service.description) = "Include an Ask Micro button for requests the reader reviews and submits."];
 }
 
 message BuildResponse {

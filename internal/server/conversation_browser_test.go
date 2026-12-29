@@ -114,6 +114,17 @@ func TestConversationSurfacesBrowser(t *testing.T) {
 			t.Fatal(err)
 		}
 		capture(fmt.Sprintf("inbox-html-%d", width))
+		var aligned []float64
+		if err := chromedp.Run(ctx, chromedp.Evaluate(`(()=>{
+ const menu=document.querySelector(".ib-toolbar details");menu.open=true;
+ const starts=[...menu.querySelectorAll("form button")].map(button=>{
+ const range=document.createRange();range.selectNodeContents(button);return range.getBoundingClientRect().left
+ });
+ menu.open=false;
+ return starts;
+ })()`, &aligned)); err != nil || len(aligned) != 3 || aligned[0] != aligned[1] || aligned[0] != aligned[2] {
+			t.Fatalf("Inbox action labels at %dpx: %v %v", width, aligned, err)
+		}
 		var readable bool
 		if err := chromedp.Run(ctx, chromedp.Evaluate(`(()=>{const body=document.querySelector('.ib-body');return body.innerText.includes('Review your account')&&!!body.querySelector('a[href="https://example.test/security"]')&&!body.innerText.includes('xmlns')&&!body.querySelector('script,style,img[src*=tracker]')&&!window.badMail&&document.documentElement.scrollWidth<=innerWidth+1})()`, &readable)); err != nil {
 			t.Fatal(err)
@@ -142,10 +153,14 @@ func TestConversationSurfacesBrowser(t *testing.T) {
 		if err := chromedp.Run(ctx, chromedp.Navigate(srv.URL+"/agent/micro?session="+chat.ID), chromedp.WaitVisible(".assistant-toolbar", chromedp.ByQuery)); err != nil {
 			t.Fatal(err)
 		}
-		const measure = `JSON.stringify([...document.querySelectorAll('body>.page>header,header .ask-trigger,header .brand,header .account-menu')].map(el=>{const r=el.getBoundingClientRect();return [r.x,r.y,r.width,r.height]}))`
+		const measure = `JSON.stringify([...document.querySelectorAll('body>.page>header,.ask-trigger,header .brand,header .account-menu')].map(el=>{const r=el.getBoundingClientRect();return [r.x,r.y,r.width,r.height]}))`
 		var chatHeader, homeHeader string
 		if err := chromedp.Run(ctx, chromedp.Evaluate(measure, &chatHeader), chromedp.Navigate(srv.URL+"/home"), chromedp.WaitVisible("header .brand", chromedp.ByQuery), chromedp.Evaluate("document.querySelector('main').style.minHeight='150vh';"+measure, &homeHeader), chromedp.Navigate(srv.URL+"/agent/micro?session="+chat.ID), chromedp.WaitVisible(".assistant-toolbar", chromedp.ByQuery)); err != nil {
 			t.Fatal(err)
+		}
+		var askPlaced bool
+		if err := chromedp.Run(ctx, chromedp.Evaluate(`document.querySelectorAll(".ask-trigger").length===1 && !!document.querySelector(".runtime-navigation>.ask-trigger:first-child + a[href='/home']")`, &askPlaced)); err != nil || !askPlaced {
+			t.Fatalf("Ask Micro placement at %dpx: %v", width, err)
 		}
 		if chatHeader != homeHeader {
 			t.Errorf("header shifted at %d: chat %s home %s", width, chatHeader, homeHeader)
@@ -162,10 +177,10 @@ func TestConversationSurfacesBrowser(t *testing.T) {
 		}
 		capture(fmt.Sprintf("chat-closed-%d", width))
 		if err := chromedp.Run(ctx,
-			chromedp.Click("header .ask-trigger", chromedp.ByQuery),
+			chromedp.Click(".ask-trigger", chromedp.ByQuery),
 			chromedp.WaitVisible("#micro-chat[open]", chromedp.ByQuery),
 			chromedp.Evaluate(`(()=>{
-				const button = document.querySelector('header .ask-trigger[aria-expanded=true]');
+				const button = document.querySelector('.ask-trigger[aria-expanded=true]');
 				const rect = button.getBoundingClientRect();
 				const icon = button.querySelector('svg');
 				const avatar = document.querySelector('header .account-avatar').getBoundingClientRect();

@@ -166,6 +166,10 @@
     }
   },
   "apps.BuildRequest": {
+    "ask_micro": {
+      "number": 4,
+      "type": "bool"
+    },
     "prompt": {
       "number": 2,
       "type": "string"
@@ -173,6 +177,10 @@
     "request_key": {
       "number": 1,
       "type": "string"
+    },
+    "services": {
+      "number": 3,
+      "type": "repeated string"
     }
   },
   "apps.BuildResponse": {
