@@ -746,9 +746,13 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 	); err != nil {
 		t.Fatalf("submit Home preview: %v", err)
 	}
+	for _, row := range thread.List(owner, 0) {
+		thread.MarkSeen(owner, row.ID)
+	}
 	thread.Add(thread.Message{Account: owner, Thread: thread.Root(owner).ID, Role: thread.RoleAgent, Text: "**Inline answer**"})
 	if err := chromedp.Run(ctx,
 		chromedp.Poll(`document.querySelector('.home-exchange .answer strong')?.textContent==='Inline answer' && !document.querySelector('#send').disabled && !document.querySelector('[data-ask-panel]').open`, nil),
+		chromedp.Poll(`!document.querySelector('[data-ask-update]').textContent.includes('unread conversation')`, nil),
 		chromedp.Click("[data-dismiss-answer]", chromedp.ByQuery),
 		chromedp.Poll(`document.querySelector('.home-exchange').offsetHeight===0`, nil),
 		chromedp.Evaluate(submit+`('First quick question')`, nil),

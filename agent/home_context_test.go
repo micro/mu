@@ -1,9 +1,12 @@
 package agent
 
 import (
+	"mu/inbox"
+	"mu/internal/group"
 	"mu/internal/thread"
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestPersonalInboxScope(t *testing.T) {
@@ -25,10 +28,10 @@ func TestPersonalInboxScope(t *testing.T) {
 	}
 	for i := 0; i < 2; i++ {
 		result, err := unreadSummary(owner)
-		if err != nil || !strings.Contains(result, `"unread":2`) || !strings.Contains(result, "unread mail") || !strings.Contains(result, "unread text") {
+		if err != nil || !strings.Contains(result, `"unread":4`) || !strings.Contains(result, "unread mail") || !strings.Contains(result, "unread text") || !strings.Contains(result, "local chat") || !strings.Contains(result, "local terminal") {
 			t.Fatal(result, err)
 		}
-		for _, secret := range []string{"already seen", "local chat", "local terminal", "another account"} {
+		for _, secret := range []string{"already seen", "another account"} {
 			if strings.Contains(result, secret) {
 				t.Fatal(result)
 			}
@@ -48,7 +51,7 @@ func TestMarkInboxRead(t *testing.T) {
 	add(owner, "mail")
 	other := add("another-read-test", "mail")
 	local := add(owner, thread.WebClient)
-	for _, id := range []string{"", other, local} {
+	for _, id := range []string{"", other} {
 		if _, err := markInboxRead(owner, id, false); err == nil {
 			t.Fatal("accepted invalid selection", id)
 		}
@@ -56,10 +59,36 @@ func TestMarkInboxRead(t *testing.T) {
 	if _, err := markInboxRead(owner, sms, true); err == nil {
 		t.Fatal("ambiguous selection")
 	}
-	if got, err := markInboxRead(owner, sms, false); err != nil || got != `{"unread":1}` || thread.UnreadInbox(owner)[0].Client != "mail" {
+	if got, err := markInboxRead(owner, local, false); err != nil || got != `{"unread":2}` {
 		t.Fatal(got, err)
 	}
-	if got, err := markInboxRead(owner, "", true); err != nil || got != `{"unread":0}` || len(thread.UnreadInbox("another-read-test")) != 1 {
+	if got, err := markInboxRead(owner, sms, false); err != nil || got != `{"unread":1}` || inbox.UnreadRows(owner)[0].Client != "mail" {
+		t.Fatal(got, err)
+	}
+	if got, err := markInboxRead(owner, "", true); err != nil || got != `{"unread":0}` || len(inbox.UnreadRows("another-read-test")) != 1 {
+		t.Fatal(got, err)
+	}
+}
+
+func TestSharedInboxRead(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	const owner = "shared-inbox-read"
+	g, err := group.Create(owner, "Shared plans", false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	c, err := group.SaveConversation(g.ID, owner, "", "Weekend", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	group.NoteMessage(g.ID, c.ID, time.Now().UTC())
+	if got, err := unreadSummary(owner); err != nil || !strings.Contains(got, "Weekend") {
+		t.Fatal(got, err)
+	}
+	if _, err := markInboxRead("outsider", c.ID, false); err == nil {
+		t.Fatal("nonmember")
+	}
+	if got, err := markInboxRead(owner, c.ID, false); err != nil || got != `{"unread":0}` {
 		t.Fatal(got, err)
 	}
 }

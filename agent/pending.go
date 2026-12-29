@@ -33,6 +33,7 @@ import (
 	"mu/internal/model"
 	"net/http"
 	"strings"
+	"time"
 
 	"mu/inbox"
 	"mu/internal/app"
@@ -185,7 +186,12 @@ func PendingHandler(w http.ResponseWriter, r *http.Request) {
 		waiting = runError == ""
 	}
 
+	reviewed := ""
+	if !waiting && end > cut+1 {
+		reviewed = msgs[end-1].At.Format(time.RFC3339Nano)
+	}
 	app.RespondJSON(w, map[string]any{
+		"reviewed":    reviewed,
 		"waiting":     waiting,
 		"status":      status,
 		"answer_html": answer.String(),

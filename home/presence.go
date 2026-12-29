@@ -6,8 +6,8 @@ import (
 	"strings"
 	"time"
 
+	"mu/inbox"
 	"mu/internal/auth"
-	"mu/internal/thread"
 	"mu/service/events"
 	"mu/service/tasks"
 )
@@ -66,7 +66,7 @@ func personalUpdate(acc *auth.Account, now time.Time) (string, string) {
 	if latest != nil && latest.Status == tasks.StatusFailed {
 		return greeting + "A task failed. Shall we look into it?", "Check my latest failed task and explain what went wrong."
 	}
-	unread := len(thread.UnreadInbox(acc.ID))
+	unread := len(inbox.UnreadRows(acc.ID))
 	if unread > 0 {
 		count := fmt.Sprintf("%d unread conversations", unread)
 		if unread == 1 {

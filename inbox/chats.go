@@ -103,6 +103,10 @@ func Chats(owner string) []Chat {
 // sharedChats avoids doing personal transcript or thread work just to show
 // the group rows in Inbox.
 func sharedChats(owner string) []Chat {
+	return sharedChatRows(owner, false)
+}
+
+func sharedChatRows(owner string, unreadOnly bool) []Chat {
 	var out []Chat
 	gs, _, err := group.List(owner)
 	if err == nil {
@@ -112,6 +116,10 @@ func sharedChats(owner string) []Chat {
 				continue
 			}
 			for _, c := range rooms {
+				unread := g.Activity[c.ID].After(g.Seen[owner+"/"+c.ID])
+				if unreadOnly && !unread {
+					continue
+				}
 				var messages chat.MessagesResponse
 				if err := (chat.Server{}).Messages(service.WithAccount(context.Background(), owner), &chat.MessagesRequest{Room: c.ID}, &messages); err != nil {
 					continue
@@ -124,7 +132,7 @@ func sharedChats(owner string) []Chat {
 				if at.IsZero() {
 					at = c.Created
 				}
-				out = append(out, Chat{Agent: c.Agent, Group: g.ID, ID: c.ID, Title: c.Name, Context: g.Name, URL: "/chat?id=" + url.QueryEscape(c.ID), Preview: preview, Updated: at, Shared: true, Unread: g.Activity[c.ID].After(g.Seen[owner+"/"+c.ID])})
+				out = append(out, Chat{Agent: c.Agent, Group: g.ID, ID: c.ID, Title: c.Name, Context: g.Name, URL: "/chat?id=" + url.QueryEscape(c.ID), Preview: preview, Updated: at, Shared: true, Unread: unread})
 			}
 		}
 	}

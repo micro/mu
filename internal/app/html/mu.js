@@ -396,7 +396,9 @@ function microphoneIcon(){return '<svg width="20" height="20" viewBox="0 0 24 24
    if(dialog.open&&!dialog.contains(event.target)&&!event.target.closest('[data-ask-open]'))close(false);
  });
  window.addEventListener('message',event=>{
-   if(event.origin===location.origin&&event.source===frame.contentWindow&&event.data?.type==='mu-root-close')close();
+   if(event.origin!==location.origin||event.source!==frame.contentWindow)return;
+   if(event.data?.type==='mu-root-close')close();
+   if(event.data?.type==='mu-answer')document.dispatchEvent(new Event('mu:answer'));
  });
 })();
 
@@ -602,6 +604,16 @@ let receipt=null;
 function receiptKey(){return 'micro-message-receipt:'+JSON.stringify([form.dataset.account,form.dataset.agent||'',thread]);}
 function savedReceipt(key){try{const r=JSON.parse(sessionStorage.getItem(key)||'null');if(r&&typeof r.id==='string'&&r.id.length>=16&&r.id.length<=128&&typeof r.text==='string'&&r.text.length<=8000&&r.thread===thread&&Number.isFinite(r.at)&&Date.now()-r.at>=0&&Date.now()-r.at<86400000)return r;sessionStorage.removeItem(key);}catch{}return null;}
 
+// A visible reply is read only through the last rendered message.
+async function acknowledgeReply(answer,id,reviewed){
+ if(!reviewed||document.hidden||!panelVisible||!answer.isConnected||answer.closest('[inert]'))return;
+ const box=answer.getBoundingClientRect();
+ if(!box.height||box.bottom<=0||box.top>=innerHeight)return;
+ const body=new URLSearchParams({action:'mark_read',scope:'selected',id,reviewed});
+ try{
+   await fetch('/inbox',{method:'POST',body,credentials:'same-origin',redirect:'manual',headers:{'X-CSRF-Token':decodeURIComponent((document.cookie.match(/(?:^|; )csrf_token=([^;]+)/)||[])[1]||'')},signal:AbortSignal.timeout(3000)});
+ }catch{} // Leave the reply unread if the acknowledgement cannot be delivered.
+}
 async function waitForAnswer(answer,messageID,version=viewVersion,targetThread=thread){
  const started=Date.now();let failures=0;
  while(version===viewVersion){
@@ -619,7 +631,13 @@ async function waitForAnswer(answer,messageID,version=viewVersion,targetThread=t
    if(response&&(response.status===401||response.status===403||response.redirected))throw Error('Sign in again to continue.');
    if(result){
     failures=0;
-    if(!result.waiting){if(result.error)throw Error(result.error);answer.innerHTML=result.answer_html||'';return;}
+    if(!result.waiting){if(result.error)throw Error(result.error);answer.innerHTML=result.answer_html||'';
+      if(root&&result.reviewed){
+        await acknowledgeReply(answer,targetThread,result.reviewed);
+        if(inline)document.dispatchEvent(new Event('mu:answer'));
+        else window.parent.postMessage({type:'mu-answer'},location.origin);
+      }
+      return;}
     const steps=Array.isArray(result.steps)?result.steps:[];
     const active=steps.filter(step=>step.status==='running').map(step=>step.label).filter(Boolean);
     const latest=steps[steps.length-1];
@@ -2071,6 +2089,7 @@ function muPoll(refresh, initial = 60000) {
   window.addEventListener('pageshow', event => { if (event.persisted) stopped = false; });
   const refresh = muPoll(check, delay());
   document.addEventListener('mu:activity', refresh);
+  if(list)document.addEventListener('mu:answer',refresh);
 })();
 
 // The remaining controls run in pages, never in the push service worker.
@@ -3076,12 +3095,30 @@ if(typeof document!=='undefined')document.querySelector('[data-app-copy-link]')?
 // Refresh a cold calendar once after Home paints; never replace the prompt or poll.
 (()=>{
  if(typeof document==='undefined')return;
- const widgets=document.querySelector('[data-home-widgets][data-refresh="true"]');
- if(!widgets)return;
- fetch('/home?view=widgets',{credentials:'same-origin',cache:'no-store',headers:{Accept:'application/json'},signal:AbortSignal.timeout(15000)})
- .then(response=>{if(!response.ok)throw new Error('Calendar unavailable');return response.json();})
- .then(data=>{if(widgets.isConnected&&typeof data.html==='string'){const parent=widgets.parentElement;widgets.outerHTML=data.html;formatEventTimes(parent);}})
- .catch(()=>{});
+ if(!document.querySelector('[data-home-widgets]'))return;
+ let generation=0;
+ async function refresh(inboxOnly){
+   const version=++generation;
+   try{
+     const response=await fetch('/home?view=widgets'+(inboxOnly?'&refresh=inbox':''),{credentials:'same-origin',cache:'no-store',headers:{Accept:'application/json'},signal:AbortSignal.timeout(15000)});
+     if(!response.ok||response.redirected)return;
+     const data=await response.json();
+     if(version!==generation)return;
+     const update=document.querySelector('[data-ask-update]');
+     if(update&&typeof data.line==='string'&&typeof data.question==='string'){
+       update.textContent=data.line;
+       update.dataset.askUpdate=data.question;
+     }
+     const widgets=document.querySelector('[data-home-widgets]');
+     if(widgets&&typeof data.html==='string'){
+       const parent=widgets.parentElement;
+       widgets.outerHTML=data.html;
+       formatEventTimes(parent);
+     }
+   }catch{} // Preserve the current cards on a failed refresh.
+ }
+ document.addEventListener('mu:answer',()=>refresh(true));
+ if(document.querySelector('[data-home-widgets][data-refresh="true"]'))refresh(false);
 })();
 
 function formatEventTimes(root){

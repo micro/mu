@@ -71,7 +71,12 @@ func priority(w http.ResponseWriter, r *http.Request, owner string, loadGmail fu
 	if q := strings.TrimSpace(r.PostFormValue("q")); q != "" {
 		found(&b, r, owner, box, q)
 	} else {
-		all := filterThreads(r, inboxThreads(owner, r.URL.Path))
+		all := inboxThreads(owner, r.URL.Path)
+		if unreadOnly(r) {
+			all = unreadThreads(all)
+		} else {
+			all = filterThreads(r, all)
+		}
 		type entry struct {
 			t     *thread.Thread
 			chat  *Chat
@@ -85,10 +90,7 @@ func priority(w http.ResponseWriter, r *http.Request, owner string, loadGmail fu
 			entries = append(entries, entry{t: &all[i], at: all[i].Updated})
 		}
 		if box == "" && (filter == "all" || filter == "chat" || unreadOnly(r)) {
-			for _, c := range sharedChats(owner) {
-				if unreadOnly(r) && !c.Unread {
-					continue
-				}
+			for _, c := range sharedChatRows(owner, unreadOnly(r)) {
 				c := c
 				entries = append(entries, entry{chat: &c, at: c.Updated})
 			}
