@@ -2134,7 +2134,9 @@ body>.page>header{background:var(--surface-raised)}
  .home-launcher [data-home-library]{gap:10px;margin-top:10px}
  .home-launcher-main,.home-widgets{gap:10px}
  .home-launcher .home-widgets>.section-card{padding-block:10px}
- .home-launcher .home-launcher-main>:is(#home-apps,#home-recent){padding-block:14px}
+ .home-launcher .home-launcher-main>:is(#home-apps,#home-recent){padding-block:10px}
+ .home-launcher #home-apps .launcher-grid{row-gap:6px}
+ .home-launcher #home-recent .recent-row{padding-block:5px}
  .home-launcher #home-inbox-preview .peek-row{padding-block:5px;gap:3px}
 }
 .home-launcher .launcher-tile{padding:8px 0;gap:6px;min-width:0}
