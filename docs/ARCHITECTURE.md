@@ -617,3 +617,28 @@ the same agent layer without making internal HTTP calls.
 ### Workspace navigation
 
 Sibling tabs keep their owning path. The default view uses the bare path and other tabs use `?view=`. Use `?type=` for project and library filters. Home composes Overview, Feed, Apps and Library. The Apps service owns discovery and individual app URLs. Link to another area as an action instead of nesting its tabs. Keep old URLs working for bookmarks, clients and form submissions.
+
+### On-demand apps and data access
+
+XYZ keeps the catalogue packages and separate Markdown definitions. Regenerate
+the reviewed discovery index with `python3 scripts/index-apps.py ../xyz` from
+the Mu root. Only managed XYZ installations inherit the indexed phrases.
+Ask Micro uses Apps.Search followed by Apps.Embed. Opening a widget does not
+complete a conversion or grant it a file. Studio fetches the pinned Expense
+Tracker definition only when selected. Reviewing it is free. Generating a
+private copy uses the usual build flow. Existing copies retain their source.
+
+Apps.Read accepts `cursor=start` for owner-only HTML pages. Append each HTML
+fragment and pass back next_cursor until absent. Restart if the source changes.
+Generation, review and validation log elapsed milliseconds by build and attempt.
+Build completion includes a typed preview in Inbox. The device notification
+includes the app title and opens the saved app.
+
+Banking is a GBP CSV snapshot reader. A validated import creates a private
+`Statement-<label>.csv` in Files. Each import stands alone, even for overlapping
+dates. Remove a snapshot by deleting its file. A balance is available only
+when supplied. Banking.Summary reads the most recently imported private
+statement on request and returns only dates, count, currency and gross inflows
+and outflows. It is the only Banking operation exposed to sandboxed apps,
+with page-scoped consent. No app needs to run in the background. No bank
+login, payment initiation, recurring sync or external transfer is implemented.

@@ -58,6 +58,7 @@ service Apps {
 message AppReadRequest {
   // The app's URL slug, e.g. pomodoro-timer
   string slug = 1 [json_name = "slug", (mu.service.description) = "The app's URL slug, e.g. pomodoro-timer", (mu.service.required) = true];
+  string cursor = 2 [json_name = "cursor", (mu.service.description) = "For large owner HTML pass start, then the returned next_cursor until absent"];
 }
 
 message AppReadResponse {
@@ -66,6 +67,7 @@ message AppReadResponse {
   string html = 2 [json_name = "html"];
   ResultEmbed item = 3 [json_name = "item"];
   string text = 4 [json_name = "text"];
+  string next_cursor = 6 [json_name = "next_cursor"];
 }
 
 message AppSearchRequest {

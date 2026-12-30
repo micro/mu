@@ -2,10 +2,13 @@ package apps
 
 import (
 	"context"
+	"crypto/sha256"
 	"fmt"
 	"net/url"
 	"sort"
+	"strconv"
 	"strings"
+	"unicode/utf8"
 
 	"mu/internal/auth"
 	"mu/internal/flag"
@@ -140,10 +143,11 @@ func (Server) Search(ctx context.Context, req *AppSearchRequest, rsp *AppSearchR
 				aliasMatch = aliasMatch || matched
 			}
 		}
-		if !allMatch && !aliasMatch {
+		intent := intentScore(a, query)
+		if !allMatch && !aliasMatch && intent == 0 {
 			continue
 		}
-		score := 0
+		score := intent
 		if query != "" && (normalizeAppSearch(a.Name) == query || normalizeAppSearch(a.Slug) == query) {
 			score += 100
 		} else if aliasMatch {
@@ -200,21 +204,57 @@ func (Server) Search(ctx context.Context, req *AppSearchRequest, rsp *AppSearchR
 
 // AppReadRequest reads one app by slug.
 type AppReadRequest struct {
-	Slug string `json:"slug" required:"true" description:"The app's URL slug, e.g. pomodoro-timer"`
+	Slug   string `json:"slug" required:"true" description:"The app's URL slug, e.g. pomodoro-timer"`
+	Cursor string `json:"cursor,omitempty" description:"For large owner HTML pass start, then the returned next_cursor until absent"`
 }
 
 // AppReadResponse is a model-ready description of an app.
 type AppReadResponse struct {
-	ID     string       `json:"id,omitempty"`
-	Source string       `json:"source,omitempty"`
-	HTML   string       `json:"html,omitempty"`
-	Item   *result.Item `json:"item,omitempty"`
-	Text   string       `json:"text"`
+	ID         string       `json:"id,omitempty"`
+	Source     string       `json:"source,omitempty"`
+	HTML       string       `json:"html,omitempty"`
+	Item       *result.Item `json:"item,omitempty"`
+	Text       string       `json:"text"`
+	NextCursor string       `json:"next_cursor,omitempty"`
 }
 
 // Read returns the details of a specific app by its slug.
 // @example {"slug": "expense-tracker"}
 func (Server) Read(ctx context.Context, req *AppReadRequest, rsp *AppReadResponse) error {
+	*rsp = AppReadResponse{}
+	if err := readApp(ctx, req, rsp); err != nil {
+		return err
+	}
+	if req.Cursor == "" {
+		return nil
+	}
+	source := rsp.HTML
+	if source == "" {
+		return fmt.Errorf("no owner source available")
+	}
+	// Keep each response below 24 KB even when every byte needs JSON escaping.
+	digest := fmt.Sprintf("%x", sha256.Sum256([]byte(source)))
+	offset := 0
+	if req.Cursor != "start" {
+		key, pos, ok := strings.Cut(req.Cursor, ":")
+		n, err := strconv.Atoi(pos)
+		if !ok || err != nil || key != digest || n < 0 || n >= len(source) || !utf8.RuneStart(source[n]) {
+			return fmt.Errorf("invalid cursor or source changed, restart the read")
+		}
+		offset = n
+	}
+	end := min(offset+3600, len(source))
+	for end < len(source) && !utf8.RuneStart(source[end]) {
+		end--
+	}
+	*rsp = AppReadResponse{HTML: source[offset:end], Text: "App source page"}
+	if end < len(source) {
+		rsp.NextCursor = digest + ":" + strconv.Itoa(end)
+	}
+	return nil
+}
+
+func readApp(ctx context.Context, req *AppReadRequest, rsp *AppReadResponse) error {
 	if GetApp(req.Slug) == nil && strings.HasPrefix(req.Slug, "build-") {
 		if j, err := readBuild(strings.TrimPrefix(req.Slug, "build-"), service.AccountFrom(ctx)); err == nil {
 			if j.State == "complete" {
@@ -260,7 +300,7 @@ func localSearch(ctx context.Context, query string, limit int) []service.LocalMa
 		if a.AuthorID != owner && (!catalogueVisible(a) || a.Official || duplicateXYZLocked(a) || auth.IsBanned(a.AuthorID) || flag.IsHidden("app", a.Slug)) {
 			continue
 		}
-		if strings.Contains(strings.ToLower(a.Name+" "+a.Description+" "+a.Slug+" "+a.Tags), q) {
+		if strings.Contains(strings.ToLower(a.Name+" "+a.Description+" "+a.Slug+" "+a.Tags), q) || intentScore(a, q) > 0 {
 			slug := a.Slug
 			if a.AuthorID != owner && a.PublicSlug != "" {
 				slug = a.PublicSlug
@@ -297,8 +337,8 @@ var Spec = service.Spec{
 		"BuildStatus": {Doc: "Read your saved app build status by ID. Poll until complete or failed; the same ID survives restarts.", Needs: service.Caller},
 		"Build": {Writes: true, Doc: "Queue a durable app build and immediately return its ID and status URL. Use BuildStatus to retrieve progress and the completed app. Reuse request_key on retries. Builds survive server restarts",
 			Cost: quota.OpAppBuild, Needs: service.Caller},
-		"Read":   {Doc: "Read an app or build status by slug, including source HTML for apps you own", Needs: service.Caller},
-		"Search": {Doc: "Find suitable existing public apps and your own private apps by name, slug, description or tag. Reuse a matching free app with apps_embed before building a new widget.", Needs: service.Caller},
+		"Read":   {Doc: "Read an app or build status by slug, including source HTML for apps you own. Use cursor=start for paginated HTML.", Needs: service.Caller},
+		"Search": {Doc: "Find suitable existing public apps and your own private apps by task, input, output, name, slug, description or tag. Reuse a matching free app with apps_embed before building a new widget.", Needs: service.Caller},
 		"Delete": {Writes: true, Destructive: true, Needs: service.Caller, Doc: "Permanently delete a free app you own. Administrators may also delete an operator-managed XYZ catalogue copy. First call apps_read and use its exact id, then obtain explicit confirmation and pass confirm=true. Paid, wallet-published and commerce-enabled apps cannot be deleted here."},
 
 		// Where an app comes from. Implemented in authoring.go.
