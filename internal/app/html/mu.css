@@ -2098,7 +2098,7 @@ body>.page>header{background:var(--surface-raised)}
 
 /* Personal workspace: a command bar, a glance at today, recent work and apps. */
 .home-launcher{margin-top:10px}
-.home-launcher .home-presence{display:block;max-width:100%;margin:0 0 12px;padding:0;border:0;background:transparent;color:#464646;box-shadow:none;text-align:left;white-space:normal;overflow-wrap:anywhere;font:inherit;font-size:clamp(1rem,1.4vw,1.125rem);font-weight:400;line-height:1.45}
+.home-launcher .home-presence{display:block;max-width:100%;min-height:24px;margin:0 0 6px;padding:0;border:0;background:transparent;color:#464646;box-shadow:none;text-align:left;white-space:normal;overflow-wrap:anywhere;font:inherit;font-size:clamp(1rem,1.4vw,1.125rem);font-weight:400;line-height:1.45}
 .home-launcher .home-presence:hover{color:var(--text-primary)}
 .home-ask #command-form{margin:0}
 .home-ask .composer,.home-launcher .ask-home-trigger{width:100%;box-sizing:border-box;padding:4px;border:1px solid transparent;border-radius:var(--card-radius);background:var(--surface);color:inherit}
@@ -2158,7 +2158,6 @@ body>.page>header{background:var(--surface-raised)}
  .signed-in .page-controls .home-date{margin:0}
  .home-launcher{margin-top:6px}
  .home-launcher [data-home-prompt]{padding-block:10px}
- .home-launcher .home-presence{margin-bottom:8px}
  main:has(>[data-home-workspace])>#page-title{margin-bottom:6px}
  .home-launcher #home-apps .launcher-tile{padding-block:1px}
  .home-launcher .home-links{margin-top:4px}
@@ -2177,6 +2176,7 @@ body>.page>header{background:var(--surface-raised)}
  [data-home-workspace] #home-inbox-preview .peek-line{display:none}
 }
 [data-home-workspace].home-launcher [data-home-library]{margin-top:0}
+[data-home-workspace] .home-launcher-main>[data-home-prompt]{padding-top:8px}
 .home-launcher .launcher-tile{padding:8px 0;gap:6px;min-width:0}
 .home-launcher .launcher-tile>img{width:40px;height:40px}
 .home-launcher .launcher-tile>span:last-of-type{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
