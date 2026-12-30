@@ -169,7 +169,7 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 	archived := r.URL.Query().Get("view") == "archived" || filter == "archived"
 	history := archived || finished(filter) || (filter == "" && r.URL.Query().Get("view") == "history")
 	active, base := "tasks", "/work"
-	actions := `<a class="link-button" href="/agents">Agents</a>` + app.ActionLink("/work?view=new", "New task")
+	actions := app.ActionLink("/work?view=new", "New task")
 	if history {
 		active, base, actions = "history", "/work?view=history", ""
 	}

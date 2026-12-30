@@ -26,7 +26,7 @@ constraints.
 
 `internal/server/routes.go` currently wires handlers and aliases. The shared
 shell in `internal/app/console.go` separately declares primary navigation,
-active-route matching, More links and account-menu entries. The Micro control in the header opens the conversation drawer. Navigation starts with Home, Inbox, Work and Studio. Services follows on desktop. Work links to the standalone Agents directory for chat, connections and access management. Agents and Services appear in More on mobile.
+active-route matching, More links and account-menu entries. The Micro control in the header opens the conversation drawer. Navigation starts with Home, Inbox, Work and Studio. Agents and Services follow on desktop and appear in More on mobile.
 The Apps tab in Home retains the public /apps URLs.
 Administrators see Admin in desktop navigation and mobile More. The account menu is Account, Profile and Logout. These
 responsive rules are implemented behavior, not generated from package
