@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"mu/internal/model"
+	"mu/internal/thread"
 	"mu/service/apps"
 	"mu/service/browser"
 )
@@ -56,8 +57,9 @@ func TestPilotOnce(t *testing.T) {
 		return nil, nil
 	}
 	pick, count := choose([]string{"when to leave private-sentinel"}, nil)
+	c0 := approved(t, pick, count)
 	run := func() {
-		if err := commission(pick, count, ask, check); err != nil {
+		if err := build(c0, pick, ask, check); err != nil {
 			t.Error(err)
 		}
 	}
@@ -83,8 +85,9 @@ func TestInterruptedAndFailedPilot(t *testing.T) {
 	for _, mode := range []string{"interrupted", "blocked", "unavailable", "wrong answer"} {
 		t.Run(mode, func(t *testing.T) {
 			t.Setenv("HOME", t.TempDir())
+			c0 := approved(t, backlog[0], 0)
 			if mode == "interrupted" {
-				if ok, err := apps.ClaimCommission(apps.Commission{Started: time.Now()}); err != nil || !ok {
+				if ok, err := apps.ClaimCommission(c0); err != nil || !ok {
 					t.Fatal(err)
 				}
 			}
@@ -109,7 +112,7 @@ func TestInterruptedAndFailedPilot(t *testing.T) {
 				return []string{"Calculation failed"}, nil
 			}
 			for range 2 {
-				if err := commission(backlog[0], 0, ask, check); err != nil {
+				if err := build(c0, backlog[0], ask, check); err != nil {
 					t.Fatal(err)
 				}
 			}
@@ -125,5 +128,60 @@ func TestInterruptedAndFailedPilot(t *testing.T) {
 				t.Fatal(c, calls)
 			}
 		})
+	}
+}
+
+func approved(t *testing.T, p opportunity, n int) apps.Commission {
+	t.Helper()
+	c := apps.Commission{Owner: "operator", Week: "2026-W01", Title: p.title, Issue: p.number, Brief: p.brief, Requests: n, Started: time.Now()}
+	if err := apps.ProposeCommission(c); err != nil {
+		t.Fatal(err)
+	}
+	if err := apps.UpdateProposal(c.Owner, c.Week, "approve"); err != nil {
+		t.Fatal(err)
+	}
+	return c
+}
+
+func TestWeeklyDecision(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	c := apps.Commission{Owner: "weekly-admin", Week: "2026-W02", Title: "Leave Now", Brief: "test", Started: time.Now()}
+	if err := apps.ProposeCommission(c); err != nil {
+		t.Fatal(err)
+	}
+	for range 2 {
+		if err := notify(&c); err != nil {
+			t.Fatal(err)
+		}
+	}
+	th := thread.Open(c.Owner, "studio", "studio-proposal-"+c.Week)
+	msgs := thread.Messages(c.Owner, th.ID, 10)
+	if len(msgs) != 1 || !strings.Contains(msgs[0].Text, "Roadmap idea only") {
+		t.Fatal(msgs)
+	}
+	if ok, err := apps.ClaimCommission(c); ok || err != nil {
+		t.Fatal("unapproved claim", err)
+	}
+	if apps.UpdateProposal("other", c.Week, "approve") == nil || apps.UpdateProposal(c.Owner, "stale", "approve") == nil {
+		t.Fatal("wrong approval")
+	}
+	if err := apps.UpdateProposal(c.Owner, c.Week, "close"); err != nil {
+		t.Fatal(err)
+	}
+	if err := apps.ProposeCommission(c); err != nil {
+		t.Fatal(err)
+	}
+	old, err := apps.StudioCommission()
+	if err != nil || old.State != "closed" {
+		t.Fatal(old, err)
+	}
+	c.Week = "2026-W03"
+	c.Title = "New"
+	if err := apps.ProposeCommission(c); err != nil {
+		t.Fatal(err)
+	}
+	next, err := apps.StudioCommission()
+	if err != nil || next.State != "pending" || len(next.Previous) != 1 {
+		t.Fatal(next, err)
 	}
 }

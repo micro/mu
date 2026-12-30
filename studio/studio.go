@@ -2,6 +2,7 @@
 package studio
 
 import (
+	"fmt"
 	"html"
 	"net/http"
 	"net/url"
@@ -41,6 +42,19 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		app.RedirectToLogin(w, r)
+		return
+	}
+	if r.Method == http.MethodPost && r.URL.Query().Get("view") == "proposal" {
+		if !acc.Admin || !agentstudio.Enabled() || acc.ID != agentstudio.Owner() || r.ParseForm() != nil || !auth.StrictCSRF(r) {
+			app.Forbidden(w, r, "Administrator approval required")
+			return
+		}
+		action := r.PostForm.Get("decision")
+		if (action != "approve" && action != "close") || apps.UpdateProposal(acc.ID, r.PostForm.Get("week"), action) != nil {
+			app.Error(w, r, 409, "Refresh Studio to see the current proposal.")
+			return
+		}
+		http.Redirect(w, r, "/studio", http.StatusSeeOther)
 		return
 	}
 	if r.URL.Query().Get("view") == "workflows" {
@@ -96,7 +110,18 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 		if err != nil {
 			body = `<p>Your apps are unavailable. <a href="/studio?type=apps">Refresh</a></p>`
 		}
-		app.Respond(w, r, app.Response{Title: "Studio", BodyClass: "studio-page", HTML: app.PageControls("", tabs("apps"), appActions("apps")) + `<div class="page-stack">` + apps.PurchasedHTML(acc.ID) + body + `</div>`})
+		if acc.Admin && agentstudio.Enabled() && acc.ID == agentstudio.Owner() {
+			if err == nil {
+				launches, credits := 0, 0
+				for _, a := range saved.Items {
+					launches += a.Launches
+					credits += a.Earnings
+				}
+				body = fmt.Sprintf(`<p>Your apps · %d launches · %d credits earned · <a href="/studio?view=payments">Sales and payouts</a></p>`, launches, credits) + body
+			}
+			body = pilotStatus(r, acc.ID) + body
+		}
+		app.Respond(w, r, app.Response{Title: "Micro Studio", BodyClass: "studio-page", HTML: app.PageControls("", tabs("apps"), appActions("apps")) + `<div class="page-stack">` + apps.PurchasedHTML(acc.ID) + body + `</div>`})
 		return
 	case "builds":
 		if r.URL.Query().Has("pilot-source") {
@@ -105,7 +130,7 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 				return
 			}
 			draft, err := apps.StudioCommission()
-			if err != nil || draft == nil || draft.State != "review" {
+			if err != nil || draft == nil || draft.State != "review" || (draft.Owner != "" && draft.Owner != acc.ID) {
 				http.NotFound(w, r)
 				return
 			}
@@ -123,7 +148,7 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 			body = `<p>Build history is unavailable. <a href="/studio?view=builds">Refresh</a></p>`
 		}
 		if acc.Admin {
-			body = pilotStatus() + body
+			body = pilotStatus(r, acc.ID) + body
 		}
 		app.Respond(w, r, app.Response{Title: "Studio", BodyClass: "studio-page", HTML: app.PageControls("", tabs("builds"), appActions("builds")) + body})
 		return
@@ -248,19 +273,34 @@ func myApps(items []apps.SavedApp, csrf string) string {
 	return b.String()
 }
 
-func pilotStatus() string {
+func pilotStatus(r *http.Request, owner string) string {
 	c, err := apps.StudioCommission()
 	if err != nil {
 		return `<p>Studio pilot status unavailable.</p>`
 	}
-	if c == nil {
+	if c == nil || c.State == "closed" {
 		if !agentstudio.Enabled() {
 			return ""
 		}
-		return `<p>Studio pilot enabled. Waiting for an unmet need, a model and a local browser. Checks run hourly at 45 minutes past the hour.</p>`
+		return `<p>Micro Studio checks for eligible ideas weekly. No proposal is waiting.</p>`
 	}
 	state, action := "Attempt reserved", ""
+	if c.Owner != "" && c.Owner != owner {
+		return ""
+	}
+	form := func(buttons string) string {
+		if !agentstudio.Enabled() || owner != agentstudio.Owner() || (c.Owner != "" && c.Owner != owner) {
+			return ""
+		}
+		return `<form method="post" action="/studio?view=proposal">` + app.CSRFField(auth.CSRFToken(r)) + `<input type="hidden" name="week" value="` + html.EscapeString(c.Week) + `">` + buttons + `</form>`
+	}
 	switch c.State {
+	case "pending":
+		state = "Awaiting approval"
+		action = `<p>One private build and safety review may incur model charges. Nothing will be published.</p>` + form(`<button name="decision" value="approve">Approve build</button> <button name="decision" value="close">Pass</button>`)
+	case "approved":
+		state = "Approved · waiting for the hourly build check"
+		action = form(`<button name="decision" value="close">Cancel build</button>`)
 	case "review":
 		state = "Ready for review"
 		action = `<p>Private draft. Review the source before running it. No app has been installed or published.</p><a href="/studio?view=builds&amp;pilot-source=1">Download source for review</a>`
@@ -269,7 +309,10 @@ func pilotStatus() string {
 	case "started":
 		action = `<p>One build only. An interrupted attempt will not restart automatically.</p>`
 	}
-	return `<section class="record-card"><h2>Studio pilot · ` + state + `</h2><h3>` + html.EscapeString(c.Title) + `</h3><p>` + html.EscapeString(c.Brief) + `</p><p class="text-muted">XYZ roadmap item ` + strconv.Itoa(c.Issue) + ` · Matching public requests: ` + strconv.Itoa(c.Requests) + ` · ` + app.TimeAgo(c.Started) + `</p><p>` + html.EscapeString(c.Detail) + `</p>` + action + `</section>`
+	if c.State == "failed" || c.State == "review" {
+		action += form(`<button name="decision" value="close">Close and discard draft</button>`)
+	}
+	return `<section class="record-card"><h2>Micro Studio · ` + state + `</h2><h3>` + html.EscapeString(c.Title) + `</h3><p>` + html.EscapeString(c.Brief) + `</p><p class="text-muted">XYZ roadmap item ` + strconv.Itoa(c.Issue) + ` · Matching public requests: ` + strconv.Itoa(c.Requests) + ` · ` + app.TimeAgo(c.Started) + `</p><p>` + html.EscapeString(c.Detail) + `</p>` + action + `</section>`
 }
 
 func buildTitle(prompt string) string {

@@ -11,7 +11,9 @@ import (
 	"mu/internal/app"
 	"mu/internal/auth"
 	"mu/internal/model"
+	"mu/internal/origin"
 	"mu/internal/settings"
+	"mu/internal/thread"
 	"mu/service/apps"
 	"mu/service/browser"
 	"mu/service/events"
@@ -103,17 +105,61 @@ func RunSchedule(e *events.Event, revision string, due time.Time) {
 	}
 }
 
+func Owner() string { return settings.Get("STUDIO_OWNER") }
+
 func tick() error {
-	if c, err := apps.StudioCommission(); err != nil || c != nil {
-		return err
+	owner := Owner()
+	if owner == "" {
+		return nil
 	}
-	needs, err := apps.PublicAppNeeds()
+	acc, err := auth.GetAccount(owner)
+	if err != nil || acc == nil || !acc.Admin {
+		return fmt.Errorf("STUDIO_OWNER must be an administrator account ID")
+	}
+	year, n := time.Now().UTC().ISOWeek()
+	week := fmt.Sprintf("%d-W%02d", year, n)
+	c, err := apps.StudioCommission()
 	if err != nil {
 		return err
 	}
-	pick, count := choose(needs, apps.PublicAppNames())
-	if count < 0 {
+	if c == nil || c.State == "closed" && c.Week != week {
+		needs, err := apps.PublicAppNeeds()
+		if err != nil {
+			return err
+		}
+		names := apps.PublicAppNames()
+		if c != nil {
+			names = append(names, c.Previous...)
+		}
+		pick, count := choose(needs, names)
+		if count < 0 {
+			return nil
+		}
+		if err := apps.ProposeCommission(apps.Commission{Owner: owner, Week: week, Title: pick.title, Issue: pick.number, Brief: pick.brief, Requests: count, Started: time.Now().UTC()}); err != nil {
+			return err
+		}
+		c, err = apps.StudioCommission()
+		if err != nil {
+			return err
+		}
+	}
+	if c == nil || c.Owner != owner {
 		return nil
+	}
+	if c.State == "pending" && !c.Notified {
+		return notify(c)
+	}
+	if c.State != "approved" {
+		return nil
+	}
+	var pick opportunity
+	for _, item := range backlog {
+		if item.number == c.Issue && item.brief == c.Brief && item.title == c.Title {
+			pick = item
+		}
+	}
+	if pick.title == "" {
+		return fmt.Errorf("proposal changed since approval")
 	}
 	if !model.Configured() || !browser.Configured() {
 		return fmt.Errorf("a configured model and local Chromium are required")
@@ -122,16 +168,38 @@ func tick() error {
 	if issues, err := browser.CheckPreview(context.Background(), "<button>Ready</button>"); err != nil || len(issues) > 0 {
 		return fmt.Errorf("offline browser unavailable")
 	}
-	return commission(pick, count, model.Ask, browser.CheckCalculator)
+	return build(*c, pick, model.Ask, browser.CheckCalculator)
+}
+
+func notify(c *apps.Commission) error {
+	ref := "studio-proposal-" + c.Week
+	th := thread.Open(c.Owner, "studio", ref)
+	if th == nil {
+		return fmt.Errorf("cannot open proposal")
+	}
+	title := "Micro Studio · " + c.Title
+	thread.Name(c.Owner, th.ID, title)
+	evidence := fmt.Sprintf("%d matching open public requests.", c.Requests)
+	if c.Requests == 0 {
+		evidence = "Roadmap idea only. No matching open public requests."
+	}
+	body := fmt.Sprintf("%s\n\n%s\n\n%s XYZ roadmap item %d. Test whether people use it twice in a week before investing further.\n\n[Review in Micro Studio](%s/studio)", title, c.Brief, evidence, c.Issue, origin.Self())
+	if thread.Add(thread.Message{Account: c.Owner, Thread: th.ID, Role: thread.RoleAgent, Text: body, Ref: ref}) == "" {
+		return fmt.Errorf("cannot save proposal")
+	}
+	if err := thread.Flush(); err != nil {
+		return err
+	}
+	return apps.UpdateProposal(c.Owner, c.Week, "delivered")
 }
 
 const instructions = `Build one original, accessible, mobile-first utility. Return a complete HTML document only, with inline CSS and JavaScript. No network, external resources, SDK, storage, navigation or user accounts. Use labelled inputs in the specified order, a visible button type="button" id="calculate" and a visible output id="result". Compute synchronously on click. Include keyboard support, reject invalid values and allow recalculation. Put explanatory text outside the result. Fit 320px without horizontal scrolling.`
 
-func commission(pick opportunity, count int, ask func(*model.Prompt) (string, error), check func(context.Context, string, []browser.Calculation) ([]string, error)) error {
+func build(c apps.Commission, pick opportunity, ask func(*model.Prompt) (string, error), check func(context.Context, string, []browser.Calculation) ([]string, error)) error {
 	if !Enabled() {
 		return nil
 	}
-	c := apps.Commission{Title: pick.title, Issue: pick.number, Brief: pick.brief, Requests: count, Started: time.Now().UTC()}
+	c.Started = time.Now().UTC()
 	if ok, err := apps.ClaimCommission(c); err != nil || !ok {
 		return err
 	}
