@@ -1,12 +1,14 @@
 package apps
 
 import (
+	"context"
 	"fmt"
 	htmlpkg "html"
 	"net/http"
 	"sort"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"mu/internal/app"
 	"mu/internal/auth"
@@ -136,21 +138,46 @@ func handleMicroGenerate(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, "/apps/builds/"+j.ID, http.StatusSeeOther)
 }
 
+// Pin reviewed text. Query parameters never select a network destination.
+const expenseDefinition = "https://raw.githubusercontent.com/micro/xyz/59f8c0a182ec851941a5147eac66bfb55ed2d2de/definitions/apps/expense-tracker/APP.md"
+
 // BuildForm keeps Studio and Apps on the same generation and billing path.
 func BuildForm(r *http.Request, acc *auth.Account) string {
+	return buildForm(r, acc, fetchCatalog)
+}
+
+func buildForm(r *http.Request, acc *auth.Account, fetch catalogFetch) string {
 	actions := buildActions(0, 0)
 	if quota.Charging() && !acc.Admin && !acc.Agent {
 		actions = buildActions(quota.OperationCost(quota.OpAppBuild), quota.Available(acc.ID))
 	}
 	var connections buildConnections
 	description := ""
+	intro := `<p>Your app starts private. Try it before you share it.</p>`
 	if id := r.URL.Query().Get("retry"); id != "" && r.URL.Path == "/studio" {
 		if j, err := readBuild(id, acc.ID); err == nil && j.State == "failed" {
 			description = htmlpkg.EscapeString(j.Prompt)
 			connections = j.Connections
 		}
+	} else if r.URL.Path == "/studio" && r.URL.Query().Get("view") == "new-app" {
+		switch r.URL.Query().Get("definition") {
+		case "":
+			intro += `<p>Start from XYZ · <a href="/studio?view=new-app&amp;definition=expense-tracker">Expense Tracker</a></p>`
+		case "expense-tracker":
+			ctx, cancel := context.WithTimeout(r.Context(), 5*time.Second)
+			defer cancel()
+			raw, err := fetch(ctx, expenseDefinition, 8000)
+			text := strings.TrimSpace(string(raw))
+			source := `<a href="` + expenseDefinition + `">APP.md</a>`
+			if err != nil || len(raw) > 8000 || !utf8.Valid(raw) || !strings.HasPrefix(text, "# Expense Tracker\n") {
+				intro += `<p>Could not load Expense Tracker. Copy the instructions from ` + source + ` or <a href="/studio?view=new-app">start blank</a>.</p>`
+			} else {
+				description = htmlpkg.EscapeString(text)
+				intro += `<p>Expense Tracker · ` + source + ` from XYZ. Edit the instructions before generating your copy.</p>`
+			}
+		}
 	}
-	body := `<p>Your app starts private. Try it before you share it.</p><form method="POST" action="/apps/generate" class="form record-editor">` + app.CSRFField(auth.CSRFToken(r)) + `<input type="hidden" name="request_key" value="` + uuid.New().String() + `"><label class="field-label">What should the app do?<textarea name="description" rows="5" required maxlength="8000" placeholder="A number bonds game for my six-year-old, with spoken hints and a choice of difficulty">` + description + `</textarea></label>` + connectionFields(connections) + actions + `</form><a href="/developers#build-apps">Build with another assistant</a>`
+	body := intro + `<form method="POST" action="/apps/generate" class="form record-editor">` + app.CSRFField(auth.CSRFToken(r)) + `<input type="hidden" name="request_key" value="` + uuid.New().String() + `"><label class="field-label">What should the app do?<textarea name="description" rows="5" required maxlength="8000" placeholder="A number bonds game for my six-year-old, with spoken hints and a choice of difficulty">` + description + `</textarea></label>` + connectionFields(connections) + actions + `</form><a href="/developers#build-apps">Build with another assistant</a>`
 	if acc.Admin {
 		body += `<p><a href="/apps/new">New app from HTML</a></p>`
 	}
