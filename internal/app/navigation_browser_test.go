@@ -60,9 +60,6 @@ func TestResponsiveRuntimeNavigation(t *testing.T) {
 			w.Header().Set("Content-Type", "text/html")
 			body := `<h1>Home</h1><div class="section-stack"><section class="record-card"><h2>Agents</h2><p>Micro</p><p>A personal assistant</p></section><section class="record-card"><h2>Inbox</h2><p>No unread messages.</p></section><section class="record-card"><h2>Scheduled</h2><p>Morning Brief</p></section></div>`
 			title := "Home"
-			if r.URL.Path == "/work" {
-				body = `<h1>Work</h1><a href="/agents">Agents</a>`
-			}
 			if r.URL.Path == "/apps" && r.URL.Query().Get("view") == "kids" {
 				title = "Kids"
 				body = `<h1>Kids</h1><p>Play and learn.</p>` + AppViews("kids")
@@ -119,7 +116,7 @@ func TestResponsiveRuntimeNavigation(t *testing.T) {
 			emulation.SetDeviceMetricsOverride(width, 844, 1, width <= 700),
 			chromedp.Navigate(server.URL+"/home"),
 			chromedp.WaitVisible("nav.runtime-navigation", chromedp.ByQuery),
-			chromedp.Evaluate(`(()=>{const nav=document.querySelector('.runtime-navigation'),r=nav.getBoundingClientRect();return !!document.querySelector('header .ask-trigger') && !nav.querySelector('.ask-trigger') && [...nav.querySelectorAll(':scope > a, :scope > details > summary')].filter(a=>a.offsetWidth).map(a=>a.textContent).join(' ')===(innerWidth<=700?'Home Inbox Work Studio More':'Home Inbox Work Studio Services') && [...document.querySelectorAll('.account-menu-links a')].every(a=>a.querySelector('svg')) && !document.querySelector('.mobile-menu-toggle,.mobile-drawer') && document.querySelector('.runtime-navigation [aria-current="page"]').textContent==='Home' && document.documentElement.scrollWidth<=innerWidth && (r.bottom<=innerHeight && r.left===0 && r.right<=innerWidth && getComputedStyle(nav).boxShadow==="none" && getComputedStyle(nav).borderRadius==="0px" && (innerWidth<=700 ? Math.abs(r.bottom-innerHeight)<1 && Math.abs(r.width-innerWidth)<1 && r.top>innerHeight/2 && document.querySelector('.page').getBoundingClientRect().left===0 : r.top===0 && Math.abs(r.height-innerHeight)<1 && nav.querySelector("a").getBoundingClientRect().top<80 && document.querySelector('.page').getBoundingClientRect().left>=r.right))})()`, &valid),
+			chromedp.Evaluate(`(()=>{const nav=document.querySelector('.runtime-navigation'),r=nav.getBoundingClientRect();return !!document.querySelector('header .ask-trigger') && !nav.querySelector('.ask-trigger') && [...nav.querySelectorAll(':scope > a, :scope > details > summary')].filter(a=>a.offsetWidth).map(a=>a.textContent).join(' ')===(innerWidth<=700?'Home Inbox Work Studio More':'Home Inbox Work Studio Agents Services') && [...document.querySelectorAll('.account-menu-links a')].every(a=>a.querySelector('svg')) && !document.querySelector('.mobile-menu-toggle,.mobile-drawer') && document.querySelector('.runtime-navigation [aria-current="page"]').textContent==='Home' && document.documentElement.scrollWidth<=innerWidth && (r.bottom<=innerHeight && r.left===0 && r.right<=innerWidth && getComputedStyle(nav).boxShadow==="none" && getComputedStyle(nav).borderRadius==="0px" && (innerWidth<=700 ? Math.abs(r.bottom-innerHeight)<1 && Math.abs(r.width-innerWidth)<1 && r.top>innerHeight/2 && document.querySelector('.page').getBoundingClientRect().left===0 : r.top===0 && Math.abs(r.height-innerHeight)<1 && nav.querySelector("a").getBoundingClientRect().top<80 && document.querySelector('.page').getBoundingClientRect().left>=r.right))})()`, &valid),
 		)
 		if err != nil {
 			t.Fatal(err)
@@ -161,12 +158,7 @@ func TestResponsiveRuntimeNavigation(t *testing.T) {
 			t.Fatalf("Kids navigation at %d: %v", width, err)
 		}
 
-		target := `main a[href="/agents"]`
-		if width > 700 {
-			if err := chromedp.Run(ctx, chromedp.Click(`.runtime-navigation > a[href="/work"]`, chromedp.ByQuery), chromedp.WaitVisible(target, chromedp.ByQuery)); err != nil {
-				t.Fatal(err)
-			}
-		}
+		target := `.runtime-navigation > a[href="/agents"]`
 		if width <= 700 {
 			target = `.runtime-more-links a[href="/agents"]`
 			if err := chromedp.Run(ctx, chromedp.Click(".runtime-more summary", chromedp.ByQuery)); err != nil {

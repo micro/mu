@@ -200,9 +200,6 @@ func runtimeNavigation(here string, admin bool) string {
 				moreCurrent = ` data-current="true"`
 			}
 			more.WriteString(`<a href="` + item.path + `"` + current + `>` + lineIcon(item.shape) + item.label + `</a>`)
-			if item.path == "/agents" {
-				continue
-			}
 			desktop = ` class="runtime-desktop"`
 		}
 		b.WriteString(`<a href="` + item.path + `"` + current + desktop + `>` + lineIcon(item.shape) + `<span>` + item.label + `</span></a>`)
