@@ -26,7 +26,7 @@ constraints.
 
 `internal/server/routes.go` currently wires handlers and aliases. The shared
 shell in `internal/app/console.go` separately declares primary navigation,
-active-route matching, More links and account-menu entries. The Micro control in the header opens the conversation drawer. Navigation starts with Home, Inbox, Work and Studio. Agents and Services follow on desktop and appear in More on mobile.
+active-route matching, More links and account-menu entries. The Micro control in the header opens the conversation drawer. Navigation starts with Home, Inbox, Work and Studio. Services follows on desktop. Work links to the standalone Agents directory for chat, connections and access management. Agents and Services appear in More on mobile.
 The Apps tab in Home retains the public /apps URLs.
 Administrators see Admin in desktop navigation and mobile More. The account menu is Account, Profile and Logout. These
 responsive rules are implemented behavior, not generated from package
@@ -44,6 +44,11 @@ declarations.
   agent execution. Messages and Chats are sibling Inbox views. Contacts and
   Groups remain service destinations; links and recipient pickers do not change
   their ownership.
+- My work includes tasks a member assigned or received. Selecting an unencrypted
+  group in Work shows that group's tasks and history. The group owns its tasks.
+  The assignee or an administrator can record a human result. Background agents
+  run with the assigning member's group permissions and the group's tool scope.
+  Shared tasks are web-only. Personal API tokens cannot select a group.
 - Work is the user-facing place for task lifecycle and outcomes. Studio is
   where workflow definitions are created and maintained; Work is where work is
   run, scheduled and followed. Task records, execution receipts and workflow

@@ -82,6 +82,7 @@ func runWithQuery(r request, query func(string, string, agent.QueryOpts) (string
 	}
 	defer cancel()
 	runID := ""
+	var actor string
 
 	if r.Kind == tasks.Kind {
 		t, err := tasks.Get(r.Account, r.ID)
@@ -89,6 +90,7 @@ func runWithQuery(r request, query func(string, string, agent.QueryOpts) (string
 			app.Log("work", "task %s is unavailable: %v", r.ID, err)
 			return
 		}
+		actor = t.AssignedBy
 		if t.Delivery != nil {
 			if err := deliverTask(t); err != nil {
 				app.Log("work", "task %s result delivery pending: %v", r.ID, err)
@@ -161,7 +163,20 @@ func runWithQuery(r request, query func(string, string, agent.QueryOpts) (string
 	// A deleted or unavailable specialist cannot be replaced by a broader
 	// default. Resolve again when queued work starts, and refuse if missing.
 	var opts agent.QueryOpts
-	if r.Agent != "" {
+	if actor != "" {
+		g, ok := group.FromScope(r.Account)
+		if !ok || g.Encrypted || !group.AllowedAI(g, actor) || (r.Agent != "" && !agent.For(r.Account, r.Agent).Ready()) {
+			finishTask(r, "", nil, &blockedOutcome{summary: "Group access or agent availability changed."})
+			return
+		}
+		var err error
+		opts, err = agent.AskAs(r.Account, r.Agent)
+		if err != nil {
+			finishTask(r, "", nil, &blockedOutcome{summary: "Group agent unavailable."})
+			return
+		}
+		opts.GroupActor = actor
+	} else if r.Agent != "" {
 		if plat := agent.Platform(r.Agent); plat != nil {
 			opts = agent.PlatformOpts(plat)
 		} else if o, err := agent.AskAs(r.Account, r.Agent); err == nil {

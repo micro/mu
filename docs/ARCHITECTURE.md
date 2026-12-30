@@ -192,7 +192,7 @@ taxonomy of features. The full server-rendered console has these destinations:
 | Studio | `/studio` | `studio/`: Projects (Apps, Agents, Workflows), Templates, Requests. Generate app, Builds and Publish are actions or subordinate views of Studio's Apps collection. |
 | Services | `/services` | Registry-backed discovery in `internal/api/`, sorted alphabetically by display name. Each service owns its own API and optional page. |
 
-The Micro control in the header opens the conversation drawer. Navigation starts with Home, Inbox, Work and Studio. Agents and Services follow on desktop and appear in More on mobile. App links keep Home selected. The avatar menu
+The Micro control in the header opens the conversation drawer. Navigation starts with Home, Inbox, Work and Studio. Services follows on desktop. Work links to the standalone Agents directory for chat, connections and access management. Agents and Services appear in More on mobile. App links keep Home selected. The avatar menu
 is exclusively Account, Profile and Logout. Administrators see Admin in desktop navigation and mobile More.
 Public discovery and the focused MUCP client have their own intentionally scoped
 navigation. They do not define the hierarchy of the full runtime.

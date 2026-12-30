@@ -7,6 +7,7 @@ import (
 	"mu/internal/api"
 	"mu/internal/app"
 	"mu/internal/auth"
+	"mu/internal/group"
 	"mu/service/events"
 	"mu/service/tasks"
 	"net/http"
@@ -54,6 +55,10 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if r.URL.Query().Has("group") {
+		sharedPage(w, r)
+		return
+	}
 	if app.WantsJSON(r) || app.SendsJSON(r) {
 		r = api.CredentialRequest(r)
 		if !api.AuthorizeProduct(w, r, "work", r.Method != "GET") {
@@ -164,7 +169,7 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 	archived := r.URL.Query().Get("view") == "archived" || filter == "archived"
 	history := archived || finished(filter) || (filter == "" && r.URL.Query().Get("view") == "history")
 	active, base := "tasks", "/work"
-	actions := app.ActionLink("/work?view=new", "New task")
+	actions := `<a class="link-button" href="/agents">Agents</a>` + app.ActionLink("/work?view=new", "New task")
 	if history {
 		active, base, actions = "history", "/work?view=history", ""
 	}
@@ -187,6 +192,31 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 		created, updated            time.Time
 	}
 	var entries []entry
+	groups, _, groupErr := group.List(acc.ID)
+	if groupErr != nil {
+		app.Error(w, r, 503, "Could not load groups.")
+		return
+	}
+	b.WriteString(groupPicker(groups, ""))
+	for _, g := range groups {
+		if g.Encrypted || archived {
+			continue
+		}
+		shared, e := tasks.WorkItems(group.Scope(g.ID), func(t *tasks.Task) bool {
+			return t.AssignedBy != "" && (t.Member == acc.ID || t.AssignedBy == acc.ID) && matches(t.Status)
+		})
+		if e != nil {
+			app.Error(w, r, 503, "Could not load shared work.")
+			return
+		}
+		target := sharedURL(g.ID)
+		if history {
+			target += "&amp;view=history"
+		}
+		for _, t := range shared {
+			entries = append(entries, entry{t.Title, target + "#task-" + url.QueryEscape(t.ID), t.Status, g.Name + " · " + sharedAssignee(t, acc.ID), t.Created, t.Updated})
+		}
+	}
 	if !archived {
 		for _, build := range buildsFor(acc.ID) {
 			status := "doing"
