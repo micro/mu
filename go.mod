@@ -10,11 +10,11 @@ require (
 	github.com/chromedp/chromedp v0.16.0
 	github.com/emersion/go-msgauth v0.7.0
 	github.com/emersion/go-sasl v0.0.0-20241020182733-b788ff22d5a6
-	github.com/emersion/go-smtp v0.24.0
+	github.com/emersion/go-smtp v0.26.0
 	github.com/felixge/httpsnoop v1.0.4
 	github.com/go-fed/httpsig v1.1.0
 	github.com/go-webauthn/webauthn v0.16.0
-	github.com/gomarkdown/markdown v0.0.0-20250311123330-531bef5e742b
+	github.com/gomarkdown/markdown v0.0.0-20261229232713-fd222c220a5d
 	github.com/google/uuid v1.6.0
 	github.com/gorilla/websocket v1.5.3
 	github.com/hablullah/go-prayer v1.1.1
@@ -24,7 +24,7 @@ require (
 	github.com/mmcdole/gofeed v1.3.0
 	github.com/mrz1836/go-sanitize v1.5.3
 	github.com/piquette/finance-go v1.1.0
-	github.com/pkg/sftp v1.13.11
+	github.com/pkg/sftp v1.13.13
 	github.com/x402-foundation/x402/go v0.0.0-20260529172747-45d81d46e5bd
 	github.com/xeipuuv/gojsonschema v1.2.0
 	go-micro.dev/v6 v6.13.1-0.20260910093304-a43bfe1d2c6e
