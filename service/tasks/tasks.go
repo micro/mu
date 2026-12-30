@@ -69,6 +69,8 @@ type Step struct {
 }
 
 type Task struct {
+	AssignedBy string      `json:"assigned_by,omitempty"`
+	Member     string      `json:"member,omitempty"`
 	Occurrence *Occurrence `json:"occurrence,omitempty"`
 	Attempts   []Attempt   `json:"attempts,omitempty"`
 	Archived   bool        `json:"archived,omitempty"`
@@ -134,6 +136,9 @@ func Create(owner, title, detail, assignee string, due time.Time) (*Task, error)
 // See Task.Thread and Task.Agent. Both are empty for a task somebody wrote on
 // the page, which is what Create passes.
 func CreateOn(owner, threadID, agentID, title, detail, assignee string, due time.Time) (*Task, error) {
+	return createTask(owner, threadID, agentID, title, detail, assignee, due, "", "")
+}
+func createTask(owner, threadID, agentID, title, detail, assignee string, due time.Time, actor, member string) (*Task, error) {
 	if owner == "" {
 		return nil, fmt.Errorf("sign in to use tasks")
 	}
@@ -148,6 +153,10 @@ func CreateOn(owner, threadID, agentID, title, detail, assignee string, due time
 		"assignee": normaliseAssignee(assignee),
 		"created":  stamp(now()),
 		"updated":  stamp(now()),
+	}
+	if actor != "" {
+		fields["assigned_by"] = actor
+		fields["member"] = member
 	}
 	if detail = strings.TrimSpace(detail); detail != "" {
 		fields["detail"] = detail
@@ -266,6 +275,10 @@ func update(owner, id, title, detail, status, assignee, result string, extra map
 		"assignee": existing.Assignee,
 		"created":  stamp(existing.Created),
 		"updated":  stamp(now()),
+	}
+	if existing.AssignedBy != "" {
+		fields["assigned_by"] = existing.AssignedBy
+		fields["member"] = existing.Member
 	}
 	fields["attempts"] = encodeAttempts(existing.Attempts)
 	fields["archived"] = existing.Archived
@@ -426,8 +439,8 @@ func toTask(id, owner string, d map[string]any) *Task {
 		status = StatusTodo
 	}
 	return &Task{
-		Occurrence: decodeOccurrence(d),
-		ID:         id, Title: str("title"), Detail: str("detail"),
+		AssignedBy: str("assigned_by"), Member: str("member"), Occurrence: decodeOccurrence(d),
+		ID: id, Title: str("title"), Detail: str("detail"),
 		Attempts: decodeAttempts(str("attempts")), Archived: d["archived"] == true,
 		Status: status, Assignee: normaliseAssignee(str("assignee")),
 		Result: str("result"), Due: when("due"),

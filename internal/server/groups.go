@@ -203,6 +203,9 @@ func groupsHandler(w http.ResponseWriter, r *http.Request) {
 	b.WriteString(`<div class="form-actions"><a href="/groups">All groups</a></div>`)
 	fmt.Fprintf(&b, `<p class="text-muted">%d members · Shared group context. Your personal messages stay private.</p>`, len(g.Members))
 	b.WriteString(`<div class="form-actions"><a class="btn" href="/chat?id=` + group.General(g).ID + `">Open chat</a>`)
+	if !g.Encrypted {
+		b.WriteString(`<a class="link-button" href="/work?group=` + url.QueryEscape(id) + `">Work</a>`)
+	}
 	if group.Admin(id, acc.ID) {
 		b.WriteString(`<a class="link-button" href="` + base + `&view=members">Invite people</a>`)
 	}
