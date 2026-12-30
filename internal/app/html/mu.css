@@ -126,7 +126,7 @@ dd{margin:0 0 12px;overflow-wrap:anywhere}
 @media(prefers-reduced-motion:no-preference){
  dialog.ask-panel[open]{animation:micro-enter .16s ease-out}
  .ask-panel:not([data-loading]) iframe{animation:micro-reveal .12s ease-out}
- @keyframes micro-enter{from{opacity:.5;transform:translateX(24px)}}
+ @keyframes micro-enter{from{opacity:.5;clip-path:inset(0 0 0 24px)}to{clip-path:inset(0)}}
  @keyframes micro-reveal{from{opacity:0}}
 }
 .ask-panel.is-expanded{inset:12px;width:auto;height:auto}
