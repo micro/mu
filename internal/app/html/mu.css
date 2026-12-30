@@ -2282,6 +2282,7 @@ details:not(.account-menu):not(.runtime-more):not(.action-menu):not(.collection-
 .card>.morning-brief{padding-inline:8px}
 .morning-brief>:first-child{margin-top:0;font-weight:600}
 .morning-brief>:last-child{margin-bottom:0}
+.morning-brief hr{margin:24px 0 16px;border:0;border-top:1px solid #ddd}
 .morning-brief p{margin:6px 0}
 .morning-brief h2{font-weight:700;font-size:1.25em;line-height:1.35;margin:24px 0 8px;padding:0;border:0}
 .morning-brief ul{margin:0;padding-left:1.2em}

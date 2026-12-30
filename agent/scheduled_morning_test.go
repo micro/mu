@@ -60,9 +60,9 @@ func TestMorningBriefProviderWeatherAndRecovery(t *testing.T) {
 		if !strings.Contains(got, "16 December 2026.\n\n"+line) || strings.Contains(got, "Invented") {
 			t.Fatal(got)
 		}
-		if !strings.Contains(got, "## Brief\n\nUpcoming: 09:00 Breakfast.") ||
+		if strings.Contains(got, "## Brief") ||
 			!strings.Contains(got, "## Upcoming") || !strings.Contains(got, "Breakfast") {
-			t.Fatal("fallback lost the substantive overview", got)
+			t.Fatal("calendar-only fallback should show the agenda once", got)
 		}
 	}
 }
@@ -71,7 +71,7 @@ func TestMorningBriefReplacesOverlongModelOverview(t *testing.T) {
 	facts := BriefContent{Day: []BriefItem{{Text: "09:00 Breakfast"}}}
 	content := BriefContent{Overview: strings.Repeat("Long unrelated sentence. ", 20)}
 	got, err := resolveMorningBrief(context.Background(), content, nil, facts, "")
-	if err != nil || got.Overview != "Upcoming: 09:00 Breakfast." {
+	if err != nil || got.Overview != "" {
 		t.Fatalf("got %+v, %v", got, err)
 	}
 	got, err = resolveMorningBrief(context.Background(), content, nil, BriefContent{}, "")

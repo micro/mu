@@ -80,11 +80,6 @@ func morningOverview(c BriefContent, worldNews bool) string {
 		parts = append(parts, s)
 		return true
 	}
-	for _, item := range c.Day {
-		if text := strings.TrimSpace(item.Text); text != "" && add("Upcoming: "+text) {
-			break
-		}
-	}
 	if worldNews {
 		for _, item := range c.Headlines {
 			title, detail := strings.TrimSpace(item.Title), strings.TrimSpace(item.Text)

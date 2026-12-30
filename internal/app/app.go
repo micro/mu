@@ -485,7 +485,7 @@ func escapeMeta(s string) string {
 
 var briefPreviewPath = regexp.MustCompile(`^/(images/daily/[0-9]{4}-[0-9]{2}-[0-9]{2}(\?size=thumb)?|video/thumb\?id=[a-zA-Z0-9_-]+)$`)
 var oldBriefCard = regexp.MustCompile(`(?m)^## (Blog|Image|Video) · (\[.*)$`)
-var oldVerse = regexp.MustCompile(`(?m)^## \[Daily verse\]\([^\n]+\)$`)
+var oldVerse = regexp.MustCompile(`(?m)^## \[Daily verse\]\([^\n?]+\)$`)
 
 func briefLayout(v string) bool {
 	return strings.HasPrefix(v, "Good morning") && (strings.Contains(v, "\n## Brief\n") || strings.Contains(v, "\n\nIt’s ")) && strings.Contains(v, "\n## Upcoming\n")
@@ -495,7 +495,7 @@ func briefMarkup(v string) string {
 	// Existing inbox messages still carry the old linked headings.
 	v = oldBriefCard.ReplaceAllString(v, "## $1\n\n$2")
 	v = oldVerse.ReplaceAllString(v, "## Daily verse")
-	v = strings.Replace(v, "\n---\n[Manage your brief", "\n[Manage your brief", 1)
+	v = strings.Replace(v, "\n\n[Manage your brief", "\n\n---\n[Manage your brief", 1)
 	if i := strings.Index(v, "\n\nIt’s "); i >= 0 {
 		v = v[:i] + strings.Replace(v[i:], ".  \n", ".\n\n", 1)
 	}
@@ -530,6 +530,7 @@ func RenderBriefMail(v, base string) string {
 		`<h2`, `<h2 style="font-size:17.5px;line-height:1.35;font-weight:700;margin:24px 0 8px;padding:0;border:0"`,
 		`<h3`, `<h3 style="font-size:13.3px;line-height:1.45;font-weight:600;margin:14px 0 4px;padding:0;border:0"`,
 		`<a `, `<a style="color:inherit;font-size:inherit;text-decoration:none;font-weight:600" `,
+		`<hr`, `<hr style="margin:24px 0 16px;border:0;border-top:1px solid #ddd"`,
 		`<blockquote>`, `<blockquote style="margin:8px 0;padding:0;border:0">`,
 		`<p>`, `<p style="font-size:14px;line-height:1.55;margin:8px 0">`,
 		`<ul>`, `<ul style="margin:6px 0;padding-left:20px">`,

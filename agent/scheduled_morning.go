@@ -363,7 +363,7 @@ func morningReminder(d *prayer.ReminderData, date string) string {
 	if d == nil || d.Date != date || strings.TrimSpace(d.Verse) == "" {
 		return ""
 	}
-	return "## Daily verse\n\n> " + strings.ReplaceAll(strings.TrimSpace(d.Verse), "\n", "\n> ")
+	return "## [Daily verse](" + origin.Self() + "/prayer?date=" + date + ")\n\n> " + strings.ReplaceAll(strings.TrimSpace(d.Verse), "\n", "\n> ")
 }
 
 // Keep the facts already fetched for this run if the summary cannot be used.
@@ -380,7 +380,7 @@ func resolveMorningBrief(ctx context.Context, content BriefContent, err error, f
 		if len(strings.Fields(content.Overview)) < 8 || overlong {
 			facts := fallback
 			facts.Headlines = groundedBriefHeadlines(nil, fallback.Headlines)
-			if overview := morningOverview(facts, true); overview != "" || overlong {
+			if overview := morningOverview(facts, true); overview != "" || overlong || len(strings.Fields(content.Overview)) < 2 {
 				content.Overview = overview
 			}
 		}

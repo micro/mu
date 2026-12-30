@@ -123,8 +123,12 @@ func TestMorningReminderQuotesDatedVerse(t *testing.T) {
 	const date = "2026-10-19"
 	d := &prayer.ReminderData{Date: date, Message: "Exact daily reflection.", Verse: "A long verse", Hadith: "A long hadith", Name: "A long name"}
 	result := morningReminder(d, date)
-	if !strings.Contains(result, d.Verse) || !strings.HasPrefix(result, "## Daily verse\n") || strings.Contains(result, "http") {
+	if !strings.Contains(result, d.Verse) || !strings.Contains(result, "/prayer?date="+date+")") {
 		t.Fatal(result)
+	}
+	html := app.RenderString("Good morning.\n\nIt’s Monday.\n\n## Upcoming\n\n" + result + "\n\n[Manage your brief and plan](/work)")
+	if !strings.Contains(html, "/prayer?date="+date) || !strings.Contains(html, "<hr") {
+		t.Fatal(html)
 	}
 	for _, unwanted := range []string{d.Message, d.Hadith, d.Name} {
 		if strings.Contains(result, unwanted) {
@@ -196,12 +200,12 @@ func TestMorningOverviewFallsBackToGroundedFacts(t *testing.T) {
 	}
 
 	got := renderMorningBrief(content, "", &events.Event{Zone: "UTC"}, time.Now(), "", false)
-	if !strings.Contains(got, "## Brief\n\nUpcoming: 09:00 Breakfast. Rail service resumes. Repairs finished overnight.") {
+	if !strings.Contains(got, "## Brief\n\nRail service resumes. Repairs finished overnight.") {
 		t.Fatal(got)
 	}
 	off := false
 	got = renderMorningBrief(content, "", &events.Event{Zone: "UTC", WorldNews: &off}, time.Now(), "", false)
-	if strings.Contains(got, "Rail service resumes") || !strings.Contains(got, "## Brief") {
+	if strings.Contains(got, "Rail service resumes") || strings.Contains(got, "## Brief") {
 		t.Fatal("news preference not respected", got)
 	}
 }
@@ -219,7 +223,7 @@ func TestMorningOverviewStaysConciseWithoutClipping(t *testing.T) {
 	}
 	got := renderMorningBrief(content, "", &events.Event{Zone: "UTC"}, time.Now(), "", false)
 	overview := strings.SplitN(strings.SplitN(got, "## Brief\n\n", 2)[1], "\n", 2)[0]
-	if overview != "Upcoming: 09:00 Breakfast. Rail service resumes." || len([]rune(overview)) > morningOverviewLimit {
+	if overview != "Rail service resumes. Another story. Extra context." || len([]rune(overview)) > morningOverviewLimit {
 		t.Fatal(overview)
 	}
 	if strings.Contains(overview, "…") || strings.Contains(overview, "Unrelated") {
