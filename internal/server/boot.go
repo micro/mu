@@ -17,6 +17,7 @@ import (
 	"mu/service/apps"
 	"mu/service/archive"
 	"mu/service/audio"
+	"mu/service/banking"
 	"mu/service/blog"
 	"mu/service/bookmarks"
 	"mu/service/browser"
@@ -144,6 +145,7 @@ func boot() {
 	startupStep("usage.Load", usage.Load)
 	startupStep("files.Load", files.Load)
 	startupStep("audio.Load", audio.Load)
+	startupStep("banking.Load", banking.Load)
 
 	// load flights
 	startupStep("flights.Load", flights.Load)

@@ -139,7 +139,7 @@ func handleMicroGenerate(w http.ResponseWriter, r *http.Request) {
 }
 
 // Pin reviewed text. Query parameters never select a network destination.
-const expenseDefinition = "https://raw.githubusercontent.com/micro/xyz/59f8c0a182ec851941a5147eac66bfb55ed2d2de/definitions/apps/expense-tracker/APP.md"
+const expenseDefinition = "https://raw.githubusercontent.com/micro/xyz/d9d290e4599fcb33689c37eaa14f433d5f5ab1dd/definitions/apps/expense-tracker/APP.md"
 
 // BuildForm keeps Studio and Apps on the same generation and billing path.
 func BuildForm(r *http.Request, acc *auth.Account) string {

@@ -14,9 +14,13 @@ import (
 	grouppb "mu/proto/service/groups/v1"
 	"mu/service/chat"
 	"mu/service/groups"
+	"mu/service/mail"
 )
 
 func TestImplementedServiceContracts(t *testing.T) {
+	if err := service.Register(mail.Spec); err != nil {
+		t.Fatal(err)
+	}
 	groups.Load()
 	chat.LoadService()
 	const owner = "contract_group_owner"

@@ -2,7 +2,9 @@ package apps
 
 import (
 	"mu/internal/auth"
+	"mu/internal/files"
 	"mu/internal/service"
+	"mu/service/banking"
 	"mu/service/events"
 	"mu/service/mail"
 	"mu/service/tasks"
@@ -139,6 +141,52 @@ func TestPlannerSDKReadsStayScopedToSignedInAccount(t *testing.T) {
 		body := w.Body.String()
 		if !strings.Contains(body, "Owner planning ") || strings.Contains(body, "Other private ") {
 			t.Fatalf("%s read crossed account boundary: %s", serviceName, body)
+		}
+	}
+}
+
+func TestBankingSummarySDK(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	if err := service.Register(banking.Spec); err != nil {
+		t.Fatal(err)
+	}
+	const owner = "sdk-statement-test"
+	auth.SetAccountForTest(&auth.Account{ID: owner, Approved: true})
+	defer auth.RemoveAccountForTest(owner)
+	defer files.DeleteAll(owner)
+	s, err := auth.CreateSession(owner)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer auth.EndSession(s.Token)
+	_, err = files.Put(owner, "Statement-test.csv", "text/csv", "date,description,amount,balance\n2026-12-01,Private merchant,-4.50,101.50\n2026-12-02,Private refund,0.33,101.83\n", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, method := range []string{"Transactions", "Balances", "Accounts", "Import"} {
+		if appMethodAllowed("banking", method) {
+			t.Fatal(method)
+		}
+	}
+	if publicServiceRead("banking", "Summary") {
+		t.Fatal("public totals")
+	}
+	for _, args := range []string{`{"id":"other"}`, `{}`} {
+		r := httptest.NewRequest("POST", "/apps/example/sdk/service", strings.NewReader(`{"service":"banking","method":"Summary","args":`+args+`}`))
+		r.Header.Set("Content-Type", "application/json")
+		r.AddCookie(&http.Cookie{Name: "session", Value: s.Token})
+		r.Header.Set("X-CSRF-Token", auth.CSRFToken(r))
+		w := httptest.NewRecorder()
+		handleSDKService(w, r, "example")
+		if args != "{}" {
+			if w.Code != 403 {
+				t.Fatal(w.Code)
+			}
+			continue
+		}
+		body := w.Body.String()
+		if w.Code != 200 || !strings.Contains(body, "4.50") || !strings.Contains(body, "0.33") || strings.Contains(body, "Private") || strings.Contains(body, "101.83") {
+			t.Fatal(w.Code, body)
 		}
 	}
 }

@@ -7,6 +7,7 @@ import (
 	appspb "mu/proto/service/apps/v1"
 	archivepb "mu/proto/service/archive/v1"
 	audiopb "mu/proto/service/audio/v1"
+	bankingpb "mu/proto/service/banking/v1"
 	blogpb "mu/proto/service/blog/v1"
 	bookmarkspb "mu/proto/service/bookmarks/v1"
 	browserpb "mu/proto/service/browser/v1"
@@ -54,6 +55,7 @@ var contracts = map[string]protoreflect.ServiceDescriptor{
 	"apps":      appspb.File_service_apps_v1_apps_proto.Services().Get(0),
 	"archive":   archivepb.File_service_archive_v1_archive_proto.Services().Get(0),
 	"audio":     audiopb.File_service_audio_v1_audio_proto.Services().Get(0),
+	"banking":   bankingpb.File_service_banking_v1_banking_proto.Services().Get(0),
 	"blog":      blogpb.File_service_blog_v1_blog_proto.Services().Get(0),
 	"bookmarks": bookmarkspb.File_service_bookmarks_v1_bookmarks_proto.Services().Get(0),
 	"browser":   browserpb.File_service_browser_v1_browser_proto.Services().Get(0),
