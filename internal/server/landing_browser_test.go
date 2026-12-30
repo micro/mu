@@ -14,7 +14,7 @@ import (
 	"github.com/chromedp/cdproto/emulation"
 	"github.com/chromedp/chromedp"
 	"mu/agent"
-	"mu/home"
+
 	"mu/internal/app"
 	"mu/internal/auth"
 	"mu/internal/service"
@@ -45,6 +45,11 @@ func TestLandingCanvasBrowser(t *testing.T) {
 	if _, err := apps.CreateApp(owner, "Shopping List", "hub-shopping-list", "", "", "<p>Shopping list</p>", "", 0, true); err != nil {
 		t.Fatal(err)
 	}
+	for _, name := range []string{"Whiteboard", "PDF Editor", "Kanban", "Meal Planner", "Focus Timer", "Image Resizer", "World Explorer"} {
+		if _, err := apps.CreateApp(owner, name, strings.ToLower(strings.ReplaceAll(name, " ", "-")), "", "", "<p>Free app</p>", "", 0, true); err != nil {
+			t.Fatal(err)
+		}
+	}
 	for i := range 20 {
 		if _, err := apps.CreateApp(owner, fmt.Sprintf("Test app %02d", i), fmt.Sprintf("hub-test-app-%02d", i), "", "", "<p>Free app</p>", "", 0, true); err != nil {
 			t.Fatal(err)
@@ -72,13 +77,13 @@ func TestLandingCanvasBrowser(t *testing.T) {
 						{ID: "story-2", Title: "Researchers share new findings on the night sky", URL: "https://science.example/science", Category: "Tech", PostedAt: time.Now().Add(-2 * time.Hour)},
 						{ID: "story-3", Title: "Community library opens its doors to readers", URL: "https://library.example/library", Category: "World", PostedAt: time.Now().Add(-3 * time.Hour)},
 					}
-					preview := guestStartHTML(home.PublicTiles(apps.Public()), guestNewsHTML(posts), `<article class="preview-entry"><h3><a href="/blog/post?id=fixture">A story worth reading</a></h3><p>See what is new in the workspace today.</p></article>`, "", `<p>Market update</p>`, `<article class="preview-entry"><p>A short update from the community.</p></article>`, true)
+					preview := guestFeedHTML(guestNewsHTML(posts), `<article class="preview-entry"><h3><a href="/blog/post?id=fixture">A story worth reading</a></h3><p>See what is new in the workspace today.</p></article>`, "", `<p>Market update</p>`, `<article class="preview-entry"><p>A short update from the community.</p></article>`)
 					fmt.Fprint(w, app.ConsoleHTML("Micro · Home", preview, nil))
 					return
 				}
 			}
 			IndexHandler(w, r)
-		case "/workspace-preview.png", "/feed-preview.png", "/account.png", "/apps.svg":
+		case "/news.png", "/video.png", "/maps.svg", "/search.svg", "/markets.svg", "/post.png", "/social.svg", "/islam.svg", "/weather.svg", "/workspace-preview.png", "/feed-preview.png", "/account.png", "/apps.svg":
 			http.ServeFile(w, r, "../app/html"+r.URL.Path)
 		case "/agents":
 			agent.RosterHandler(w, r)
@@ -127,7 +132,7 @@ func TestLandingCanvasBrowser(t *testing.T) {
 		const tabs = [...nav.querySelectorAll('a')];
 		const active = tabs.filter(a => a.getAttribute('aria-current') === 'page');
 		const onStart = location.pathname==='/' || location.pathname==='/apps';
-		return tabs.map(a=>a.textContent).join(' ')==='Home Apps Kids' &&
+		return tabs.map(a=>a.textContent).join(' ')==='Home Feed Apps Kids' &&
 			active.length === (onStart ? 1 : 0) &&
 			nav.scrollWidth <= nav.clientWidth + 1 &&
 			tabs.every(a => {
@@ -166,7 +171,7 @@ func TestLandingCanvasBrowser(t *testing.T) {
       document.querySelector('footer a[href="/about"]') &&
       ![...document.querySelectorAll('header a, nav a, footer a')].some(a=>a.hostname==='heymicro.org'||a.hostname.endsWith('.heymicro.org')) &&
       document.querySelector('#guest-home-title').textContent==='Micro' &&
-      [...document.querySelectorAll('.public-app-hub>.view-tabs a')].map(a=>a.textContent).join(' ')==='Home Apps Kids' &&
+      [...document.querySelectorAll('.public-app-hub>.view-tabs a')].map(a=>a.textContent).join(' ')==='Home Feed Apps Kids' &&
 						document.documentElement.scrollWidth <= innerWidth &&
 						!document.querySelector('header a[href="/pricing"]') && [...document.querySelectorAll('footer a')].map(a=>a.getAttribute('href')).join(' ')==='/about /download /privacy /status' &&
 						!document.querySelector('.view-tabs a[href="/studio"]') && !document.querySelector('.view-tabs a[href="/x402"]') &&
@@ -176,37 +181,24 @@ func TestLandingCanvasBrowser(t *testing.T) {
 			); err != nil {
 				t.Fatalf("hosted workspace entry: %v", err)
 			}
-			if err := chromedp.Run(ctx, chromedp.Navigate(server.URL+"/?hosted-test&populated"), chromedp.WaitVisible("#guest-blog", chromedp.ByQuery)); err != nil {
+			if err := chromedp.Run(ctx, chromedp.Navigate(server.URL+"/?hosted-test&populated&view=feed"),
+				chromedp.WaitVisible("#guest-blog", chromedp.ByQuery),
+				chromedp.Poll(`document.querySelector('#guest-blog').innerText.includes('A story worth reading') && document.querySelector('#guest-news a[href="/news"]') && !document.querySelector('#guest-examples') && document.documentElement.scrollWidth<=innerWidth`, nil),
+				chromedp.Navigate(server.URL+"/?hosted-test"),
+				chromedp.WaitVisible("#guest-examples", chromedp.ByQuery)); err != nil {
 				t.Fatal(err)
 			}
-
 			var guestLayoutOK bool
-			if err := chromedp.Run(ctx, chromedp.Evaluate(`(() => {
-                const assistant = document.querySelector('.guest-assistant');
-                const news = document.querySelector('#guest-news');
-                const apps = document.querySelector('#guest-apps');
-                const blog = document.querySelector('#guest-blog');
-                const services = document.querySelector('#guest-services');
-                const tiles = [...services.querySelectorAll('.service-shortcuts > a')];
-                const bounds = services.getBoundingClientRect();
-                const grid = document.querySelector('.guest-start .dashboard-columns').getBoundingClientRect();
-                const rows = tiles.map(tile => tile.getBoundingClientRect().top);
-                const first = news.getBoundingClientRect();
-                const second = apps.getBoundingClientRect();
-                const appTiles = [...apps.querySelectorAll('.launcher-tile')].filter(tile => tile.offsetHeight > 0);
-                return !!document.querySelector('#guest-home-title') && assistant.getBoundingClientRect().bottom <= first.top &&
-                    !document.querySelector('.guest-start details') && document.querySelector('[data-demo-form] textarea').value==='' &&
-                    !!news.querySelector('a[href="/news"]') && !!blog?.querySelector('a[href="/blog"]') &&
-                    blog.innerText.includes('A story worth reading') && blog.getBoundingClientRect().top >= first.bottom &&
-                    services && services.getBoundingClientRect().top >= blog.getBoundingClientRect().bottom &&
-                    bounds.top >= grid.bottom && Math.abs(bounds.left-grid.left)<1 && Math.abs(bounds.right-grid.right)<1 &&
-                    tiles.length === 8 && (innerWidth > 760 ? rows.every(y => y === rows[0]) : (rows[0] === rows[3] && rows[3] < rows[4] && rows[4] === rows[7])) &&
-                    ['/news','/video','/web','/markets','/social','/islam','/maps'].every(path => services.querySelector('a[href="'+path+'"] .service-icon img')) &&
-                    appTiles.length >= 1 && appTiles.length <= 8 && appTiles.some(a=>a.textContent.includes('Shopping List')) &&
-                    document.documentElement.scrollWidth <= innerWidth &&
-                    assistant.getBoundingClientRect().bottom <= second.top && second.bottom <= first.top;
-			})()`, &guestLayoutOK)); err != nil || !guestLayoutOK {
-				t.Fatalf("guest introduction layout at %dpx: %t (%v)", width, guestLayoutOK, err)
+			if err := chromedp.Run(ctx, chromedp.Evaluate(`(()=>{
+ const box=sel=>document.querySelector(sel).getBoundingClientRect();
+ const assistant=box('.guest-ask'),apps=box('#guest-apps'),examples=box('#guest-examples'),services=box('#guest-services');
+ const tiles=[...document.querySelectorAll('#guest-services .service-shortcuts>a')];
+ return !document.querySelector('#guest-news,#guest-blog') && document.querySelector('[data-demo-form] textarea').value==='' &&
+ tiles.length===8 && document.querySelectorAll('#guest-apps .launcher-tile').length===8 && tiles.every(a=>a.querySelector('img').naturalWidth>0) &&
+ document.documentElement.scrollWidth<=innerWidth && apps.top>=assistant.bottom && services.top>=apps.bottom &&
+ (innerWidth>760?examples.left>=apps.right:examples.top>=apps.bottom&&services.top>=examples.bottom)
+ })()`, &guestLayoutOK)); err != nil || !guestLayoutOK {
+				t.Fatalf("guest workspace layout at %d: %v", width, err)
 			}
 			if dir := os.Getenv("UI_SCREENSHOTS"); dir != "" {
 				var shot []byte
@@ -222,6 +214,17 @@ func TestLandingCanvasBrowser(t *testing.T) {
 			}
 
 			if err := chromedp.Run(ctx,
+				chromedp.Click("#sample-brief summary", chromedp.ByQuery),
+				chromedp.WaitVisible("#sample-brief[open] p", chromedp.ByQuery),
+				chromedp.Click("#sample-review summary", chromedp.ByQuery),
+				chromedp.Click("[data-sample-approve]", chromedp.ByQuery),
+				chromedp.Poll(`document.querySelector('#sample-review small').textContent==='Approved' && !document.querySelector('[data-demo-responses]').textContent`, nil),
+				chromedp.Click(`.guest-prompts a[href="#sample-agent"]`, chromedp.ByQuery),
+				chromedp.WaitVisible("#sample-agent[open] p", chromedp.ByQuery),
+				chromedp.Click(`.guest-prompts a[href="#sample-app"]`, chromedp.ByQuery),
+				chromedp.WaitVisible(".sample-budget input", chromedp.ByQuery),
+				chromedp.Evaluate(`(()=>{const f=document.querySelector('.sample-budget input');f.value='200';f.dispatchEvent(new Event('input',{bubbles:true}))})()`, nil),
+				chromedp.Poll(`document.querySelector('.sample-budget output').textContent==='£60 remaining' && document.documentElement.scrollWidth<=innerWidth`, nil),
 				emulation.SetFocusEmulationEnabled(true),
 				chromedp.Focus(".guest-assistant textarea", chromedp.ByQuery),
 				chromedp.Poll(`(() => {

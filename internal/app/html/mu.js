@@ -2371,6 +2371,38 @@ document.addEventListener('click',function(event){var button=event.target.closes
 }
 
 if (typeof document !== "undefined") {
+// The public examples work locally, including on hosts with chat disabled.
+(()=>{
+ const examples=document.getElementById('guest-examples');
+ if(!examples)return;
+ function reveal(){
+   const item=document.getElementById(location.hash.slice(1));
+   if(!item||!examples.contains(item)||item.tagName!=='DETAILS')return;
+   item.open=true;
+   item.querySelector('summary').focus({preventScroll:true});
+   item.scrollIntoView({block:'nearest'});
+ }
+ window.addEventListener('hashchange',reveal);
+ document.querySelectorAll('.guest-prompts a').forEach(a=>a.addEventListener('click',e=>{
+   if(a.hash===location.hash){e.preventDefault();reveal();}
+ }));
+ reveal();
+ const approve=examples.querySelector('[data-sample-approve]');
+ approve.addEventListener('click',()=>{
+   const item=approve.closest('details');
+   item.querySelector('small').textContent='Approved';
+   item.querySelector('[role=status]').textContent='Sample approved. No email was sent.';
+   approve.disabled=true;
+ });
+ const budget=examples.querySelector('.sample-budget');
+ budget.addEventListener('input',()=>{
+   const fields=[...budget.querySelectorAll('input')],out=budget.querySelector('output');
+   if(fields.some(f=>!f.validity.valid||!Number.isFinite(f.valueAsNumber))){out.textContent='Enter whole amounts of £0 or more.';return;}
+   const left=500-fields.reduce((sum,f)=>sum+f.valueAsNumber,0);
+   out.textContent='£'+Math.abs(left)+(left<0?' over budget':' remaining');
+ });
+})();
+
 // Public introduction: bounded server-side, with no saved private thread.
 (()=>{'use strict';
  const form=document.querySelector('[data-demo-form]');if(!form)return;

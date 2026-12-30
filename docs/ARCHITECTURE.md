@@ -236,12 +236,12 @@ navigation. They do not define the hierarchy of the full runtime.
   avoids duplicate actions and each filter links directly to its owning service.
   Listing records does not start an inactive workspace.
 - Signed-out Home uses the same start page on hosted and self-hosted instances:
-  Micro and its tagline above Home, Apps and Kids tabs, an optional bounded
-  assistant, curated free apps and public cached content. Public information
+  Micro and its tagline above Home, Feed, Apps and Kids tabs, an optional bounded
+  assistant, curated free apps and a fictional example workspace. Feed owns public cached content. Public information
   services open directly; private resources and paid calls retain their gates.
   The demo is enabled by default on the configured micro.mu origin only.
   `MU_PUBLIC_DEMO=true` explicitly enables it elsewhere; false disables it.
-  Service shortcuts below the previews link to existing public pages. Weather
+  Service shortcuts on Home link to existing public pages. Weather
   has no guest preview; offer its location picker as a shortcut only when a
   signed-out forecast is allowed. Never guess locations. Social previews at most two
   native updates; publishing goes through Social, and the editorial agent

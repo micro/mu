@@ -65,3 +65,22 @@ func TestScheduledDetailsAndOwnedEdit(t *testing.T) {
 		t.Fatalf("invalid edit: %+v", all)
 	}
 }
+
+func TestScheduledTasksSeparateSuggestions(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	const owner = "scheduled-task-groups"
+	defer events.DeleteAll(owner)
+	scheduled, suggested := taskCards(owner)
+	if scheduled != "" || !strings.Contains(suggested, "Morning Brief") {
+		t.Fatal("unused brief should be suggested")
+	}
+	for _, paused := range []bool{false, true} {
+		if err := ScheduleBrief(owner, "07:00", "Europe/London", "daily", "morning", paused); err != nil {
+			t.Fatal(err)
+		}
+		scheduled, suggested = taskCards(owner)
+		if !strings.Contains(scheduled, "Morning Brief") || strings.Contains(suggested, "Morning Brief") || !strings.Contains(suggested, "Evening Digest") {
+			t.Fatalf("incorrect grouping with paused=%v", paused)
+		}
+	}
+}

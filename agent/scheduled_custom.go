@@ -31,7 +31,7 @@ func customScheduleHandler(w http.ResponseWriter, r *http.Request, acc *auth.Acc
 			}
 		}
 		if existing == nil {
-			app.NotFound(w, r, "Scheduled update not found")
+			app.NotFound(w, r, "Scheduled task not found")
 			return
 		}
 	}
@@ -108,7 +108,7 @@ func customScheduleHandler(w http.ResponseWriter, r *http.Request, acc *auth.Acc
 	}
 	token := auth.CSRFToken(r)
 	title, prompt, when, zone, repeat, checked := "", "", "", acc.Zone, "", ""
-	heading, action, button := "New update", "create-schedule", "Schedule update"
+	heading, action, button := "New task", "create-schedule", "Schedule task"
 	hidden, cancel := "", ""
 	if existing != nil {
 		title, prompt, zone, repeat = existing.Title, existing.Prompt, existing.Zone, existing.Repeat
@@ -120,9 +120,9 @@ func customScheduleHandler(w http.ResponseWriter, r *http.Request, acc *auth.Acc
 		if existing.Advance.Recipient == "agent" && existing.Advance.Minutes > 0 {
 			checked = " checked"
 		}
-		heading, action, button = "Scheduled update", "update-schedule", "Save"
+		heading, action, button = "Scheduled task", "update-schedule", "Save"
 		hidden = `<input type="hidden" name="id" value="` + html.EscapeString(existing.ID) + `">`
-		cancel = `<form method="POST" action="/work?view=scheduled" class="form-actions">` + app.CSRFField(token) + hidden + `<input type="hidden" name="action" value="cancel-schedule"><button>Cancel update</button></form>`
+		cancel = `<form method="POST" action="/work?view=scheduled" class="form-actions">` + app.CSRFField(token) + hidden + `<input type="hidden" name="action" value="cancel-schedule"><button>Cancel task</button></form>`
 	}
 	body := `<div class="page-stack">` + scheduleBack + `<section class="section-card section-stack"><h2>` + heading + `</h2><p>Tell Micro what to do and when. The result arrives in your inbox. Assistant replies and paid tools use your credits.</p><form method="POST" action="/work?view=scheduled" class="form">` + app.CSRFField(token) + hidden + `<input type="hidden" name="action" value="` + action + `">` +
 		app.Field{Name: "title", Label: "Title", Value: title, Required: true, Max: 1000}.HTML() +
@@ -133,19 +133,13 @@ func customScheduleHandler(w http.ResponseWriter, r *http.Request, acc *auth.Acc
 	app.Respond(w, r, app.Response{Title: heading, HTML: header + body})
 }
 
-func customSchedulesHTML(owner, token string) string {
+func customScheduleCards(owner string) string {
 	var b strings.Builder
 	for _, e := range events.List(owner) {
 		if e.Kind != "" || e.Prompt == "" || e.Fired {
 			continue
 		}
-		if b.Len() == 0 {
-			b.WriteString(`<section class="section-stack"><h2>Your scheduled updates</h2><div class="collection-list">`)
-		}
 		b.WriteString(scheduleCard(e.ID, e.Title, e.Prompt, e))
-	}
-	if b.Len() > 0 {
-		b.WriteString(`</div></section>`)
 	}
 	return b.String()
 }
