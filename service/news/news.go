@@ -418,7 +418,6 @@ func getMetadata(uri string, publishedAt time.Time) (*Metadata, bool, error) {
 		if isHN {
 			age := time.Since(time.Unix(0, cached.Created))
 			if age < time.Hour {
-				// Summaries generated on-demand when article is viewed.
 				return cached, false, nil // false = from cache
 			}
 			app.Log("news", "HN metadata cache expired for %s (age: %v), refetching comments", uri, age.Round(time.Minute))
@@ -431,7 +430,7 @@ func getMetadata(uri string, publishedAt time.Time) (*Metadata, bool, error) {
 					uri, cachedTime.Format(time.RFC3339), publishedAt.Format(time.RFC3339))
 			} else {
 				// Cache is still valid
-				// Summaries generated on-demand when article is viewed.
+
 				return cached, false, nil
 			}
 		}
@@ -1366,6 +1365,44 @@ func formatSummary(text string) string {
 	return strings.Join(formatted, "")
 }
 
+// articleText keeps paragraph boundaries without trusting publisher markup.
+func articleText(raw string) string {
+	if strings.TrimSpace(raw) == "" {
+		return ""
+	}
+	doc, err := goquery.NewDocumentFromReader(strings.NewReader(raw))
+	if err != nil {
+		return ""
+	}
+	doc.Find("script,style,noscript,template,iframe,nav,footer,aside,form").Remove()
+	doc.Find("p,div,li,br,blockquote,h1,h2,h3,h4,h5,h6").Each(func(_ int, n *goquery.Selection) { n.AfterHtml("\n") })
+	var paragraphs []string
+	for _, line := range strings.Split(doc.Find("body").Text(), "\n") {
+		if line = strings.Join(strings.Fields(line), " "); line != "" {
+			paragraphs = append(paragraphs, line)
+		}
+	}
+	return strings.Join(paragraphs, "\n\n")
+}
+
+func distinctBody(body, description, summary, title string) string {
+	flat := func(s string) string { return strings.Join(strings.Fields(s), " ") }
+	if flat(body) == flat(summary) || flat(body) == flat(title) || strings.Contains(flat(description), flat(body)) {
+		return ""
+	}
+	// Older feed records concatenate the teaser and the feed body.
+	if description != "" && strings.HasPrefix(body, description+" ") {
+		rest := strings.TrimSpace(strings.TrimPrefix(body, description))
+		if rest == summary {
+			return ""
+		}
+		if strings.HasPrefix(rest, description) {
+			return rest
+		}
+	}
+	return body
+}
+
 func handleArticleView(w http.ResponseWriter, r *http.Request, articleID string) {
 	// Get article from index
 	entry := data.ByID(articleID)
@@ -1407,44 +1444,42 @@ func handleArticleView(w http.ResponseWriter, r *http.Request, articleID string)
 
 	title := entry.Title
 
-	// Previously gated AI summaries behind login, but summaries are
-	// pre-generated and cached — no cost to serve. Open to all so
-	// content can be shared and discovered.
-
-	// Debug logging
-	app.Log("news", "Article view: ID=%s, Title='%s', URL='%s'", articleID, title, articleURL)
-
-	// If title or description is empty, try to fetch fresh metadata
-	// But only use metadata values if they're actually better than what we have
-	if (title == "" || description == "") && articleURL != "" {
-		app.Log("news", "Fetching metadata because title='%s' desc='%s'", title, description)
-		md, _, err := getMetadata(articleURL, postedAt)
-		if err == nil {
-			app.Log("news", "Got metadata: Title='%s', Desc='%s'", md.Title, md.Description)
-			// Only use metadata title if our current title is empty AND metadata has one
-			if title == "" && md.Title != "" {
-				title = md.Title
-			}
-			// Only use metadata description if our current description is empty AND metadata has one
-			if description == "" && md.Description != "" {
-				description = md.Description
-			}
-			// Always use metadata image and summary if available (these are enhancements)
-			if image == "" && md.Image != "" {
-				image = md.Image
-			}
-			if summary == "" && md.Summary != "" {
-				summary = md.Summary
-			}
-		} else {
-			app.Log("news", "Error fetching metadata: %v", err)
+	// The feed often has a title and teaser before the reader cache has a
+	// summary or article. Always consult the cache, even for complete cards.
+	var md *Metadata
+	if articleURL != "" {
+		md, _ = LookupMetadata(articleURL)
+		if md == nil && (title == "" || description == "") {
+			md, _, _ = getMetadata(articleURL, postedAt)
 		}
 	}
-
-	app.Log("news", "Final title='%s', desc='%s'", title, description)
+	body := ""
+	if md != nil {
+		if title == "" {
+			title = md.Title
+		}
+		if description == "" {
+			description = md.Description
+		}
+		if image == "" {
+			image = md.Image
+		}
+		if strings.TrimSpace(summary) == "" {
+			summary = md.Summary
+		}
+		body = articleText(md.Content)
+	}
+	description = articleText(description)
+	summary = strings.TrimSpace(summary)
+	body = distinctBody(body, description, summary, title)
+	// Legacy search records can contain discussion comments. Only use
+	// explicitly attributed source text as the fallback.
+	if body == "" && entry.Metadata["content_kind"] == "source excerpt" && !strings.Contains(articleURL, "news.ycombinator.com/item") {
+		body = distinctBody(articleText(entry.Content), description, summary, title)
+	}
 
 	if app.WantsJSON(r) {
-		app.RespondJSON(w, map[string]any{"id": entry.ID, "title": title, "url": articleURL, "description": description, "summary": summary, "image": imageproxy.URL(image), "posted_at": postedAt})
+		app.RespondJSON(w, map[string]any{"id": entry.ID, "title": title, "url": articleURL, "description": description, "summary": summary, "content": body, "image": imageproxy.URL(image), "posted_at": postedAt})
 		return
 	}
 	// Build the article page
@@ -1476,7 +1511,7 @@ func handleArticleView(w http.ResponseWriter, r *http.Request, articleID string)
 	// Always show summary in its own section when available (clearly labeled as AI-generated)
 	if summary != "" {
 		// Format the summary: split by double newlines into paragraphs, handle bullet points
-		formattedSummary := formatSummary(summary)
+		formattedSummary := formatSummary(htmlpkg.EscapeString(summary))
 		summarySection = fmt.Sprintf(`
 			<div class="article-summary">
 				<h3>AI Summary</h3>
@@ -1489,10 +1524,19 @@ func handleArticleView(w http.ResponseWriter, r *http.Request, articleID string)
 		categoryBadge = fmt.Sprintf(` · <a href="/news?category=%s" class="category">%s</a>`, url.QueryEscape(category), htmlpkg.EscapeString(category))
 	}
 
-	// Build description section
-	descriptionSection := ""
-	if description != "" {
-		descriptionSection = fmt.Sprintf(`<div class="article-description"><p>%s</p></div>`, description)
+	reading := body
+	if reading == "" && description != summary {
+		reading = description
+	}
+	var source strings.Builder
+	for _, paragraph := range strings.Split(reading, "\n") {
+		if paragraph != "" {
+			fmt.Fprintf(&source, "<p>%s</p>", htmlpkg.EscapeString(paragraph))
+		}
+	}
+	original := ""
+	if u, err := url.Parse(articleURL); err == nil && u.Host != "" && (u.Scheme == "http" || u.Scheme == "https") {
+		original = `<a class="mini-btn" href="` + htmlpkg.EscapeString(articleURL) + `" target="_blank" rel="noopener noreferrer">Read Original</a>`
 	}
 
 	// Fetch social context if callback is set
@@ -1511,14 +1555,14 @@ func handleArticleView(w http.ResponseWriter, r *http.Request, articleID string)
 			%s
 			%s
 			<div class="article-actions reading-actions">
-				<a class="mini-btn" href="%s" target="_blank" rel="noopener noreferrer">Read Original</a>
+				%s
 				%s
 			</div>
 			<div class="article-back">
 				<a href="/news">All news</a>
 			</div>
 		</div>
-	`, imageSection, postedAt.Unix(), app.TimeAgo(postedAt), getDomain(articleURL), categoryBadge, descriptionSection, summarySection, socialContextHTML, htmlpkg.EscapeString(articleURL), app.ReadingActionItems(r, articleID))
+	`, imageSection, postedAt.Unix(), app.TimeAgo(postedAt), htmlpkg.EscapeString(getDomain(articleURL)), categoryBadge, summarySection, source.String(), socialContextHTML, original, app.ReadingActionItems(r, articleID))
 
 	// Use title for browser tab, but empty page title since article already has its own H1
 	app.Respond(w, r, app.Response{Title: title, Description: title, HTML: articleHtml})
@@ -2541,6 +2585,7 @@ func RefreshHNMetadata(uri string) (*Metadata, error) {
 		}
 		metadata["url"] = uri
 		metadata["category"] = "Dev"
+		delete(metadata, "content_kind") // This search record includes discussion.
 		data.Index(id, data.KindNews, md.Title, fullContent, metadata)
 		app.Log("news", "Reindexed HN article with fresh comments for RAG: %s", uri)
 	}
