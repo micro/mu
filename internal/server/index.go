@@ -66,7 +66,7 @@ func IndexHandler(w http.ResponseWriter, r *http.Request) {
 				app.RespondError(w, http.StatusForbidden, "Sign in to ask Micro on this instance.")
 				return
 			}
-			agent.DemoHandler(w, r)
+			agent.PublicChat(w, r, guestContext)
 			return
 		}
 	}
@@ -87,6 +87,11 @@ func IndexHandler(w http.ResponseWriter, r *http.Request) {
 			target = "/apps?view=kids"
 		}
 		http.Redirect(w, r, target, http.StatusSeeOther)
+		return
+	}
+	if r.URL.Query().Get("view") == "live" {
+		snap := publicHomeSnapshot("")
+		app.RespondJSON(w, map[string]string{"cards": snap.cards(), "today": snap.today(), "edition": snap.Edition.ID()})
 		return
 	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
@@ -141,44 +146,24 @@ func publicHubHTML(view string, demo bool) string {
 }
 
 func guestStartHTML(tiles string, demo bool) string {
+	snap := publicHomeSnapshot("")
 	assistant := `<section class="guest-assistant" aria-label="Ask Micro"><div class="form-actions"><a class="btn" href="/login">Login to ask Micro</a></div></section>`
 	if demo {
 		assistant = `<section class="guest-assistant" aria-label="Ask Micro">
 <div class="public-demo">
-<form action="/" method="post" data-demo-form>
+<form action="/" method="post" data-demo-form data-edition="` + snap.Edition.ID() + `">
 <textarea name="prompt" rows="1" maxlength="1000" aria-label="Ask Micro" aria-describedby="guest-demo-caption" placeholder="Ask Micro" required></textarea>
 <button type="submit">Ask</button>
 </form>
-<p class="demo-caption" id="guest-demo-caption">Public chat · Limited replies without tools or personal data.</p>
+<p class="demo-caption" id="guest-demo-caption">Ask about the public briefing and updates. No access to private data.</p>
 <p data-demo-status role="status"></p>
 <div data-demo-responses aria-live="polite"></div>
 </div>
 </section>`
 	}
-	return app.PublicHub("Home", `<div class="guest-start guest-workspace"><div class="guest-tools"><div class="section-card guest-ask">`+assistant+`
-<div class="guest-prompts" aria-label="Example requests"><span>Examples</span>
-<a href="#sample-day">Plan my day</a><a href="#sample-agent">Compare quotes</a><a href="#sample-app">Build an expense tracker</a></div></div>`+
-		app.PreviewCard("guest-apps", "Apps", "/apps?pricing=free", tiles)+guestServicesHTML()+`</div>`+guestExamples+`</div>`)
+	return app.PublicHub("Home", `<div class="guest-start guest-workspace"><div class="guest-tools"><div class="section-card guest-ask"><div data-public-brief>`+snap.today()+`</div>`+assistant+`</div>`+
+		app.PreviewCard("guest-apps", "Apps", "/apps?pricing=free", tiles)+guestServicesHTML()+`</div>`+snap.cards()+`</div>`)
 }
-
-// Examples never use an account, enqueue work or send requests to a model.
-const guestExamples = `<section id="guest-examples" aria-labelledby="example-title">
-<h2 id="example-title">Example workspace</h2>
-<section class="section-card"><h3>Recent</h3>
-<details id="sample-day" name="example"><summary>Plan my day <small>Chat</small></summary>
-<p><strong>You</strong> What needs my attention today?</p><p><strong>Micro</strong> Choose a printer before your 10:30 launch meeting. Maya needs the final artwork by noon. I’ve compared the two quotes in Work.</p></details>
-<details id="sample-app" name="example"><summary>Expense tracker <small>Studio</small></summary>
-<p><strong>You</strong> Build a tracker for our £500 launch budget.</p>
-<div class="sample-budget"><label>Printing (£)<input type="number" min="0" step="1" value="180" inputmode="numeric"></label><label>Venue (£)<input type="number" min="0" step="1" value="240" inputmode="numeric"></label><output>£80 remaining</output></div></details></section>
-<section class="section-card"><h3>Upcoming</h3>
-<details name="example"><summary>Launch meeting <small>10:30</small></summary><p>10:30–11:00 with Maya and Sam. Confirm the print order and approve the launch budget.</p></details></section>
-<section class="section-card"><h3>Inbox</h3>
-<details id="sample-brief" name="example"><summary>Morning brief <small>07:00</small></summary><p><strong>Micro · Every weekday at 07:00</strong></p><p>Review the two print quotes before the 10:30 meeting. You have £260 left after the venue booking.</p><p class="text-muted">Workflow · Check the calendar, inbox and open tasks. Send a short briefing with decisions due today.</p></details>
-<details name="example"><summary>Maya · Final artwork <small>09:12</small></summary><p>Can you send the artwork by noon? North Print can deliver on Friday if we confirm today.</p></details></section>
-<section class="section-card"><h3>Work</h3>
-<details id="sample-agent" name="example"><summary>Compare print quotes <small>Done</small></summary><p><strong>Research agent</strong> For 500 flyers, North Print quoted £180 and City Press quoted £215. Both include Friday delivery. North Print saves £35.</p></details>
-<details id="sample-review" name="example"><summary>Reply to Maya <small>Review</small></summary><p><strong>Draft</strong> Let’s use North Print. I’ll send you the artwork by noon so we can confirm Friday delivery.</p><button type="button" data-sample-approve>Approve sample draft</button><p role="status">This example sends no email.</p></details>
-<details name="example"><summary>Update launch page <small>In progress</small></summary><p><strong>Studio</strong> Preparing a preview of the website with the new launch date. Publishing requires your approval.</p></details></section></section>`
 
 func guestFeedHTML(headlines, reading, videos, quotes, updates string) string {
 	left := headlines + guestFeedCard("social", "Social", "/social", updates) + guestFeedCard("blog", "Blog", "/blog", reading)

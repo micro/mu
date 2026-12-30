@@ -110,6 +110,7 @@ func Load() {
 		app.Log("events", "service register failed: %v", err)
 	}
 	go scheduler()
+	go refreshLaunches()
 }
 
 // saveLocked persists the store. Callers must hold mu.

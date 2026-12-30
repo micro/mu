@@ -39,7 +39,7 @@ func PublicTiles(public []*apps.App) string {
 	} {
 		var selected *apps.App
 		for _, record := range public {
-			if !catalogueApp(record) || record.Unlisted || !strings.EqualFold(record.Name, choice.name) || seen[record.Slug] {
+			if !CatalogueApp(record) || record.Unlisted || !strings.EqualFold(record.Name, choice.name) || seen[record.Slug] {
 				continue
 			}
 			// Prefer the canonical copy to an older app with the same name.
@@ -67,7 +67,7 @@ func PublicTiles(public []*apps.App) string {
 	return `<div class="launcher-grid">` + tiles.String() + `</div>`
 }
 
-func catalogueApp(record *apps.App) bool {
+func CatalogueApp(record *apps.App) bool {
 	return record != nil && record.Public && record.Price == 0 && record.Cents == 0 && (record.AuthorID == auth.OperatorID || record.AuthorID == "asim")
 }
 
@@ -89,7 +89,7 @@ func kidsCatalogue(public []*apps.App, signedIn bool) []*apps.App {
 	var tiles []*apps.App
 	positions := make(map[string]int)
 	for _, a := range public {
-		if !catalogueApp(a) || !a.IsKids() {
+		if !CatalogueApp(a) || !a.IsKids() {
 			continue
 		}
 		name := strings.ToLower(strings.Join(strings.Fields(a.Name), " "))

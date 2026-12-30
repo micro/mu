@@ -43,3 +43,21 @@ func TestEditionSourcesComeFromMaterial(t *testing.T) {
 		t.Fatal("malformed edition accepted")
 	}
 }
+
+func TestPublicEditionTracksWhatWasRead(t *testing.T) {
+	old := entries
+	defer func() { entries = old }()
+	first := Entry{Day: today(), Written: time.Now(), Text: "First", Material: "raw feed"}
+	latest := Entry{Day: today(), Written: time.Now(), Text: "Second"}
+	entries = []Entry{first, latest}
+	if e, ok := PublicEdition(first.ID()); !ok || e.Text != "First" || e.Material != "" {
+		t.Fatal(e)
+	}
+	if e, ok := PublicEdition(""); !ok || e.Text != "Second" {
+		t.Fatal(e)
+	}
+	entries[0].Day = "2000-01-01"
+	if _, ok := PublicEdition(first.ID()); ok {
+		t.Fatal("stale brief")
+	}
+}
