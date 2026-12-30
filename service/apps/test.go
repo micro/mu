@@ -55,7 +55,7 @@ func TestHTML(html, authorID string) *TestResult {
 		result.Issues = append(result.Issues, "Remove <script src=\"/apps/sdk.js\"> — SDK is auto-injected")
 	}
 
-	if !strings.Contains(lower, "</script>") || !strings.Contains(lower, "</html>") {
+	if incompleteHTML(lower) {
 		result.Issues = append(result.Issues, incompleteDocument)
 	}
 
@@ -233,4 +233,8 @@ func truncateStr(s string, max int) string {
 		return s
 	}
 	return s[:max] + "…"
+}
+
+func incompleteHTML(lower string) bool {
+	return !strings.Contains(lower, "</script>") || !strings.Contains(lower, "</html>")
 }

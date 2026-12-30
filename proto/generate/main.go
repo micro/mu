@@ -302,7 +302,7 @@ func main() {
 	}
 	write("internal/service/contracts_gen.go", bindings())
 	for _, spec := range specs {
-		if spec.Name == "contacts" || spec.Name == "chat" || spec.Name == "groups" || spec.Name == "notes" || spec.Name == "bookmarks" || spec.Name == "alerts" || spec.Name == "notify" || spec.Name == "tasks" {
+		if spec.Name == "banking" || spec.Name == "contacts" || spec.Name == "chat" || spec.Name == "groups" || spec.Name == "notes" || spec.Name == "bookmarks" || spec.Name == "alerts" || spec.Name == "notify" || spec.Name == "tasks" {
 			continue
 		} // Published pagination contract has an explicit adapter.
 		// The schema is authored first. Never overwrite it from a Go handler.

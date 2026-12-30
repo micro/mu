@@ -1,0 +1,52 @@
+// SPDX-License-Identifier: Apache-2.0
+
+syntax = "proto3";
+package mu.service.banking.v1;
+option go_package = "mu/proto/service/banking/v1;bankingv1";
+option java_package = "mu.micro.client.proto.service.banking.v1";
+option java_multiple_files = true;
+
+// Read-only snapshots. No live bank connection or payment authority.
+service Banking {
+ rpc Accounts(AccountsRequest) returns (AccountsResponse);
+ rpc Balances(StatementRequest) returns (Balance);
+ rpc Transactions(StatementRequest) returns (TransactionsResponse);
+ rpc Summary(AccountsRequest) returns (SummaryResponse);
+ rpc Import(ImportRequest) returns (Account);
+}
+message AccountsRequest {}
+message Account {
+ string id = 1;
+ string name = 2;
+}
+message AccountsResponse { repeated Account accounts = 1; }
+message StatementRequest {
+ string id = 1;
+ int32 offset = 2;
+}
+message Balance {
+ string date = 1;
+ string currency = 2;
+ string closing = 3;
+}
+message Transaction {
+ string date = 1;
+ string description = 2;
+ string amount = 3;
+}
+message TransactionsResponse {
+ repeated Transaction transactions = 1;
+ int32 next_offset = 2 [json_name="next_offset"];
+}
+message ImportRequest {
+ string name = 1;
+ string csv = 2;
+}
+message SummaryResponse {
+ string start = 1;
+ string end = 2;
+ string currency = 3;
+ string spent = 4;
+ string received = 5;
+ int32 count = 6;
+}

@@ -122,6 +122,10 @@
     }
   },
   "apps.AppReadRequest": {
+    "cursor": {
+      "number": 2,
+      "type": "string"
+    },
     "slug": {
       "number": 1,
       "type": "string"
@@ -139,6 +143,10 @@
     "item": {
       "number": 3,
       "type": "ResultEmbed"
+    },
+    "next_cursor": {
+      "number": 6,
+      "type": "string"
     },
     "source": {
       "number": 1,

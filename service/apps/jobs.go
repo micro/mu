@@ -246,7 +246,9 @@ func runNextBuild() {
 			checkpointBuild(&j)
 			return
 		}
+		start := time.Now()
 		raw, err := model.AskHTMLApp(j.Account, buildPrompt(&j))
+		app.Log("timing", "phase=studio_generation build=%s attempt=%d duration_ms=%d bytes=%d", j.ID, j.Attempts, time.Since(start).Milliseconds(), len(raw))
 		if err != nil {
 			buildFailure(&j, err)
 			checkpointBuild(&j)
@@ -260,8 +262,18 @@ func runNextBuild() {
 			return
 		}
 	}
+	// Reject a truncated document before spending another call reviewing it.
+	// Never execute, publish or reuse partial source in the retry.
+	if incompleteHTML(strings.ToLower(j.Candidate.HTML)) {
+		repairBuild(&j, []string{incompleteDocument})
+		checkpointBuild(&j)
+		return
+	}
 	if !j.SafetyReviewed {
-		if err := reviewGeneratedApp(j.Account, j.Prompt, *j.Candidate, model.AskHTMLApp); err != nil {
+		start := time.Now()
+		err := reviewGeneratedApp(j.Account, j.Prompt, *j.Candidate, model.AskHTMLApp)
+		app.Log("timing", "phase=studio_review build=%s attempt=%d duration_ms=%d", j.ID, j.Attempts, time.Since(start).Milliseconds())
+		if err != nil {
 			j.State, j.Error = "failed", err.Error()
 			checkpointBuild(&j)
 			return
@@ -271,7 +283,9 @@ func runNextBuild() {
 			return
 		}
 	}
+	start := time.Now()
 	problems := candidateProblems(j.Candidate.HTML, j.Account, j.Prompt)
+	app.Log("timing", "phase=studio_validation build=%s attempt=%d duration_ms=%d", j.ID, j.Attempts, time.Since(start).Milliseconds())
 	problems = append(problems, j.Connections.problems(j.Candidate.HTML)...)
 	if len(problems) > 0 {
 		repairBuild(&j, problems)

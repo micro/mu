@@ -31,6 +31,7 @@ type AppReadRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The app's URL slug, e.g. pomodoro-timer
 	Slug          string `protobuf:"bytes,1,opt,name=slug,proto3" json:"slug,omitempty"`
+	Cursor        string `protobuf:"bytes,2,opt,name=cursor,proto3" json:"cursor,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -72,6 +73,13 @@ func (x *AppReadRequest) GetSlug() string {
 	return ""
 }
 
+func (x *AppReadRequest) GetCursor() string {
+	if x != nil {
+		return x.Cursor
+	}
+	return ""
+}
+
 type AppReadResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Id            string                 `protobuf:"bytes,5,opt,name=id,proto3" json:"id,omitempty"`
@@ -79,6 +87,7 @@ type AppReadResponse struct {
 	Html          string                 `protobuf:"bytes,2,opt,name=html,proto3" json:"html,omitempty"`
 	Item          *ResultEmbed           `protobuf:"bytes,3,opt,name=item,proto3" json:"item,omitempty"`
 	Text          string                 `protobuf:"bytes,4,opt,name=text,proto3" json:"text,omitempty"`
+	NextCursor    string                 `protobuf:"bytes,6,opt,name=next_cursor,proto3" json:"next_cursor,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -144,6 +153,13 @@ func (x *AppReadResponse) GetItem() *ResultEmbed {
 func (x *AppReadResponse) GetText() string {
 	if x != nil {
 		return x.Text
+	}
+	return ""
+}
+
+func (x *AppReadResponse) GetNextCursor() string {
+	if x != nil {
+		return x.NextCursor
 	}
 	return ""
 }
@@ -2687,15 +2703,17 @@ var File_service_apps_v1_apps_proto protoreflect.FileDescriptor
 
 const file_service_apps_v1_apps_proto_rawDesc = "" +
 	"\n" +
-	"\x1aservice/apps/v1/apps.proto\x12\x12mu.service.apps.v1\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x15service/options.proto\"U\n" +
+	"\x1aservice/apps/v1/apps.proto\x12\x12mu.service.apps.v1\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x15service/options.proto\"\xbe\x01\n" +
 	"\x0eAppReadRequest\x12C\n" +
-	"\x04slug\x18\x01 \x01(\tB/\x8a\xb5\x18'The app's URL slug, e.g. pomodoro-timer\x90\xb5\x18\x01R\x04slug\"\x96\x01\n" +
+	"\x04slug\x18\x01 \x01(\tB/\x8a\xb5\x18'The app's URL slug, e.g. pomodoro-timer\x90\xb5\x18\x01R\x04slug\x12g\n" +
+	"\x06cursor\x18\x02 \x01(\tBO\x8a\xb5\x18KFor large owner HTML pass start, then the returned next_cursor until absentR\x06cursor\"\xb8\x01\n" +
 	"\x0fAppReadResponse\x12\x0e\n" +
 	"\x02id\x18\x05 \x01(\tR\x02id\x12\x16\n" +
 	"\x06source\x18\x01 \x01(\tR\x06source\x12\x12\n" +
 	"\x04html\x18\x02 \x01(\tR\x04html\x123\n" +
 	"\x04item\x18\x03 \x01(\v2\x1f.mu.service.apps.v1.ResultEmbedR\x04item\x12\x12\n" +
-	"\x04text\x18\x04 \x01(\tR\x04text\"\x8f\x01\n" +
+	"\x04text\x18\x04 \x01(\tR\x04text\x12 \n" +
+	"\vnext_cursor\x18\x06 \x01(\tR\vnext_cursor\"\x8f\x01\n" +
 	"\x10AppSearchRequest\x12C\n" +
 	"\x05query\x18\x01 \x01(\tB-\x8a\xb5\x18)Search query — name, description or tagR\x05query\x126\n" +
 	"\x03tag\x18\x02 \x01(\tB$\x8a\xb5\x18 Filter to apps carrying this tagR\x03tag\"V\n" +

@@ -8,6 +8,7 @@ import (
 	"mu/internal/service"
 	"strings"
 	"testing"
+	"unicode/utf8"
 )
 
 func TestBuildPublishesReferenceWithoutReadingConversationStore(t *testing.T) {
@@ -180,5 +181,38 @@ func TestStudioSceneAndSource(t *testing.T) {
 	snapshotVersion(a, "changed")
 	if (Server{}).Source(ctx, &req, &page) == nil {
 		t.Fatal("mixed revisions")
+	}
+}
+
+func TestOwnerSourcePages(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	const owner = "source-page-test"
+	auth.SetAccountForTest(&auth.Account{ID: owner, Approved: true})
+	defer auth.RemoveAccountForTest(owner)
+	src := "<p>" + strings.Repeat("🍏<&", 5000) + "</p>"
+	a, err := CreateApp(owner, "Page test", "page-test-app", "", "", src, "", 0, false, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx := service.WithAccount(context.Background(), owner)
+	req := &AppReadRequest{Slug: a.Slug, Cursor: "start"}
+	var got strings.Builder
+	for req.Cursor != "" {
+		var page AppReadResponse
+		if err := (Server{}).Read(ctx, req, &page); err != nil {
+			t.Fatal(err)
+		}
+		if !utf8.ValidString(page.HTML) || len(page.HTML) > 3600 {
+			t.Fatal("bad page")
+		}
+		got.WriteString(page.HTML)
+		req.Cursor = page.NextCursor
+	}
+	if got.String() != src {
+		t.Fatal("incomplete source")
+	}
+	req.Cursor = "start"
+	if err := (Server{}).Read(service.WithAccount(context.Background(), "other"), req, &AppReadResponse{}); err == nil {
+		t.Fatal("foreign source")
 	}
 }

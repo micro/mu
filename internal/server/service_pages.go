@@ -6,6 +6,7 @@ import (
 	"mu/service/alerts"
 	"mu/service/archive"
 	"mu/service/audio"
+	"mu/service/banking"
 	"mu/service/blog"
 	"mu/service/bookmarks"
 	"mu/service/browser"
@@ -55,6 +56,7 @@ func registerServicePages(mux *http.ServeMux, specs []service.Spec) {
 		"apps":      home.AppPage,
 		"archive":   archive.Handler,
 		"audio":     audio.Handler,
+		"banking":   banking.Handler,
 		"blog":      blog.Handler,
 		"bookmarks": bookmarks.Handler,
 		"browser":   browser.Handler,

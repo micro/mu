@@ -72,7 +72,7 @@ func directoryApps(list []*App, owner string, v directoryView) []*App {
 		if v.pricing == "free" && (a.paid() || a.offersItems()) || v.pricing == "paid" && !a.paid() && !a.offersItems() {
 			continue
 		}
-		if query != "" && !strings.Contains(normalizeAppSearch(a.Name+" "+a.Slug+" "+a.Description+" "+a.Tags+" "+a.Author), query) {
+		if query != "" && !strings.Contains(normalizeAppSearch(a.Name+" "+a.Slug+" "+a.Description+" "+a.Tags+" "+a.Author), query) && intentScore(a, query) == 0 {
 			continue
 		}
 		out = append(out, a)
