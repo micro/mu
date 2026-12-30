@@ -138,7 +138,14 @@ func TestStudioNavigationGroupsAppManagement(t *testing.T) {
 func TestPilotAdminReview(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
 	started := time.Now().UTC()
-	if ok, err := apps.ClaimCommission(apps.Commission{Title: "Review", Started: started}); err != nil || !ok {
+	c := apps.Commission{Title: "Review", Started: started, Owner: "pilot-admin", Week: "2026-W01"}
+	if err := apps.ProposeCommission(c); err != nil {
+		t.Fatal(err)
+	}
+	if err := apps.UpdateProposal(c.Owner, c.Week, "approve"); err != nil {
+		t.Fatal(err)
+	}
+	if ok, err := apps.ClaimCommission(c); err != nil || !ok {
 		t.Fatal(err)
 	}
 	const source = "<script>privateDraft()</script>"
@@ -172,6 +179,40 @@ func TestPilotAdminReview(t *testing.T) {
 			} else if w.Code != 404 || strings.Contains(w.Body.String(), source) {
 				t.Fatal("leaked draft")
 			}
+		}
+	}
+}
+
+func TestProposalApproval(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	t.Setenv("STUDIO_AGENT", "pilot")
+	t.Setenv("STUDIO_OWNER", "operator")
+	if err := apps.ProposeCommission(apps.Commission{Owner: "operator", Week: "W1", Title: "Proposal", Started: time.Now()}); err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		id     string
+		csrf   bool
+		status int
+	}{
+		{"other", true, 403}, {"operator", false, 403}, {"operator", true, 303}, {"operator", true, 409},
+	} {
+		auth.SetAccountForTest(&auth.Account{ID: tc.id, Admin: true, Approved: true})
+		defer auth.RemoveAccountForTest(tc.id)
+		session, err := auth.CreateSession(tc.id)
+		if err != nil {
+			t.Fatal(err)
+		}
+		r := httptest.NewRequest("POST", "/studio?view=proposal", strings.NewReader("week=W1&decision=approve"))
+		r.AddCookie(&http.Cookie{Name: "session", Value: session.Token})
+		r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		if tc.csrf {
+			r.Header.Set("X-CSRF-Token", auth.CSRFToken(r))
+		}
+		w := httptest.NewRecorder()
+		Handler(w, r)
+		if w.Code != tc.status {
+			t.Fatalf("%+v got %d", tc, w.Code)
 		}
 	}
 }

@@ -82,9 +82,22 @@ code from a protected branch.
 
 ## Studio agent pilot
 
-The pilot is off by default. To allow one build on a server, configure a model
-and local sandboxed Chromium (`CHROME_PATH`), set `STUDIO_AGENT=pilot` and
-restart. A remote browser is insufficient. Unset the flag and restart to disable it.
+Micro Studio follows the [XYZ operating brief](https://github.com/micro/xyz/blob/main/STUDIO.md).
+The pilot is off by default. Set `STUDIO_AGENT=pilot` and `STUDIO_OWNER` to
+the administrator's account ID and restart. Without an owner no new build
+will run. Disable by unsetting the flag and restarting.
+
+The hourly check sends at most one proposal per ISO week (UTC) to that
+administrator's Inbox. Review it in Studio. Pass or approve one private
+build. Approval uses the server's model and requires local sandboxed
+Chromium (`CHROME_PATH`). Cancel before the hourly check to withdraw approval.
+Download a successful draft before closing it. Closing discards the source.
+Only one proposal can be outstanding. Previously considered ideas are skipped.
+Once the shortlist is exhausted, proposals pause.
+
+The Studio overview counts launches and credits for the operator's saved apps.
+Sales and payouts reports cash separately. Retention and costs require manual
+review. The operating brief is documentation, not executable configuration.
 
 At 45 minutes past the hour the agent compares Leave Now, Currency Converter
 and Household Budget with public app names and up to 100 open public requests.

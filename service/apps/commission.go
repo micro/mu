@@ -15,14 +15,17 @@ import (
 // A commission is a private review artifact, never an installed or listed app.
 // The pilot has one slot per instance. Keep the claim even on a failed run.
 type Commission struct {
-	Title    string
-	Brief    string
-	Issue    int
-	Requests int
-	Started  time.Time
-	State    string
-	Detail   string
-	HTML     string
+	Owner, Week string
+	Notified    bool
+	Previous    []string
+	Title       string
+	Brief       string
+	Issue       int
+	Requests    int
+	Started     time.Time
+	State       string
+	Detail      string
+	HTML        string
 }
 
 const commissionKey = "studio/pilot.json"
@@ -57,9 +60,14 @@ func saveCommission(c Commission) error {
 func ClaimCommission(c Commission) (bool, error) {
 	commissionMu.Lock()
 	defer commissionMu.Unlock()
-	if old, err := StudioCommission(); err != nil || old != nil {
+	old, err := StudioCommission()
+	if err != nil {
 		return false, err
 	}
+	if old == nil || c.Owner == "" || c.Week == "" || old.State != "approved" || old.Owner != c.Owner || old.Week != c.Week || old.Brief != c.Brief || old.Title != c.Title || old.Issue != c.Issue || old.Requests != c.Requests {
+		return false, nil
+	}
+	c.Previous = old.Previous
 	c.State, c.HTML, c.Detail = "started", "", ""
 	return true, saveCommission(c)
 }
@@ -118,4 +126,51 @@ func ReviewCommission(c Commission, source string, ask func(*model.Prompt) (stri
 		return errors.New("draft failed structural checks")
 	}
 	return nil
+}
+
+// ProposeCommission retains one outstanding decision across week boundaries.
+func ProposeCommission(c Commission) error {
+	commissionMu.Lock()
+	defer commissionMu.Unlock()
+	old, err := StudioCommission()
+	if err != nil {
+		return err
+	}
+	if old != nil {
+		if old.State != "closed" || old.Week == c.Week {
+			return nil
+		}
+		c.Previous = old.Previous
+	}
+	c.State = "pending"
+	return saveCommission(c)
+}
+
+func UpdateProposal(owner, week, action string) error {
+	commissionMu.Lock()
+	defer commissionMu.Unlock()
+	c, err := StudioCommission()
+	if err != nil {
+		return err
+	}
+	stale := errors.New("refresh Micro Studio to see the current proposal")
+	if c != nil && c.Owner == "" && action == "close" && c.Week == "" && (c.State == "review" || c.State == "failed") {
+		c.Owner = owner
+	}
+	if c == nil || owner == "" || c.Owner != owner || c.Week != week {
+		return stale
+	}
+	switch {
+	case action == "delivered" && c.State == "pending":
+		c.Notified = true
+	case action == "approve" && c.State == "pending":
+		c.State = "approved"
+	case action == "close" && (c.State == "approved" || c.State == "pending" || c.State == "review" || c.State == "failed"):
+		c.State = "closed"
+		c.Previous = append(c.Previous, c.Title)
+		c.HTML = ""
+	default:
+		return stale
+	}
+	return saveCommission(*c)
 }
