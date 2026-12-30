@@ -20,6 +20,10 @@ func presence(acc *auth.Account, now time.Time) string {
 }
 
 func personalUpdate(acc *auth.Account, now time.Time) (string, string) {
+	return homeSignal(acc, now, false)
+}
+
+func homeSignal(acc *auth.Account, now time.Time, forAssistant bool) (string, string) {
 	greeting := "Good morning"
 	if now.Hour() >= 18 || now.Hour() < 5 {
 		greeting = "Good evening"
@@ -51,20 +55,31 @@ func personalUpdate(acc *auth.Account, now time.Time) (string, string) {
 	if !next.IsZero() {
 		return greeting + "Your next event starts at " + next.In(now.Location()).Format("15:04") + ".", "What's next on my calendar and what should I prepare?"
 	}
+	// Routine completions already appear in Work history and the brief link.
 	recent, _ := tasks.WorkItems(acc.ID, func(t *tasks.Task) bool {
-		return !t.Archived && t.Assignee != tasks.Me && !t.Updated.After(now) && now.Sub(t.Updated) < 12*time.Hour && (t.Status == tasks.StatusBlocked || t.Status == tasks.StatusFailed || t.Status == tasks.StatusDone)
+		return !t.Archived && t.Assignee != tasks.Me && !t.Updated.After(now) && now.Sub(t.Updated) < 12*time.Hour && (t.Status == tasks.StatusBlocked || t.Status == tasks.StatusFailed)
 	})
-	var latest *tasks.Task
+	var attention *tasks.Task
 	for _, t := range recent {
-		if t.Status == tasks.StatusBlocked {
-			return greeting + "A task is waiting for your input.", "Which task needs my input and what decision do I need to make?"
-		}
-		if latest == nil || t.Updated.After(latest.Updated) {
-			latest = t
+		if attention == nil || (t.Status == tasks.StatusBlocked && attention.Status != tasks.StatusBlocked) ||
+			(t.Status == attention.Status && t.Updated.After(attention.Updated)) {
+			attention = t
 		}
 	}
-	if latest != nil && latest.Status == tasks.StatusFailed {
-		return greeting + "A task failed. Shall we look into it?", "Check my latest failed task and explain what went wrong."
+	if attention != nil {
+		label := []rune(strings.Join(strings.Fields(attention.Title), " "))
+		if len(label) > 55 {
+			label = append(label[:54], '…')
+		}
+		name := fmt.Sprintf("“%s”", string(label))
+		// Keep task text out of the model instructions and the editable prompt.
+		if forAssistant {
+			return fmt.Sprintf("Home task ID %s, status %s. For questions about this task, read that record. If unavailable, say so.", attention.ID, attention.Status), ""
+		}
+		if attention.Status == tasks.StatusBlocked {
+			return greeting + name + " is waiting for your input.", "What decision does the task on Home need from me?"
+		}
+		return greeting + name + " failed.", "What went wrong with the failed task on Home?"
 	}
 	unread := len(inbox.UnreadRows(acc.ID))
 	if unread > 0 {
@@ -74,15 +89,12 @@ func personalUpdate(acc *auth.Account, now time.Time) (string, string) {
 		}
 		return greeting + "You have " + count + " in your inbox.", "Summarise my unread inbox conversations. Which need a reply?"
 	}
-	if latest != nil {
-		return greeting + "A task finished recently. Want the highlights?", "Summarise my most recently completed task."
-	}
-	return greeting + "What would you like to get done?", "Help me plan the rest of my day."
+	return strings.TrimSpace(greeting), ""
 }
 
 // AssistantUpdate reconstructs the current Home signal without sending page
 // text, location, names or conversation bodies from the browser.
 func AssistantUpdate(owner string, now time.Time) string {
-	line, _ := personalUpdate(&auth.Account{ID: owner}, now)
+	line, _ := homeSignal(&auth.Account{ID: owner}, now, true)
 	return line
 }
