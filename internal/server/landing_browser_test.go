@@ -183,15 +183,15 @@ func TestLandingCanvasBrowser(t *testing.T) {
 			}
 			if err := chromedp.Run(ctx, chromedp.Navigate(server.URL+"/?hosted-test&populated&view=feed"),
 				chromedp.WaitVisible("#guest-blog", chromedp.ByQuery),
-				chromedp.Poll(`document.querySelector('#guest-blog').innerText.includes('A story worth reading') && document.querySelector('#guest-news a[href="/news"]') && !document.querySelector('#guest-examples') && document.documentElement.scrollWidth<=innerWidth`, nil),
+				chromedp.Poll(`document.querySelector('#guest-blog').innerText.includes('A story worth reading') && document.querySelector('#guest-news a[href="/news"]') && !document.querySelector('#guest-live') && document.documentElement.scrollWidth<=innerWidth`, nil),
 				chromedp.Navigate(server.URL+"/?hosted-test"),
-				chromedp.WaitVisible("#guest-examples", chromedp.ByQuery)); err != nil {
+				chromedp.WaitVisible("#guest-live", chromedp.ByQuery)); err != nil {
 				t.Fatal(err)
 			}
 			var guestLayoutOK bool
 			if err := chromedp.Run(ctx, chromedp.Evaluate(`(()=>{
  const box=sel=>document.querySelector(sel).getBoundingClientRect();
- const assistant=box('.guest-ask'),apps=box('#guest-apps'),examples=box('#guest-examples'),services=box('#guest-services');
+ const assistant=box('.guest-ask'),apps=box('#guest-apps'),examples=box('#guest-live'),services=box('#guest-services');
  const tiles=[...document.querySelectorAll('#guest-services .service-shortcuts>a')];
  return !document.querySelector('#guest-news,#guest-blog') && document.querySelector('[data-demo-form] textarea').value==='' &&
  tiles.length===8 && document.querySelectorAll('#guest-apps .launcher-tile').length===8 && tiles.every(a=>a.querySelector('img').naturalWidth>0) &&
@@ -214,17 +214,7 @@ func TestLandingCanvasBrowser(t *testing.T) {
 			}
 
 			if err := chromedp.Run(ctx,
-				chromedp.Click("#sample-brief summary", chromedp.ByQuery),
-				chromedp.WaitVisible("#sample-brief[open] p", chromedp.ByQuery),
-				chromedp.Click("#sample-review summary", chromedp.ByQuery),
-				chromedp.Click("[data-sample-approve]", chromedp.ByQuery),
-				chromedp.Poll(`document.querySelector('#sample-review small').textContent==='Approved' && !document.querySelector('[data-demo-responses]').textContent`, nil),
-				chromedp.Click(`.guest-prompts a[href="#sample-agent"]`, chromedp.ByQuery),
-				chromedp.WaitVisible("#sample-agent[open] p", chromedp.ByQuery),
-				chromedp.Click(`.guest-prompts a[href="#sample-app"]`, chromedp.ByQuery),
-				chromedp.WaitVisible(".sample-budget input", chromedp.ByQuery),
-				chromedp.Evaluate(`(()=>{const f=document.querySelector('.sample-budget input');f.value='200';f.dispatchEvent(new Event('input',{bubbles:true}))})()`, nil),
-				chromedp.Poll(`document.querySelector('.sample-budget output').textContent==='£60 remaining' && document.documentElement.scrollWidth<=innerWidth`, nil),
+				chromedp.Poll(`!!document.querySelector('#guest-live a') && !document.querySelector('[data-sample-approve]')`, nil),
 				emulation.SetFocusEmulationEnabled(true),
 				chromedp.Focus(".guest-assistant textarea", chromedp.ByQuery),
 				chromedp.Poll(`(() => {

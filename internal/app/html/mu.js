@@ -2371,36 +2371,29 @@ document.addEventListener('click',function(event){var button=event.target.closes
 }
 
 if (typeof document !== "undefined") {
-// The public examples work locally, including on hosts with chat disabled.
+// Keep the edition stable while someone reads, types or follows up.
 (()=>{
- const examples=document.getElementById('guest-examples');
- if(!examples)return;
- function reveal(){
-   const item=document.getElementById(location.hash.slice(1));
-   if(!item||!examples.contains(item)||item.tagName!=='DETAILS')return;
-   item.open=true;
-   item.querySelector('summary').focus({preventScroll:true});
-   item.scrollIntoView({block:'nearest'});
+ const brief=document.querySelector('[data-public-brief]');
+ if(!brief)return;
+ const form=document.querySelector('[data-demo-form]');
+ let last=Date.now();
+ async function refresh(){
+   if(document.hidden || Date.now()-last<300000 || !brief.isConnected)return;
+   last=Date.now();
+   try{
+     const response=await fetch('/?view=live',{redirect:'error',signal:AbortSignal.timeout(10000)});
+     if(!response.ok)return;
+     const data=await response.json();
+     const live=document.getElementById('guest-live');
+     if(!live||!brief.isConnected)return;
+     if(!live.contains(document.activeElement))live.outerHTML=data.cards;
+     if(brief.querySelector('details[open]')||brief.contains(document.activeElement)||form?.querySelector('textarea').value||form?.matches(':focus-within')||document.querySelector('[data-demo-responses] .turn'))return;
+     brief.innerHTML=data.today;
+     if(form)form.dataset.edition=data.edition;
+   }catch{/* Retain the last visible edition on network failure. */}
  }
- window.addEventListener('hashchange',reveal);
- document.querySelectorAll('.guest-prompts a').forEach(a=>a.addEventListener('click',e=>{
-   if(a.hash===location.hash){e.preventDefault();reveal();}
- }));
- reveal();
- const approve=examples.querySelector('[data-sample-approve]');
- approve.addEventListener('click',()=>{
-   const item=approve.closest('details');
-   item.querySelector('small').textContent='Approved';
-   item.querySelector('[role=status]').textContent='Sample approved. No email was sent.';
-   approve.disabled=true;
- });
- const budget=examples.querySelector('.sample-budget');
- budget.addEventListener('input',()=>{
-   const fields=[...budget.querySelectorAll('input')],out=budget.querySelector('output');
-   if(fields.some(f=>!f.validity.valid||!Number.isFinite(f.valueAsNumber))){out.textContent='Enter whole amounts of £0 or more.';return;}
-   const left=500-fields.reduce((sum,f)=>sum+f.valueAsNumber,0);
-   out.textContent='£'+Math.abs(left)+(left<0?' over budget':' remaining');
- });
+ setInterval(refresh,300000);
+ document.addEventListener('visibilitychange',refresh);
 })();
 
 // Public introduction: bounded server-side, with no saved private thread.
@@ -2416,7 +2409,7 @@ if (typeof document !== "undefined") {
   event.preventDefault();const prompt=input.value.trim();if(busy||!prompt)return;busy=true;button.disabled=true;status.textContent='';document.body.classList.add('demo-active');log.setAttribute('aria-busy','true');
   const turn=document.createElement('section');turn.className='turn';const question=document.createElement('div');question.className='request';question.textContent=prompt;const answer=document.createElement('div');answer.className='answer';answer.textContent='Working…';turn.append(question,answer);log.replaceChildren(turn);input.value='';resize();form.scrollIntoView({block:'start',behavior:'instant'});
   try{
-   const response=await fetch('/',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','X-CSRF-Token':decodeURIComponent((document.cookie.match(/(?:^|; )csrf_token=([^;]+)/)||[])[1]||'')},body:JSON.stringify({prompt,history:history.slice(-4)}),signal:AbortSignal.timeout(50000)});
+   const response=await fetch('/',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','X-CSRF-Token':decodeURIComponent((document.cookie.match(/(?:^|; )csrf_token=([^;]+)/)||[])[1]||'')},body:JSON.stringify({prompt,edition:form.dataset.edition,history:history.slice(-4)}),signal:AbortSignal.timeout(50000)});
    const result=await response.json();if(!response.ok){const error=Error(result.error||'Please try again.');error.status=response.status;throw error;}answer.innerHTML=result.html;history.push({Role:'user',Text:prompt},{Role:'assistant',Text:result.text.slice(0,2000)});
   }catch(error){answer.textContent=error.message;if(!input.value){input.value=prompt;resize();}if(error.status===429){const link=document.createElement('a');link.href='/login';link.textContent='Sign in to continue';answer.replaceChildren(link);}}
   finally{busy=false;button.disabled=false;log.removeAttribute('aria-busy');}

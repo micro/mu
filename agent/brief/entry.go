@@ -44,3 +44,21 @@ func Get(id string) (Entry, bool) {
 
 // Pin retains a consulted edition beyond the rolling Home cache.
 func Pin(e Entry) error { return data.SaveJSON("brief/"+e.ID()+".json", e) }
+
+// PublicEdition resolves only today's in-memory editions. Never open pinned
+// conversation files or serve the raw source material to anonymous clients.
+func PublicEdition(id string) (Entry, bool) {
+	mu.Lock()
+	defer mu.Unlock()
+	for i := len(entries) - 1; i >= 0; i-- {
+		e := entries[i]
+		if e.Day != today() || e.Text == "" || (id != "" && e.ID() != id) {
+			continue
+		}
+		e.Material = ""
+		return e, true
+	}
+	return Entry{}, false
+}
+
+func Writing() bool { mu.Lock(); defer mu.Unlock(); return running }
