@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"net/url"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -129,13 +130,31 @@ func renderEveningDigest(posts []*blog.Post, topic string, at time.Time, name st
 		b.WriteString(" There are several events visible for tomorrow.")
 	case len(agenda) > 1:
 		fmt.Fprintf(&b, " There are %d events visible for tomorrow.", len(agenda))
-	default:
-		b.WriteString(" Here’s a gentle look ahead to tomorrow.")
-	}
-	if roundup != nil || len(reading) > 0 {
-		b.WriteString(" There’s also a little reading for tonight, if you feel like it.")
 	}
 	b.WriteString("\n\n")
+	// Reuse complete excerpts from this edition. Keep their links below
+	// without printing the lead twice or paying for another model call.
+	var lead []string
+	addLead := func(text string) {
+		if text == "" || len(lead) == 2 || len([]rune(strings.Join(append(lead, text), " "))) > 360 {
+			return
+		}
+		for _, part := range lead {
+			if part == text {
+				return
+			}
+		}
+		lead = append(lead, text)
+	}
+	if roundup != nil {
+		addLead(digestParagraph(strings.SplitN(roundup.Content, "<details", 2)[0]))
+	}
+	for _, post := range reading {
+		addLead(digestParagraph(post.Content))
+	}
+	if len(lead) > 0 {
+		b.WriteString("## Brief\n\n" + strings.Join(lead, " ") + "\n\n")
+	}
 	b.WriteString("## Tomorrow — " + at.AddDate(0, 0, 1).Format("Monday, 2 January") + "\n\n")
 	if len(agenda) == 0 {
 		b.WriteString("No events are visible in your calendar for tomorrow.\n\n")
@@ -162,7 +181,7 @@ func renderEveningDigest(posts []*blog.Post, topic string, at time.Time, name st
 				continue
 			}
 			preview := digestParagraph(paragraph)
-			if preview == "" {
+			if preview == "" || slices.Contains(lead, preview) {
 				continue
 			}
 			b.WriteString("- " + preview + "\n\n")
@@ -178,7 +197,7 @@ func renderEveningDigest(posts []*blog.Post, topic string, at time.Time, name st
 	}
 	for _, p := range reading {
 		b.WriteString("- **[" + briefText(p.Title) + "](" + origin.Self() + "/blog/post?id=" + url.QueryEscape(p.ID) + ")**")
-		if preview := digestParagraph(p.Content); preview != "" {
+		if preview := digestParagraph(p.Content); preview != "" && !slices.Contains(lead, preview) {
 			b.WriteString(" — " + preview)
 		}
 		b.WriteString("\n\n")
@@ -232,5 +251,5 @@ func digestParagraph(content string) string {
 		// This excerpt is embedded in Markdown; keep visible punctuation literal.
 		return strings.NewReplacer("\\", "\\\\", "[", "\\[", "]", "\\]", "*", "\\*", "_", "\\_", "`", "\\`", "<", "&lt;", ">", "&gt;").Replace(paragraph)
 	}
-	return "Read the full digest on the blog."
+	return ""
 }

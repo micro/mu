@@ -41,3 +41,14 @@ func TestBriefMailFallbackKeepsImagesDisabled(t *testing.T) {
 		t.Fatal(got)
 	}
 }
+
+func TestBriefDatedVerseAndFooter(t *testing.T) {
+	t.Setenv("MU_DOMAIN", "micro.test")
+	base := origin.Self()
+	verse := base + "/prayer?date=2026-12-30"
+	body := "Good morning.\n\nIt’s Wednesday.\n\n## Upcoming\n\n## [Daily verse](" + verse + ")\n\n> Verse text.\n\n[Manage your brief and plan](" + base + "/work?view=scheduled&event=brief)."
+	got := clientBody(&Message{Markdown: true, Tag: "brief", FromID: "agent@" + ConfiguredDomain(), Body: body})
+	if !strings.Contains(got, `href="`+verse+`"`) || !strings.Contains(got, `<hr style="margin:24px`) {
+		t.Fatal(got)
+	}
+}

@@ -49,6 +49,10 @@ func TestEveningDigestUsesFreshPublicTopicPosts(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	lead, _, found := strings.Cut(text, "## Tomorrow")
+	if !found || !strings.Contains(lead, "## Brief") || !strings.Contains(lead, "First paragraph for world.") || strings.Count(text, "First paragraph for world.") != 1 || !strings.Contains(lead, "First paragraph for tech.") {
+		t.Fatal(text)
+	}
 	for _, want := range []string{"First paragraph for tech.", "id=tech", "id=world", "id=finance"} {
 		if !strings.Contains(text, want) {
 			t.Errorf("missing %q: %s", want, text)
