@@ -560,7 +560,7 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 					if (apps) {
 						{
 							const grid = document.querySelector('[data-home-library]');
-							const card = grid.querySelector(':scope > #home-services.section-card');
+							const card = grid.querySelector('.home-launcher-main > #home-services.section-card');
 							if(!card?.querySelector('h4 a[href="/services"]'))return false;
 							const row = card.querySelector('.service-shortcuts');
 							if (!row || row.children.length!==4 || row.querySelector('a[href="/services"]') || row.clientWidth > grid.clientWidth + 1) return false;
@@ -571,7 +571,7 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 							}
 							if (innerWidth>760 && row.children.length*86<=row.clientWidth && new Set([...row.children].map(link => link.offsetTop)).size !== 1) return false;
 							const sections=[...grid.querySelectorAll('.section-card')].filter(el=>el!==card && el.offsetWidth);
-							if (card.getBoundingClientRect().top < Math.max(...sections.map(el=>el.getBoundingClientRect().bottom))-1) return false;
+							if (card.getBoundingClientRect().top < apps.getBoundingClientRect().bottom-1) return false;
 							if(document.querySelector('.home-sender') || document.querySelector('.view-tabs [aria-current]').textContent.trim()!=='Overview')return false;
 							if(innerWidth<=760){
 								const ids=['home-events-card','home-recent','home-inbox-preview','home-apps'];
@@ -712,13 +712,13 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 		chromedp.Reload(),
 		chromedp.WaitVisible("#home-recent .recent-row:nth-child(4)", chromedp.ByQuery),
 		chromedp.Evaluate(`(() => {
-			const cards = ['home-apps','home-recent','home-events-card','home-inbox-preview'];
+			const cards = ['home-apps','home-recent','home-events-card','home-inbox-preview','home-services'];
 			const apps = [...document.querySelectorAll('#home-apps .launcher-tile')];
 			const bottoms = cards.map(id => document.getElementById(id).getBoundingClientRect().bottom);
 			const tops = apps.map(tile=>tile.getBoundingClientRect().top);
 			const left = document.querySelector('.home-launcher-main').getBoundingClientRect();
-			const right = document.querySelector('.home-widgets').getBoundingClientRect();
-			return {fits: !document.getElementById('home-notes') && left.width > 0 && (!right.width || left.right <= right.left) && bottoms[1]<bottoms[0] && bottoms.every(bottom=>bottom<=innerHeight) && apps.length===10 && new Set(tops).size===2 && document.documentElement.scrollWidth<=innerWidth,bottoms,tops,width:document.documentElement.scrollWidth};
+			const right = document.querySelector('.home-side').getBoundingClientRect();
+			return {fits: !document.getElementById('home-notes') && left.width > 0 && (!right.width || left.right <= right.left) && Math.abs(left.top-document.querySelector('#home-recent').getBoundingClientRect().top)<1 && document.querySelector('[data-home-prompt]').getBoundingClientRect().bottom<=document.querySelector('#home-apps').getBoundingClientRect().top && document.documentElement.scrollHeight<=innerHeight && bottoms.every(bottom=>bottom<=innerHeight) && apps.length===10 && new Set(tops).size===2 && document.documentElement.scrollWidth<=innerWidth,bottoms,tops,width:document.documentElement.scrollWidth};
 		})()`, &layout),
 	); err != nil || !layout.Fits {
 		capture("workspace-1280-compact-home")
