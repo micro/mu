@@ -183,6 +183,7 @@ var workspaceDestinations = []destination{
 func runtimeNavigation(here string, admin bool) string {
 	active := activeDestination(here)
 	var b, more strings.Builder
+	var adminLink string
 	moreCurrent := ""
 	b.WriteString(`<nav class="runtime-navigation" aria-label="Main navigation">`)
 	for _, item := range workspaceDestinations {
@@ -199,11 +200,16 @@ func runtimeNavigation(here string, admin bool) string {
 			if current != "" {
 				moreCurrent = ` data-current="true"`
 			}
-			more.WriteString(`<a href="` + item.path + `"` + current + `>` + lineIcon(item.shape) + item.label + `</a>`)
+			link := `<a href="` + item.path + `"` + current + `>` + lineIcon(item.shape) + item.label + `</a>`
+			if item.path == "/admin" {
+				adminLink = link
+			} else {
+				more.WriteString(link)
+			}
 			desktop = ` class="runtime-desktop"`
 		}
 		b.WriteString(`<a href="` + item.path + `"` + current + desktop + `>` + lineIcon(item.shape) + `<span>` + item.label + `</span></a>`)
 	}
-	b.WriteString(`<details class="runtime-more"` + moreCurrent + `><summary aria-label="More destinations">` + lineIcon("M4 6h16M4 12h16M4 18h16") + `<span>More</span></summary><div class="runtime-more-links">` + more.String() + `</div></details></nav>`)
+	b.WriteString(`<details class="runtime-more"` + moreCurrent + `><summary aria-label="More destinations">` + lineIcon("M4 6h16M4 12h16M4 18h16") + `<span>More</span></summary><div class="runtime-more-links">` + adminLink + more.String() + `</div></details></nav>`)
 	return b.String()
 }
