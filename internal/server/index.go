@@ -81,7 +81,9 @@ func IndexHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	if _, acc := auth.TrySession(r); acc != nil {
 		target := "/home"
-		if r.URL.Query().Get("view") == "kids" {
+		if r.URL.Query().Get("view") == "feed" {
+			target = "/home?view=feed"
+		} else if r.URL.Query().Get("view") == "kids" {
 			target = "/apps?view=kids"
 		}
 		http.Redirect(w, r, target, http.StatusSeeOther)
@@ -90,7 +92,16 @@ func IndexHandler(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	hosted := hostedWorkspace(r)
 	metadata := publicHomeMetadata(hosted)
-	fmt.Fprint(w, app.PublicConsoleHTML("Micro · Home", publicHubHTML(r.URL.Query().Get("view") == "kids", publicDemoEnabled() && !origin.IsX402Host(r)), metadata))
+	view := r.URL.Query().Get("view")
+	title := "Micro · Home"
+	if view == "feed" {
+		title = "Micro · Feed"
+		metadata.Title = title
+		if metadata.Canonical != "" {
+			metadata.Canonical += "?view=feed"
+		}
+	}
+	fmt.Fprint(w, app.PublicConsoleHTML(title, publicHubHTML(view, publicDemoEnabled() && !origin.IsX402Host(r)), metadata))
 }
 
 // publicHomeMetadata describes only the public entry point, never a session
@@ -118,29 +129,58 @@ func publicHomeMetadata(hosted bool) *app.DiscoveryMetadata {
 	return m
 }
 
-func publicHubHTML(kids, demo bool) string {
-	public := apps.Public()
-	if kids {
-		return app.PublicHub("Kids", home.KidsHTML(public, false))
+func publicHubHTML(view string, demo bool) string {
+	switch view {
+	case "kids":
+		return app.PublicHub("Kids", home.KidsHTML(apps.Public(), false))
+	case "feed":
+		return guestFeedHTML(guestNewsHTML(news.GetFeed()), blog.LatestPreview(""), guestVideoHTML(video.LatestVideos(2)), markets.PublicPreview(), social.UpdatesPreview())
+	default:
+		return guestStartHTML(home.PublicTiles(apps.Public()), demo)
 	}
-	return guestStartHTML(home.PublicTiles(public), guestNewsHTML(news.GetFeed()), blog.LatestPreview(""), guestVideoHTML(video.LatestVideos(2)), markets.PublicPreview(), social.UpdatesPreview(), demo)
 }
 
-func guestStartHTML(tiles, headlines, reading, videos, quotes, updates string, demo bool) string {
+func guestStartHTML(tiles string, demo bool) string {
 	assistant := `<section class="guest-assistant" aria-label="Ask Micro"><div class="form-actions"><a class="btn" href="/login">Login to ask Micro</a></div></section>`
 	if demo {
 		assistant = `<section class="guest-assistant" aria-label="Ask Micro">
 <div class="public-demo">
 <form action="/" method="post" data-demo-form>
-<textarea name="prompt" rows="1" maxlength="1000" aria-label="Ask Micro" aria-describedby="guest-demo-caption" placeholder="What can I help you with?" required></textarea>
+<textarea name="prompt" rows="1" maxlength="1000" aria-label="Ask Micro" aria-describedby="guest-demo-caption" placeholder="Ask Micro" required></textarea>
 <button type="submit">Ask</button>
 </form>
-<p class="demo-caption" id="guest-demo-caption">Public assistant · limited replies without an account.</p>
+<p class="demo-caption" id="guest-demo-caption">Public chat · Limited replies without tools or personal data.</p>
 <p data-demo-status role="status"></p>
 <div data-demo-responses aria-live="polite"></div>
 </div>
 </section>`
 	}
+	return app.PublicHub("Home", `<div class="guest-start guest-workspace"><div class="guest-tools"><div class="section-card guest-ask">`+assistant+`
+<div class="guest-prompts" aria-label="Example requests"><span>Examples</span>
+<a href="#sample-day">Plan my day</a><a href="#sample-agent">Compare quotes</a><a href="#sample-app">Build an expense tracker</a></div></div>`+
+		app.PreviewCard("guest-apps", "Apps", "/apps?pricing=free", tiles)+guestServicesHTML()+`</div>`+guestExamples+`</div>`)
+}
+
+// Examples never use an account, enqueue work or send requests to a model.
+const guestExamples = `<section id="guest-examples" aria-labelledby="example-title">
+<h2 id="example-title">Example workspace</h2>
+<section class="section-card"><h3>Recent</h3>
+<details id="sample-day" name="example"><summary>Plan my day <small>Chat</small></summary>
+<p><strong>You</strong> What needs my attention today?</p><p><strong>Micro</strong> Choose a printer before your 10:30 launch meeting. Maya needs the final artwork by noon. I’ve compared the two quotes in Work.</p></details>
+<details id="sample-app" name="example"><summary>Expense tracker <small>Studio</small></summary>
+<p><strong>You</strong> Build a tracker for our £500 launch budget.</p>
+<div class="sample-budget"><label>Printing (£)<input type="number" min="0" step="1" value="180" inputmode="numeric"></label><label>Venue (£)<input type="number" min="0" step="1" value="240" inputmode="numeric"></label><output>£80 remaining</output></div></details></section>
+<section class="section-card"><h3>Upcoming</h3>
+<details name="example"><summary>Launch meeting <small>10:30</small></summary><p>10:30–11:00 with Maya and Sam. Confirm the print order and approve the launch budget.</p></details></section>
+<section class="section-card"><h3>Inbox</h3>
+<details id="sample-brief" name="example"><summary>Morning brief <small>07:00</small></summary><p><strong>Micro · Every weekday at 07:00</strong></p><p>Review the two print quotes before the 10:30 meeting. You have £260 left after the venue booking.</p><p class="text-muted">Workflow · Check the calendar, inbox and open tasks. Send a short briefing with decisions due today.</p></details>
+<details name="example"><summary>Maya · Final artwork <small>09:12</small></summary><p>Can you send the artwork by noon? North Print can deliver on Friday if we confirm today.</p></details></section>
+<section class="section-card"><h3>Work</h3>
+<details id="sample-agent" name="example"><summary>Compare print quotes <small>Done</small></summary><p><strong>Research agent</strong> For 500 flyers, North Print quoted £180 and City Press quoted £215. Both include Friday delivery. North Print saves £35.</p></details>
+<details id="sample-review" name="example"><summary>Reply to Maya <small>Review</small></summary><p><strong>Draft</strong> Let’s use North Print. I’ll send you the artwork by noon so we can confirm Friday delivery.</p><button type="button" data-sample-approve>Approve sample draft</button><p role="status">This example sends no email.</p></details>
+<details name="example"><summary>Update launch page <small>In progress</small></summary><p><strong>Studio</strong> Preparing a preview of the website with the new launch date. Publishing requires your approval.</p></details></section></section>`
+
+func guestFeedHTML(headlines, reading, videos, quotes, updates string) string {
 	left := headlines + guestFeedCard("social", "Social", "/social", updates) + guestFeedCard("blog", "Blog", "/blog", reading)
 	right := guestFeedCard("markets", "Markets", "/markets", quotes) + guestFeedCard("video", "Video", "/video", videos)
 	content := `<div class="page-stack">` + left + right + `</div>`
@@ -148,8 +188,10 @@ func guestStartHTML(tiles, headlines, reading, videos, quotes, updates string, d
 		content = `<div class="dashboard-columns"><div class="page-stack">` + left +
 			`</div><div class="page-stack">` + right + `</div></div>`
 	}
-	return app.PublicHub("Home", `<div class="page-stack guest-start">`+assistant+
-		app.PreviewCard("guest-apps", "Apps", "/apps?pricing=free", tiles)+content+guestServicesHTML()+`</div>`)
+	if left == "" && right == "" {
+		content = `<p class="text-muted">No public updates yet. <a href="/services">Explore services</a></p>`
+	}
+	return app.PublicHub("Feed", `<div class="page-stack guest-start">`+content+`</div>`)
 }
 
 // guestServicesHTML links to public information pages using their service

@@ -55,12 +55,13 @@ Find new apps through **Apps → App catalogue**. The catalogue reads the XYZ in
 
 ## Public start page
 
-Use the same Home, Apps and Kids tabs and card components when signed out. The
+Use the same Home, Feed, Apps and Kids tabs and card components when signed out. The
 Micro heading and personal AI workspace tagline identify the runtime; the
 header offers Signup and Login. The assistant is bounded and tool-free when
 explicitly enabled (hosted micro.mu defaults to enabled). Show a small curated
-free app launcher of useful, substantial apps and existing public cached News,
-Blog, Social, Video and Markets previews. Below the previews, link to public
+free app launcher and a clearly labelled example workspace. Examples use fictional
+data and run locally. Feed contains the cached News, Blog, Social, Video and
+Markets previews. On Home, link to public
 service pages using the shared service icons (News, Video, Web, Markets,
 Social and Islam). Include Weather only when guests can request a forecast
 through the existing picker; do not show an empty weather card or infer a

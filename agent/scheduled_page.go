@@ -10,7 +10,7 @@ import (
 	"strings"
 )
 
-const scheduleBack = `<a href="/work?view=scheduled">Scheduled updates</a>`
+const scheduleBack = `<a href="/work?view=scheduled">Scheduled tasks</a>`
 
 func scheduledHandler(w http.ResponseWriter, r *http.Request) {
 	ScheduledUpdates(w, r, "")
@@ -68,23 +68,40 @@ func ScheduledUpdates(w http.ResponseWriter, r *http.Request, header string) {
 			return
 		}
 		body := `<div class="page-stack">` + scheduleBack + content + `</div>`
-		app.Respond(w, r, app.Response{Title: "Scheduled update", HTML: header + body})
+		app.Respond(w, r, app.Response{Title: "Scheduled task", HTML: header + body})
 		return
 	}
-	body := `<div class="page-stack">` + app.PageControls("", "", `<div class="form-actions"><a href="/studio?view=workflows">Workflows</a><a class="btn" href="/work?view=scheduled&amp;new=1">New task</a></div>`) + customSchedulesHTML(acc.ID, token) + WorkflowRunsHTML(acc.ID, token) + `<h2>Suggested updates</h2><div class="card-grid">`
+	body := `<div class="page-stack">` + app.PageControls("", "", `<div class="form-actions"><a href="/studio?view=workflows">Workflows</a><a class="btn" href="/work?view=scheduled&amp;new=1">New task</a></div>`)
+	scheduled, suggested := taskCards(acc.ID)
+	body += scheduled + WorkflowRunsHTML(acc.ID, token) + suggested + "</div>"
+	app.Respond(w, r, app.Response{Title: "Scheduled tasks", HTML: header + body})
+}
+
+func taskCards(owner string) (string, string) {
+	scheduled, suggested := customScheduleCards(owner), ""
 	for _, item := range []struct {
 		id, title, description string
 		event                  *events.Event
 	}{
-		{"brief", "Morning Brief", "Your day, useful headlines and a reminder.", Brief(acc.ID)},
-		{"checkin", "Daily Checkin", "How's it going?", Checkin(acc.ID)},
-		{"moment", "Take a break", "An invitation to pause, stretch or step outside", Moment(acc.ID)},
-		{"research", "Evening Digest", "Tomorrow’s calendar and the day’s blog digests.", Research(acc.ID)},
+		{"brief", "Morning Brief", "Your day, useful headlines and a reminder.", Brief(owner)},
+		{"checkin", "Daily Checkin", "How's it going?", Checkin(owner)},
+		{"moment", "Take a break", "An invitation to pause, stretch or step outside", Moment(owner)},
+		{"research", "Evening Digest", "Tomorrow’s calendar and the day’s blog digests.", Research(owner)},
 	} {
-		body += scheduleCard(item.id, item.title, item.description, item.event)
+		card := scheduleCard(item.id, item.title, item.description, item.event)
+		if item.event == nil {
+			suggested += card
+		} else {
+			scheduled += card
+		}
 	}
-	body += `</div></div>`
-	app.Respond(w, r, app.Response{Title: "Scheduled updates", HTML: header + body})
+	if scheduled != "" {
+		scheduled = `<section class="section-stack"><h2>Your scheduled tasks</h2><div class="collection-list">` + scheduled + "</div></section>"
+	}
+	if suggested != "" {
+		suggested = `<section class="section-stack"><h2>Suggested tasks</h2><div class="card-grid">` + suggested + "</div></section>"
+	}
+	return scheduled, suggested
 }
 
 func scheduleCard(id, title, description string, e *events.Event) string {

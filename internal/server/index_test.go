@@ -33,6 +33,7 @@ func TestLandingHomeAndLegacyConversationRoutes(t *testing.T) {
 		location string
 	}{
 		{"/", false, 200, ""}, {"/", true, 303, "/home"},
+		{"/?view=feed", true, 303, "/home?view=feed"}, {"/?view=feed", false, 200, ""},
 		{"/?session=" + th.ID, true, 303, "/agent/micro?session=" + th.ID},
 		{"/?continue=" + th.ID, true, 303, "/agent/micro?session=" + th.ID},
 		{"/?session=" + foreign.ID, true, 404, ""},
@@ -255,7 +256,7 @@ func TestHostedWorkspaceEntryPoints(t *testing.T) {
 				!strings.Contains(body, `href="/privacy"`) || !strings.Contains(body, `href="/status"`) || strings.Contains(body, `landing-introduction`) {
 				t.Fatal("public app hub is missing app or sign-in navigation")
 			}
-			for _, control := range []string{`data-demo-form`, `id="guest-home-title">Micro`, `id="guest-apps"`, `href="/news">News`, `href="/about">About</a>`, `href="/privacy">Privacy</a>`, `href="/status">Status</a>`, `href="/signup">Signup</a>`} {
+			for _, control := range []string{`data-demo-form`, `id="guest-home-title">Micro`, `id="guest-apps"`, `href="/?view=feed"`, `id="guest-examples"`, `href="/about">About</a>`, `href="/privacy">Privacy</a>`, `href="/status">Status</a>`, `href="/signup">Signup</a>`} {
 				if !strings.Contains(body, control) {
 					t.Errorf("guest Home is missing %s", control)
 				}

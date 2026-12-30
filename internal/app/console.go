@@ -17,6 +17,7 @@ func PublicHub(active, content string) string {
 	}
 	return `<div class="public-app-hub">` + heading + ViewNavigation("Public Home", active, []ViewLink{
 		{Key: "Home", Label: "Home", URL: "/"},
+		{Key: "Feed", Label: "Feed", URL: "/?view=feed"},
 		{Key: "Apps", Label: "Apps", URL: "/apps"},
 		{Key: "Kids", Label: "Kids", URL: "/?view=kids"},
 	}, false) + content + `</div>`
