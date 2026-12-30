@@ -184,10 +184,10 @@ func TestConversationSurfacesBrowser(t *testing.T) {
 				const rect = button.getBoundingClientRect();
 
 				const brand=document.querySelector("header .brand").getBoundingClientRect();
-                return rect.width>=44 && rect.height>=44 && rect.left>=brand.right &&
-                  rect.right<=innerWidth && button.textContent==='Micro' &&
-                  button.nextElementSibling.matches('.account-menu');
-            })()`, &compact),
+				return rect.width>=44 && rect.height>=44 && rect.left>=0 && rect.right<=brand.left &&
+					button.textContent==='' && button.querySelectorAll('svg').length===1 &&
+					button.getAttribute('aria-label')==='Ask Micro';
+			})()`, &compact),
 			chromedp.Click("[data-ask-close]", chromedp.ByQuery),
 			chromedp.WaitNotVisible("#micro-chat", chromedp.ByQuery),
 		); err != nil || !compact {

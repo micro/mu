@@ -36,9 +36,11 @@ func shellHTML(title, body string, acc *auth.Account, returnTo ...string) string
 	if len(returnTo) > 0 {
 		here = returnTo[0]
 	}
+	var trigger string
 	links := `<a href="/signup">Signup</a><a href="` + html.EscapeString(login) + `">Login</a>`
 	if acc != nil {
-		links = `<button type="button" class="ask-trigger" data-ask-open aria-haspopup="dialog" aria-controls="micro-chat" aria-expanded="false" title="Ask Micro" aria-label="Ask Micro">` + lineIcon("M16 12a4 4 0 1 1-8 0 4 4 0 1 1 8 0M16 8v5.5c0 4.5 6 3.5 6-1.5a10 10 0 1 0-5 8.66") + `<span>Micro</span>` + lineIcon("M6 9l6 6 6-6") + `</button>` + `<details class="account-menu"><summary aria-label="Account menu" title="` + html.EscapeString(acc.ID) + `">` + Avatar(acc) + `</summary><div class="account-menu-links">` +
+		trigger = `<button type="button" class="ask-trigger" data-ask-open aria-haspopup="dialog" aria-controls="micro-chat" aria-expanded="false" title="Ask Micro" aria-label="Ask Micro">` + lineIcon("M16 12a4 4 0 1 1-8 0 4 4 0 1 1 8 0M16 8v5.5c0 4.5 6 3.5 6-1.5a10 10 0 1 0-5 8.66") + `</button>`
+		links = `<details class="account-menu"><summary aria-label="Account menu" title="` + html.EscapeString(acc.ID) + `">` + Avatar(acc) + `</summary><div class="account-menu-links">` +
 			menuLink("/account", "Account", "M4 6h16M4 12h16M4 18h16M8 4v4M16 10v4M10 16v4") +
 			menuLink("/@"+acc.ID, "Profile", "M16 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM4 21v-2a8 5 0 0 1 16 0v2")
 		links += menuLink("/logout", "Logout", "M10 3H4v18h6M10 12h11m-5-5 5 5-5 5") + `</div></details>`
@@ -101,7 +103,7 @@ body:has(dialog.ask-panel[open])>.page>header{position:sticky;top:0;z-index:31;b
 }
 </style><dialog id="micro-chat" class="ask-panel" data-ask-panel aria-labelledby="micro-title" hidden><div class="ask-panel-header"><strong id="micro-title">Micro</strong><button type="button" data-ask-close aria-label="Close conversation">` + lineIcon("M6 6l12 12M18 6L6 18") + `</button></div><iframe data-ask-frame title="Micro conversation"></iframe></dialog>`
 	}
-	return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content, viewport-fit=cover"><meta name="apple-mobile-web-app-title" content="Micro"><meta name="application-name" content="Micro"><link rel="manifest" href="/manifest.webmanifest"><meta name="referrer" content="no-referrer"><title>` + html.EscapeString(title) + `</title><link rel="icon" href="/favicon.ico"><link rel="stylesheet" href="/mu.css?v=` + stylesVersion + `"><script defer src="/mu.js?v=` + scriptsVersion + `"></script><link rel="apple-touch-icon" href="/icon-192.png"><meta name="theme-color" content="#ffffff"></head><body class="` + pageClass + `">` + recent + navigation + `<div class="page"><header><a href="` + brandPath + `" class="brand" aria-label="Micro home">Mu</a><nav class="desktop-navigation" aria-label="Navigation">` + links + `</nav></header><main>` + body + `</main></div>` + assistant + footer + `</body></html>`
+	return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content, viewport-fit=cover"><meta name="apple-mobile-web-app-title" content="Micro"><meta name="application-name" content="Micro"><link rel="manifest" href="/manifest.webmanifest"><meta name="referrer" content="no-referrer"><title>` + html.EscapeString(title) + `</title><link rel="icon" href="/favicon.ico"><link rel="stylesheet" href="/mu.css?v=` + stylesVersion + `"><script defer src="/mu.js?v=` + scriptsVersion + `"></script><link rel="apple-touch-icon" href="/icon-192.png"><meta name="theme-color" content="#ffffff"></head><body class="` + pageClass + `">` + recent + navigation + `<div class="page"><header>` + trigger + `<a href="` + brandPath + `" class="brand" aria-label="Micro home">Mu</a><nav class="desktop-navigation" aria-label="Navigation">` + links + `</nav></header><main>` + body + `</main></div>` + assistant + footer + `</body></html>`
 }
 
 func lineIcon(shape string) string {

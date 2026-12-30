@@ -1066,12 +1066,9 @@ body.signed-in:has(.room-layout,.conversation-layout)>footer{display:none}
 
 /* Account controls stay compact at every screen width. */
 .desktop-navigation{align-items:center;flex-wrap:nowrap}
-header>.desktop-navigation:has(.ask-trigger){gap:6px}
-header .ask-trigger{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:44px;min-width:44px;padding:0 7px;border:0;background:transparent;box-shadow:none;color:var(--text);font:inherit;font-weight:500;border-radius:10px;white-space:nowrap}
-header .ask-trigger svg:last-child{width:14px;height:14px;stroke-width:2;color:var(--text-secondary)}
-header .ask-trigger[aria-expanded=true] svg:last-child{transform:rotate(180deg)}
-header .ask-trigger:is(:hover,[aria-expanded=true]){background:var(--surface-active);color:inherit;box-shadow:none}
-@media(max-width:420px){header .ask-trigger{padding:0 2px;gap:2px}header>.desktop-navigation:has(.ask-trigger){gap:0}}
+header>.ask-trigger{grid-column:1;justify-self:start;display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;padding:0;border:0;background:transparent;box-shadow:none;color:var(--text);border-radius:50%}
+header>.ask-trigger svg{width:22px;height:22px}
+header>.ask-trigger:is(:hover,[aria-expanded=true]){background:var(--surface-active);color:inherit;box-shadow:none}
 .account-menu{position:relative;flex:none}
 .account-menu>summary{width:44px;height:44px;padding:0;display:flex;align-items:center;justify-content:center;font-weight:var(--font-weight-medium);line-height:1}
 
