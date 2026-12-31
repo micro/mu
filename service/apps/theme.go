@@ -23,6 +23,9 @@ func themeScript() string {
 	css, _ := json.Marshal(themeCSS)
 	return `(function(){
  if(typeof document==='undefined')return;
+ const focus=document.createElement('style');
+ focus.textContent=':where(button,a,summary):focus-visible{outline:2px solid #64748b;outline-offset:1px}';
+ (document.head||document.documentElement).append(focus);
  const root=document.documentElement;
  const style=document.createElement('style');
  style.setAttribute('data-mu-theme-kit','');

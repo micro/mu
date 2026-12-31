@@ -6,6 +6,7 @@ import (
 	"html"
 	"mu/internal/app"
 	"mu/internal/auth"
+	"mu/internal/flag"
 	"mu/internal/market"
 	"mu/internal/model"
 	"mu/internal/service"
@@ -23,7 +24,7 @@ func publicationNotice(a *App, admin bool) string {
 	}
 	links := `<a href="/apps/` + html.EscapeString(a.Slug) + `">Preview app</a>`
 	if admin {
-		links += `<a href="/admin/flagged?reference=` + url.QueryEscape(a.Slug) + `">Review in Modbot</a>`
+		links += `<a href="/studio#pending">Review in Studio</a><a href="/admin/flagged?reference=` + url.QueryEscape(a.Slug) + `">Review in Modbot</a>`
 	}
 	return `<section class="record-card section-body"><strong>` + html.EscapeString(status) + `</strong><p>` + message + `</p><div class="form-actions">` + links + `</div></section>`
 }
@@ -212,6 +213,9 @@ func setVisibility(owner, slug, visibility string) error {
 	return publish(owner, slug, visibility, -1, -1)
 }
 func publish(owner, slug, visibility string, cents, credits int) error {
+	return publishVersion(owner, slug, visibility, cents, credits, "")
+}
+func publishVersion(owner, slug, visibility string, cents, credits int, version string) error {
 	if owner == "" {
 		return fmt.Errorf("authentication required")
 	}
@@ -223,6 +227,10 @@ func publish(owner, slug, visibility string, cents, credits int) error {
 	if a == nil || a.AuthorID != owner {
 		mutex.Unlock()
 		return fmt.Errorf("app not found")
+	}
+	if version != "" && (version != releaseToken(a) || !releaseAllowed(a)) {
+		mutex.Unlock()
+		return fmt.Errorf("release changed or requires moderation")
 	}
 	// Resolve visibility under the lock so a pricing save cannot undo a sharing change.
 	if cents >= 0 {
@@ -260,6 +268,12 @@ func publish(owner, slug, visibility string, cents, credits int) error {
 	a.UpdatedAt = time.Now()
 	if err := saveLocked(); err != nil {
 		*a = old
+		mutex.Unlock()
+		return err
+	}
+	if version != "" && visibility == "public" {
+		// Persist the app before clearance. Failure leaves the submission pending.
+		err := flag.MarkReviewed("app", slug, appPublicationRevision(a))
 		mutex.Unlock()
 		return err
 	}

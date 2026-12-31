@@ -8,7 +8,7 @@ html[data-mu-theme="calm"] input:not([type="checkbox"]):not([type="radio"]):not(
 html[data-mu-theme="calm"] select{border:0;box-shadow:0 1px 4px #24382f14}
 html[data-mu-theme="calm"] :is(button:not([class]),.mu-button){padding:10px 16px;border:1px solid var(--mu-line);background:var(--mu-surface);color:var(--mu-ink);cursor:pointer}
 html[data-mu-theme="calm"] :is(.primary,.mu-primary,.new-btn,.refresh-btn){background:var(--mu-accent);color:white;border-color:var(--mu-accent)}
-html[data-mu-theme="calm"] :is(button,input,select,textarea,a,summary):focus-visible{outline:3px solid var(--mu-focus);outline-offset:3px}
+html[data-mu-theme="calm"] :is(button,input,select,textarea,a,summary):focus-visible{outline:2px solid #64748b;outline-offset:1px}
 html[data-mu-theme="calm"] button:disabled{opacity:.55;cursor:default}
 html[data-mu-theme="calm"] :is(.mu-panel,.card,.stat){border:1px solid var(--mu-line);border-radius:20px;background:var(--mu-surface)}
 .mu-page{max-width:900px;margin:auto;padding:20px 16px 32px;box-sizing:border-box}

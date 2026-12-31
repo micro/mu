@@ -374,6 +374,7 @@ func replace(old, r Review) error {
 		return true
 	})
 }
+
 // Backfilled content has no live submission to respond to. Keep subjective
 // quality decisions for an operator, including interrupted decisions and
 // queued retries from earlier releases. Reports and safety decisions stay live.
@@ -510,7 +511,8 @@ func drain(now time.Time, r runner) error {
 		c, ok := r.current(v)
 		// Operator approval supersedes an undecided review, but a restoration
 		// notice is created by that same approval and still has to be delivered.
-		if !ok || v.Status != "notice" && flag.IsApprovedRevision(v.Kind, v.ID, v.Revision) {
+		studioReviewed := v.Kind == "app" && !v.Reported && v.Status == "pending" && flag.IsReviewedRevision("app", v.ID, v.Revision)
+		if !ok || studioReviewed || v.Status != "notice" && flag.IsApprovedRevision(v.Kind, v.ID, v.Revision) {
 			v.Status = "superseded"
 			if err = replace(old, v); err != nil {
 				return err
