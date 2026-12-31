@@ -64,3 +64,29 @@ func TestBriefPageAndAttachedContext(t *testing.T) {
 		t.Fatal("foreign conversation readable")
 	}
 }
+
+func TestPublicBriefBoundary(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	e := brief.Entry{Text: "A < B", Material: "private evidence", Written: time.Now(), Stories: []brief.Story{{Title: "News", Detail: "Detail", Sources: []string{"javascript:alert(1)", "https://user@example.org/bad", "https://example.org/news"}}}}
+	body := publicBriefHTML(e)
+	for _, part := range []string{"A &lt; B", "Detail", "https://example.org/news"} {
+		if !strings.Contains(body, part) {
+			t.Fatal(body)
+		}
+	}
+	for _, part := range []string{"javascript:", "/bad", e.Material, "<form"} {
+		if strings.Contains(body, part) {
+			t.Fatal(body)
+		}
+	}
+	if err := brief.Pin(e); err != nil {
+		t.Fatal(err)
+	}
+	for _, method := range []string{"GET", "POST"} {
+		w := httptest.NewRecorder()
+		BriefHandler(w, httptest.NewRequest(method, "/brief?id="+e.ID(), nil))
+		if w.Code < 300 || strings.Contains(w.Body.String(), "example.org/news") {
+			t.Fatalf("guest accessed pinned brief via %s", method)
+		}
+	}
+}

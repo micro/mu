@@ -8,6 +8,7 @@ import (
 	"mu/internal/thread"
 	"net/http"
 	"net/url"
+	"strings"
 )
 
 // BriefHandler serves cached material and attaches it to a private conversation.
@@ -15,6 +16,15 @@ import (
 func BriefHandler(w http.ResponseWriter, r *http.Request) {
 	_, acc := auth.TrySession(r)
 	if acc == nil {
+		if id := r.URL.Query().Get("id"); r.Method == http.MethodGet && id != "" && !app.WantsJSON(r) {
+			e, ok := brief.PublicEdition(id)
+			if !ok {
+				http.NotFound(w, r)
+				return
+			}
+			app.RespondPublic(w, r, app.Response{Title: "Brief", HTML: publicBriefHTML(e)})
+			return
+		}
 		app.RedirectToLogin(w, r)
 		return
 	}
@@ -81,4 +91,21 @@ func BriefHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	body += `</article>`
 	app.Respond(w, r, app.Response{Title: "Brief", HTML: body})
+}
+
+func publicBriefHTML(e brief.Entry) string {
+	var b strings.Builder
+	b.WriteString(`<article class="editorial-page record-card"><time class="text-muted">` + e.Written.UTC().Format("2 January 2006 · 15:04 UTC") + `</time><div class="reader-content"><p>` + html.EscapeString(e.Text) + `</p>`)
+	for _, story := range e.Stories {
+		b.WriteString("<p><strong>" + html.EscapeString(story.Title) + "</strong> " + html.EscapeString(story.Detail) + "</p>")
+		for _, src := range story.Sources {
+			u, err := url.Parse(src)
+			if err == nil && u.Hostname() != "" && u.User == nil && (u.Scheme == "http" || u.Scheme == "https") {
+				b.WriteString(`<a rel="noreferrer" href="` + html.EscapeString(src) + `">` + html.EscapeString(u.Hostname()) + `</a> `)
+			}
+		}
+	}
+
+	b.WriteString("</div></article>")
+	return b.String()
 }

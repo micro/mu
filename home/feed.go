@@ -27,16 +27,6 @@ func feedHTML(snapshot overviewSnapshot, owner string) string {
 		}
 		left.WriteString(app.PreviewCard("home-blog", "Blog", "/blog", `<div class="home-card-content">`+reading+`</div>`))
 	}
-	if !slices.Contains(prefs.Hidden, "social") {
-		if _, ok := service.SpecFor("social"); ok {
-			updates := social.UpdatesPreview()
-			if updates == "" {
-				updates = `<p class="text-muted">No updates yet.</p>`
-			}
-			left.WriteString(app.PreviewCard("home-social", "Social", "/social", updates+app.SectionLink("Post an update", "/social#social-form")))
-		}
-	}
-
 	for _, spec := range feedServices() {
 		if slices.Contains(prefs.Hidden, spec.Name) {
 			continue
@@ -61,6 +51,16 @@ func feedHTML(snapshot overviewSnapshot, owner string) string {
 		}
 		column.WriteString(app.PreviewCard("home-service-"+spec.Name, spec.NavLabel(), spec.Page, `<div class="home-card-content">`+body+`</div>`))
 	}
+	if !slices.Contains(prefs.Hidden, "social") {
+		if _, ok := service.SpecFor("social"); ok {
+			updates := social.UpdatesPreview()
+			if updates == "" {
+				updates = `<p class="text-muted">No updates yet.</p>`
+			}
+			left.WriteString(app.PreviewCard("home-social", "Social", "/social", updates+app.SectionLink("Post an update", "/social#social-form")))
+		}
+	}
+
 	if left.Len() == 0 && right.Len() == 0 {
 		return `<p class="text-muted">No cards to show. <a href="` + editFeedURL + `">Edit feed</a> to add them back.</p>`
 	}

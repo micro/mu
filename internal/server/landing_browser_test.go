@@ -195,7 +195,7 @@ func TestLandingCanvasBrowser(t *testing.T) {
 			}
 			if err := chromedp.Run(ctx, chromedp.Navigate(server.URL+"/?hosted-test&populated&view=feed"),
 				chromedp.WaitVisible("#guest-blog", chromedp.ByQuery),
-				chromedp.Poll(`document.querySelector('#guest-blog').innerText.includes('A story worth reading') && document.querySelector('#guest-news a[href="/news"]') && !document.querySelector('#guest-live') && document.documentElement.scrollWidth<=innerWidth`, nil),
+				chromedp.Poll(`document.querySelector('#guest-blog').innerText.includes('A story worth reading') && document.querySelector('#guest-news a[href="/news"]') && [...document.querySelectorAll('#guest-blog,#guest-news,#guest-social')].map(card=>card.id).join(',')==='guest-blog,guest-news,guest-social' && !document.querySelector('#guest-live') && document.documentElement.scrollWidth<=innerWidth`, nil),
 				chromedp.Navigate(server.URL+"/?hosted-test"),
 				chromedp.WaitVisible("#guest-live", chromedp.ByQuery)); err != nil {
 				t.Fatal(err)
@@ -234,7 +234,7 @@ func TestLandingCanvasBrowser(t *testing.T) {
 				chromedp.Poll(`(() => {
 					const field = document.querySelector('.guest-assistant textarea');
 					const style = getComputedStyle(field);
-					return field.matches(':focus') && style.outlineStyle === 'none' && style.boxShadow.includes('inset');
+					return field.matches(':focus') && style.outlineStyle === 'none' && style.boxShadow === 'none' && field.form.matches('.composer:focus-within') && getComputedStyle(field.form).borderColor !== 'rgba(0, 0, 0, 0)';
 				})()`, nil, chromedp.WithPollingTimeout(3*time.Second)),
 			); err != nil {
 				t.Fatalf("guest field focus at %dpx: %v", width, err)

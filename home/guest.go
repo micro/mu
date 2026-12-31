@@ -155,7 +155,7 @@ func guestStartHTML(tiles string, demo bool) string {
 		assistant = `<section class="guest-assistant" aria-label="Ask Micro">
 <div class="public-demo">
 <div data-demo-responses role="log" aria-live="polite"></div>
-<form action="/" method="post" data-demo-form data-edition="` + snap.Edition.ID() + `">
+<form class="composer" action="/" method="post" data-demo-form data-edition="` + snap.Edition.ID() + `">
 <textarea name="prompt" rows="1" maxlength="1000" aria-label="Ask Micro" aria-describedby="guest-demo-caption" placeholder="Ask Micro" required></textarea>
 <button type="submit">Ask</button>
 </form>
@@ -172,7 +172,9 @@ func guestStartHTML(tiles string, demo bool) string {
 func PublicFeedHTML(posts []*news.Post, reading, videos, quotes, updates string) string {
 	headlines := guestNewsHTML(posts)
 	edition, _ := brief.PublicEdition("")
-	left := (publicSnapshot{Edition: edition}).briefCard() + headlines + guestFeedCard("social", "Social", "/social", updates) + guestFeedCard("blog", "Blog", "/blog", reading)
+	left := briefCard("guest-today", edition) +
+		guestFeedCard("blog", "Blog", "/blog", reading) +
+		headlines + guestFeedCard("social", "Social", "/social", updates)
 	right := guestFeedCard("markets", "Markets", "/markets", quotes) + guestFeedCard("video", "Video", "/video", videos)
 	content := feedColumns(left, right)
 	if left == "" && right == "" {
