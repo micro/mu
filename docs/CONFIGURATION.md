@@ -69,7 +69,7 @@ fixed product rate. Payment webhooks are required for settlement.
 
 ### Monthly subscriptions
 
-Starter defaults to $12/month with 1,000 monthly usage credits; Pro defaults to
+Starter defaults to $15/month with 1,000 monthly usage credits; Pro defaults to
 $45/month with 4,000 monthly usage credits when
 `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET` are configured. Override
 `STARTER_CENTS` and `STARTER_CREDITS`, or `SUBSCRIPTION_CENTS` and

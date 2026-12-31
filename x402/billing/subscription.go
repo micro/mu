@@ -37,7 +37,7 @@ func MonthlyPlan() (Plan, bool) { return SubscriptionPlan("pro") }
 func SubscriptionPlan(tier string) (Plan, bool) {
 	prefix, cents, credits, name := "SUBSCRIPTION", "4500", "4000", "Pro"
 	if tier == "starter" {
-		prefix, cents, credits, name = "STARTER", "1200", "1000", "Starter"
+		prefix, cents, credits, name = "STARTER", "1500", "1000", "Starter"
 	} else if tier != "pro" {
 		return Plan{}, false
 	}

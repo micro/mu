@@ -98,10 +98,26 @@ func Load() {
 	}
 }
 
+// appDirectory exposes only joined group names and link IDs. Membership,
+// invitation details, billing and conversations stay in the native service.
+func appDirectory(result map[string]any) map[string]any {
+	entries := []map[string]string{}
+	groups, _ := result["groups"].([]any)
+	for _, row := range groups {
+		g, _ := row.(map[string]any)
+		id, _ := g["id"].(string)
+		name, _ := g["name"].(string)
+		if id != "" && name != "" {
+			entries = append(entries, map[string]string{"id": id, "name": name})
+		}
+	}
+	return map[string]any{"groups": entries}
+}
+
 var Spec = service.Spec{
 	Name: "groups", Handler: new(Server), Description: "Private groups for friends, family and shared conversations", Page: "/groups", Icon: "contacts.svg", Scoped: true,
 	Endpoints: map[string]service.Endpoint{
-		"List":   {Doc: "List your groups and pending invitations"},
+		"List":   {Doc: "List your groups and pending invitations", AppPermission: "Read names and IDs of groups you belong to while this app is open.", AppResult: appDirectory},
 		"Read":   {Doc: "Read a group you belong to and open its chat"},
 		"Create": {Writes: true, Doc: "Create a private group"},
 		"Update": {Writes: true, Destructive: true, Doc: "Manage invitations, membership and roles. Accept invitations before accessing a group. Removing yourself leaves; owners must transfer ownership first. Delete closes the group for everyone."},

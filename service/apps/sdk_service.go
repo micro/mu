@@ -112,6 +112,9 @@ func handleSDKService(w http.ResponseWriter, r *http.Request, slug string) {
 		app.RespondError(w, http.StatusBadRequest, err.Error())
 		return
 	}
+	if ep, ok := appMethod(svc, req.Method); ok && ep.AppResult != nil {
+		rsp = ep.AppResult(rsp)
+	}
 	app.RespondJSON(w, rsp)
 }
 

@@ -316,6 +316,8 @@ type Endpoint struct {
 	AppPermission string
 	// AppArgs can narrow arguments for apps without changing trusted callers.
 	AppArgs func(map[string]any) bool `json:"-"`
+	// AppResult limits the fields returned to sandboxed apps after dispatch.
+	AppResult func(map[string]any) map[string]any `json:"-"`
 
 	Commands []Command
 

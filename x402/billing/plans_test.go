@@ -45,7 +45,7 @@ func TestStarterAndProDefaults(t *testing.T) {
 	for _, want := range []struct {
 		tier           string
 		cents, credits int
-	}{{"starter", 1200, 1000}, {"pro", 4500, 4000}} {
+	}{{"starter", 1500, 1000}, {"pro", 4500, 4000}} {
 		p, ok := SubscriptionPlan(want.tier)
 		if !ok || p.Cents != want.cents || p.Credits != want.credits {
 			t.Fatalf("%s: %+v %v", want.tier, p, ok)
@@ -69,7 +69,7 @@ func TestStarterCheckoutAndInvoiceKeepTheirTier(t *testing.T) {
 			if err := r.ParseForm(); err != nil {
 				t.Fatal(err)
 			}
-			for k, want := range map[string]string{"metadata[tier]": "starter", "subscription_data[metadata][tier]": "starter", "line_items[0][price_data][unit_amount]": "1200", "subscription_data[metadata][monthly_credits]": "1000"} {
+			for k, want := range map[string]string{"metadata[tier]": "starter", "subscription_data[metadata][tier]": "starter", "line_items[0][price_data][unit_amount]": "1500", "subscription_data[metadata][monthly_cents]": "1500", "subscription_data[metadata][monthly_credits]": "1000"} {
 				if r.PostForm.Get(k) != want {
 					t.Fatalf("%s: got %s", k, r.PostForm.Get(k))
 				}
@@ -83,6 +83,7 @@ func TestStarterCheckoutAndInvoiceKeepTheirTier(t *testing.T) {
 	if _, err := startSubscription(context.Background(), acc, "https://micro.test", "pro"); err == nil {
 		t.Fatal("reused Starter checkout for Pro")
 	}
+	// Existing Starter subscriptions renew at the original price in Stripe metadata.
 	invoice := invoiceFixture(acc, "in_starter_paid", time.Now().Add(-time.Hour))
 	invoice.SubscriptionDetails.Metadata["tier"] = "starter"
 	invoice.SubscriptionDetails.Metadata["monthly_cents"] = "1200"
