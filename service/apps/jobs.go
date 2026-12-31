@@ -28,6 +28,7 @@ import (
 // One durable record owns the request, candidate and final app. A process restart
 // never changes the ID or resets the paid-attempt budget.
 type BuildJob struct {
+	OutputTokens   int              `json:"output_tokens,omitempty"`
 	Connections    buildConnections `json:"connections,omitempty"`
 	Thread         string           `json:"thread,omitempty"`
 	Delivered      bool             `json:"delivered,omitempty"` // Legacy delivery marker.
@@ -308,6 +309,7 @@ func repairBuild(j *BuildJob, problems []string) {
 	if slices.Contains(problems, incompleteDocument) {
 		// A partial implementation can be almost as large as the output limit.
 		// Retry from the original request without feeding all of it back.
+		j.OutputTokens = min(buildPrompt(j).MaxTokens*2, maxBuildTokens)
 		j.Question = "Build this app: " + j.Prompt + "\nThe previous response stopped early. Use concise procedural code. Return one complete HTML document including the closing script and HTML tags."
 		j.Error = "The app was incomplete. Retrying from your original request."
 		if j.Attempts >= buildAttempts {
@@ -325,11 +327,11 @@ func repairBuild(j *BuildJob, problems []string) {
 
 func buildPrompt(j *BuildJob) *model.Prompt {
 	profile, budget := generationProfile(j.Prompt)
-	p := &model.Prompt{System: buildSystem + profile, Question: j.Question, Caller: "app-build", MaxTokens: budget}
+	p := &model.Prompt{System: buildSystem + profile, Question: j.Question, Caller: "app-build", MaxTokens: max(budget, j.OutputTokens)}
 	extra, _ := j.Connections.instructions()
 	p.System += extra
 	if j.Error == retryEmpty {
-		p.MaxTokens *= 2
+		p.MaxTokens = min(maxBuildTokens, p.MaxTokens*2)
 		p.Question += "\nReturn a compact, working single HTML document now. Preserve the requested interaction. Prioritise playable controls and a complete scene over extra features."
 	}
 	return p

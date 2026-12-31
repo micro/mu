@@ -105,7 +105,7 @@ It skips existing matches, ranks the rest by keyword matches and breaks ties
 in roadmap order. Only a predefined brief goes to the builder.
 
 The server reserves one attempt before generation. A failure or interruption
-uses that attempt, including across restarts. The pilot requests up to 4,096
+uses that attempt, including across restarts. The pilot requests up to 8,192
 output tokens for generation and 1,024 for safety review. These limits do
 not cap provider charges.
 

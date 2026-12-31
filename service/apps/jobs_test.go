@@ -145,7 +145,7 @@ func TestBuildStatusExplainsIncompleteResponse(t *testing.T) {
 func TestTruncatedStudioBuild(t *testing.T) {
 	j := BuildJob{Prompt: "3D lighthouse", Attempts: 1, Candidate: &written{HTML: "<script>partial"}}
 	repairBuild(&j, []string{incompleteDocument})
-	if j.State != "queued" || j.Candidate != nil || strings.Contains(j.Question, "partial") || !strings.Contains(j.Question, j.Prompt) {
+	if buildPrompt(&j).MaxTokens != 64000 || j.State != "queued" || j.Candidate != nil || strings.Contains(j.Question, "partial") || !strings.Contains(j.Question, j.Prompt) {
 		t.Fatalf("bad repair: %+v", j)
 	}
 	j.Attempts = buildAttempts

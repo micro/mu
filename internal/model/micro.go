@@ -406,7 +406,7 @@ func completedText(resp *gmai.Response) (string, error) {
 
 // DeepSeek V4 shares the completion budget between reasoning and visible HTML.
 // Give Studio room for both on the first call. Keep other callers unchanged.
-const deepSeekAppTokens = 32000
+const deepSeekAppTokens = 64000
 
 func deepSeekBuild(provider, model, caller string) bool {
 	return (caller == "app-build" || caller == "app-edit") && provider == ProviderAtlasCloud && strings.HasPrefix(strings.ToLower(model), "deepseek-ai/deepseek-v4")
@@ -416,9 +416,9 @@ func appOutputLimit(provider, model, caller string, limit int) int {
 	if deepSeekBuild(provider, model, caller) {
 		budget := deepSeekAppTokens
 		if strings.HasPrefix(strings.ToLower(model), "deepseek-ai/deepseek-v4.1-flash") {
-			budget = 64000
+			budget = 128000
 			if n, err := strconv.Atoi(settings.Get("ATLAS_FLASH_APP_TOKENS")); err == nil && n >= 32000 && n <= 128000 {
-				budget = n
+				return n
 			}
 		}
 		return max(limit, budget)
@@ -430,7 +430,7 @@ func generationText(resp *gmai.Response, provider, model, caller string, limit i
 	text, err := completedText(resp)
 	// The Atlas adapter does not forward finish_reason. Avoid paying for
 	// another identical full-budget request when no HTML was returned.
-	if errors.Is(err, ErrEmptyText) && limit >= deepSeekAppTokens && deepSeekBuild(provider, model, caller) {
+	if errors.Is(err, ErrEmptyText) && limit >= 32000 && deepSeekBuild(provider, model, caller) {
 		if resp.Usage.OutputTokens < limit {
 			return "", errors.New("The model returned no app. You can edit the request and try again.")
 		}
@@ -440,7 +440,7 @@ func generationText(resp *gmai.Response, provider, model, caller string, limit i
 }
 
 func generationTimeout(caller string, maxTokens int) time.Duration {
-	if (caller == "app-build" || caller == "app-edit") && maxTokens >= deepSeekAppTokens {
+	if (caller == "app-build" || caller == "app-edit") && maxTokens >= 32000 {
 		return time.Duration((maxTokens+7999)/8000) * llmTimeout
 	}
 	if (caller == "app-build" || caller == "app-edit") && maxTokens > 8000 {

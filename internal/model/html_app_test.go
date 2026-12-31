@@ -32,6 +32,16 @@ func TestBuildRetryTimeout(t *testing.T) {
 
 func TestDeepSeekBuildBudget(t *testing.T) {
 	const id = "deepseek-ai/deepseek-v4.1-flash-1017"
+	t.Setenv("ATLAS_FLASH_APP_TOKENS", "invalid")
+	for _, caller := range []string{"app-build", "app-edit"} {
+		if got := appOutputLimit(ProviderAtlasCloud, id, caller, 16000); got != 128000 {
+			t.Fatal(caller, got)
+		}
+	}
+	t.Setenv("ATLAS_FLASH_APP_TOKENS", "32000")
+	if got := appOutputLimit(ProviderAtlasCloud, id, "app-build", 64000); got != 32000 {
+		t.Fatal("override", got)
+	}
 	t.Setenv("ATLAS_FLASH_APP_TOKENS", "64000")
 	limit := appOutputLimit(ProviderAtlasCloud, id, "app-build", 8000)
 	if appOutputLimit(ProviderAtlasCloud, id, "app-edit", 8000) != 64000 || generationTimeout("app-edit", 64000) != 8*llmTimeout {
@@ -45,7 +55,7 @@ func TestDeepSeekBuildBudget(t *testing.T) {
 		appOutputLimit(ProviderAtlasCloud, "other", "app-build", 8000) != 8000 {
 		t.Fatal("unrelated requests must keep their output limits")
 	}
-	if appOutputLimit(ProviderAtlasCloud, ModelDeepSeekPro, "app-build", 8000) != 32000 {
+	if appOutputLimit(ProviderAtlasCloud, ModelDeepSeekPro, "app-build", 8000) != 64000 {
 		t.Fatal("Pro budget changed")
 	}
 	t.Setenv("ATLAS_FLASH_APP_TOKENS", "48000")
