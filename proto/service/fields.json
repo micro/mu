@@ -577,6 +577,60 @@
       "type": "double"
     }
   },
+  "apps.SDKMethod": {
+    "access": {
+      "number": 2,
+      "type": "string"
+    },
+    "credits": {
+      "number": 5,
+      "type": "int64"
+    },
+    "name": {
+      "number": 1,
+      "type": "string"
+    },
+    "permission": {
+      "number": 3,
+      "type": "string"
+    },
+    "writes": {
+      "number": 4,
+      "type": "bool"
+    }
+  },
+  "apps.SDKRequest": {
+    "method": {
+      "number": 2,
+      "type": "string"
+    },
+    "service": {
+      "number": 1,
+      "type": "string"
+    }
+  },
+  "apps.SDKResponse": {
+    "contract": {
+      "number": 4,
+      "type": "string"
+    },
+    "example": {
+      "number": 5,
+      "type": "string"
+    },
+    "methods": {
+      "number": 3,
+      "type": "repeated SDKMethod"
+    },
+    "runtime": {
+      "number": 1,
+      "type": "string"
+    },
+    "services": {
+      "number": 2,
+      "type": "repeated string"
+    }
+  },
   "apps.SavedApp": {
     "credits_earned": {
       "number": 7,

@@ -7,6 +7,8 @@ description: Create, test, repair, restore and share single-file HTML apps on Mi
 
 Use the connected instance and signed-in account. Discover the available tools first with `mu tools` or MCP tools/list. Request an Apps-scoped connection if needed. Never embed credentials or access tokens in app code.
 
+For new projects, use the [Micro Studio build-app skill](https://github.com/micro/xyz/blob/main/skills/build-app/SKILL.md). Discover the SDK with `apps_sdk`. For an account-free demo, send only non-sensitive, self-contained HTML to `apps_preview`. Anyone with the link can keep a copy during its 24-hour lifetime. The preview has no Micro bridge or persistent storage.
+
 ## Write the app yourself
 
 1. Check `apps_collection` for an existing app. For an edit use `apps_read` with its saved slug and keep an original copy. Changes to a published app go live immediately. Use a separate private draft for experiments.
