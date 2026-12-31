@@ -162,7 +162,11 @@ private APIs to compensate for UI drift.
 | --- | --- |
 | `client/` and standalone web client | Input, voice capture, playback and safe result rendering |
 | `proto/` | Shared interface/type definitions; not runtime implementation |
-| `internal/server` | Compose routes, authenticated protocol entry points and product pages |
+| `internal/server` | Bootstrap services, bind routes, enforce request boundaries and dispatch protocols. Delegate page rendering to the owning package. |
+| `home` | Public and personal Home, Feed, Kids and personal app shortcuts. Keep public data separate from account data. |
+| `internal/app` | Shared shell, Home tab definitions and UI components |
+| `internal/site` | Public information, installation, downloads and service introductions |
+| `groups` | Group pages and invitations over the groups service |
 | `agent/` | Assistant operations, agent selection and execution; uses permitted services |
 | `service/` | Bottom-layer capabilities and their data; independently callable through authorised interfaces |
 | `internal/` | Shared substrate including identity, threads, quota and storage |

@@ -3,6 +3,7 @@ package server
 import (
 	"fmt"
 	"mu/internal/app"
+	"mu/internal/site"
 	"net/http"
 	"strings"
 	"time"
@@ -49,11 +50,7 @@ func startingResponse(w http.ResponseWriter, r *http.Request, ready <-chan struc
 	w.Header().Set("Refresh", "1")
 	w.WriteHeader(http.StatusServiceUnavailable)
 	if r.Method != http.MethodHead {
-		fmt.Fprint(w, startupHTML)
+		fmt.Fprint(w, site.StartupHTML)
 	}
 	return true
 }
-
-// Shared stylesheet, no model calls, personal data, inline scripts or new UI
-// framework. The original URL stays in place and resumes when startup completes.
-const startupHTML = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><title>Micro</title><link rel="stylesheet" href="/mu.css"></head><body><div class="page"><header><a class="brand" href="/">Micro</a></header><main><div class="conversation"><div class="prompt-panel"><div class="prompt-welcome" role="status" aria-live="polite"><h1>Micro</h1><p>Loading your saved information…</p><p class="text-muted">This page will continue automatically.</p></div></div></div></main></div></body></html>`

@@ -100,7 +100,7 @@ func TestReferenceShellAndGuestNavigation(t *testing.T) {
 	landing := ConsoleHTML("Home", PublicHub("Home", "<p>Start</p>"), nil)
 	title := strings.Index(landing, `id="guest-home-title">Micro</h1>`)
 	tabs := strings.Index(landing, `<nav class="view-tabs" aria-label="Public Home">`)
-	if title < 0 || tabs <= title || !strings.Contains(landing, `href="/" aria-current="page">Home</a><a href="/?view=feed">Feed</a><a href="/apps">Apps</a><a href="/?view=kids">Kids</a></nav>`) {
+	if title < 0 || tabs <= title || !strings.Contains(landing, `href="/" aria-current="page">Home</a><a href="/?view=feed">Feed</a><a href="/apps">Apps</a><a href="/studio">Studio</a><a href="/?view=kids">Kids</a></nav>`) {
 		t.Fatal("public Home heading or shared view navigation is missing")
 	}
 	_, footer, ok := strings.Cut(landing, "<footer")

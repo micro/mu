@@ -1,4 +1,4 @@
-package server
+package site
 
 import (
 	"mu/internal/service"
@@ -45,7 +45,7 @@ func TestAppIntroductionPreservesResourceAndAPIRoutes(t *testing.T) {
 		r := httptest.NewRequest(tc.method, tc.path, nil)
 		r.Header.Set("Accept", tc.accept)
 		w := httptest.NewRecorder()
-		if got := appIntroduction(w, r, tc.protected); got != tc.want {
+		if got := AppIntroduction(w, r, tc.protected); got != tc.want {
 			t.Fatalf("%s %s: %v", tc.method, tc.path, got)
 		}
 		if !tc.want {

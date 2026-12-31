@@ -1,4 +1,4 @@
-package server
+package home
 
 import (
 	"encoding/json"
@@ -10,7 +10,7 @@ import (
 
 	"mu/agent/brief"
 	"mu/agent/digest"
-	"mu/home"
+
 	"mu/internal/app"
 	"mu/internal/userdb"
 	"mu/service/apps"
@@ -76,7 +76,7 @@ func publicHomeSnapshot(id string) publicSnapshot {
 	}
 	var release publicItem
 	for _, a := range apps.Public() {
-		if !home.CatalogueApp(a) || a.Unlisted {
+		if !CatalogueApp(a) || a.Unlisted {
 			continue
 		}
 		at := a.UpdatedAt

@@ -1,6 +1,7 @@
 package server
 
 import (
+	"mu/groups"
 	"mu/home"
 	"mu/internal/service"
 	"mu/service/alerts"
@@ -70,7 +71,7 @@ func registerServicePages(mux *http.ServeMux, specs []service.Spec) {
 		"flights":   flights.Handler,
 		"food":      food.Handler,
 		"forms":     forms.Handler,
-		"groups":    groupsHandler,
+		"groups":    groups.Handler,
 		"hazards":   hazards.Handler,
 		"images":    images.Handler,
 		"islam":     islam.Handler,

@@ -23,8 +23,8 @@ type DiscoveryMetadata struct {
 
 // PublicConsoleHTML renders an explicitly public, signed-out console page with
 // sharing metadata. Callers must not pass private or account-scoped content.
-func PublicConsoleHTML(title, body string, metadata *DiscoveryMetadata) string {
-	return discoveryHead(ConsoleHTML(title, body, nil), metadata)
+func PublicConsoleHTML(title, body string, metadata *DiscoveryMetadata, returnTo ...string) string {
+	return discoveryHead(ConsoleHTML(title, body, nil, returnTo...), metadata)
 }
 
 func discoveryHead(page string, m *DiscoveryMetadata) string {

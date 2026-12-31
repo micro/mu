@@ -1,4 +1,4 @@
-package server
+package site
 
 import (
 	"encoding/json"
@@ -19,7 +19,7 @@ func PricingHandler(w http.ResponseWriter, r *http.Request) {
 		pricingHandlerJSON(w, r)
 		return
 	}
-	if hostedWorkspace(r) && (r.Method == http.MethodGet || r.Method == http.MethodHead) {
+	if HostedWorkspace(r) && (r.Method == http.MethodGet || r.Method == http.MethodHead) {
 		if _, acc := auth.TrySession(r); acc != nil {
 			http.Redirect(w, r, "/account#subscription", http.StatusSeeOther)
 			return

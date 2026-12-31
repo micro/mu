@@ -54,14 +54,39 @@ func PageControls(description, tabs, controls string) string {
 	return body + `</div>`
 }
 
-func HomeViews(active string) string {
-	return ViewNavigation("Home views", active, []ViewLink{
-		{Key: "overview", Label: "Overview", URL: "/home"},
-		{Key: "feed", Label: "Feed", URL: "/home?view=feed"},
-		{Key: "apps", Label: "Apps", URL: "/home?view=apps"},
-		{Key: "library", Label: "Library", URL: "/home?view=library"},
-	}, false)
+// Home and Feed belong to Home in both sessions. The public Apps tab
+// opens discovery, while the personal tab opens the user's shortcuts.
+var homeTabs = []struct{ key, label, public, personal string }{
+	{"overview", "Overview", "/", "/home"},
+	{"feed", "Feed", "/?view=feed", "/home?view=feed"},
+	{"apps", "Apps", "/apps", "/home?view=apps"},
+	{"studio", "Studio", "/studio", ""},
+	{"kids", "Kids", "/?view=kids", ""},
+	{"library", "Library", "", "/home?view=library"},
 }
+
+func homeNavigation(active string, public bool) string {
+	label := "Home views"
+	if public {
+		label = "Public Home"
+	}
+	var links []ViewLink
+	for _, tab := range homeTabs {
+		path, name := tab.personal, tab.label
+		if public {
+			path = tab.public
+			if tab.key == "overview" {
+				name = "Home"
+			}
+		}
+		if path != "" {
+			links = append(links, ViewLink{tab.key, name, path})
+		}
+	}
+	return ViewNavigation(label, active, links, false)
+}
+
+func HomeViews(active string) string { return homeNavigation(active, false) }
 
 // AppViews separates personal use, discovery and the curated Kids experience.
 func AppViews(active string) string {

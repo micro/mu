@@ -8,19 +8,14 @@ import (
 	"strings"
 )
 
-// PublicHub uses the same tabs as the authenticated workspace. Discovery
-// destinations remain accessible by their URLs; Home only promotes daily use.
+// PublicHub wraps public pages in the shared Home navigation.
 func PublicHub(active, content string) string {
 	heading := ""
 	if active == "Home" {
+		active = "overview"
 		heading = `<div class="text-center"><h1 id="guest-home-title">Micro</h1><p class="text-muted">Your personal AI workspace</p></div>`
 	}
-	return `<div class="public-app-hub">` + heading + ViewNavigation("Public Home", active, []ViewLink{
-		{Key: "Home", Label: "Home", URL: "/"},
-		{Key: "Feed", Label: "Feed", URL: "/?view=feed"},
-		{Key: "Apps", Label: "Apps", URL: "/apps"},
-		{Key: "Kids", Label: "Kids", URL: "/?view=kids"},
-	}, false) + content + `</div>`
+	return `<div class="public-app-hub">` + heading + homeNavigation(strings.ToLower(active), true) + content + `</div>`
 }
 
 // ConsoleHTML is the single sparse shell, also used by authentication and legal pages.
@@ -38,7 +33,11 @@ func shellHTML(title, body string, acc *auth.Account, returnTo ...string) string
 		here = returnTo[0]
 	}
 	var trigger string
-	links := `<a href="/signup">Signup</a><a href="` + html.EscapeString(login) + `">Login</a>`
+	signup := "/signup"
+	if here == "/home?view=feed" || here == "/apps?view=kids" || here == "/apps" || here == "/studio" {
+		signup += "?redirect=" + url.QueryEscape(here)
+	}
+	links := `<a href="` + html.EscapeString(signup) + `">Signup</a><a href="` + html.EscapeString(login) + `">Login</a>`
 	if acc != nil {
 		trigger = `<button type="button" class="ask-trigger" data-ask-open aria-haspopup="dialog" aria-controls="micro-chat" aria-expanded="false" title="Ask Micro" aria-label="Ask Micro">` + lineIcon("M16 12a4 4 0 1 1-8 0 4 4 0 1 1 8 0M16 8v5.5c0 4.5 6 3.5 6-1.5a10 10 0 1 0-5 8.66") + `</button>`
 		links = `<details class="account-menu"><summary aria-label="Account menu" title="` + html.EscapeString(acc.ID) + `">` + Avatar(acc) + `</summary><div class="account-menu-links">` +
