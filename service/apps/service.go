@@ -324,6 +324,7 @@ var Spec = service.Spec{
 	Icon:        "apps.svg",
 	Card:        service.Glance(Preview),
 	Endpoints: map[string]service.Endpoint{
+		"SDK":         {Doc: "Discover the Micro app SDK before writing HTML. Omit arguments for runtime capabilities, pass service for methods and permissions, then add method for its contract and example."},
 		"Showcase":    {Doc: "This week’s free public app submissions, ranked by upvotes.", AppPermission: "View the public app showcase."},
 		"Submit":      {Doc: "Submit a free public Micro app you own by slug or an external HTTPS app URL in slug. Up to three submissions per day, resetting at midnight UTC.", Needs: service.Account, Writes: true, AppPermission: "Submit a free public Micro app or HTTPS link to this week’s Showcase."},
 		"Upvote":      {Doc: "Upvote an app in this week’s showcase or remove your vote.", Needs: service.Account, Writes: true, AppPermission: "Change your vote on one app in this week’s Showcase."},

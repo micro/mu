@@ -39,6 +39,8 @@ service Apps {
   rpc Read(AppReadRequest) returns (AppReadResponse);
   // Restore a saved version of your app immediately, including public copies. Confirm the change with the owner first. Disables automatic catalogue updates
   rpc Restore(RestoreRequest) returns (RestoreResponse);
+  // Discover the Micro app SDK before writing HTML. Omit arguments for runtime capabilities, pass service for methods and permissions, then add method for its contract and example.
+  rpc SDK(SDKRequest) returns (SDKResponse);
   // Find suitable existing public apps and your own private apps by name, slug, description or tag. Reuse a matching free app with apps_embed before building a new widget.
   rpc Search(AppSearchRequest) returns (AppSearchResponse);
   // Set an owned app to private, unlisted or public. Shares the app, not account data or credits. Returns its link and your public Apps page
@@ -289,6 +291,27 @@ message ResultEmbed {
 message ResultPoint {
   double lat = 1 [json_name = "Lat"];
   double lon = 2 [json_name = "Lon"];
+}
+
+message SDKMethod {
+  string name = 1 [json_name = "name"];
+  string access = 2 [json_name = "access"];
+  string permission = 3 [json_name = "permission"];
+  bool writes = 4 [json_name = "writes"];
+  int64 credits = 5 [json_name = "credits"];
+}
+
+message SDKRequest {
+  string service = 1 [json_name = "service", (mu.service.description) = "Service name. Omit to discover the runtime and supported services."];
+  string method = 2 [json_name = "method", (mu.service.description) = "Method name within the service. Include to get its TypeScript contract."];
+}
+
+message SDKResponse {
+  string runtime = 1 [json_name = "runtime"];
+  repeated string services = 2 [json_name = "services"];
+  repeated SDKMethod methods = 3 [json_name = "methods"];
+  string contract = 4 [json_name = "contract"];
+  string example = 5 [json_name = "example"];
 }
 
 message SavedApp {
