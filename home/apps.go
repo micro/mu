@@ -197,7 +197,7 @@ func discoveryCards(items []apps.Listing, csrf string, filtered bool) string {
 }
 
 func personalApps(owner string) string {
-	shortcuts := app.SectionCard("home-apps", "Shortcuts", "", launcher(owner))
+	shortcuts := app.SectionCard("home-apps", "Pinned", "", launcher(owner))
 	recent := app.SectionCard("home-recent", "Recently opened", "", `<div data-home-recent data-apps-only class="recent-list"></div><p data-home-no-recent class="text-muted">Apps you open on this device will appear here.</p>`)
 	actions := `<div class="form-actions">` + app.TextLink("All apps", "/apps") + app.TextLink("My apps", "/apps?view=mine") + `</div>`
 	return `<div class="home-launcher"><div data-home-library><div class="home-launcher-main">` + shortcuts + actions + `</div><div class="home-widgets">` + recent + `</div></div></div>`
