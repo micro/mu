@@ -264,7 +264,20 @@ func myApps(items []apps.SavedApp, csrf string) string {
 	}
 	for _, item := range items {
 		link := "/apps/" + html.EscapeString(url.PathEscape(item.Slug))
-		b.WriteString(`<div class="list-row"><div class="grow"><a class="record-title" href="` + link + `">` + html.EscapeString(item.Name) + `</a><div class="text-muted text-sm">Updated ` + app.TimeAgo(item.Updated) + `</div></div><div class="form-actions"><form method="post" action="/studio/continue">` + app.CSRFField(csrf) + `<input type="hidden" name="slug" value="` + html.EscapeString(item.Slug) + `"><button>Continue</button></form><a href="` + link + `/share">Publish</a>` + app.ActionLinks([]app.ViewLink{{Label: "Edit source", URL: link + "/edit"}, {Label: "Versions", URL: link + "/versions"}}) + `</div></div>`)
+		action := "Manage release"
+		switch item.Visibility {
+		case "Private", "":
+			action = "Publish"
+		case "Pending review":
+			action = "Review status"
+		case "Public":
+			action = "Manage listing"
+		}
+		summary := fmt.Sprintf("%s · %s · %d launches · %d credits earned", item.Visibility, item.Pricing, item.Launches, item.Earnings)
+		if len(item.ListingGaps) > 0 {
+			summary += " · Missing " + strings.Join(item.ListingGaps, ", ")
+		}
+		b.WriteString(`<div class="list-row"><img width="36" height="36" alt="" src="` + link + `/icon.svg?v=` + strconv.FormatInt(item.Updated.Unix(), 10) + `"><div class="grow"><a class="record-title" href="` + link + `">` + html.EscapeString(item.Name) + `</a><div class="text-muted text-sm">` + html.EscapeString(summary) + ` · Updated ` + app.TimeAgo(item.Updated) + `</div></div><div class="form-actions"><form method="post" action="/studio/continue">` + app.CSRFField(csrf) + `<input type="hidden" name="slug" value="` + html.EscapeString(item.Slug) + `"><button>Continue</button></form><a href="` + link + `/share">` + action + `</a>` + app.ActionLinks([]app.ViewLink{{Label: "Edit source", URL: link + "/edit"}, {Label: "Versions", URL: link + "/versions"}}) + `</div></div>`)
 	}
 	b.WriteString(`</section>`)
 	return b.String()
