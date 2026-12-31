@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"html"
 	"mu/agent"
+	"mu/agent/brief"
+	"mu/studio"
 
 	"mu/internal/app"
 	"mu/internal/auth"
@@ -77,13 +79,20 @@ func PublicHandler(w http.ResponseWriter, r *http.Request, hosted bool) {
 	}
 	tab := homeView(q.Get("view"), true)
 	view, target := tab.key, tab.personal
+	if view == "studio" {
+		target = "/studio"
+	}
 	if _, acc := auth.TrySession(r); acc != nil {
 		http.Redirect(w, r, target, http.StatusSeeOther)
 		return
 	}
+	if view == "overview" {
+		// The default login destination needs no return parameter.
+		target = ""
+	}
 	if r.URL.Query().Get("view") == "live" {
 		snap := publicHomeSnapshot("")
-		app.RespondJSON(w, map[string]string{"cards": snap.cards(), "today": snap.today(), "edition": snap.Edition.ID()})
+		app.RespondJSON(w, map[string]string{"cards": snap.cards(), "recent": snap.recent(), "edition": snap.Edition.ID()})
 		return
 	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
@@ -91,14 +100,14 @@ func PublicHandler(w http.ResponseWriter, r *http.Request, hosted bool) {
 	metadata := publicHomeMetadata(hosted)
 
 	title := "Micro · Home"
-	if view == "feed" {
-		title = "Micro · Feed"
+	if view != "overview" {
+		title = "Micro · " + tab.label
 		metadata.Title = title
 		if metadata.Canonical != "" {
-			metadata.Canonical += "?view=feed"
+			metadata.Canonical += "?view=" + view
 		}
 	}
-	fmt.Fprint(w, app.PublicConsoleHTML(title, publicHubHTML(view, publicDemoEnabled() && !origin.IsX402Host(r)), metadata, target))
+	fmt.Fprint(w, app.PublicConsoleHTML(title, publicHubHTML(r, view, publicDemoEnabled() && !origin.IsX402Host(r)), metadata, target))
 }
 
 // publicHomeMetadata describes only the public entry point, never a session
@@ -126,8 +135,10 @@ func publicHomeMetadata(hosted bool) *app.DiscoveryMetadata {
 	return m
 }
 
-func publicHubHTML(view string, demo bool) string {
+func publicHubHTML(r *http.Request, view string, demo bool) string {
 	switch view {
+	case "studio":
+		return app.PublicHub("Studio", studio.PublicPreview(r))
 	case "kids":
 		return app.PublicHub("Kids", KidsHTML(apps.Public(), false))
 	case "feed":
@@ -153,14 +164,15 @@ func guestStartHTML(tiles string, demo bool) string {
 </div>
 </section>`
 	}
-	return app.PublicHub("Home", `<div class="guest-start guest-workspace"><div class="guest-tools"><div class="section-card guest-ask"><div data-public-brief>`+snap.today()+`</div>`+assistant+`</div>`+
-		app.PreviewCard("guest-apps", "Apps", "/apps", tiles)+guestServicesHTML()+`</div>`+snap.cards()+`</div>`)
+	return app.PublicHub("Home", `<div class="guest-start guest-workspace"><div class="guest-tools"><div class="section-card guest-ask"><p class="home-summary" data-public-greeting>Hello, how can I help?</p>`+assistant+`</div>`+
+		snap.recent()+app.PreviewCard("guest-apps", "Apps", "/apps", tiles)+guestServicesHTML()+`</div>`+snap.cards()+`</div>`)
 }
 
 // PublicFeedHTML renders the public feed from public previews only.
 func PublicFeedHTML(posts []*news.Post, reading, videos, quotes, updates string) string {
 	headlines := guestNewsHTML(posts)
-	left := headlines + guestFeedCard("social", "Social", "/social", updates) + guestFeedCard("blog", "Blog", "/blog", reading)
+	edition, _ := brief.PublicEdition("")
+	left := (publicSnapshot{Edition: edition}).briefCard() + headlines + guestFeedCard("social", "Social", "/social", updates) + guestFeedCard("blog", "Blog", "/blog", reading)
 	right := guestFeedCard("markets", "Markets", "/markets", quotes) + guestFeedCard("video", "Video", "/video", videos)
 	content := feedColumns(left, right)
 	if left == "" && right == "" {

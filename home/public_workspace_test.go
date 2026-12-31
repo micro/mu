@@ -10,7 +10,7 @@ import (
 
 func TestGuestBriefSources(t *testing.T) {
 	s := publicSnapshot{Edition: brief.Entry{Text: "A < B", Material: "sensitive", Stories: []brief.Story{{Title: "News", Detail: "Details", Sources: []string{"javascript:alert(1)", "https://example.org/news"}}}}}
-	body := s.today()
+	body := s.briefCard()
 	if !strings.Contains(body, "A &lt; B") || !strings.Contains(body, "example.org/news") || strings.Contains(body, "javascript:") || strings.Contains(body, "sensitive") {
 		t.Fatal(body)
 	}
@@ -34,9 +34,9 @@ func TestGuestRequestScope(t *testing.T) {
 	}
 }
 
-func TestGuestGreetingWithoutEdition(t *testing.T) {
+func TestGuestFeedWithoutEdition(t *testing.T) {
 	s := publicSnapshot{Headlines: []publicItem{{Title: "Ta-Ha 20:78", URL: "/news?id=verse"}}}
-	if got := s.today(); !strings.Contains(got, "Hi, I’m Micro") || strings.Contains(got, "/news") {
+	if got := s.briefCard(); got != "" {
 		t.Fatal(got)
 	}
 }

@@ -2470,7 +2470,8 @@ body.root-conversation main:has(.assistant-workspace){padding:var(--space-3) var
 .guest-workspace .section-card-head{margin-bottom:10px}
 .guest-ask .demo-caption{font-size:.8125rem;color:var(--text-secondary);margin:8px 0}
 .guest-ask [data-demo-status]:empty{display:none}
-#guest-today{margin-bottom:12px;overflow-wrap:anywhere;line-height:1.45}
+[data-public-greeting]{margin:0 0 12px}
+#guest-today{overflow-wrap:anywhere;line-height:1.45}
 #guest-today details{margin-top:6px}
 #guest-today summary{cursor:pointer;font-size:.875rem}
 #guest-live{grid-column:2;grid-row:1;display:grid;gap:14px;min-width:0;overflow-wrap:anywhere}
@@ -2482,6 +2483,7 @@ body.root-conversation main:has(.assistant-workspace){padding:var(--space-3) var
 @media(max-width:760px){
  .guest-workspace{grid-template-columns:minmax(0,1fr)}
  .guest-tools{display:contents}
- #guest-live{grid-column:1;grid-row:3}
+ #guest-live{grid-column:1;grid-row:4}
+ .guest-tools:has(#guest-recent[hidden])+#guest-live{grid-row:3}
 
 }

@@ -10,7 +10,7 @@ var homeTabs = []homeTab{
 	{"overview", "Overview", "/", "/home"},
 	{"feed", "Feed", "/?view=feed", "/home?view=feed"},
 	{"apps", "Apps", "/?view=apps", "/home?view=apps"},
-	{"studio", "Studio", "/studio", ""},
+	{"studio", "Studio", "/?view=studio", ""},
 	{"kids", "Kids", "/?view=kids", "/home?view=kids"},
 	{"library", "Library", "", "/home?view=library"},
 }
@@ -40,7 +40,7 @@ func tabs(active string) string {
 
 func homeView(key string, public bool) homeTab {
 	for _, tab := range homeTabs {
-		if tab.key == key && tab.personal != "" && (!public || tab.public != "") {
+		if tab.key == key && ((public && tab.public != "") || (!public && tab.personal != "")) {
 			return tab
 		}
 	}

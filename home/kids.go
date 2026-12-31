@@ -143,10 +143,7 @@ func KidsHTML(public []*apps.App, signedIn bool) string {
 <div class="home-widgets">` + recent + catalogue + `</div></div></div>`
 	}
 	var b strings.Builder
-	b.WriteString(`<section class="guest-welcome" aria-labelledby="guest-kids-title">
-<h1 id="guest-kids-title">Play and learn.</h1>
-<p>Read a story, practise maths or solve a puzzle together. Pick a free activity to get started.</p>
-</section>
+	b.WriteString(`<h1 class="sr-only" id="guest-kids-title">Kids</h1>
 `)
 	b.WriteString(`<div class="guest-kids-grid">` + kidsPlayer(featured, false) + `<section class="launcher-section guest-apps" data-kids-catalogue aria-labelledby="guest-apps-title">
 <div class="guest-apps-heading"><h2 id="guest-apps-title">Kids apps</h2><a href="/apps?category=kids&amp;pricing=free">See all Kids apps</a></div>`)

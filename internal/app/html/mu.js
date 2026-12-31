@@ -2373,22 +2373,30 @@ document.addEventListener('click',function(event){var button=event.target.closes
 if (typeof document !== "undefined") {
 // Keep the edition stable while someone reads, types or follows up.
 (()=>{
- const brief=document.querySelector('[data-public-brief]');
- if(!brief)return;
+ const greeting=document.querySelector('[data-public-greeting]');
+ if(!greeting)return;
+ function greet(){
+   const hour=new Date().getHours();
+   const period=hour<12?'morning':hour<18?'afternoon':'evening';
+   greeting.textContent='Good '+period+', how can I help?';
+ }
+ greet();
  const form=document.querySelector('[data-demo-form]');
  let last=Date.now();
  async function refresh(){
-   if(document.hidden || Date.now()-last<300000 || !brief.isConnected)return;
+   if(document.hidden || Date.now()-last<300000 || !greeting.isConnected)return;
    last=Date.now();
+   greet();
    try{
      const response=await fetch('/?view=live',{redirect:'error',signal:AbortSignal.timeout(10000)});
      if(!response.ok)return;
      const data=await response.json();
      const live=document.getElementById('guest-live');
-     if(!live||!brief.isConnected)return;
+     if(!live||!greeting.isConnected)return;
      if(!live.contains(document.activeElement))live.outerHTML=data.cards;
-     if(brief.querySelector('details[open]')||brief.contains(document.activeElement)||form?.querySelector('textarea').value||form?.matches(':focus-within')||document.querySelector('[data-demo-responses] .turn'))return;
-     brief.innerHTML=data.today;
+     const recent=document.getElementById('guest-recent');
+     if(recent && data.recent && !recent.contains(document.activeElement))recent.outerHTML=data.recent;
+     if(form?.querySelector('textarea').value||form?.matches(':focus-within')||document.querySelector('[data-demo-responses] .turn'))return;
      if(form)form.dataset.edition=data.edition;
    }catch{/* Retain the last visible edition on network failure. */}
  }
