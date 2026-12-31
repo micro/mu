@@ -64,5 +64,5 @@ func publicPreview(prices map[string]PriceData) string {
 	if rows.Len() == 0 {
 		return ""
 	}
-	return `<table class="w-full" aria-label="Market prices in US dollars">` + rows.String() + `</table>`
+	return `<table class="w-full" aria-label="Market prices (USD)">` + rows.String() + `</table>`
 }
