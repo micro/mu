@@ -101,6 +101,14 @@ Count distinct owners with a paid order in market.db. Track repeat buyers, refun
 
 ## Publishing through an assistant
 
+For a free preview without signing in, connect to `https://micro.mu/mcp` and call `apps_preview`, or POST to `/api/v1/apps/preview`. Send a name and self-contained HTML (up to 256 KiB). The caller supplies the finished code. Micro returns `url` and `expires_at` without running a model.
+
+```json
+{"name":"Counter","html":"<button onclick='this.textContent=Number(this.textContent)+1'>0</button>"}
+```
+
+The unlisted link lasts 24 hours. Anyone with it can view the source and keep an independent private copy. Never include credentials or personal data. Use inline CSS and JavaScript. Previews have no Micro service bridge or persistent app storage. **Keep this app** returns you to the preview after signup or login. Confirm there to save the code to your account. Preview inputs and runtime state are discarded.
+
 With a Micro account, send existing HTML to apps_create. It defaults to private. Set public to true when the creator asks to publish, or change visibility later with apps_share. Both are free by default. AI generation through apps_build costs 100 credits and each apps_edit costs 10 credits. A build with two edits costs 120 credits.
 
 For a wallet without an account, call apps_publish on the configured x402 host via MCP or POST /api/v1/apps/publish. The default fee is $0.05 per durable unlisted app link. Payment does not add the app to the public catalogue or Showcase. No AI generation is included. Send finished HTML only, with no credentials or private data.

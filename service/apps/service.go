@@ -342,6 +342,7 @@ var Spec = service.Spec{
 		"Delete": {Writes: true, Destructive: true, Needs: service.Caller, Doc: "Permanently delete a free app you own. Administrators may also delete an operator-managed XYZ catalogue copy. First call apps_read and use its exact id, then obtain explicit confirmation and pass confirm=true. Paid, wallet-published and commerce-enabled apps cannot be deleted here."},
 
 		// Where an app comes from. Implemented in authoring.go.
+		"Preview": {Writes: true, Doc: "Host self-contained HTML for 24 hours without an account. Anyone with the link can run it and keep a private copy. Never include secrets or personal data. Inline scripts and styles only, no services or remote resources."},
 		"Publish": {Writes: true, Needs: service.Caller, Cost: quota.OpAppPublish, Doc: "Host self-contained HTML as an unlisted web app on the x402 host. Pay once with a wallet and receive a durable share link. Payment does not place the app in the public catalogue. With a Micro account use apps_create for free instead. Only publish content you have permission to share."},
 		"Create": {Writes: true, Doc: "Create an app — a small, self-contained HTML tool hosted here. Takes the HTML; apps_build writes it for you from a description" + authoringContract,
 			Cost: quota.OpAppCreate, Needs: service.Caller},
