@@ -137,6 +137,9 @@ func TestHomeAppDiscovery(t *testing.T) {
 		w := httptest.NewRecorder()
 		PublicHandler(w, req, false)
 		body := w.Body.String()
+		if strings.Contains(body, "Show all apps") || strings.Contains(body, `aria-label="Browse apps"`) {
+			t.Fatal("unnecessary filter for a free catalogue")
+		}
 		if w.Code != 200 || strings.Contains(body, "discover-private") || strings.Contains(body, `href="/apps/discover-public"`) != tc.found || !strings.Contains(body, `href="/?view=apps" aria-current="page"`) {
 			t.Errorf("wrong public discovery for %s %q: %d", tc.path, tc.query, w.Code)
 		}

@@ -30,7 +30,7 @@ func TestAndroidDownloadOnlyOffersStableReleaseAsset(t *testing.T) {
 		})
 	}
 }
-func TestDownloadPageAndRedirect(t *testing.T) {
+func TestDownloadRedirects(t *testing.T) {
 	old := currentAndroidRelease()
 	defer func() { androidDownload.Lock(); androidDownload.release = old; androidDownload.Unlock() }()
 	for _, available := range []bool{false, true} {
@@ -51,16 +51,8 @@ func TestDownloadPageAndRedirect(t *testing.T) {
 				}
 				continue
 			}
-			if w.Code != 200 {
-				t.Fatal(w.Code)
-			}
-			for _, text := range []string{"iPhone and iPad", "Micro Web", "Open Micro", "/developers", "/app/"} {
-				if !strings.Contains(w.Body.String(), text) {
-					t.Fatalf("missing %s", text)
-				}
-			}
-			if strings.Contains(w.Body.String(), ">Download for Android</a>") != available {
-				t.Fatal("installer advertised incorrectly")
+			if w.Code != 303 || w.Header().Get("Location") != "https://github.com/micro/mu/releases/latest" {
+				t.Fatal("missing release redirect")
 			}
 		}
 	}
@@ -95,34 +87,6 @@ func TestDesktopDownloadsOnlyUseExpectedReleaseAssets(t *testing.T) {
 			server.Close()
 			if err != nil || (got.Desktop[filename] != "") != strings.HasPrefix(host, "https://github.com/") {
 				t.Fatalf("%s %s: %v", filename, host, err)
-			}
-		}
-	}
-}
-
-func TestDownloadDevicePreference(t *testing.T) {
-	release := androidRelease{URL: "https://github.com/micro/mu/releases/download/v3/mu-android.apk", Desktop: map[string]string{
-		"mu-linux-amd64.deb": "https://github.com/micro/mu/releases/download/v3/mu-linux-amd64.deb",
-	}}
-	for _, tc := range []struct{ ua, want string }{
-		{"Linux x86_64", "Linux"},
-		{"Linux x86_64 Android", "Android"},
-		{"Macintosh Mobile", "iPhone and iPad"},
-		{"Macintosh", "Web"},
-		{"Linux arm64", "Web"},
-		{"", "Web"},
-	} {
-		page := downloadPage(tc.ua, release)
-		first, _, ok := strings.Cut(page, "</section>")
-		if !ok || !strings.Contains(first, "<h2>"+tc.want+"</h2>") {
-			t.Errorf("%q: wrong primary option %s", tc.ua, first)
-		}
-		if strings.Contains(page, "Other devices") || strings.Contains(page, "<details") {
-			t.Fatal("download options must be visible")
-		}
-		for _, target := range []string{"<h2>Web</h2>", "<h2>Android</h2>", "<h2>Linux</h2>", "<h2>iPhone and iPad</h2>", "<h2>Extensions</h2>", "/download/android", "mu-linux-amd64.deb"} {
-			if strings.Count(page, target) != 1 {
-				t.Errorf("%q: expected one link to %s", tc.ua, target)
 			}
 		}
 	}

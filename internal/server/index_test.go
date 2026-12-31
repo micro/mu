@@ -301,7 +301,7 @@ func TestPublicHomeSharingMetadata(t *testing.T) {
 
 func TestPublicPageIntroductions(t *testing.T) {
 	for path, handler := range map[string]http.HandlerFunc{
-		"/about": site.AboutHandler, "/developers": site.DevelopersHandler, "/download": site.DownloadHandler, "/pricing": site.PricingHandler, "/privacy": site.PrivacyHandler, "/status": app.StatusHandler,
+		"/about": site.AboutHandler, "/developers": site.DevelopersHandler, "/pricing": site.PricingHandler, "/privacy": site.PrivacyHandler, "/status": app.StatusHandler,
 		"/": IndexHandler, "/?view=feed": IndexHandler, "/?view=apps": IndexHandler, "/?view=studio": IndexHandler, "/?view=kids": IndexHandler,
 	} {
 		t.Run(path, func(t *testing.T) {

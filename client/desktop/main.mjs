@@ -231,7 +231,7 @@ else {
               window.loadURL(server.url + (view ? "?view=" + view : ""));
             },
             () => {
-              shell.openExternal("https://micro.mu/download").catch(() => {});
+              shell.openExternal("https://github.com/micro/mu/releases/latest").catch(() => {});
             },
           ),
         ),
