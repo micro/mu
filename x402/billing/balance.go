@@ -6,6 +6,7 @@ import (
 	"html"
 	"net/http"
 	neturl "net/url"
+	"regexp"
 	"strings"
 	"time"
 
@@ -257,6 +258,27 @@ func BalanceHandler(w http.ResponseWriter, r *http.Request) {
 // BalanceHandler — so a redirect away from them would send somebody from their
 // balance to their balance by way of a 303.
 
+// Only carry a local app slug through Stripe, never a caller-supplied URL.
+var topupSlug = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{1,48}[a-z0-9]$`)
+
+func topupApp(r *http.Request) string {
+	slug := r.URL.Query().Get("app")
+	if topupSlug.MatchString(slug) {
+		return slug
+	}
+	return ""
+}
+
+func withTopupApp(path, slug string) string {
+	if slug == "" {
+		return path
+	}
+	if strings.Contains(path, "?") {
+		return path + "&app=" + slug
+	}
+	return path + "?app=" + slug
+}
+
 func handleDepositPage(w http.ResponseWriter, r *http.Request) {
 	sess, _, err := auth.RequireSession(r)
 	if err != nil {
@@ -265,7 +287,12 @@ func handleDepositPage(w http.ResponseWriter, r *http.Request) {
 	}
 
 	var sb strings.Builder
-	sb.WriteString(`<p><a href="/account">Back to Account</a></p>` + `<div class="page-col settings-sections">`)
+	if slug := topupApp(r); slug != "" {
+		sb.WriteString(`<p><a href="/apps/` + slug + `">Back to app</a> · You’ll confirm your purchase after adding credits.</p>`)
+	} else {
+		sb.WriteString(`<p><a href="/account">Back to Account</a></p>`)
+	}
+	sb.WriteString(`<div class="page-col settings-sections">`)
 
 	if msg := r.URL.Query().Get("error"); msg != "" {
 		sb.WriteString(fmt.Sprintf(`<p class="text-error">%s</p>`, html.EscapeString(msg)))
@@ -296,7 +323,7 @@ func renderStripeDeposit(r *http.Request, userID, errMsg string) string {
 	sb.WriteString(`<hr class="hr-soft my-4">`)
 
 	sb.WriteString("<h4>One-time top-up</h4>")
-	sb.WriteString(`<form class="form" method="POST" action="/stripe/checkout">` + app.CSRFField(auth.CSRFToken(r)))
+	sb.WriteString(`<form class="form" method="POST" action="` + withTopupApp("/stripe/checkout", topupApp(r)) + `">` + app.CSRFField(auth.CSRFToken(r)))
 
 	// Preset quick-select buttons
 	sb.WriteString(`<div class="d-flex gap-2 mb-3 mt-2">`)
@@ -540,7 +567,7 @@ func handleStripeCheckout(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if err := r.ParseForm(); err != nil {
-		http.Redirect(w, r, "/account/topup?error=Invalid+form+submission", http.StatusSeeOther)
+		http.Redirect(w, r, withTopupApp("/account/topup?error=Invalid+form+submission", topupApp(r)), http.StatusSeeOther)
 		return
 	}
 
@@ -550,11 +577,11 @@ func handleStripeCheckout(w http.ResponseWriter, r *http.Request) {
 	fmt.Sscanf(amountStr, "%d", &dollars)
 
 	if dollars < 1 {
-		http.Redirect(w, r, "/account/topup?error=Please+enter+an+amount", http.StatusSeeOther)
+		http.Redirect(w, r, withTopupApp("/account/topup?error=Please+enter+an+amount", topupApp(r)), http.StatusSeeOther)
 		return
 	}
 	if dollars > maxTopupDollars {
-		http.Redirect(w, r, fmt.Sprintf("/account/topup?error=Maximum+top-up+is+$%d", maxTopupDollars), http.StatusSeeOther)
+		http.Redirect(w, r, withTopupApp(fmt.Sprintf("/account/topup?error=Maximum+top-up+is+$%d", maxTopupDollars), topupApp(r)), http.StatusSeeOther)
 		return
 	}
 
@@ -565,12 +592,16 @@ func handleStripeCheckout(w http.ResponseWriter, r *http.Request) {
 	baseURL := app.BaseURL(r)
 	successURL := baseURL + "/stripe/success?session_id={CHECKOUT_SESSION_ID}"
 	cancelURL := baseURL + "/account/topup"
+	if slug := topupApp(r); slug != "" {
+		successURL = withTopupApp(successURL, slug)
+		cancelURL = baseURL + "/apps/" + slug
+	}
 
 	// Create checkout session
 	checkoutURL, err := CreateCheckoutSession(sess.Account, amount, successURL, cancelURL)
 	if err != nil {
 		app.Log("stripe", "checkout error: %v", err)
-		content := `<div class="card"><h2>Payment Error</h2><p>Failed to create checkout session. Please try again.</p><p><a href="/account/topup" class="btn">Back</a></p></div>`
+		content := `<div class="card"><h2>Payment Error</h2><p>Failed to create checkout session. Please try again.</p><p><a href="` + withTopupApp("/account/topup", topupApp(r)) + `" class="btn">Back</a></p></div>`
 		w.WriteHeader(http.StatusInternalServerError)
 		app.Respond(w, r, app.Response{Title: "Payment Error", Description: "Checkout failed", HTML: content})
 		return
@@ -608,8 +639,17 @@ func handleStripeSuccess(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	body := `<p>Your credits will be added to your account shortly.</p>`
+	title, description := "Payment pending", "Payment has not been confirmed"
+	body := `<p>We couldn’t confirm this payment yet. Check your balance before trying again.</p>`
+	if slug := topupApp(r); slug != "" {
+		if settled {
+			http.Redirect(w, r, "/apps/"+slug, http.StatusSeeOther)
+			return
+		}
+		body += `<p><a href="/apps/` + slug + `">Back to app</a></p>`
+	}
 	if settled {
+		title, description = "Payment complete", "Credits added"
 		body = fmt.Sprintf(`<p>Your balance is now <strong>%d credits</strong>.</p>`,
 			Balance(account))
 	}
@@ -617,7 +657,7 @@ func handleStripeSuccess(w http.ResponseWriter, r *http.Request) {
 		` + body + `
 		<p><a href="/account" class="btn">View your balance</a></p>
 	</div>`
-	app.Respond(w, r, app.Response{Title: "Payment complete", Description: "Credits added", HTML: content})
+	app.Respond(w, r, app.Response{Title: title, Description: description, HTML: content})
 }
 
 // PricingItem is one billable operation and what it costs.

@@ -51,7 +51,7 @@ func TestDirectoryControlsAndEscaping(t *testing.T) {
 	r := httptest.NewRequest("GET", "/apps?tag=maths&sort=name", nil)
 	appDirectory(w, r, list, nil)
 	body := w.Body.String()
-	for _, want := range []string{`<h1>Apps</h1>`, "Browse publicly shared apps", "Apps you create are private by default.", `method="POST"`, `name="q"`, `name="sort"`, `class="card-grid app-directory-grid"`, `app-description text-secondary`, `&lt;b&gt;Maths&lt;/b&gt;`, `name="sort" value="name"`} {
+	for _, want := range []string{`<h1>Apps</h1>`, "Find tools for everyday tasks, learning and play.", `method="POST"`, `name="q"`, `name="sort"`, `class="card-grid app-directory-grid"`, `app-description text-secondary`, `&lt;b&gt;Maths&lt;/b&gt;`, `name="sort" value="name"`} {
 		if !strings.Contains(body, want) {
 			t.Fatal("missing", want)
 		}

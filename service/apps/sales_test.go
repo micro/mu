@@ -3,6 +3,7 @@ package apps
 import (
 	"errors"
 	"mu/internal/auth"
+	"mu/internal/quota"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -57,6 +58,17 @@ func TestPaidAccess(t *testing.T) {
 		if w := call("GET", path, false); strings.Contains(w.Body.String(), "private-content") {
 			t.Fatal(path)
 		}
+	}
+	previous := quota.Balance
+	defer func() { quota.Balance = previous }()
+	balance := 0
+	quota.Balance = func(string) int { return balance }
+	if page := call("GET", "", false).Body.String(); !strings.Contains(page, "/account/topup?app="+a.Slug) || strings.Contains(page, "/buy") {
+		t.Fatal("expected top-up")
+	}
+	balance = a.Price
+	if page := call("GET", "", false).Body.String(); !strings.Contains(page, "/buy") || charges != 0 {
+		t.Fatal("expected explicit purchase")
 	}
 	if _, e := ForkApp(a.Slug, "other-copy", buyer, "buyer"); e == nil {
 		t.Fatal("forked")

@@ -170,6 +170,9 @@ func appDirectory(w http.ResponseWriter, r *http.Request, list []*App, viewer *a
 		}
 	}
 	fmt.Fprintf(&b, `<input type="hidden" name="category" value="%s"></form>`, html.EscapeString(v.category))
+	if filters == "" && v.query == "" && field("author") == "" {
+		b.WriteString(`<nav class="mb-3" aria-label="Browse apps"><a href="/apps?pricing=free">Free</a> · <a href="/apps?pricing=paid">Paid</a> · <a href="/apps?category=kids">Kids</a></nav>`)
+	}
 	if v.category == "kids" && owner == "" {
 		kidsPath := "/?view=kids"
 		b.WriteString(`<p>Small apps for learning and play. <a href="` + kidsPath + `">Open Kids space</a>.</p>`)
@@ -221,7 +224,7 @@ func appDirectory(w http.ResponseWriter, r *http.Request, list []*App, viewer *a
 	}
 	body := b.String()
 	if viewer == nil {
-		body = app.PublicHub("Apps", `<section class="guest-welcome mb-4"><h1>Apps</h1><p>Browse publicly shared apps for learning, play and everyday tasks. Apps you create are private by default.</p></section>`+body)
+		body = app.PublicHub("Apps", `<section class="guest-welcome mb-4"><h1>Apps</h1><p>Find tools for everyday tasks, learning and play.</p></section>`+body)
 	}
 	app.Respond(w, r, app.Response{Title: "Apps", Description: "Your tools and activities", HTML: body})
 }

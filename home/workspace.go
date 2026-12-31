@@ -52,7 +52,7 @@ func launcher(owner string) string {
 	}
 	b.WriteString(`</div>`)
 	if len(shortcuts) == 0 && shortcutErr == nil {
-		b.WriteString(`<p data-home-empty class="text-muted">Pin apps from Explore to keep them here.</p>`)
+		b.WriteString(`<p data-home-empty class="text-muted"><a href="/apps">Explore apps</a> and pin your favourites here.</p>`)
 	}
 	b.WriteString(`<template data-home-app-tiles>` + tiles.String() + `</template>`)
 	return b.String()
