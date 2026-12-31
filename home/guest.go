@@ -107,7 +107,7 @@ func PublicHandler(w http.ResponseWriter, r *http.Request, hosted bool) {
 			metadata.Canonical += "?view=" + view
 		}
 	}
-	fmt.Fprint(w, app.PublicConsoleHTML(title, publicHubHTML(r, view, publicDemoEnabled() && !origin.IsX402Host(r)), metadata, target))
+	fmt.Fprint(w, app.PublicConsoleHTML(title, publicHubHTML(r, view, publicDemoEnabled() && !origin.IsX402Host(r), hosted), metadata, target))
 }
 
 // publicHomeMetadata describes only the public entry point, never a session
@@ -135,7 +135,7 @@ func publicHomeMetadata(hosted bool) *app.DiscoveryMetadata {
 	return m
 }
 
-func publicHubHTML(r *http.Request, view string, demo bool) string {
+func publicHubHTML(r *http.Request, view string, demo, hosted bool) string {
 	switch view {
 	case "studio":
 		return publicView("studio", studio.PublicPreview(r))
@@ -144,11 +144,12 @@ func publicHubHTML(r *http.Request, view string, demo bool) string {
 	case "feed":
 		return PublicFeedHTML(news.GetFeed(), blog.LatestPreview(""), guestVideoHTML(video.LatestVideos(2)), markets.PublicPreview(), social.UpdatesPreview())
 	default:
-		return guestStartHTML(PublicTiles(apps.Public()), demo)
+		public := apps.Public()
+		return guestStartHTML(PublicTiles(public), demo, studioShowcase(public, hosted))
 	}
 }
 
-func guestStartHTML(tiles string, demo bool) string {
+func guestStartHTML(tiles string, demo bool, showcase string) string {
 	snap := publicHomeSnapshot("")
 	assistant := `<section class="guest-assistant" aria-label="Ask Micro"><div class="form-actions"><a class="btn" href="/login">Login to ask Micro</a></div></section>`
 	if demo {
@@ -165,7 +166,7 @@ func guestStartHTML(tiles string, demo bool) string {
 </section>`
 	}
 	return publicView("overview", `<div class="guest-start guest-workspace"><div class="guest-tools"><div class="section-card guest-ask"><p class="home-summary" data-public-greeting>Hello, how can I help?</p>`+assistant+`</div>`+
-		snap.recent()+app.PreviewCard("guest-apps", "Apps", "/apps", tiles)+guestServicesHTML()+`</div>`+snap.cards()+`</div>`)
+		showcase+snap.recent()+app.PreviewCard("guest-apps", "Apps", "/apps", tiles)+guestServicesHTML()+`</div>`+snap.cards()+`</div>`)
 }
 
 // PublicFeedHTML renders the public feed from public previews only.
