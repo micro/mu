@@ -38,7 +38,7 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 	_, acc, err := auth.RequireSession(r)
 	if err != nil {
 		if r.Method == http.MethodGet && !r.URL.Query().Has("view") && !r.URL.Query().Has("retry") {
-			app.Respond(w, r, app.Response{Title: "Micro Studio", BodyClass: "studio-page", HTML: app.PublicHub("Studio", PublicPreview(r))})
+			http.Redirect(w, r, "/?view=studio", http.StatusSeeOther)
 			return
 		}
 		app.RedirectToLogin(w, r)
@@ -159,22 +159,19 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 	app.Respond(w, r, app.Response{Title: "Studio", BodyClass: "studio-page", HTML: body})
 }
 
-// PublicPreview renders the same public example on Home and direct Studio visits.
+// PublicPreview renders the interactive example for the public Studio tab.
 func PublicPreview(r *http.Request) string {
 	price := "This instance does not charge for builds."
 	if quota.Charging() {
 		price = "Each AI build costs " + strconv.Itoa(quota.OperationCost(quota.OpAppBuild)) + " credits. Connected services may cost extra."
 	}
-	title := "Create apps and agents."
+
 	offer := "Publish for free and share a link, or keep the app private."
 	if market.Enabled() {
 		offer = "Share it for free, sell it for a one-time price or charge credits for individual actions."
 	}
 	slug, tiles := apps.StudioPreview(r.Context())
-	return `<section class="studio-intro mb-4" aria-labelledby="guest-studio-title">
-<h1 class="sr-only" id="guest-studio-title">` + title + `</h1>
-<div class="form-actions"><a class="btn" href="/signup?redirect=%2Fstudio">Get started</a><a href="/pricing">Pricing</a><a href="/studio?view=requests">Request an app</a></div>
-</section>
+	return `<div class="form-actions mb-4"><a class="btn" href="/signup?redirect=%2Fstudio">Get started</a><a href="/pricing">Pricing</a><a href="/studio?view=requests">Request an app</a></div>
 <div class="guest-discover studio-story mb-4">
 <section class="record-card"><h2>1. Describe your idea</h2>
 <div class="studio-scene studio-prompt"><span>“Make a rhyming game for six-year-olds.”</span><span>“Show three words to choose from.”</span></div>

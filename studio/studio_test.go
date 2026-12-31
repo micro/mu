@@ -19,11 +19,12 @@ func TestStudioUsesPrivateAppBuilder(t *testing.T) {
 	r := httptest.NewRequest("GET", "/studio", nil)
 	w := httptest.NewRecorder()
 	Handler(w, r)
-	if w.Code != http.StatusOK || !strings.Contains(w.Body.String(), `href="/pricing"`) || !strings.Contains(w.Body.String(), `href="/signup?redirect=%2Fstudio"`) || strings.Contains(w.Body.String(), "request_key") {
-		t.Fatal("expected public Studio introduction without private builder")
+	if w.Code != http.StatusSeeOther || w.Header().Get("Location") != "/?view=studio" {
+		t.Fatal("expected public Studio tab")
 	}
-	if !strings.Contains(w.Body.String(), `id="guest-studio-title">Create apps and agents.</h1>`) || strings.Contains(w.Body.String(), "<blockquote>") {
-		t.Fatal("public Studio should introduce the product before the cards")
+	preview := PublicPreview(r)
+	if !strings.Contains(preview, `href="/pricing"`) || !strings.Contains(preview, `href="/signup?redirect=%2Fstudio"`) || strings.Contains(preview, "request_key") {
+		t.Fatal("expected preview without private builder")
 	}
 	for _, path := range []string{"/studio?view=apps", "/studio?view=builds", "/studio?view=agents", "/studio?view=workflows", "/studio?retry=private"} {
 		r = httptest.NewRequest("GET", path, nil)

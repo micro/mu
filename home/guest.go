@@ -138,9 +138,9 @@ func publicHomeMetadata(hosted bool) *app.DiscoveryMetadata {
 func publicHubHTML(r *http.Request, view string, demo bool) string {
 	switch view {
 	case "studio":
-		return app.PublicHub("Studio", studio.PublicPreview(r))
+		return publicView("studio", studio.PublicPreview(r))
 	case "kids":
-		return app.PublicHub("Kids", KidsHTML(apps.Public(), false))
+		return publicView("kids", KidsHTML(apps.Public(), false))
 	case "feed":
 		return PublicFeedHTML(news.GetFeed(), blog.LatestPreview(""), guestVideoHTML(video.LatestVideos(2)), markets.PublicPreview(), social.UpdatesPreview())
 	default:
@@ -164,7 +164,7 @@ func guestStartHTML(tiles string, demo bool) string {
 </div>
 </section>`
 	}
-	return app.PublicHub("Home", `<div class="guest-start guest-workspace"><div class="guest-tools"><div class="section-card guest-ask"><p class="home-summary" data-public-greeting>Hello, how can I help?</p>`+assistant+`</div>`+
+	return publicView("overview", `<div class="guest-start guest-workspace"><div class="guest-tools"><div class="section-card guest-ask"><p class="home-summary" data-public-greeting>Hello, how can I help?</p>`+assistant+`</div>`+
 		snap.recent()+app.PreviewCard("guest-apps", "Apps", "/apps", tiles)+guestServicesHTML()+`</div>`+snap.cards()+`</div>`)
 }
 
@@ -178,7 +178,7 @@ func PublicFeedHTML(posts []*news.Post, reading, videos, quotes, updates string)
 	if left == "" && right == "" {
 		content = `<p class="text-muted">No public updates yet. <a href="/services">Explore services</a></p>`
 	}
-	return app.PublicHub("Feed", `<div class="page-stack guest-start">`+content+`</div>`)
+	return publicView("feed", `<div class="page-stack guest-start">`+content+`</div>`)
 }
 
 // guestServicesHTML links to public information pages using their service

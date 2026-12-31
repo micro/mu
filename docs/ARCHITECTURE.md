@@ -160,7 +160,7 @@ private APIs to compensate for UI drift.
 
 ### Views and service data
 
-Each destination owns its view list and handlers. Use a Go file per view, with helpers as needed. Home declares public and personal links in `home/views.go`. The shared shell renders them. The public Studio tab at `/?view=studio` reuses the Studio preview. Signed-in visitors continue to `/studio`. Keep authorisation in the handlers, including POST requests.
+Each destination owns its view list and handlers. Use a Go file per view, with helpers as needed. Home declares public and personal links in `home/views.go`. The shared shell renders them. Guest visits to `/studio` redirect to the public preview at `/?view=studio`. The footer links to reference pages, each with one title and introduction. Signed-in visitors continue to `/studio`. Keep authorisation in the handlers, including POST requests.
 
 Keep service operations independent of the pages that compose them. Use the existing service contracts for actions. Share typed data before rendering cards, serialising client responses or generating AI summaries. For example, Events combines scoped calendar records in `events.Agenda`. Home uses cached provider data and reports freshness. Scheduled briefs request their own window. Guest Home uses public records only.
 
@@ -260,7 +260,7 @@ navigation. They do not define the hierarchy of the full runtime.
   avoids duplicate actions and each filter links directly to its owning service.
   Listing records does not start an inactive workspace.
 - Signed-out Home uses the same start page on hosted and self-hosted instances:
-  Micro and its tagline above Home, Feed, Apps, Studio and Kids tabs, an optional bounded
+  Home, Feed, Apps, Studio and Kids tabs above a short introduction for each view. Home shows Micro and its tagline, an optional bounded
   assistant, Recent above Apps, and public activity. Use local browser time for the greeting. Feed owns the public Brief card and its sources. Public information
   services open directly; private resources and paid calls retain their gates.
   The demo is enabled by default on the configured micro.mu origin only.
