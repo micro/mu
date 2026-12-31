@@ -165,11 +165,18 @@ func weatherLine(owner string) string {
 // Brief contains only the cached world summary; rendering never calls a model.
 func shortBrief() string {
 	entry, ok := brief.Latest()
-	line := entry.Text
 	if !ok {
 		return ""
 	}
-	return app.PreviewCard("home-brief", "Brief", "/brief?id="+entry.ID(), `<p class="home-summary">`+html.EscapeString(line)+`</p>`)
+	return briefCard("home-brief", entry)
+}
+
+func briefCard(id string, entry brief.Entry) string {
+	line := strings.TrimSpace(entry.Text)
+	if line == "" {
+		return ""
+	}
+	return app.PreviewCard(id, "Brief", "/brief?id="+entry.ID(), `<p class="home-summary">`+html.EscapeString(line)+`</p>`)
 }
 
 func overviewHTML(acc *auth.Account) string {

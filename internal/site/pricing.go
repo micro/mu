@@ -27,7 +27,7 @@ func PricingHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	var b strings.Builder
 	const free = `<section class="plan-section section-stack"><h2>What’s free?</h2>
-<p>Try free <a href="/?view=apps&amp;pricing=free">apps</a> and <a href="/?view=kids">Kids activities</a> without an account. Sign up to pin apps to Home, personalise your Feed, keep notes and manage your calendar.</p></section>`
+<p>Try free <a href="/?view=apps&amp;pricing=free">apps</a> and <a href="/?view=kids">Kids activities</a> without an account. Sign up to pin apps to Home, personalise your Feed, keep notes and manage events.</p></section>`
 	if !billing.PaymentsEnabled() {
 		b.WriteString(app.Column() + free + `<p><a href="/studio">Create an app in Studio</a>.</p></div>`)
 		app.Respond(w, r, app.Response{Title: "Pricing", Description: "There are no usage charges on this self-hosted instance.", HTML: b.String()})
@@ -47,10 +47,10 @@ func PricingHandler(w http.ResponseWriter, r *http.Request) {
 			b.WriteString(`<a class="btn" href="/signup?redirect=%2Faccount%2Ftopup">Get started</a>`)
 		}
 	}
-	b.WriteString(`</div></section>` + billing.MonthlyPricingHTML(r) + `</div><p class="text-muted">Monthly plans renew automatically; cancel any time. Choose which scheduled updates to enable.</p>`)
+	b.WriteString(`</div></section>` + billing.MonthlyPricingHTML(r) + `</div><p class="text-muted">Monthly plans renew automatically. Cancel any time. Choose which scheduled updates to enable.</p>`)
 	b.WriteString(free)
 	if billing.AppPlansAvailable() {
-		b.WriteString(`<section class="plan-section section-stack"><h2>One plan across your devices</h2><p>Starter and Pro include unlimited access to <a href="/apps?pricing=included">public paid apps by Micro</a>. Sign in with your account on each device. For a household, subscribe in <a href="/groups">Groups</a> and invite each person with their own account. Everyone gets the apps and keeps their own data.</p><p>App access lasts through the paid period, even if your credits run out. AI, paid tools, in-app purchases and independent creators’ apps are separate.</p></section>`)
+		b.WriteString(`<section class="plan-section section-stack"><h2>One plan across your devices</h2><p>Sign in on any device to use your plan. When a Micro app is marked as included, you can open it without spending credits. For a household, subscribe in <a href="/groups">Groups</a> and invite each person with their own account. Members share the plan and keep their own data.</p><p>App access lasts through the paid period, even if your credits run out. AI, paid tools, in-app purchases and independent creators’ apps are separate.</p></section>`)
 	}
 	b.WriteString(`<section class="plan-section section-stack"><h2>What do credits buy?</h2>
  <p>Use credits to ask Micro for help, build apps in <a href="/studio">Studio</a> or use paid features inside an app.</p>
@@ -61,7 +61,7 @@ func PricingHandler(w http.ResponseWriter, r *http.Request) {
 	if billing.CryptoConfigured() {
 		b.WriteString(`<p><a class="btn" href="/account/topup#crypto">Pay with crypto</a></p><p>Buy credits directly from your wallet with USDC on Base. 1 USDC = 100 credits.</p>`)
 	}
-	b.WriteString(`<section id="costs" class="plan-section section-stack"><h2>Additional costs and limits</h2><p>Paid tools such as web searches and directions add to the cost of a reply. You can keep using free features when your credits run out.</p><details class="disclosure"><summary>Usage details and limits</summary><p>You can also use services directly. Keeping notes and documents, managing your calendar, storing files and browsing published news, videos and market prices do not use credits.</p><p>Files includes ` + strconv.Itoa(files.MaxOwnerBytes/(1<<20)) + ` MiB per account, up to ` + strconv.Itoa(files.MaxBytes/(1<<20)) + ` MiB per file. The same file limits apply on every plan.</p><p><a href="/services">Explore services</a></p>` + billing.PricingTableHTML() + `</details></section>`)
+	b.WriteString(`<section id="costs" class="plan-section section-stack"><h2>Additional costs and limits</h2><p>Paid tools such as web searches and directions add to the cost of a reply. You can keep using free features when your credits run out.</p><details class="disclosure"><summary>Usage details and limits</summary><p>You can also use services directly. Keeping notes and documents, managing events, storing files and browsing published news, videos and market prices do not use credits.</p><p>Files includes ` + strconv.Itoa(files.MaxOwnerBytes/(1<<20)) + ` MiB per account, up to ` + strconv.Itoa(files.MaxBytes/(1<<20)) + ` MiB per file. The same file limits apply on every plan.</p><p><a href="/services">Explore services</a></p>` + billing.PricingTableHTML() + `</details></section>`)
 	b.WriteString(`<section class="plan-section section-stack"><h2>How can I charge for my app?</h2><p>Keep the app free to open and charge credits per request or per article. For timed access, offer a one-hour pass instead. You keep all credits to spend on Micro. They cannot be withdrawn.</p></section>
 <section class="plan-section section-stack"><h2>Who pays when I share an app?</h2><p>Publish your own HTML for free with a Micro account, directly or through a connected assistant. Sharing a free app leaves your credits and personal data private. If someone uses a paid service in your app, they sign in and use their own credits.</p><p>Choose Unlisted to share a free app with anyone who has its link, or Public to list it in the app directory. Unlisted links can be forwarded.</p></section>`)
 	if market.PlatformEnabled() {

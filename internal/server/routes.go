@@ -79,6 +79,7 @@ func authRequired() map[string]bool {
 		"/card/":       false, // Public — a service rendered at a glance
 		"/video":       false, // Public viewing, auth for interactive features
 		"/video/thumb": false, // Public — thumbnails for the public feed
+		"/brief":       false, // Only current public editions are readable without a session.
 		"/news":        false, // Public viewing, auth for search
 		"/chat":        false, // Public viewing, auth for chatting
 		// SASL inside the stream, with an access token — so no session is

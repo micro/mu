@@ -190,7 +190,6 @@ dd{margin:0 0 12px;overflow-wrap:anywhere}
 .guest-assistant h2{margin:0 0 12px;font-size:1.35rem}
 .guest-assistant .public-demo{margin:0;text-align:left}
 .guest-assistant .public-demo .demo-caption{text-align:left}
-.guest-assistant form{display:flex;gap:8px;align-items:flex-end;padding:4px;border:1px solid var(--border);border-radius:8px}
 .guest-apps-heading{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:8px 16px}
 .guest-apps-heading h2{font-size:1.125rem;margin:0}
 .guest-apps .launcher-grid{grid-template-columns:repeat(5,minmax(0,1fr));margin-top:12px}
@@ -1818,7 +1817,6 @@ button.link-button:hover{background:transparent;color:#555}
 @media(min-width:901px){.directory-list.tools-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 
 .public-demo{width:100%;margin-top:20px;text-align:center}
-.public-demo textarea{flex:1;min-width:0;min-height:var(--control-height);max-height:calc(var(--workspace-height,100dvh)/2);margin:0;padding:calc((var(--control-height) - 24px)/2) 8px;border:0;background:transparent;resize:none;box-sizing:border-box;font:inherit;font-size:var(--reading-size);line-height:1.5}
 .public-demo .demo-caption{text-align:center;font-size:.8rem;color:var(--text-muted);margin:8px 0 0}
 .public-demo .turn{padding:16px 0;border-bottom:1px solid var(--border)}
 .public-demo .request{font-weight:500;margin-bottom:8px;white-space:pre-wrap;overflow-wrap:anywhere}
@@ -2104,10 +2102,10 @@ body>.page>header{background:var(--surface-raised)}
 .home-launcher .home-presence{display:block;max-width:100%;min-height:24px;margin:0 0 6px;padding:0;border:0;background:transparent;color:#464646;box-shadow:none;text-align:left;white-space:normal;overflow-wrap:anywhere;font:inherit;font-size:clamp(1rem,1.4vw,1.125rem);font-weight:400;line-height:1.45}
 .home-launcher .home-presence:hover{color:var(--text-primary)}
 .home-ask #command-form{margin:0}
-.home-ask .composer,.home-launcher .ask-home-trigger{width:100%;box-sizing:border-box;padding:4px;border:1px solid transparent;border-radius:var(--card-radius);background:var(--surface);color:inherit}
+:is(.home-ask,.guest-assistant) .composer,.home-launcher .ask-home-trigger{width:100%;box-sizing:border-box;padding:4px;border:1px solid transparent;border-radius:var(--card-radius);background:var(--surface);color:inherit}
 .home-launcher .ask-home-trigger{margin:0;text-align:left;padding:14px}
-.home-ask .composer:focus-within{border-color:var(--field-focus)}
-.home-ask .composer textarea{padding:11px 10px;min-height:44px;max-height:28dvh;line-height:22px;font-size:16px;box-shadow:none;resize:none;box-sizing:border-box}
+:is(.home-ask,.guest-assistant) .composer:focus-within{border-color:var(--field-focus)}
+:is(.home-ask,.guest-assistant) .composer textarea{padding:11px 10px;min-height:44px;max-height:28dvh;line-height:22px;font-size:16px;box-shadow:none;resize:none;box-sizing:border-box}
 .home-ask .composer button,.home-exchange-actions button{display:grid;place-items:center;min-width:44px;min-height:44px;padding:0;margin:0;color:inherit;background:transparent;box-shadow:none;border:0}
 .home-ask .composer #send{font-size:1.3rem;border-radius:calc(var(--card-radius) - var(--composer-inset));color:white;background:#222}
 .home-ask .composer:has(textarea:placeholder-shown) #send:not(:disabled){display:none}
@@ -2335,10 +2333,6 @@ details:not(.account-menu):not(.runtime-more):not(.action-menu):not(.collection-
 /* Hosted visitor walkthrough */
 .guest-start>.guest-apps-heading{align-items:center}
 .guest-start h1{margin:0}
-.guest-start .guest-assistant form{display:flex;align-items:center;padding:6px;background:var(--surface-raised)}
-.guest-start .guest-assistant textarea{flex:1;min-width:0}
-.guest-start .guest-assistant textarea:focus-visible{box-shadow:inset 0 0 0 1px var(--field-focus)}
-.guest-start .guest-assistant button{flex:none}
 .guest-start #guest-news .collection-list{padding:0}
 .guest-start #guest-news .collection-item{padding:10px 0}
 .guest-start #guest-news .collection-item:first-child{padding-top:0}
@@ -2472,9 +2466,6 @@ body.root-conversation main:has(.assistant-workspace){padding:var(--space-3) var
 .guest-ask .demo-caption{font-size:.8125rem;color:var(--text-secondary);margin:8px 0}
 .guest-ask [data-demo-status]:empty{display:none}
 [data-public-greeting]{margin:0 0 12px}
-#guest-today{overflow-wrap:anywhere;line-height:1.45}
-#guest-today details{margin-top:6px}
-#guest-today summary{cursor:pointer;font-size:.875rem}
 #guest-live{grid-column:2;grid-row:1;display:grid;gap:14px;min-width:0;overflow-wrap:anywhere}
 #guest-live .collection-title{white-space:normal}
 @media(min-width:761px){

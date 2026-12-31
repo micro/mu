@@ -178,29 +178,6 @@ func publicRows(rows []publicItem) string {
 	}
 	return b.String()
 }
-func (s publicSnapshot) briefCard() string {
-	e := s.Edition
-	if strings.TrimSpace(e.Text) == "" {
-		return ""
-	}
-	var b strings.Builder
-	b.WriteString(`<div id="guest-today"><p class="home-summary">` + html.EscapeString(e.Text) + `</p><small class="text-muted">World brief · ` + e.Written.UTC().Format("2 Jan 15:04 UTC") + `</small>`)
-	if len(e.Stories) > 0 {
-		b.WriteString(`<details><summary>Read more</summary>`)
-		for _, story := range e.Stories {
-			b.WriteString("<p><strong>" + html.EscapeString(story.Title) + "</strong> " + html.EscapeString(story.Detail) + "</p>")
-			for _, src := range story.Sources {
-				u, err := url.Parse(src)
-				if err == nil && u.Hostname() != "" && u.User == nil && (u.Scheme == "http" || u.Scheme == "https") {
-					b.WriteString(`<a rel="noreferrer" href="` + html.EscapeString(src) + `">` + html.EscapeString(u.Hostname()) + `</a> `)
-				}
-			}
-		}
-		b.WriteString("</details>")
-	}
-	return app.SectionCard("guest-brief", "Brief", "", b.String()+"</div>")
-}
-
 func (s publicSnapshot) recent() string {
 	if len(s.Recent) == 0 {
 		return `<div id="guest-recent" hidden></div>`
