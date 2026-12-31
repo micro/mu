@@ -9,6 +9,7 @@ import (
 	"mu/internal/api"
 	"mu/internal/app"
 	"mu/internal/auth"
+	"mu/internal/site"
 	"mu/service/apps"
 	host402 "mu/x402"
 	"net/http"
@@ -41,7 +42,7 @@ func TestHouseholdInstallationBrowser(t *testing.T) {
 		case "/session":
 			host402.SessionHandler(w, api.CredentialRequest(r))
 		case "/developers":
-			DevelopersHandler(w, r)
+			site.DevelopersHandler(w, r)
 		case "/invite":
 			account.InviteHandler(w, r)
 		default:

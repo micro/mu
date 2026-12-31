@@ -1,18 +1,16 @@
 package server
 
 import (
+	"mu/internal/site"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
-	"time"
 
 	"mu/internal/auth"
-	"mu/internal/quota"
+
 	"mu/internal/thread"
 	"mu/service/apps"
-	"mu/service/news"
-	"mu/service/video"
 )
 
 func TestLandingHomeAndLegacyConversationRoutes(t *testing.T) {
@@ -33,6 +31,7 @@ func TestLandingHomeAndLegacyConversationRoutes(t *testing.T) {
 		location string
 	}{
 		{"/", false, 200, ""}, {"/", true, 303, "/home"},
+		{"/?view=kids", true, 303, "/apps?view=kids"}, {"/?view=kids", false, 200, ""},
 		{"/?view=feed", true, 303, "/home?view=feed"}, {"/?view=feed", false, 200, ""},
 		{"/?session=" + th.ID, true, 303, "/agent/micro?session=" + th.ID},
 		{"/?continue=" + th.ID, true, 303, "/agent/micro?session=" + th.ID},
@@ -47,7 +46,13 @@ func TestLandingHomeAndLegacyConversationRoutes(t *testing.T) {
 		if w.Code != tc.code || w.Header().Get("Location") != tc.location {
 			t.Fatalf("%s: %d %q", tc.path, w.Code, w.Header().Get("Location"))
 		}
-		if !tc.signed && (!strings.Contains(w.Body.String(), `href="/signup">Signup</a>`) || !strings.Contains(w.Body.String(), `href="/about"`)) {
+		signup := "/signup"
+		if tc.path == "/?view=feed" {
+			signup += "?redirect=%2Fhome%3Fview%3Dfeed"
+		} else if tc.path == "/?view=kids" {
+			signup += "?redirect=%2Fapps%3Fview%3Dkids"
+		}
+		if !tc.signed && (!strings.Contains(w.Body.String(), `href="`+signup+`">Signup</a>`) || !strings.Contains(w.Body.String(), `href="/about"`)) {
 			t.Fatal("landing lacks signup or About navigation")
 		}
 	}
@@ -87,54 +92,6 @@ func TestPublicStartPageMatchesAcrossInstallations(t *testing.T) {
 				if out.Code != http.StatusForbidden {
 					t.Fatalf("disabled public demo POST: %d", out.Code)
 				}
-			}
-		})
-	}
-}
-
-func TestGuestServiceShortcuts(t *testing.T) {
-	oldEnabled := quota.Enabled
-	t.Cleanup(func() { quota.Enabled = oldEnabled })
-	for _, tc := range []struct {
-		name, key        string
-		metered, weather bool
-	}{
-		{"free provider", "", true, true},
-		{"unmetered instance", "test-key", false, true},
-		{"metered provider", "test-key", true, false},
-	} {
-		t.Run(tc.name, func(t *testing.T) {
-			t.Setenv("GOOGLE_API_KEY", tc.key)
-			quota.Enabled = func() bool { return tc.metered }
-			body := guestServicesHTML()
-			for _, path := range []string{"/news", "/video", "/web", "/markets", "/social", "/islam", "/maps", "/services"} {
-				if !strings.Contains(body, `href="`+path+`"`) {
-					t.Errorf("missing public shortcut %s", path)
-				}
-			}
-			if strings.Count(body, "<a ") != 9 { // Eight shortcuts plus the directory link.
-				t.Fatal("expected eight public services and one directory link")
-			}
-			paths := []string{"/islam", "/maps", "/markets", "/news", "/social", "/video"}
-			if tc.weather {
-				paths = append(paths, "/weather")
-			} else {
-				paths = append([]string{"/blog"}, paths...)
-			}
-			paths = append(paths, "/web")
-			last := -1
-			for _, path := range paths {
-				pos := strings.Index(body, `href="`+path+`"`)
-				if pos <= last {
-					t.Errorf("service shortcut %s missing or out of alphabetical order", path)
-				}
-				last = pos
-			}
-			if strings.Contains(body, `href="/weather"`) != tc.weather {
-				t.Fatalf("wrong guest Weather shortcut for %s", tc.name)
-			}
-			if strings.Contains(body, "Choose a location") {
-				t.Fatal("guest services must not show an empty weather card")
 			}
 		})
 	}
@@ -239,9 +196,9 @@ func TestHostedWorkspaceEntryPoints(t *testing.T) {
 	}{
 		{"/", "text/html", "", IndexHandler, 200},
 		{"/?view=kids", "text/html", "", IndexHandler, 200},
-		{"/pricing", "text/html", "", PricingHandler, 200},
-		{"/pricing", "application/json", "", PricingHandler, 200},
-		{"/about", "text/html", "", AboutHandler, 200},
+		{"/pricing", "text/html", "", site.PricingHandler, 200},
+		{"/pricing", "application/json", "", site.PricingHandler, 200},
+		{"/about", "text/html", "", site.AboutHandler, 200},
 	} {
 		req := httptest.NewRequest(http.MethodGet, "https://micro.mu"+tc.path, nil)
 		req.Header.Set("Accept", tc.accept)
@@ -297,45 +254,6 @@ func TestHostedWorkspaceBehindReverseProxy(t *testing.T) {
 	IndexHandler(w, req)
 	if w.Code != http.StatusOK || !strings.Contains(w.Body.String(), "public-app-hub") {
 		t.Fatal("configured hosted origin must show the public hub behind a reverse proxy")
-	}
-}
-
-func TestGuestFeedContent(t *testing.T) {
-	now := time.Now()
-	posts := []*news.Post{
-		nil,
-		{Title: "Unsafe link", URL: "javascript:alert(1)", Category: "Invalid", PostedAt: now.Add(-time.Minute)},
-		{Title: "Crypto lead", URL: "https://www.coindesk.com/lead", Category: "Crypto", PostedAt: now.Add(-time.Hour)},
-		{Title: "Crypto second", URL: "https://coindesk.com/second", Category: "Crypto", PostedAt: now.Add(-2 * time.Hour)},
-		{Title: "Crypto third", URL: "https://coindesk.com/third", Category: "Crypto", PostedAt: now.Add(-3 * time.Hour)},
-		{Title: "Crypto fourth", URL: "https://coindesk.com/fourth", Category: "Crypto", PostedAt: now.Add(-4 * time.Hour)},
-		{Title: "<b>Headline</b>", ID: "a&b", URL: "https://example.com/story", Category: "World", PostedAt: now.Add(-30 * time.Minute)},
-		{Title: "Tech lead", URL: "https://tech.example/story", Category: "Tech", PostedAt: now.Add(-3 * time.Hour)},
-		{Title: "UK lead", URL: "https://uk.example/story", Category: "UK", PostedAt: now.Add(-2 * time.Hour)},
-		{Title: "Old headline", URL: "https://old.example/news", Category: "Politics", PostedAt: now.Add(-48 * time.Hour)},
-		{Title: "Undated headline", URL: "https://unknown.example/news", Category: "Finance"},
-		{Title: "Future headline", URL: "https://future.example/news", Category: "Dev", PostedAt: now.Add(time.Hour)},
-	}
-	body := guestNewsHTML(posts)
-	if strings.Count(body, `class="collection-item"`) != 4 || !strings.Contains(body, `href="/news?id=a%26b"`) || !strings.Contains(body, "&lt;b&gt;Headline&lt;/b&gt;") || !strings.Contains(body, "example.com") {
-		t.Fatalf("invalid public news preview: %s", body)
-	}
-	for _, excluded := range []string{"Unsafe link", "Crypto second", "Crypto third", "Crypto fourth", "Old headline", "Undated headline", "Future headline"} {
-		if strings.Contains(body, excluded) {
-			t.Fatalf("unbalanced or stale news preview: %s", body)
-		}
-	}
-	for _, included := range []string{"Crypto lead", "Tech lead", "UK lead"} {
-		if !strings.Contains(body, included) {
-			t.Fatalf("missing %s: %s", included, body)
-		}
-	}
-	body = guestVideoHTML([]*video.Result{nil, {ID: "invalid", Title: "Invalid video"}, {ID: "abcdefghijk", Title: "<b>Video</b>", Channel: "<channel>"}})
-	if !strings.Contains(body, `href="/video?id=abcdefghijk"`) || !strings.Contains(body, `src="/video/thumb?id=abcdefghijk"`) || !strings.Contains(body, "&lt;b&gt;Video&lt;/b&gt;") || strings.Contains(body, "Invalid video") || strings.Contains(body, "<channel>") {
-		t.Fatalf("invalid public video preview: %s", body)
-	}
-	if guestFeedCard("video", "Video", "/video", " ") != "" {
-		t.Fatal("empty previews must be omitted")
 	}
 }
 

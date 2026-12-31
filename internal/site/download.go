@@ -1,4 +1,4 @@
-package server
+package site
 
 import (
 	"context"
@@ -31,7 +31,7 @@ var androidDownload struct {
 var downloadOnce sync.Once
 
 // Refresh outside page requests: opening the landing never waits on GitHub.
-func startDownloadRefresh() {
+func StartDownloadRefresh() {
 	downloadOnce.Do(func() {
 		go func() {
 			client := &http.Client{Timeout: 10 * time.Second}

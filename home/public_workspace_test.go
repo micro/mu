@@ -1,4 +1,4 @@
-package server
+package home
 
 import (
 	"mu/agent/brief"

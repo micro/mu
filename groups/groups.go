@@ -1,4 +1,4 @@
-package server
+package groups
 
 import (
 	"fmt"
@@ -23,9 +23,9 @@ import (
 	"mu/x402/billing"
 )
 
-func groupsHandler(w http.ResponseWriter, r *http.Request) {
+func Handler(w http.ResponseWriter, r *http.Request) {
 	if r.URL.Query().Get("join") != "" {
-		groupJoinHandler(w, r)
+		JoinHandler(w, r)
 		return
 	}
 	_, acc, err := auth.RequireSession(r)
@@ -364,7 +364,7 @@ func groupAgentPicker(scope string, encrypted bool) string {
 	}
 	return s + `<option value="none">None</option></select></label>`
 }
-func groupJoinHandler(w http.ResponseWriter, r *http.Request) {
+func JoinHandler(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "private, no-store")
 	id := r.URL.Query().Get("id")
 	_, acc := auth.TrySession(r)

@@ -244,7 +244,13 @@ func feedHTML(snapshot overviewSnapshot, owner string) string {
 	if left.Len() == 0 || right.Len() == 0 {
 		return `<div class="page-stack">` + left.String() + right.String() + `</div>`
 	}
-	return `<div class="page-stack"><div class="dashboard-columns feed-columns"><div class="page-stack">` + left.String() + `</div><div class="page-stack">` + right.String() + `</div></div></div>`
+	return `<div class="page-stack">` + feedColumns(left.String(), right.String()) + `</div>`
+}
+func feedColumns(left, right string) string {
+	if left == "" || right == "" {
+		return `<div class="page-stack">` + left + right + `</div>`
+	}
+	return `<div class="dashboard-columns feed-columns"><div class="page-stack">` + left + `</div><div class="page-stack">` + right + `</div></div>`
 }
 
 func agentsCard(owner string) string {

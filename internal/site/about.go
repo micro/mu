@@ -1,4 +1,4 @@
-package server
+package site
 
 // What Micro does and the software behind it.
 //
@@ -21,7 +21,7 @@ func AboutHandler(w http.ResponseWriter, r *http.Request) {
 	if onion := os.Getenv("TOR_ONION"); onion != "" {
 		tor = `<a href="http://` + html.EscapeString(onion) + `">Tor</a>`
 	}
-	if hostedWorkspace(r) && (r.Method == http.MethodGet || r.Method == http.MethodHead) {
+	if HostedWorkspace(r) && (r.Method == http.MethodGet || r.Method == http.MethodHead) {
 		app.Respond(w, r, app.Response{
 			Title:       "About",
 			Description: "A personal workspace for apps, AI assistants, email and calendars.",

@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"mu/internal/site"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -176,7 +177,7 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 		case "/tools":
 			api.ServiceToolsPageHandler(w, r)
 		case "/about":
-			AboutHandler(w, r)
+			site.AboutHandler(w, r)
 		case "/docs":
 			docs.Handler(w, r)
 		case "/files":

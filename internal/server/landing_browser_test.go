@@ -3,6 +3,8 @@ package server
 import (
 	"context"
 	"fmt"
+	"mu/home"
+	"mu/internal/site"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -82,7 +84,7 @@ func TestLandingCanvasBrowser(t *testing.T) {
 						{ID: "story-2", Title: "Researchers share new findings on the night sky", URL: "https://science.example/science", Category: "Tech", PostedAt: time.Now().Add(-2 * time.Hour)},
 						{ID: "story-3", Title: "Community library opens its doors to readers", URL: "https://library.example/library", Category: "World", PostedAt: time.Now().Add(-3 * time.Hour)},
 					}
-					preview := guestFeedHTML(guestNewsHTML(posts), `<article class="preview-entry"><h3><a href="/blog/post?id=fixture">A story worth reading</a></h3><p>See what is new in the workspace today.</p></article>`, "", `<p>Market update</p>`, `<article class="preview-entry"><p>A short update from the community.</p></article>`)
+					preview := home.PublicFeedHTML(posts, `<article class="preview-entry"><h3><a href="/blog/post?id=fixture">A story worth reading</a></h3><p>See what is new in the workspace today.</p></article>`, "", `<p>Market update</p>`, `<article class="preview-entry"><p>A short update from the community.</p></article>`)
 					fmt.Fprint(w, app.ConsoleHTML("Micro · Home", preview, nil))
 					return
 				}
@@ -99,13 +101,13 @@ func TestLandingCanvasBrowser(t *testing.T) {
 		case "/x402":
 			x402.AboutHandler(w, r)
 		case "/developers":
-			DevelopersHandler(w, r)
+			site.DevelopersHandler(w, r)
 		case "/about":
 			r.Host = "micro.mu"
-			AboutHandler(w, r)
+			site.AboutHandler(w, r)
 		case "/pricing":
 			r.Host = "micro.mu"
-			PricingHandler(w, r)
+			site.PricingHandler(w, r)
 		case "/mu.js":
 			w.Header().Set("Content-Type", "text/javascript")
 			http.ServeFile(w, r, "../app/html/mu.js")
@@ -136,9 +138,10 @@ func TestLandingCanvasBrowser(t *testing.T) {
 		if (!nav) return false;
 		const tabs = [...nav.querySelectorAll('a')];
 		const active = tabs.filter(a => a.getAttribute('aria-current') === 'page');
-		const onStart = location.pathname==='/' || location.pathname==='/apps';
-		return tabs.map(a=>a.textContent).join(' ')==='Home Feed Apps Kids' &&
+		const onStart = location.pathname==='/' || location.pathname==='/apps' || location.pathname==='/studio';
+		return tabs.map(a=>a.textContent).join(' ')==='Home Feed Apps Studio Kids' &&
 			active.length === (onStart ? 1 : 0) &&
+            new Set(tabs.map(a=>a.offsetTop)).size===1 &&
 			nav.scrollWidth <= nav.clientWidth + 1 &&
 			tabs.every(a => {
 				const style = getComputedStyle(a);
@@ -176,10 +179,10 @@ func TestLandingCanvasBrowser(t *testing.T) {
       document.querySelector('footer a[href="/about"]') &&
       ![...document.querySelectorAll('header a, nav a, footer a')].some(a=>a.hostname==='heymicro.org'||a.hostname.endsWith('.heymicro.org')) &&
       document.querySelector('#guest-home-title').textContent==='Micro' &&
-      [...document.querySelectorAll('.public-app-hub>.view-tabs a')].map(a=>a.textContent).join(' ')==='Home Feed Apps Kids' &&
+      [...document.querySelectorAll('.public-app-hub>.view-tabs a')].map(a=>a.textContent).join(' ')==='Home Feed Apps Studio Kids' &&
 						document.documentElement.scrollWidth <= innerWidth &&
 						!document.querySelector('header a[href="/pricing"]') && [...document.querySelectorAll('footer a')].map(a=>a.getAttribute('href')).join(' ')==='/about /pricing /studio /developers /download /privacy /status' &&
-						!document.querySelector('.view-tabs a[href="/studio"]') && !document.querySelector('.view-tabs a[href="/x402"]') &&
+						!!document.querySelector('.view-tabs a[href="/studio"]') && !document.querySelector('.view-tabs a[href="/x402"]') &&
 						!document.querySelector('footer a[href="/install"]') &&
 						!document.querySelector('.home-story');
 				})()`, nil),
@@ -263,7 +266,7 @@ func TestLandingCanvasBrowser(t *testing.T) {
                   document.querySelectorAll('.guest-discover > .record-card').length === 3 &&
                   !!document.querySelector('.guest-welcome a[href="/signup?redirect=%2Fagents"]') &&
                   document.documentElement.scrollWidth <= innerWidth`, nil, chromedp.WithPollingTimeout(3*time.Second)),
-				chromedp.Navigate(server.URL+"/studio"),
+				chromedp.Click(`.view-tabs a[href="/studio"]`, chromedp.ByQuery),
 				chromedp.WaitVisible("#guest-studio-title", chromedp.ByQuery),
 				chromedp.Poll(publicTabContrast, nil, chromedp.WithPollingTimeout(3*time.Second)),
 				chromedp.Click(`.studio-rhyme input[value="3"]`, chromedp.ByQuery),
@@ -278,7 +281,7 @@ func TestLandingCanvasBrowser(t *testing.T) {
                         !!intro?.querySelector('#guest-studio-title') && cards.length === 3 &&
                         intro.getBoundingClientRect().bottom < cards[0].getBoundingClientRect().top;
                 })()`, nil),
-				chromedp.Poll(`!document.querySelector('.public-app-hub > .view-tabs a[aria-current="page"]')`, nil),
+				chromedp.Poll(`!!document.querySelector('.public-app-hub > .view-tabs a[href="/studio"][aria-current="page"]')`, nil),
 				chromedp.Poll(`getComputedStyle(document.body).backgroundColor === 'rgb(255, 255, 255)' && getComputedStyle(document.querySelector('.record-card')).backgroundColor === 'rgb(255, 255, 255)' && document.documentElement.scrollWidth <= innerWidth`, nil),
 				chromedp.Click(`footer a[href="/about"]`, chromedp.ByQuery),
 				chromedp.WaitVisible(`main a[href="/install"]`, chromedp.ByQuery),

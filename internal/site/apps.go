@@ -1,4 +1,4 @@
-package server
+package site
 
 import (
 	"html"
@@ -10,10 +10,10 @@ import (
 	"mu/internal/service"
 )
 
-// appIntroduction only handles the front door of an app. Resource URLs,
+// AppIntroduction only handles the front door of an app. Resource URLs,
 // forms, JSON requests and protocols continue through their normal handlers.
 // Public information services open their real pages, never an introduction.
-func appIntroduction(w http.ResponseWriter, r *http.Request, protected bool) bool {
+func AppIntroduction(w http.ResponseWriter, r *http.Request, protected bool) bool {
 	if r.Method != http.MethodGet || r.URL.RawQuery != "" || app.WantsJSON(r) || app.SendsJSON(r) {
 		return false
 	}

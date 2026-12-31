@@ -10,6 +10,8 @@ import (
 	"bytes"
 	_ "embed"
 	"encoding/json"
+	"mu/groups"
+	"mu/internal/site"
 	host402 "mu/x402"
 	"mu/x402/billing"
 	"net/http"
@@ -232,10 +234,10 @@ func staticSuffixes() []string {
 
 // registerRoutes attaches every handler to the default mux.
 func registerRoutes() {
-	startDownloadRefresh()
+	site.StartDownloadRefresh()
 	registerServicePages(http.DefaultServeMux, service.Specs())
-	http.HandleFunc("/download", DownloadHandler)
-	http.HandleFunc("/download/", DownloadHandler)
+	http.HandleFunc("/download", site.DownloadHandler)
+	http.HandleFunc("/download/", site.DownloadHandler)
 	http.HandleFunc("/whitepaper.pdf", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/pdf")
 		http.ServeContent(w, r, "whitepaper.pdf", time.Time{}, bytes.NewReader(whitepaperPDF))
@@ -362,19 +364,19 @@ func registerRoutes() {
 	// Every MCP directory submission asks for a privacy policy URL, and this
 	// instance runs a mail server — so there is real correspondence to account
 	// for, not just a formality.
-	http.HandleFunc("/privacy", PrivacyHandler)
+	http.HandleFunc("/privacy", site.PrivacyHandler)
 	// Every way in, on one page. See contact.go.
-	http.HandleFunc("/contact", ContactHandler)
-	http.HandleFunc("/connect", ContactHandler)
+	http.HandleFunc("/contact", site.ContactHandler)
+	http.HandleFunc("/connect", site.ContactHandler)
 	http.HandleFunc("/checkin", agent.CheckinHandler)
-	// And the same list as a file a phone will save. See VCardHandler.
-	http.HandleFunc("/contact.vcf", VCardHandler)
+	// And the same list as a file a phone will save. See site.VCardHandler.
+	http.HandleFunc("/contact.vcf", site.VCardHandler)
 	// And what it is, for somebody who has not worked it out from the page they
 	// landed on. See about.go.
-	http.HandleFunc("/about", AboutHandler)
+	http.HandleFunc("/about", site.AboutHandler)
 	// And what it costs, which was a 404 while three comments described the page
 	// that rendered it. See pricing.go.
-	http.HandleFunc("/pricing", PricingHandler)
+	http.HandleFunc("/pricing", site.PricingHandler)
 
 	// first-run setup wizard (open only until an admin exists)
 	http.HandleFunc("/setup", setup.Handler)
@@ -486,7 +488,7 @@ func registerRoutes() {
 	// The money actions. account/ owns them because it owns the ledger.
 	http.HandleFunc("/wallet/", billing.BalanceHandler)
 	http.HandleFunc(imageproxy.Path, imageproxy.Handler)
-	http.HandleFunc("/join", groupJoinHandler)
+	http.HandleFunc("/join", groups.JoinHandler)
 	http.HandleFunc("/forms/view", forms.PublicHandler)
 	http.HandleFunc("/forms/submit", forms.SubmissionHandler)
 	http.HandleFunc("/forms/received", forms.ReceivedHandler)
@@ -668,7 +670,7 @@ func registerRoutes() {
 	http.HandleFunc(api.RESTPrefix, publicRESTHandler)
 
 	// Product operations have separate routes; runtime tools never switch by token.
-	http.HandleFunc("/developers", DevelopersHandler)
+	http.HandleFunc("/developers", site.DevelopersHandler)
 	http.HandleFunc("/x402", host402.AboutHandler)
 
 	http.HandleFunc("/tools", api.ServiceToolsPageHandler)

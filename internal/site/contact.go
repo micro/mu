@@ -1,4 +1,4 @@
-package server
+package site
 
 // How to reach the assistant.
 //
