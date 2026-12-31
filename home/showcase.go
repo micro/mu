@@ -29,12 +29,14 @@ func featuredApps(items []apps.Listing) string {
 .mu-feature strong,.mu-feature span{max-width:55%;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .mu-feature small{letter-spacing:.14em;text-transform:uppercase;font-size:11px;font-weight:bold}
 .mu-feature em{font:600 14px system-ui;background:white;color:#151827;border-radius:24px;padding:9px 16px;margin-top:16px}
-.mu-shelf{margin:20px 0;min-width:0}
-.mu-shelf h2{font-size:19px;margin-bottom:8px}
-.mu-tile{flex:0 0 138px;display:grid;gap:5px;align-content:start;color:inherit;overflow-wrap:anywhere}
-.mu-tile img{width:64px;height:64px;border-radius:14px;margin-bottom:4px}
-.mu-tile small{opacity:.78}
-@media(max-width:520px){.mu-feature{flex-basis:94%;min-height:212px}.mu-feature span{font-size:14px}.mu-feature img{width:21%;right:10%}.mu-tile{flex-basis:110px}}
+.mu-shelf{margin:16px 0;min-width:0}
+.mu-shelf h2{font-size:16px;margin:0 0 5px}
+.mu-shelf .mu-strip{padding-bottom:4px}
+.mu-tile{flex:0 0 164px;display:grid;grid-template-columns:28px minmax(0,1fr);column-gap:9px;align-content:center;min-height:48px;color:inherit;font-size:14px;line-height:1.35;overflow-wrap:anywhere}
+.mu-tile img{grid-row:1/3;align-self:center;width:28px;height:28px;object-fit:contain;border-radius:6px}
+.mu-tile strong{font-weight:600;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.mu-tile small{font-size:12px;opacity:.78}
+@media(max-width:520px){.mu-feature{flex-basis:94%;min-height:212px}.mu-feature span{font-size:14px}.mu-feature img{width:21%;right:10%}.mu-tile{flex-basis:142px}}
 </style><div class="mu-strip" role="region" aria-label="New apps" tabindex="0">`)
 	for i, v := range items[:min(3, len(items))] {
 		fmt.Fprintf(&b, `<a class="mu-feature" href="/apps/%s"><small>New apps · %02d</small><strong>%s</strong><span>%s</span><em>Open · %s</em>`, html.EscapeString(url.PathEscape(v.OpenSlug)), i+1, html.EscapeString(v.Name), html.EscapeString(v.Description), html.EscapeString(v.Price))
