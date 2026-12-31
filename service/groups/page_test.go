@@ -45,13 +45,13 @@ func TestGroupSpacePagesAndActions(t *testing.T) {
 	}
 	base := "/groups?id=" + g.ID
 	memberPage := httptest.NewRecorder()
-	Handler(memberPage, request(member, "GET", base+"&tab=settings", nil))
+	PageHandler(memberPage, request(member, "GET", base+"&tab=settings", nil))
 	if strings.Contains(memberPage.Body.String(), "Delete group</button>") {
 		t.Fatal("member shown owner deletion control")
 	}
 	for _, tab := range []string{"", "details", "events", "agents", "members", "budget", "settings"} {
 		w := httptest.NewRecorder()
-		Handler(w, request(owner, "GET", base+"&tab="+tab, nil))
+		PageHandler(w, request(owner, "GET", base+"&tab="+tab, nil))
 		if w.Code != 200 || !strings.Contains(w.Body.String(), "Studio &amp; friends") {
 			t.Fatalf("tab %q: %d %s", tab, w.Code, w.Body.String())
 		}
@@ -85,37 +85,37 @@ func TestGroupSpacePagesAndActions(t *testing.T) {
 		}
 	}
 	failedFund := httptest.NewRecorder()
-	Handler(failedFund, request(member, "POST", base, url.Values{"id": {g.ID}, "action": {"fund"}, "amount": {"1"}}))
+	PageHandler(failedFund, request(member, "POST", base, url.Values{"id": {g.ID}, "action": {"fund"}, "amount": {"1"}}))
 	if !strings.Contains(failedFund.Body.String(), "<h2>Budget</h2>") {
 		t.Fatal("failed funding left Settings")
 	}
 	w := httptest.NewRecorder()
-	Handler(w, request("", "GET", base, nil))
+	PageHandler(w, request("", "GET", base, nil))
 	if w.Code == 200 {
 		t.Fatal("guest read group")
 	}
 	w = httptest.NewRecorder()
-	Handler(w, request("", "GET", base+"&join=1", nil))
+	PageHandler(w, request("", "GET", base+"&join=1", nil))
 	if w.Code != 200 {
 		t.Fatal("invite landing unavailable signed out")
 	}
 	w = httptest.NewRecorder()
-	Handler(w, request(member, "POST", base, url.Values{"id": {g.ID}, "action": {"event"}, "title": {"Private"}, "when": {"2030-10-18T08:00"}, "zone": {"Europe/London"}}))
+	PageHandler(w, request(member, "POST", base, url.Values{"id": {g.ID}, "action": {"event"}, "title": {"Private"}, "when": {"2030-10-18T08:00"}, "zone": {"Europe/London"}}))
 	if len(events.List(group.Scope(g.ID))) != 0 {
 		t.Fatal("member created schedule without admin permission")
 	}
 	w = httptest.NewRecorder()
-	Handler(w, request(owner, "POST", base, url.Values{"id": {g.ID}, "action": {"event"}, "title": {"Team call"}, "when": {"2030-10-18T08:00"}, "zone": {"Europe/London"}}))
+	PageHandler(w, request(owner, "POST", base, url.Values{"id": {g.ID}, "action": {"event"}, "title": {"Team call"}, "when": {"2030-10-18T08:00"}, "zone": {"Europe/London"}}))
 	if w.Code != 303 || len(events.List(group.Scope(g.ID))) != 1 || len(events.List(owner)) != 0 {
 		t.Fatal("event not isolated to group", w.Code, w.Body.String())
 	}
 	w = httptest.NewRecorder()
-	Handler(w, request(member, "POST", base, url.Values{"id": {g.ID}, "action": {"conversation"}, "name": {"Launch"}, "agent": {"none"}}))
+	PageHandler(w, request(member, "POST", base, url.Values{"id": {g.ID}, "action": {"conversation"}, "name": {"Launch"}, "agent": {"none"}}))
 	if w.Code != 303 || !strings.Contains(w.Header().Get("Location"), "/chat?id=group_") {
 		t.Fatal("could not create conversation", w.Code, w.Body.String())
 	}
 	w = httptest.NewRecorder()
-	Handler(w, request(member, "POST", base, url.Values{"id": {g.ID}, "action": {"conversation"}, "name": {"Secret"}, "agent": {"foreign-agent"}}))
+	PageHandler(w, request(member, "POST", base, url.Values{"id": {g.ID}, "action": {"conversation"}, "name": {"Secret"}, "agent": {"foreign-agent"}}))
 	cs, _ := group.Conversations(g.ID, member)
 	if len(cs) != 2 {
 		t.Fatal("foreign agent admitted")

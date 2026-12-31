@@ -45,6 +45,17 @@ func publicDemoEnabled() bool {
 // PublicHandler serves the public views of Home and resumes signed-in sessions.
 func PublicHandler(w http.ResponseWriter, r *http.Request, hosted bool) {
 	w.Header().Set("Cache-Control", "private, no-store")
+	q := r.URL.Query()
+	conversation := q.Get("session") != "" || q.Get("continue") != "" || q.Get("agent") != ""
+	if !conversation && q.Get("view") == "apps" && (r.Method == http.MethodGet || r.Method == http.MethodPost) {
+		_, acc := auth.TrySession(r)
+		if acc != nil && r.Method == http.MethodGet {
+			http.Redirect(w, r, discoveryURL(true, r.URL.Query().Get("pricing")), http.StatusSeeOther)
+			return
+		}
+		appsView(w, r, acc)
+		return
+	}
 	if r.Method == http.MethodPost {
 		if _, acc := auth.TrySession(r); acc == nil {
 			if !publicDemoEnabled() || origin.IsX402Host(r) {
@@ -56,7 +67,7 @@ func PublicHandler(w http.ResponseWriter, r *http.Request, hosted bool) {
 		}
 	}
 	auth.SetCSRFCookie(w, r)
-	if r.Method == http.MethodPost || r.URL.Query().Get("session") != "" || r.URL.Query().Get("continue") != "" || r.URL.Query().Get("agent") != "" {
+	if r.Method == http.MethodPost || conversation {
 		agent.ConsoleHandler(w, r)
 		return
 	}
@@ -70,7 +81,7 @@ func PublicHandler(w http.ResponseWriter, r *http.Request, hosted bool) {
 	case "feed":
 		target = "/home?view=feed"
 	case "kids":
-		target = "/apps?view=kids"
+		target = "/home?view=kids"
 	}
 	if _, acc := auth.TrySession(r); acc != nil {
 		if target == "" {
@@ -152,7 +163,7 @@ func guestStartHTML(tiles string, demo bool) string {
 </section>`
 	}
 	return app.PublicHub("Home", `<div class="guest-start guest-workspace"><div class="guest-tools"><div class="section-card guest-ask"><div data-public-brief>`+snap.today()+`</div>`+assistant+`</div>`+
-		app.SectionCard("guest-apps", `<a class="card-head-link" href="/apps?pricing=free">Free apps</a>`, "/apps", `<div class="preview-rows">`+tiles+`</div>`)+guestServicesHTML()+`</div>`+snap.cards()+`</div>`)
+		app.PreviewCard("guest-apps", "Apps", "/apps", tiles)+guestServicesHTML()+`</div>`+snap.cards()+`</div>`)
 }
 
 // PublicFeedHTML renders the public feed from public previews only.

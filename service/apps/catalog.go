@@ -314,7 +314,7 @@ func serveCatalog(w http.ResponseWriter, r *http.Request, fetch catalogFetch) {
 			if !e.discoverable() {
 				continue
 			}
-			fmt.Fprintf(&b, `<article class="record-card app-directory-card"><div class="directory-heading"><img class="directory-icon" width="32" height="32" alt="" src="data:image/svg+xml;base64,%s"><h2 class="m-0">%s</h2></div>%s`, base64.StdEncoding.EncodeToString([]byte(e.Icon)), html.EscapeString(e.Name), appDescription(e.Description))
+			fmt.Fprintf(&b, `<article class="record-card app-directory-card"><div class="directory-heading"><img class="directory-icon" width="32" height="32" alt="" src="data:image/svg+xml;base64,%s"><h2 class="m-0">%s</h2></div>%s`, base64.StdEncoding.EncodeToString([]byte(e.Icon)), html.EscapeString(e.Name), DescriptionHTML(e.Description))
 			if e.Requirements != "" {
 				fmt.Fprintf(&b, `<p class="text-muted">%s</p>`, html.EscapeString(e.Requirements))
 			}

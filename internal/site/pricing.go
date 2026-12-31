@@ -27,7 +27,7 @@ func PricingHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	var b strings.Builder
 	const free = `<section class="plan-section section-stack"><h2>What’s free?</h2>
-<p>Try free <a href="/apps?pricing=free">apps</a> and <a href="/?view=kids">Kids activities</a> without an account. Sign up to pin apps to Home, personalise your Feed, keep notes and manage your calendar.</p></section>`
+<p>Try free <a href="/?view=apps&amp;pricing=free">apps</a> and <a href="/?view=kids">Kids activities</a> without an account. Sign up to pin apps to Home, personalise your Feed, keep notes and manage your calendar.</p></section>`
 	if !billing.PaymentsEnabled() {
 		b.WriteString(app.Column() + `<h1>Pricing</h1>` + free + `<p>No usage charges on this self-hosted instance. <a href="/studio">Create an app in Studio</a>.</p></div>`)
 		app.Respond(w, r, app.Response{Title: "Pricing", HTML: b.String()})

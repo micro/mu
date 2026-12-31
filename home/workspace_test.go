@@ -46,7 +46,7 @@ func TestWorkspaceKeepsOwnedAppsInRecentTemplate(t *testing.T) {
 		t.Fatal("an owned but unpinned app appeared on Home")
 	}
 	empty := workspace("workspace-empty-owner", "Assistant")
-	if strings.Contains(empty, "workspace-free") || !strings.Contains(empty, `href="/apps">Explore apps</a>`) {
+	if strings.Contains(empty, "workspace-free") || !strings.Contains(empty, `href="/home?view=apps#explore">Explore apps</a>`) {
 		t.Fatal("empty collection is not isolated")
 	}
 	if !strings.Contains(empty, `id="home-recent"`) || strings.Contains(empty, `id="home-recent" hidden`) || !strings.Contains(empty, `data-home-no-recent`) {
@@ -164,7 +164,7 @@ func TestEmptyHomeDoesNotSuggestUntrustedPublicApps(t *testing.T) {
 	if strings.Contains(body, `href="/apps/shopping-list"`) ||
 		strings.Contains(body, `href="/apps/meal-planner"`) ||
 		strings.Contains(body, `href="/apps/learning-companion"`) ||
-		!strings.Contains(body, `href="/apps">Explore apps</a>`) {
+		!strings.Contains(body, `href="/home?view=apps#explore">Explore apps</a>`) {
 		t.Fatal("Home should offer a hint rather than automatically suggest untrusted, paid or private apps")
 	}
 }

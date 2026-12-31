@@ -108,3 +108,59 @@ func TestHomeAppAndLibraryViews(t *testing.T) {
 		}
 	}
 }
+
+func TestHomeAppDiscovery(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	const owner = "discovery-owner"
+	auth.SetAccountForTest(&auth.Account{ID: owner, Approved: true})
+	defer auth.RemoveAccountForTest(owner)
+	for _, slug := range []string{"discover-public", "discover-private"} {
+		if _, err := apps.CreateApp(owner, slug, slug, "", "", "<p>Test</p>", "", 0, slug == "discover-public"); err != nil {
+			t.Fatal(err)
+		}
+		defer apps.DeleteApp(slug)
+	}
+	for _, tc := range []struct {
+		path, query string
+		found       bool
+	}{
+		{"/?view=apps", "", true},
+		{"/?view=apps&pricing=paid", "", false},
+		{"/?view=apps&pricing=free", "DISCOVER PUBLIC", true},
+		{"/?view=apps", "missing", false},
+	} {
+		req := httptest.NewRequest("GET", tc.path, nil)
+		if tc.query != "" {
+			req = httptest.NewRequest("POST", tc.path, strings.NewReader(url.Values{"q": {tc.query}}.Encode()))
+			req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		}
+		w := httptest.NewRecorder()
+		PublicHandler(w, req, false)
+		body := w.Body.String()
+		if w.Code != 200 || strings.Contains(body, "discover-private") || strings.Contains(body, `href="/apps/discover-public"`) != tc.found || !strings.Contains(body, `href="/?view=apps" aria-current="page"`) {
+			t.Errorf("wrong public discovery for %s %q: %d", tc.path, tc.query, w.Code)
+		}
+	}
+}
+
+func TestLegacyKidsHomeLinks(t *testing.T) {
+	const owner = "kids-home-redirect"
+	auth.SetAccountForTest(&auth.Account{ID: owner, Approved: true})
+	defer auth.RemoveAccountForTest(owner)
+	session, err := auth.CreateSession(owner)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer auth.EndSession(session.Token)
+	for _, target := range []string{"/?view=kids", "/home?view=kids"} {
+		r := httptest.NewRequest("GET", "/apps?view=kids", nil)
+		if target == "/home?view=kids" {
+			r.AddCookie(&http.Cookie{Name: "session", Value: session.Token})
+		}
+		w := httptest.NewRecorder()
+		AppPage(w, r)
+		if w.Code != 303 || w.Header().Get("Location") != target {
+			t.Fatal(w.Code, w.Header().Get("Location"))
+		}
+	}
+}

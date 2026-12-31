@@ -188,12 +188,12 @@ func introduction(r *http.Request) string {
 <p>Try a round here. In Studio, test your draft privately and ask for easier words or a new level.</p></section>
 <section class="record-card"><h2>3. Publish and share</h2>
 <div class="studio-scene studio-poster"><span aria-hidden="true">Aa</span><strong>Rhyme Time</strong><small>Reading · Ages 5–7</small></div>
-<p>` + offer + `</p><p>List it in <a href="/apps">Apps</a>. Families can pin it to Home and use the same link after you update it.</p></section>
+<p>` + offer + `</p><p>List it in <a href="/?view=apps">Apps</a>. Families can pin it to Home and use the same link after you update it.</p></section>
 </div>` + showcaseCard(slug, tiles)
 }
 
 func showcaseCard(slug string, items []apps.StudioTile) string {
-	link, label := "/apps", "Explore apps"
+	link, label := "/?view=apps", "Explore apps"
 	if slug != "" {
 		link, label = "/apps/"+url.PathEscape(slug), "View Showcase"
 	}

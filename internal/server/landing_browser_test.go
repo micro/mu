@@ -171,7 +171,7 @@ func TestLandingCanvasBrowser(t *testing.T) {
 				chromedp.Poll(`(() => {
 					const appIcon = document.querySelector('.public-app-hub .launcher-tile img');
 					return appIcon?.naturalWidth > 0 &&
-						!!document.querySelector('.public-app-hub a[href="/apps?pricing=free"]') &&
+						!!document.querySelector('#guest-apps h4 a[href="/apps"]') &&
 						!!document.querySelector('header a[href="/login"]') &&
       !document.querySelector('.guest-start a[href="/signup"]') &&
       document.querySelector('header a[href="/signup"]').textContent==='Signup' &&
@@ -202,6 +202,7 @@ func TestLandingCanvasBrowser(t *testing.T) {
  const assistant=box('.guest-ask'),apps=box('#guest-apps'),examples=box('#guest-live'),services=box('#guest-services');
  const tiles=[...document.querySelectorAll('#guest-services .service-shortcuts>a')];
  return !document.querySelector('#guest-news,#guest-blog') && document.querySelector('[data-demo-form] textarea').value==='' &&
+ Math.abs(box('#guest-apps .launcher-tile img').left-box('#guest-services .service-icon').left)<2 &&
  tiles.length===8 && document.querySelectorAll('#guest-apps .launcher-tile').length===8 && tiles.every(a=>a.querySelector('img').naturalWidth>0) &&
  document.documentElement.scrollWidth<=innerWidth && apps.top>=assistant.bottom && services.top>=apps.bottom &&
  (innerWidth>760?examples.left>=apps.right:examples.top>=apps.bottom&&services.top>=examples.bottom)
@@ -249,16 +250,16 @@ func TestLandingCanvasBrowser(t *testing.T) {
 				t.Fatalf("Home %dpx, x402 %dpx: %v", homeWidth, walletWidth, err)
 			}
 			if err := chromedp.Run(ctx,
-				chromedp.Click(`.view-tabs a[href="/apps"]`, chromedp.ByQuery),
-				chromedp.WaitVisible(`.view-tabs a[href="/apps"][aria-current="page"]`, chromedp.ByQuery),
+				chromedp.Click(`.view-tabs a[href="/?view=apps"]`, chromedp.ByQuery),
+				chromedp.WaitVisible(`.view-tabs a[href="/?view=apps"][aria-current="page"]`, chromedp.ByQuery),
 				chromedp.Poll(publicTabContrast, nil, chromedp.WithPollingTimeout(3*time.Second)),
 				chromedp.Evaluate(hubWidth, &appsWidth),
 				chromedp.WaitVisible(`.app-directory-form input[type=search]`, chromedp.ByQuery),
 				chromedp.Poll(`!!document.querySelector('main > .public-app-hub:first-child > .view-tabs:first-child + .guest-welcome h1') && document.querySelectorAll('main h1').length === 1 && document.documentElement.scrollWidth <= innerWidth && document.querySelector('.view-tabs').scrollWidth <= document.querySelector('.view-tabs').clientWidth`, nil, chromedp.WithPollingTimeout(3*time.Second)),
-				chromedp.Click(`nav[aria-label="Browse apps"] a[href="/apps?pricing=free"]`, chromedp.ByQuery),
-				chromedp.WaitVisible(`.app-directory-form a[href="/apps"]`, chromedp.ByQuery),
+				chromedp.Click(`nav[aria-label="Browse apps"] a[href="/?view=apps&pricing=free"]`, chromedp.ByQuery),
+				chromedp.WaitVisible(`.app-directory-form a[href="/?view=apps"]`, chromedp.ByQuery),
 				chromedp.NavigateBack(),
-				chromedp.WaitVisible(`nav[aria-label="Browse apps"] a[href="/apps?pricing=paid"]`, chromedp.ByQuery),
+				chromedp.WaitVisible(`nav[aria-label="Browse apps"] a[href="/?view=apps&pricing=paid"]`, chromedp.ByQuery),
 				chromedp.Navigate(server.URL+"/agents"),
 				chromedp.Poll(publicTabContrast, nil, chromedp.WithPollingTimeout(3*time.Second)),
 				chromedp.WaitVisible(`#guest-agents-title`, chromedp.ByQuery),

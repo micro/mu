@@ -217,9 +217,9 @@ func TestExplorePinControlsAndSingleMenu(t *testing.T) {
 		return w.Body.String()
 	}
 	body := render()
-	explore, mine := strings.Index(body, ">Explore</a>"), strings.Index(body, ">My apps</a>")
+	explore, mine := strings.Index(body, ">All apps</a>"), strings.Index(body, ">My apps</a>")
 	if explore < 0 || mine <= explore {
-		t.Fatal("Explore must precede My apps")
+		t.Fatal("All apps must precede My apps")
 	}
 	_, cards, _ := strings.Cut(body, `class="card-grid app-directory-grid"`)
 	if strings.Count(cards, `class="action-menu record-actions-menu"`) != 2 ||

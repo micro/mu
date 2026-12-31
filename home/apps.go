@@ -2,6 +2,8 @@ package home
 
 import (
 	"context"
+	"fmt"
+	"html"
 	"mu/agent"
 	"mu/internal/app"
 	"mu/internal/auth"
@@ -11,6 +13,7 @@ import (
 	"mu/service/apps"
 	"net/http"
 	"net/url"
+	"strings"
 	"time"
 )
 
@@ -83,7 +86,7 @@ func AppPage(w http.ResponseWriter, r *http.Request) {
 			http.Redirect(w, r, "/?view=kids", http.StatusSeeOther)
 			return
 		}
-		Handler(w, r)
+		http.Redirect(w, r, "/home?view=kids", http.StatusSeeOther)
 		return
 	}
 	if r.Method == http.MethodGet && r.URL.Path == "/apps/generate" && !app.WantsJSON(r) {
@@ -91,4 +94,102 @@ func AppPage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	apps.Handler(w, r)
+}
+
+func discoveryURL(signed bool, pricing string) string {
+	path := "/?view=apps"
+	if signed {
+		path = "/home?view=apps"
+	}
+	if pricing == "free" || pricing == "paid" {
+		path += "&pricing=" + pricing
+	}
+	return path
+}
+
+// appsView composes public discovery with the signed-in user's launcher.
+// Keep search text out of URLs and out of the public assistant.
+func appsView(w http.ResponseWriter, r *http.Request, acc *auth.Account) {
+	w.Header().Set("Cache-Control", "private, no-store")
+	query := ""
+	if r.Method == http.MethodPost {
+		r.Body = http.MaxBytesReader(w, r.Body, 16384)
+		if r.ParseForm() != nil || !auth.StrictCSRF(r) {
+			app.Forbidden(w, r, "Reload the page and try again.")
+			return
+		}
+		query = strings.TrimSpace(r.PostForm.Get("q"))
+	}
+	auth.SetCSRFCookie(w, r)
+	owner := ""
+	signed := acc != nil
+	base := discoveryURL(signed, "")
+	pricing := r.URL.Query().Get("pricing")
+	path := discoveryURL(signed, pricing)
+	if path == base {
+		pricing = ""
+	}
+	var b strings.Builder
+	if signed {
+		owner = acc.ID
+		b.WriteString(app.PageControls("", tabs("apps"), ""))
+		if query == "" && pricing == "" {
+			b.WriteString(personalApps(owner))
+		}
+		b.WriteString(`<h2 id="explore">Explore apps</h2>`)
+	} else {
+		b.WriteString(`<section class="guest-welcome mb-4"><h1>Apps</h1><p>Find tools for everyday tasks, learning and play.</p></section>`)
+	}
+	b.WriteString(`<form class="form app-directory-form" method="post" action="` + html.EscapeString(path) + `">` + app.CSRFField(auth.CSRFToken(r)) + `<div class="search-bar"><input type="search" name="q" value="` + html.EscapeString(query) + `" placeholder="Search apps" aria-label="Search apps"><button type="submit">Search</button></div>`)
+	if query != "" || pricing != "" {
+		b.WriteString(`<a href="` + base + `">Show all apps</a>`)
+	}
+	b.WriteString(`</form>`)
+	b.WriteString(app.ViewNavigation("Browse apps", pricing, []app.ViewLink{{Key: "", Label: "All", URL: base}, {Key: "free", Label: "Free", URL: discoveryURL(signed, "free")}, {Key: "paid", Label: "Paid", URL: discoveryURL(signed, "paid")}}, true))
+	b.WriteString(discoveryCards(apps.PublicListings(owner, query, pricing, "newest"), auth.CSRFToken(r), query != "" || pricing != ""))
+	body := b.String()
+	if !signed {
+		body = app.PublicHub("Apps", body)
+	}
+	app.Respond(w, r, app.Response{Title: "Apps", HTML: body})
+}
+
+func discoveryCards(items []apps.Listing, csrf string, filtered bool) string {
+	if len(items) == 0 {
+		return `<p class="text-muted">No apps found.</p>`
+	}
+	var b strings.Builder
+	b.WriteString(`<div class="card-grid app-directory-grid mt-3">`)
+	for _, item := range items {
+		slug := html.EscapeString(url.PathEscape(item.Slug))
+		link := "/apps/" + html.EscapeString(url.PathEscape(item.OpenSlug))
+		fmt.Fprintf(&b, `<article class="record-card app-directory-card"><div class="directory-heading"><img class="directory-icon" src="/apps/%s/icon.svg?v=%d" width="32" height="32" alt=""><h2 class="m-0"><a href="%s">%s</a></h2></div>`, slug, item.Updated, link, html.EscapeString(item.Name))
+		if item.Description != "" {
+			b.WriteString(apps.DescriptionHTML(item.Description))
+		}
+		fmt.Fprintf(&b, `<div class="form-actions"><a class="btn" href="%s">Open</a><span class="text-muted">%s</span>`, link, html.EscapeString(item.Price))
+		if item.CanPin {
+			action, label := "add", "Pin"
+			if item.Pinned {
+				action, label = "remove", "Unpin"
+			}
+			// With shortcuts visible, let the server refresh them. In a filtered
+			// view use the shared inline control to preserve the search results.
+			attr := ""
+			if filtered {
+				attr = " data-home-shortcut-form"
+			}
+			fmt.Fprintf(&b, `<form method="post" action="/apps/%s/home"%s>%s<input type="hidden" name="return" value="home"><button class="btn btn-quiet" name="shortcut" value="%s">%s</button></form>`, slug, attr, app.CSRFField(csrf), action, label)
+		}
+		b.WriteString(`</div></article>`)
+	}
+	b.WriteString(`</div>`)
+	return b.String()
+}
+
+func personalApps(owner string) string {
+	shortcuts := app.SectionCard("home-apps", "Shortcuts", "", launcher(owner))
+	recent := app.SectionCard("home-recent", "Recently opened", "", `<div data-home-recent data-apps-only class="recent-list"></div><p data-home-no-recent class="text-muted">Apps you open on this device will appear here.</p>`)
+	actions := `<div class="form-actions">` + app.TextLink("All apps", "/apps") + app.TextLink("My apps", "/apps?view=mine") + `</div>`
+	return `<div class="home-launcher"><div data-home-library><div class="home-launcher-main">` + shortcuts + actions + `</div><div class="home-widgets">` + recent + `</div></div></div>`
 }

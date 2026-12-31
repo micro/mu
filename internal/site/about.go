@@ -33,7 +33,7 @@ func AboutHandler(w http.ResponseWriter, r *http.Request) {
 <h3>Ask Micro for help</h3>
 <p>Ask “What’s on my calendar tomorrow?” or “Remind me to put the bins out on Wednesday.” You can also create an agent with its own instructions and tools for a particular job.</p>
 <h3>Use an app or make your own</h3>
-<p>Explore <a href="/apps">Apps</a> for tools, games and learning activities. In <a href="/studio">Studio</a>, describe what you need, like a maths game to practise number bonds. Try it, refine it and keep it private or share it with others.</p>
+<p>Explore <a href="/?view=apps">Apps</a> for tools, games and learning activities. In <a href="/studio">Studio</a>, describe what you need, like a maths game to practise number bonds. Try it, refine it and keep it private or share it with others.</p>
 <h3>Choose where to run Micro</h3>
 <p>Micro XYZ Ltd runs micro.mu. You can use this hosted service or <a href="/install">run Micro on your own server</a>. The <a href="https://github.com/micro/mu">source code is on GitHub</a>.</p>
 <p><a href="/pricing">View pricing</a> · <a href="/developers">Developers</a> · <a href="/">Back to Home</a></p>` + tor + `

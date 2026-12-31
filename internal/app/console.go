@@ -34,7 +34,7 @@ func shellHTML(title, body string, acc *auth.Account, returnTo ...string) string
 	}
 	var trigger string
 	signup := "/signup"
-	if here == "/home?view=feed" || here == "/apps?view=kids" || here == "/apps" || here == "/studio" {
+	if here == "/?view=apps" || here == "/?view=apps&pricing=free" || here == "/?view=apps&pricing=paid" || here == "/home?view=feed" || here == "/home?view=kids" || here == "/home?view=apps" || here == "/apps" || here == "/studio" {
 		signup += "?redirect=" + url.QueryEscape(here)
 	}
 	links := `<a href="` + html.EscapeString(signup) + `">Signup</a><a href="` + html.EscapeString(login) + `">Login</a>`
