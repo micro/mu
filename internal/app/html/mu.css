@@ -2484,3 +2484,14 @@ body.root-conversation main:has(.assistant-workspace){padding:var(--space-3) var
  .guest-tools:has(#guest-recent[hidden])+#guest-live{grid-row:3}
 
 }
+
+.studio-titles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,185px),1fr));gap:16px 12px}
+.studio-titles a{display:flex;align-items:flex-start;gap:9px;font-size:13px;line-height:1.4;color:inherit}
+.studio-titles svg{flex:none;width:30px;height:30px}
+.studio-titles strong,.studio-titles small{display:block}
+.studio-titles strong{font-size:15px}
+.studio-titles small{font-size:12px;margin-top:3px;opacity:.8}
+@media(max-width:540px){
+ .studio-titles{grid-template-columns:none;grid-auto-columns:75%;grid-auto-flow:column;overflow-x:auto;scroll-snap-type:x proximity;padding:4px 3px 9px}
+ .studio-titles a{scroll-snap-align:start}
+}
