@@ -212,6 +212,7 @@ func snapshotVersion(a *App, summary string) {
 
 // Load initialises the apps package and loads cached data.
 func Load() {
+	restorePreviewExpiry()
 	if err := service.Register(Spec); err != nil {
 		app.Log("apps", "service register failed: %v", err)
 	}
@@ -417,6 +418,10 @@ func Preview() string {
 
 // Handler handles /apps requests.
 func Handler(w http.ResponseWriter, r *http.Request) {
+	if id, ok := strings.CutPrefix(r.URL.Path, previewPath); ok {
+		servePreview(w, r, id)
+		return
+	}
 	// Route sub-paths
 	path := strings.TrimPrefix(r.URL.Path, "/apps")
 	path = strings.TrimSuffix(path, "/")

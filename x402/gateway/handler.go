@@ -74,6 +74,10 @@ func Handler(next http.Handler) http.Handler {
 					}
 				}
 			}
+			if tool == "apps_preview" && !app.GuestAllowed(r) {
+				app.RespondError(w, http.StatusTooManyRequests, "Preview limit reached. Try again later.")
+				return
+			}
 			if tool == publishName {
 				publishRequest(w, r, next)
 				return

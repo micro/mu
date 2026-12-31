@@ -31,6 +31,8 @@ service Apps {
   rpc Embed(EmbedRequest) returns (EmbedResponse);
   // Fork an app into your own account, to change independently of the original
   rpc Fork(ForkRequest) returns (ForkResponse);
+  // Host self-contained HTML for 24 hours without an account. Anyone with the link can run it and keep a private copy. Never include secrets or personal data. Inline scripts and styles only, no services or remote resources.
+  rpc Preview(PreviewRequest) returns (PreviewResponse);
   // Host self-contained HTML as an unlisted web app on the x402 host. Pay once with a wallet and receive a durable share link. Payment does not place the app in the public catalogue. With a Micro account use apps_create for free instead. Only publish content you have permission to share.
   rpc Publish(PublishRequest) returns (PublishResponse);
   // Read an app or build status by slug, including source HTML for apps you own
@@ -231,6 +233,18 @@ message ForkRequest {
 message ForkResponse {
   // Confirmation, with the new app's slug and URL
   string result = 1 [json_name = "result", (mu.service.description) = "Confirmation, with the new app's slug and URL"];
+}
+
+message PreviewRequest {
+  // App name
+  string name = 1 [json_name = "name", (mu.service.description) = "App name", (mu.service.required) = true];
+  // Complete self-contained HTML up to 256 KiB
+  string html = 2 [json_name = "html", (mu.service.description) = "Complete self-contained HTML up to 256 KiB", (mu.service.required) = true];
+}
+
+message PreviewResponse {
+  string url = 1 [json_name = "url"];
+  string expires_at = 2 [json_name = "expires_at"];
 }
 
 message PublishRequest {

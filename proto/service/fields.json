@@ -465,6 +465,26 @@
       "type": "string"
     }
   },
+  "apps.PreviewRequest": {
+    "html": {
+      "number": 2,
+      "type": "string"
+    },
+    "name": {
+      "number": 1,
+      "type": "string"
+    }
+  },
+  "apps.PreviewResponse": {
+    "expires_at": {
+      "number": 2,
+      "type": "string"
+    },
+    "url": {
+      "number": 1,
+      "type": "string"
+    }
+  },
   "apps.PublishRequest": {
     "description": {
       "number": 3,
