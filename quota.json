@@ -16,7 +16,7 @@
     "Talking to your agent is charged, because on a hosted instance it is the",
     "single largest thing this costs and it was the only model call not",
     "priced. Everything else that reaches a model already was: text_* 1-6,",
-    "app_build 39, image_generate 19, web_search 3.",
+    "app_build 100, image_generate 19, web_search 3.",
     "",
     "Personal usage is paid. Legacy daily_credits settings are ignored.",
     "Paid monthly credits do not roll over or fund transfers.",
@@ -136,7 +136,7 @@
     },
     {
       "op": "app_build",
-      "cost": 39,
+      "cost": 100,
       "label": "App build (AI)",
       "env": "CREDIT_COST_APP_BUILD",
       "note": "A new AI-generated app. Subsequent AI edits are priced separately."

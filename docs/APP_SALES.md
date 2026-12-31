@@ -101,7 +101,7 @@ Count distinct owners with a paid order in market.db. Track repeat buyers, refun
 
 ## Publishing through an assistant
 
-With a Micro account, send existing HTML to apps_create. It defaults to private. Set public to true when the creator asks to publish, or change visibility later with apps_share. Both are free by default. AI generation through apps_build costs 39 credits and each apps_edit costs 10 credits. A build with two edits is 59 credits.
+With a Micro account, send existing HTML to apps_create. It defaults to private. Set public to true when the creator asks to publish, or change visibility later with apps_share. Both are free by default. AI generation through apps_build costs 100 credits and each apps_edit costs 10 credits. A build with two edits costs 120 credits.
 
 For a wallet without an account, call apps_publish on the configured x402 host via MCP or POST /api/v1/apps/publish. The default fee is $0.05 per durable unlisted app link. Payment does not add the app to the public catalogue or Showcase. No AI generation is included. Send finished HTML only, with no credentials or private data.
 
