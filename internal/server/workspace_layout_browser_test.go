@@ -649,7 +649,7 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 					chromedp.WaitVisible(shortcut+`[value="remove"]`, chromedp.ByQuery),
 					chromedp.Click(shortcut+`[value="remove"]`, chromedp.ByQuery),
 					chromedp.WaitVisible(shortcut+`[value="add"]`, chromedp.ByQuery),
-					chromedp.Poll(`location.pathname==='/apps' && document.querySelector('nav[aria-label="App views"] a').textContent==='Explore'`, nil),
+					chromedp.Poll(`location.pathname==='/apps' && document.querySelector('nav[aria-label="App views"] a').textContent==='All apps'`, nil),
 				); err != nil {
 					t.Fatalf("direct catalogue pin action at %dpx: %v", width, err)
 				}
