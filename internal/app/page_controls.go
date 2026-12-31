@@ -54,14 +54,14 @@ func PageControls(description, tabs, controls string) string {
 	return body + `</div>`
 }
 
-// Home and Feed belong to Home in both sessions. The public Apps tab
-// opens discovery, while the personal tab opens the user's shortcuts.
+// Home and Feed belong to Home in both sessions. Apps and Kids are Home views.
+// The Apps service keeps its own canonical directory and individual app URLs.
 var homeTabs = []struct{ key, label, public, personal string }{
 	{"overview", "Overview", "/", "/home"},
 	{"feed", "Feed", "/?view=feed", "/home?view=feed"},
-	{"apps", "Apps", "/apps", "/home?view=apps"},
+	{"apps", "Apps", "/?view=apps", "/home?view=apps"},
 	{"studio", "Studio", "/studio", ""},
-	{"kids", "Kids", "/?view=kids", ""},
+	{"kids", "Kids", "/?view=kids", "/home?view=kids"},
 	{"library", "Library", "", "/home?view=library"},
 }
 
@@ -91,9 +91,9 @@ func HomeViews(active string) string { return homeNavigation(active, false) }
 // AppViews separates personal use, discovery and the curated Kids experience.
 func AppViews(active string) string {
 	return ViewNavigation("App views", active, []ViewLink{
-		{Key: "explore", Label: "Explore", URL: "/apps"},
+		{Key: "explore", Label: "All apps", URL: "/apps"},
 		{Key: "mine", Label: "My apps", URL: "/apps?view=mine"},
-		{Key: "kids", Label: "Kids", URL: "/apps?view=kids"},
+		{Key: "kids", Label: "Kids", URL: "/home?view=kids"},
 	}, false)
 }
 

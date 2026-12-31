@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/url"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 
@@ -170,9 +171,6 @@ func appDirectory(w http.ResponseWriter, r *http.Request, list []*App, viewer *a
 		}
 	}
 	fmt.Fprintf(&b, `<input type="hidden" name="category" value="%s"></form>`, html.EscapeString(v.category))
-	if filters == "" && v.query == "" && field("author") == "" {
-		b.WriteString(`<nav class="mb-3" aria-label="Browse apps"><a href="/apps?pricing=free">Free</a> · <a href="/apps?pricing=paid">Paid</a> · <a href="/apps?category=kids">Kids</a></nav>`)
-	}
 	if v.category == "kids" && owner == "" {
 		kidsPath := "/?view=kids"
 		b.WriteString(`<p>Small apps for learning and play. <a href="` + kidsPath + `">Open Kids space</a>.</p>`)
@@ -199,7 +197,7 @@ func appDirectory(w http.ResponseWriter, r *http.Request, list []*App, viewer *a
 		for _, a := range shown {
 			slug := html.EscapeString(a.Slug)
 			openSlug := html.EscapeString(shareSlug(a.Slug))
-			fmt.Fprintf(&b, `<article class="record-card app-directory-card"><div class="directory-heading app-listing-head"><img src="/apps/%s/icon.svg?v=%d" width="32" height="32" class="directory-icon" alt="">%s</div><h2 class="m-0"><a href="/apps/%s">%s</a></h2>%s`, slug, a.UpdatedAt.Unix(), ListingLabels(a.visibilityLabel(), price(a)), openSlug, html.EscapeString(a.Name), appDescription(a.Description))
+			fmt.Fprintf(&b, `<article class="record-card app-directory-card"><div class="directory-heading app-listing-head"><img src="/apps/%s/icon.svg?v=%d" width="32" height="32" class="directory-icon" alt="">%s</div><h2 class="m-0"><a href="/apps/%s">%s</a></h2>%s`, slug, a.UpdatedAt.Unix(), ListingLabels(a.visibilityLabel(), price(a)), openSlug, html.EscapeString(a.Name), DescriptionHTML(a.Description))
 			fmt.Fprintf(&b, `<div class="form-actions"><a class="btn" href="/apps/%s">Open</a>`, openSlug)
 			if shortcutErr == nil {
 				b.WriteString(shortcutControl(a, owner, shortcutIDs, auth.CSRFToken(r), "explore"))
@@ -230,7 +228,8 @@ func appDirectory(w http.ResponseWriter, r *http.Request, list []*App, viewer *a
 }
 
 // appDescription keeps short summaries compact and offers the full text only when truncated.
-func appDescription(description string) string {
+// DescriptionHTML renders a short, escaped description with an optional expansion.
+func DescriptionHTML(description string) string {
 	text := strings.Join(strings.Fields(description), " ")
 	chars := []rune(text)
 	if len(chars) <= 160 {
@@ -275,4 +274,27 @@ func ListingLabels(visibility, price string) string {
 		price = "Paid · " + price
 	}
 	return `<div class="app-labels"><span class="app-label app-label-` + strings.ReplaceAll(strings.ToLower(visibility), " ", "-") + `">` + visibility + `</span><span class="app-label app-label-` + kind + `">` + html.EscapeString(price) + `</span></div>`
+}
+
+// Listing is public metadata for a reader. No app code or private drafts.
+type Listing struct {
+	Name, Slug, OpenSlug, Description, Price string
+	Updated                                  int64
+	CanPin, Pinned                           bool
+}
+
+// PublicListings applies the same visibility, search and price rules as /apps.
+func PublicListings(owner, query, pricing, order string) []Listing {
+	shown := directoryApps(Public(), owner, directoryView{query: query, pricing: pricing, order: order})
+	price := listingPrice(owner)
+	var ids []string
+	var err error
+	if owner != "" {
+		ids, err = readHomeShortcuts(owner)
+	}
+	out := make([]Listing, 0, len(shown))
+	for _, a := range shown {
+		out = append(out, Listing{Name: a.Name, Slug: a.Slug, OpenSlug: shareSlug(a.Slug), Description: a.Description, Price: price(a), Updated: a.UpdatedAt.Unix(), CanPin: err == nil && canKeepOnHome(a, owner), Pinned: slices.Contains(ids, a.ID)})
+	}
+	return out
 }

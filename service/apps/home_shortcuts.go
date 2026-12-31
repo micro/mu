@@ -182,6 +182,8 @@ func handleHomeShortcut(w http.ResponseWriter, r *http.Request, slug string) {
 	}
 	target := "/apps/" + a.Slug
 	switch r.PostFormValue("return") {
+	case "home":
+		target = "/home?view=apps"
 	case "explore":
 		target = "/apps"
 	case "mine":

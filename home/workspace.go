@@ -52,21 +52,14 @@ func launcher(owner string) string {
 	}
 	b.WriteString(`</div>`)
 	if len(shortcuts) == 0 && shortcutErr == nil {
-		b.WriteString(`<p data-home-empty class="text-muted"><a href="/apps">Explore apps</a> and pin your favourites here.</p>`)
+		b.WriteString(`<p data-home-empty class="text-muted"><a href="/home?view=apps#explore">Explore apps</a> and pin your favourites here.</p>`)
 	}
 	b.WriteString(`<template data-home-app-tiles>` + tiles.String() + `</template>`)
 	return b.String()
 }
 
-func personalApps(owner string) string {
-	shortcuts := app.SectionCard("home-apps", "Shortcuts", "", launcher(owner))
-	recent := app.SectionCard("home-recent", "Recently opened", "", `<div data-home-recent data-apps-only class="recent-list"></div><p data-home-no-recent class="text-muted">Apps you open on this device will appear here.</p>`)
-	actions := `<div class="form-actions">` + app.ActionLink("/apps", "Explore apps") + app.TextLink("My apps", "/apps?view=mine") + `</div>`
-	return `<div class="home-launcher"><div data-home-library><div class="home-launcher-main">` + shortcuts + actions + `</div><div class="home-widgets">` + recent + `</div></div></div>`
-}
-
 func workspace(owner, prompt string) string {
-	appsCard := app.PreviewCard("home-apps", "Apps", "/home?view=apps", launcher(owner))
+	appsCard := app.PreviewCard("home-apps", "Apps", "/apps", launcher(owner))
 	recentCard := app.SectionCard("home-recent", "Recent", "/home?view=activity", `<div data-home-recent class="recent-list"></div><p data-home-no-recent class="text-muted">Recently opened apps, services and conversations appear here.</p>`)
 	return `<div data-home-workspace data-owner="` + html.EscapeString(owner) + `" class="home-launcher"><div data-home-library><div class="home-launcher-main"><section class="section-card" aria-label="Micro conversation" data-home-prompt><div data-home-prompt-slot>` + prompt + `</div></section>` + appsCard + pinnedServicesForOwner(owner) + `</div><div class="home-side">` + recentCard + homeWidgets(owner) + `</div></div></div>`
 }

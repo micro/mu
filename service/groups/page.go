@@ -18,12 +18,11 @@ import (
 	"mu/internal/quota"
 	"mu/service/chat"
 	"mu/service/events"
-	"mu/service/groups"
 	"mu/service/mail"
 	"mu/x402/billing"
 )
 
-func Handler(w http.ResponseWriter, r *http.Request) {
+func PageHandler(w http.ResponseWriter, r *http.Request) {
 	if r.URL.Query().Get("join") != "" {
 		JoinHandler(w, r)
 		return
@@ -45,7 +44,7 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 	if r.Method == "POST" {
 		switch r.PostFormValue("action") {
 		case "create", "describe", "accept", "decline", "invite", "remove", "role", "rename", "delete":
-			groups.Handler(w, r)
+			Handler(w, r)
 			return
 		}
 	}
@@ -54,7 +53,7 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 		tab = "settings"
 	}
 	if id == "" || (tab == "roles" && r.Method == "GET") {
-		groups.Handler(w, r)
+		Handler(w, r)
 		return
 	}
 	g, err := group.Read(id, acc.ID)
@@ -180,7 +179,7 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 			}
 			tab = "members"
 		default:
-			groups.Handler(w, r)
+			Handler(w, r)
 			return
 		}
 		if err != nil {

@@ -117,7 +117,7 @@ func TestKidsHome(t *testing.T) {
 	w := httptest.NewRecorder()
 	Handler(w, r)
 	body := w.Body.String()
-	if w.Code != 200 || !strings.Contains(body, "data-kids-recent") || !strings.Contains(body, "Play and learn") || !strings.Contains(body, `id="page-title">Kids</h1>`) || !strings.Contains(body, `href="/apps?view=kids" aria-current="page"`) || strings.Contains(body, `aria-label="Home views"`) || !strings.Contains(body, `aria-label="App views"`) {
+	if w.Code != 200 || !strings.Contains(body, "data-kids-recent") || !strings.Contains(body, "Play and learn") || !strings.Contains(body, `id="page-title">Kids</h1>`) || !strings.Contains(body, `href="/home?view=kids" aria-current="page"`) || !strings.Contains(body, `aria-label="Home views"`) || strings.Contains(body, `aria-label="App views"`) {
 		t.Fatal("missing Kids view")
 	}
 	for _, unwanted := range []string{"data-home-prompt", "home-inbox-preview", "data-home-recent", "home-events-card", "guest-news-title", `aria-label="Site information"`, `class="public-app-hub"`} {

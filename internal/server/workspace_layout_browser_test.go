@@ -266,7 +266,7 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 	}
 	for _, width := range widths {
 		var referenceWidth int
-		for _, route := range []string{"/@" + owner, "/apps", "/apps?view=mine", "/apps/new", "/home", "/home?view=apps", "/home?view=library", "/studio?type=agents", "/studio?type=workflows", "/work", "/work?view=scheduled", "/studio?view=templates", "/work?view=history", "/tasks", "/work?view=new", "/tasks?new=1", "/apps?view=kids", "/studio", "/studio?view=new-app", "/studio?view=builds", "/studio?view=sales", "/studio?view=payments", "/studio?view=agents", "/studio?view=workflows", "/studio?view=workflows&mode=new", "/studio?view=workflows&mode=updates&new=1", workflowRoute, workflowRoute + "&mode=edit", "/studio?view=requests", "/studio?view=requests&request=" + request.ID, build.URL, "/home?view=feed&edit=1", "/account", "/account/clients", "/account/tokens", "/api", "/tools", "/about", "/services", "/agents", "/inbox", "/inbox?view=chats", "/chats", "/chats/new", "/inbox?view=junk", "/inbox?id=" + eventSourceThread, "/mail", "/mail?view=settings", "/events?view=settings", "/docs", "/files", "/agent/micro?new=1", "/admin/users", "/search", "/admin/x402", "/admin/config#x402", "/admin/log?tab=x402", "/admin/activity?surface=x402", "/admin/traffic"} {
+		for _, route := range []string{"/@" + owner, "/apps", "/apps?view=mine", "/apps/new", "/home", "/home?view=apps", "/home?view=library", "/studio?type=agents", "/studio?type=workflows", "/work", "/work?view=scheduled", "/studio?view=templates", "/work?view=history", "/tasks", "/work?view=new", "/tasks?new=1", "/home?view=kids", "/studio", "/studio?view=new-app", "/studio?view=builds", "/studio?view=sales", "/studio?view=payments", "/studio?view=agents", "/studio?view=workflows", "/studio?view=workflows&mode=new", "/studio?view=workflows&mode=updates&new=1", workflowRoute, workflowRoute + "&mode=edit", "/studio?view=requests", "/studio?view=requests&request=" + request.ID, build.URL, "/home?view=feed&edit=1", "/account", "/account/clients", "/account/tokens", "/api", "/tools", "/about", "/services", "/agents", "/inbox", "/inbox?view=chats", "/chats", "/chats/new", "/inbox?view=junk", "/inbox?id=" + eventSourceThread, "/mail", "/mail?view=settings", "/events?view=settings", "/docs", "/files", "/agent/micro?new=1", "/admin/users", "/search", "/admin/x402", "/admin/config#x402", "/admin/log?tab=x402", "/admin/activity?surface=x402", "/admin/traffic"} {
 			if err := chromedp.Run(ctx, emulation.SetDeviceMetricsOverride(width, 900, 1, width < 600), chromedp.Navigate(srv.URL+route), chromedp.WaitVisible("main", chromedp.ByQuery)); err != nil {
 				t.Fatal(err)
 			}
@@ -482,7 +482,7 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 					t.Fatalf("Native Studio Requests at %dpx: %v", width, err)
 				}
 			}
-			if title, ok := map[string]string{"/home": "Home", "/apps?view=kids": "Kids", "/home?view=feed&edit=1": "Edit feed"}[route]; ok {
+			if title, ok := map[string]string{"/home": "Home", "/home?view=kids": "Kids", "/home?view=feed&edit=1": "Edit feed"}[route]; ok {
 				var visible bool
 				expr := fmt.Sprintf(`(()=>{const h=document.querySelector('#page-title');return !!h && h.offsetWidth>0 && h.offsetHeight>0 && h.textContent===%q})()`, title)
 				if err := chromedp.Run(ctx, chromedp.Evaluate(expr, &visible)); err != nil || !visible {
@@ -516,7 +516,7 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 				}
 			}
 			capture(fmt.Sprintf("workspace-%d-%s", width, strings.NewReplacer("/", "", "?", "-", "=", "-").Replace(route)))
-			if route == "/apps?view=kids" {
+			if route == "/home?view=kids" {
 				var valid bool
 				if err := chromedp.Run(ctx, chromedp.Evaluate(`(()=>{
 					const player=document.querySelector('.home-launcher-main [data-kids-player]');
@@ -565,7 +565,9 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 							if(!card?.querySelector('h4 a[href="/services"]'))return false;
 							const row = card.querySelector('.service-shortcuts');
 							if (!row || row.children.length!==4 || row.querySelector('a[href="/services"]') || row.clientWidth > grid.clientWidth + 1) return false;
-							const rects=[...row.children].map(a=>a.getBoundingClientRect()),bounds=row.getBoundingClientRect();
+							const icons=[...apps.querySelectorAll('.launcher-tile img')];
+                            if([...row.querySelectorAll('.service-icon')].some((icon,i)=>Math.abs(icon.getBoundingClientRect().left-icons[i].getBoundingClientRect().left)>2))return false;
+                            const rects=[...row.children].map(a=>a.getBoundingClientRect()),bounds=row.getBoundingClientRect();
 							for(const top of new Set(rects.map(r=>r.top))){
 								const links=rects.filter(r=>r.top===top);
 								if(Math.abs(links[0].left-bounds.left)>2)return false;
@@ -583,7 +585,7 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 						const upcoming = document.querySelector('#home-events-card');
 						const visibleApps = [...apps.querySelectorAll('.launcher-tile')].filter(tile => tile.getClientRects().length);
 						const columns=getComputedStyle(apps.querySelector('.launcher-grid')).gridTemplateColumns.split(' ').length;
-						return (innerWidth !== 390 || columns === 4) && visibleApps.length === 10 && visibleApps.every(tile=>tile.hasAttribute('data-home-saved-app')) && !apps.querySelector('.launcher-grid [data-home-app="layout-app-10"]') && apps.querySelector('h4 a[href="/home?view=apps"]').textContent==='Apps' &&
+						return (innerWidth !== 390 || columns === 4) && visibleApps.length === 10 && visibleApps.every(tile=>tile.hasAttribute('data-home-saved-app')) && !apps.querySelector('.launcher-grid [data-home-app="layout-app-10"]') && apps.querySelector('h4 a[href="/apps"]').textContent==='Apps' &&
 							!!upcoming?.querySelector('h4 a[href="/events"]') &&
 							!upcoming.querySelector('a[href="/events?view=settings"]') &&
 							!apps.querySelector('.section-more') && !apps.querySelector('.section-link');

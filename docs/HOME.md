@@ -3,7 +3,7 @@
 Home is the launcher for your personal space at `/home`. It brings apps,
 recent activity and a view of the day together. The public `/` page is a useful start page for all installations; signed-in visitors continue to Home.
 
-Home starts with a small collection of existing curated free public apps. The first pin or unpin saves the resulting collection of references on your account, including on another device. Use **Pin** or **Unpin** directly in Explore or My apps, or inside an app. Unpinning only removes the shortcut, not the app or its data. A customised Home (including an empty one) is never repopulated automatically. Recent is independent. The Apps heading opens your shortcuts and recently opened apps. Choose Explore apps to browse the directory. My apps is the collection you own, not your shortcuts.
+Home starts with a small collection of existing curated free public apps. The first pin or unpin saves the resulting collection of references on your account, including on another device. Use **Pin** or **Unpin** directly in the Apps tab, All apps or My apps, or inside an app. Unpinning only removes the shortcut, not the app or its data. A customised Home (including an empty one) is never repopulated automatically. Recent is independent. The Apps card heading opens the service at `/apps`. The Apps tab opens discovery at `/?view=apps` for visitors or `/home?view=apps` with personal shortcuts and recent apps when signed in. Kids follows the same Home view pattern. My apps is the collection you own, not your shortcuts.
 
 ## Layout
 
@@ -55,12 +55,11 @@ Find new apps through **Apps → App catalogue**. The catalogue reads the XYZ in
 
 ## Public start page
 
-Use the same Home, Feed, Apps and Kids tabs and card components when signed out. The
+Use the same Home, Feed, Apps, Studio and Kids tabs and card components when signed out. The
 Micro heading and personal AI workspace tagline identify the runtime; the
 header offers Signup and Login. The assistant is bounded and tool-free when
 explicitly enabled (hosted micro.mu defaults to enabled). Show a small curated
-free app launcher and a clearly labelled example workspace. Examples use fictional
-data and run locally. Feed contains the cached News, Blog, Social, Video and
+free app launcher and shared public updates. Feed contains the cached News, Blog, Social, Video and
 Markets previews. On Home, link to public
 service pages using the shared service icons (News, Video, Web, Markets,
 Social and Islam). Include Weather only when guests can request a forecast

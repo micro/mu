@@ -163,10 +163,10 @@ private APIs to compensate for UI drift.
 | `client/` and standalone web client | Input, voice capture, playback and safe result rendering |
 | `proto/` | Shared interface/type definitions; not runtime implementation |
 | `internal/server` | Bootstrap services, bind routes, enforce request boundaries and dispatch protocols. Delegate page rendering to the owning package. |
-| `home` | Public and personal Home, Feed, Kids and personal app shortcuts. Keep public data separate from account data. |
+| `home` | Public and personal Home, Feed, Kids and personal app shortcuts. Keep public data separate from account data. Home tabs open views (`/?view=apps` or `/home?view=apps`). Card headings link to the canonical service (`/apps`, `/events`) or directory (`/services`). Individual apps stay at `/apps/{slug}`. |
 | `internal/app` | Shared shell, Home tab definitions and UI components |
 | `internal/site` | Public information, installation, downloads and service introductions |
-| `groups` | Group pages and invitations over the groups service |
+| `service/groups` | Group membership, pages and invitations |
 | `agent/` | Assistant operations, agent selection and execution; uses permitted services |
 | `service/` | Bottom-layer capabilities and their data; independently callable through authorised interfaces |
 | `internal/` | Shared substrate including identity, threads, quota and storage |
@@ -200,11 +200,11 @@ taxonomy of features. The full server-rendered console has these destinations:
 
 | Destination | Canonical web entry | Ownership and subordinate views |
 | --- | --- | --- |
-| Home | `/home` | `home/`: Overview, Feed, Apps, Library. Compose personal context, recent activity, pinned apps and service shortcuts. |
+| Home | `/home` | `home/`: Overview, Feed, Apps, Kids, Library. Compose personal context, recent activity, pinned apps and service shortcuts. |
 | Inbox | `/inbox` | `inbox/`: Messages (All, Unread, Saved, Sent, Junk filters), Chats. Projections over existing correspondence and conversation records. |
 | Agents | `/agents` | `agent/`: One searchable directory opens conversations at `/agent/<name>`. No task or scheduling tabs. |
 | Work | `/work` | `work/` opens Tasks by default. New task assigns to Micro by default, a ready agent or Me. Scheduled owns recurring updates and workflow runs. Find finished runs in History (`/work?view=history`). The Tasks service owns personal and delegated task records. |
-| Apps service | `/apps` | Explore, My apps and Kids. Home composes personal shortcuts and recent apps. Studio manages projects. |
+| Apps service | `/apps` | All apps and My apps. Home composes discovery, shortcuts, recent apps and Kids. Studio manages projects. |
 | Studio | `/studio` | `studio/`: Projects (Apps, Agents, Workflows), Templates, Requests. Generate app, Builds and Publish are actions or subordinate views of Studio's Apps collection. |
 | Services | `/services` | Registry-backed discovery in `internal/api/`, sorted alphabetically by display name. Each service owns its own API and optional page. |
 
@@ -252,8 +252,8 @@ navigation. They do not define the hierarchy of the full runtime.
   avoids duplicate actions and each filter links directly to its owning service.
   Listing records does not start an inactive workspace.
 - Signed-out Home uses the same start page on hosted and self-hosted instances:
-  Micro and its tagline above Home, Feed, Apps and Kids tabs, an optional bounded
-  assistant, curated free apps and a fictional example workspace. Feed owns public cached content. Public information
+  Micro and its tagline above Home, Feed, Apps, Studio and Kids tabs, an optional bounded
+  assistant, curated free apps and public activity. Feed owns public cached content. Public information
   services open directly; private resources and paid calls retain their gates.
   The demo is enabled by default on the configured micro.mu origin only.
   `MU_PUBLIC_DEMO=true` explicitly enables it elsewhere; false disables it.
@@ -269,7 +269,7 @@ navigation. They do not define the hierarchy of the full runtime.
 - A visible label, route, owning package, page title and active navigation
   state must describe the same concept. Legacy route paths (including /chats and /chats/new), API methods,
   identifiers, permissions, JSON and public links remain compatible. Existing
-  `/agent?view=chats`, `/home?view=apps`, `/home?view=library`, `/apps?view=kids`, `/work`,
+  `/agent?view=chats`, `/home?view=apps`, `/home?view=library`, `/home?view=kids`, `/work`,
   `/apps/<slug>` and service pages are not data migrations.
 - Directory ownership does not require every service to be a global navigation
   item. For example, calendar is a human-friendly label for `service/events`;
@@ -632,7 +632,7 @@ the same agent layer without making internal HTTP calls.
 
 ### Workspace navigation
 
-Sibling tabs keep their owning path. The default view uses the bare path and other tabs use `?view=`. Use `?type=` for project and library filters. Home composes Overview, Feed, Apps and Library. The Apps service owns discovery and individual app URLs. Link to another area as an action instead of nesting its tabs. Keep old URLs working for bookmarks, clients and form submissions.
+Sibling tabs keep their owning path. The default view uses the bare path and other tabs use `?view=`. Use `?type=` for project and library filters. Home composes Overview, Feed, Apps, Kids and Library. The Apps service owns discovery and individual app URLs. Link to another area as an action instead of nesting its tabs. Keep old URLs working for bookmarks, clients and form submissions.
 
 ### On-demand apps and data access
 

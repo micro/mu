@@ -31,7 +31,8 @@ func TestLandingHomeAndLegacyConversationRoutes(t *testing.T) {
 		location string
 	}{
 		{"/", false, 200, ""}, {"/", true, 303, "/home"},
-		{"/?view=kids", true, 303, "/apps?view=kids"}, {"/?view=kids", false, 200, ""},
+		{"/?view=apps", true, 303, "/home?view=apps"}, {"/?view=apps&pricing=paid", true, 303, "/home?view=apps&pricing=paid"},
+		{"/?view=kids", true, 303, "/home?view=kids"}, {"/?view=kids", false, 200, ""},
 		{"/?view=feed", true, 303, "/home?view=feed"}, {"/?view=feed", false, 200, ""},
 		{"/?session=" + th.ID, true, 303, "/agent/micro?session=" + th.ID},
 		{"/?continue=" + th.ID, true, 303, "/agent/micro?session=" + th.ID},
@@ -50,7 +51,7 @@ func TestLandingHomeAndLegacyConversationRoutes(t *testing.T) {
 		if tc.path == "/?view=feed" {
 			signup += "?redirect=%2Fhome%3Fview%3Dfeed"
 		} else if tc.path == "/?view=kids" {
-			signup += "?redirect=%2Fapps%3Fview%3Dkids"
+			signup += "?redirect=%2Fhome%3Fview%3Dkids"
 		}
 		if !tc.signed && (!strings.Contains(w.Body.String(), `href="`+signup+`">Signup</a>`) || !strings.Contains(w.Body.String(), `href="/about"`)) {
 			t.Fatal("landing lacks signup or About navigation")
@@ -209,7 +210,7 @@ func TestHostedWorkspaceEntryPoints(t *testing.T) {
 		}
 		if tc.path == "/" {
 			body := w.Body.String()
-			if !strings.Contains(body, `href="/login"`) || !strings.Contains(body, `href="/apps?pricing=free"`) || !strings.Contains(body, `href="/about"`) || strings.Contains(body, "heymicro.org") ||
+			if !strings.Contains(body, `href="/login"`) || !strings.Contains(body, `href="/apps">Apps</a>`) || !strings.Contains(body, `href="/about"`) || strings.Contains(body, "heymicro.org") ||
 				!strings.Contains(body, `href="/privacy"`) || !strings.Contains(body, `href="/status"`) || strings.Contains(body, `landing-introduction`) {
 				t.Fatal("public app hub is missing app or sign-in navigation")
 			}
