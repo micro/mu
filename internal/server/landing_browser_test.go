@@ -45,15 +45,18 @@ func TestLandingCanvasBrowser(t *testing.T) {
 	if _, err := apps.CreateApp(owner, "Shopping List", "hub-shopping-list", "", "", "<p>Shopping list</p>", "", 0, true); err != nil {
 		t.Fatal(err)
 	}
+	defer apps.DeleteApp("hub-shopping-list")
 	for _, name := range []string{"Whiteboard", "PDF Editor", "Kanban", "Meal Planner", "Focus Timer", "Image Resizer", "World Explorer"} {
 		if _, err := apps.CreateApp(owner, name, strings.ToLower(strings.ReplaceAll(name, " ", "-")), "", "", "<p>Free app</p>", "", 0, true); err != nil {
 			t.Fatal(err)
 		}
+		defer apps.DeleteApp(strings.ToLower(strings.ReplaceAll(name, " ", "-")))
 	}
 	for i := range 20 {
 		if _, err := apps.CreateApp(owner, fmt.Sprintf("Test app %02d", i), fmt.Sprintf("hub-test-app-%02d", i), "", "", "<p>Free app</p>", "", 0, true); err != nil {
 			t.Fatal(err)
 		}
+		defer apps.DeleteApp(fmt.Sprintf("hub-test-app-%02d", i))
 	}
 	auth.SetAccountForTest(&auth.Account{ID: "asim", Approved: true})
 	defer auth.RemoveAccountForTest("asim")
@@ -62,9 +65,11 @@ func TestLandingCanvasBrowser(t *testing.T) {
 	} else {
 		fixture.Installation = &apps.Installation{Managed: true, Placements: []string{"kids-feature"}}
 	}
+	defer apps.DeleteApp("pattern-play")
 	if _, err := apps.CreateApp("asim", "Draw", "kids-draw", "", "kids", "<p>Draw</p>", "", 0, true); err != nil {
 		t.Fatal(err)
 	}
+	defer apps.DeleteApp("kids-draw")
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case "/":
@@ -173,7 +178,7 @@ func TestLandingCanvasBrowser(t *testing.T) {
       document.querySelector('#guest-home-title').textContent==='Micro' &&
       [...document.querySelectorAll('.public-app-hub>.view-tabs a')].map(a=>a.textContent).join(' ')==='Home Feed Apps Kids' &&
 						document.documentElement.scrollWidth <= innerWidth &&
-						!document.querySelector('header a[href="/pricing"]') && [...document.querySelectorAll('footer a')].map(a=>a.getAttribute('href')).join(' ')==='/about /download /privacy /status' &&
+						!document.querySelector('header a[href="/pricing"]') && [...document.querySelectorAll('footer a')].map(a=>a.getAttribute('href')).join(' ')==='/about /pricing /studio /developers /download /privacy /status' &&
 						!document.querySelector('.view-tabs a[href="/studio"]') && !document.querySelector('.view-tabs a[href="/x402"]') &&
 						!document.querySelector('footer a[href="/install"]') &&
 						!document.querySelector('.home-story');
@@ -247,6 +252,10 @@ func TestLandingCanvasBrowser(t *testing.T) {
 				chromedp.Evaluate(hubWidth, &appsWidth),
 				chromedp.WaitVisible(`.app-directory-form input[type=search]`, chromedp.ByQuery),
 				chromedp.Poll(`!!document.querySelector('main > .public-app-hub:first-child > .view-tabs:first-child + .guest-welcome h1') && document.querySelectorAll('main h1').length === 1 && document.documentElement.scrollWidth <= innerWidth && document.querySelector('.view-tabs').scrollWidth <= document.querySelector('.view-tabs').clientWidth`, nil, chromedp.WithPollingTimeout(3*time.Second)),
+				chromedp.Click(`nav[aria-label="Browse apps"] a[href="/apps?pricing=free"]`, chromedp.ByQuery),
+				chromedp.WaitVisible(`.app-directory-form a[href="/apps"]`, chromedp.ByQuery),
+				chromedp.NavigateBack(),
+				chromedp.WaitVisible(`nav[aria-label="Browse apps"] a[href="/apps?pricing=paid"]`, chromedp.ByQuery),
 				chromedp.Navigate(server.URL+"/agents"),
 				chromedp.Poll(publicTabContrast, nil, chromedp.WithPollingTimeout(3*time.Second)),
 				chromedp.WaitVisible(`#guest-agents-title`, chromedp.ByQuery),

@@ -6,6 +6,7 @@ import (
 	"mu/internal/app"
 	"mu/internal/auth"
 	"mu/internal/market"
+	"mu/internal/quota"
 	"mu/x402/payment"
 	"net/http"
 	"strconv"
@@ -171,6 +172,8 @@ func paywall(w http.ResponseWriter, r *http.Request, a *App) bool {
 		body += `<a class="btn" href="/login?redirect=/apps/` + shareSlug(a.Slug) + `">Sign in to buy · ` + a.priceLabel() + `</a>`
 	} else if a.Cents > 0 && !market.Available(a.AuthorID) {
 		body += "<p>Checkout is currently unavailable.</p>"
+	} else if a.Cents == 0 && quota.Balance != nil && quota.BalanceOf(buyer) < a.Price {
+		body += `<p>You need more credits for this pass.</p><a class="btn" href="/account/topup?app=` + shareSlug(a.Slug) + `">Add credits · ` + a.priceLabel() + `</a>`
 	} else {
 		auth.SetCSRFCookie(w, r)
 		body += `<form method="post" action="/apps/` + a.Slug + `/buy">` + app.CSRFField(auth.CSRFToken(r)) + `<input type="hidden" name="id" value="` + html.EscapeString(a.ID) + `"><input type="hidden" name="price" value="` + a.priceLabel() + `"><button>Buy · ` + a.priceLabel() + `</button></form>`

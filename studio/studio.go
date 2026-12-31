@@ -178,7 +178,7 @@ func introduction(r *http.Request) string {
 <div class="guest-discover studio-story mb-4">
 <section class="record-card"><h2>1. Describe your idea</h2>
 <div class="studio-scene studio-prompt"><span>“Make a rhyming game for six-year-olds.”</span><span>“Show three words to choose from.”</span></div>
-<p>Start in Studio or <a href="/developers#build-apps">bring an HTML app</a> from ChatGPT, Claude or Codex.</p>
+<p>Describe the app here or <a href="/developers#own-assistant">use your own assistant</a> to save an HTML app privately. Test it before sharing.</p>
 <p class="text-muted">` + price + `</p></section>
 <section class="record-card"><h2>2. Try it out</h2>
 <div class="studio-scene studio-rhyme" role="group" aria-label="Choose the word that rhymes with cat">

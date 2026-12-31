@@ -1,6 +1,10 @@
 # Mu
 
-**A workspace for your agents**
+**Run your own AI workspace.**
+
+Mu powers [Micro](https://micro.mu). [Run it locally](#run-locally) or [install it on your server](docs/INSTALL.md) to host accounts, services, apps and agents.
+
+To try an app, [browse Micro](https://micro.mu/apps). To publish one, use [Studio](https://micro.mu/studio) or [your own coding assistant](#build-on-mu). [Micro XYZ](https://github.com/micro/xyz) contains reusable examples and app definitions.
 
 ## Overview
 
@@ -16,8 +20,6 @@ Mu is a personal workspace where AI agents do work for you. Press **@** to open 
 - **Apps** — Use what you build, share it with others or install apps from [Micro XYZ](https://github.com/micro/xyz).
 - **Services** — Give agents access to tools such as calendar, notes and search. Connect other assistants through MCP.
 - **Self-hosting** — Run the server, web workspace and CLI from one Go binary with a local or hosted model.
-
-[Try Mu at micro.mu](https://micro.mu) · [Install Mu](docs/INSTALL.md) · [Build on Mu](#build-on-mu)
 
 ## Try it
 

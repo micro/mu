@@ -162,7 +162,7 @@ func guestStartHTML(tiles string, demo bool) string {
 </section>`
 	}
 	return app.PublicHub("Home", `<div class="guest-start guest-workspace"><div class="guest-tools"><div class="section-card guest-ask"><div data-public-brief>`+snap.today()+`</div>`+assistant+`</div>`+
-		app.PreviewCard("guest-apps", "Apps", "/apps?pricing=free", tiles)+guestServicesHTML()+`</div>`+snap.cards()+`</div>`)
+		app.SectionCard("guest-apps", `<a class="card-head-link" href="/apps?pricing=free">Free apps</a>`, "/apps", `<div class="preview-rows">`+tiles+`</div>`)+guestServicesHTML()+`</div>`+snap.cards()+`</div>`)
 }
 
 func guestFeedHTML(headlines, reading, videos, quotes, updates string) string {

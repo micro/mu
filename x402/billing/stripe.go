@@ -174,6 +174,9 @@ func SettleCheckout(sessionID, forAccount string) error {
 		return fmt.Errorf("that payment belongs to another account")
 	}
 
+	if out.PaymentStatus != "paid" || out.ID != sessionID {
+		return fmt.Errorf("checkout payment not confirmed")
+	}
 	return settleSession(checkoutSession{
 		ID:            out.ID,
 		PaymentStatus: out.PaymentStatus,
