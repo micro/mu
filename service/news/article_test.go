@@ -15,6 +15,7 @@ func TestArticleViewSavedText(t *testing.T) {
 	if !data.UseSQLite {
 		t.Skip("requires synchronous index")
 	}
+	t.Run("ReminderVerseReader", testReminderVerseReader)
 	const uri = "https://example.test/reader"
 	const id = "news-reader-example"
 	meta := map[string]any{"url": uri, "description": "Short teaser", "content_kind": "source excerpt"}
@@ -56,6 +57,28 @@ func TestArticleSourceDeduplication(t *testing.T) {
 	for _, s := range []string{"Title", "Short teaser", "Summary", "Short teaser Summary"} {
 		if distinctBody(s, "Short teaser", "Summary", "Title") != "" {
 			t.Errorf("duplicate %q", s)
+		}
+	}
+}
+
+func testReminderVerseReader(t *testing.T) {
+	const uri = "https://reminder.dev/quran/20#78"
+	const id = "verse-reader-example"
+	if err := linkmeta.Save(uri, &Metadata{Content: "whole chapter", Summary: "chapter summary"}); err != nil {
+		t.Fatal(err)
+	}
+	data.Index(id, data.KindNews, "Ta-Ha 20:78", "indexed chapter", map[string]any{"url": uri, "description": "specific verse", "content_kind": "source excerpt", "summary": "cached chapter"})
+	defer data.Unindex(id)
+	if text, err := ArticleText(id); err != nil || !strings.Contains(text, "specific verse") || strings.Contains(text, "chapter") {
+		t.Fatal(text, err)
+	}
+	for _, accept := range []string{"text/html", "application/json"} {
+		r := httptest.NewRequest("GET", "/news?id="+id, nil)
+		r.Header.Set("Accept", accept)
+		w := httptest.NewRecorder()
+		Handler(w, r)
+		if s := w.Body.String(); !strings.Contains(s, "specific verse") || strings.Contains(s, "chapter") {
+			t.Fatal(accept, "wrong passage")
 		}
 	}
 }

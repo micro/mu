@@ -53,7 +53,7 @@ func Generate(description string) (*Spec, error) {
 		raw, err := model.Ask(&model.Prompt{
 			System:    systemPrompt,
 			Question:  question,
-			Model:     model.ModelDeepSeekFlash,
+			Model:     model.AtlasFlashModel(),
 			Caller:    "micro-app",
 			MaxTokens: 800,
 		})

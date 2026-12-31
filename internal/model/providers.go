@@ -116,7 +116,7 @@ func Configured() bool {
 // "qwen" is routed to Atlas Cloud automatically.
 const (
 	ModelDeepSeekPro   = "deepseek-ai/deepseek-v4-pro"
-	ModelDeepSeekFlash = "deepseek-ai/deepseek-v4-flash"
+	ModelDeepSeekFlash = "deepseek-ai/deepseek-v4.1-flash-1214"
 	ModelQwenPlus      = "qwen/qwen3.6-plus"
 	ModelGLM           = "zai-org/glm-5.3"
 	ModelGLMFlash      = "zai-org/glm-5.3-flash"
@@ -195,6 +195,14 @@ func AtlasModel() string {
 	return ModelDeepSeekPro
 }
 
+// AtlasFlashModel follows the operator’s Flash release without upgrading cheap jobs to Pro.
+func AtlasFlashModel() string {
+	if m := AtlasModel(); strings.HasPrefix(m, "deepseek-ai/deepseek-v4.1-flash") {
+		return m
+	}
+	return ModelDeepSeekFlash
+}
+
 // BackgroundModel is the model used for cheap background tasks
 // (summaries, tags, moderation, topics).
 func BackgroundModel() string {
@@ -209,7 +217,7 @@ func BackgroundModel() string {
 		}
 	}
 	if getAtlasAPIKey() != "" {
-		return ModelDeepSeekFlash
+		return AtlasFlashModel()
 	}
 	if getOpenRouterAPIKey() != "" {
 		return OpenRouterModel()

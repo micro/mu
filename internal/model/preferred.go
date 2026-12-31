@@ -129,7 +129,7 @@ func PreferredModel(provider string, background bool) string {
 		return DefaultModel()
 	case ProviderAtlasCloud:
 		if background {
-			return ModelDeepSeekFlash
+			return AtlasFlashModel()
 		}
 		return AtlasModel()
 	case ProviderGemini:

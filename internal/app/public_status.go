@@ -50,10 +50,13 @@ func publicStatusAt(now time.Time, entries []*APILogEntry) PublicStatusResponse 
 		if failed > 0 {
 			model.State = "degraded"
 		}
-		if failed == n {
+		if failed == n && n > 1 {
 			model.State = "unavailable"
 		}
 		model.Details = fmt.Sprintf("%d of %d recent model calls succeeded. Median call time: %.1fs.", n-failed, n, median.Seconds())
+		if n == 1 && failed == 1 {
+			model.Details = fmt.Sprintf("One model call failed after %.1fs. No other calls were recorded in the last 15 minutes.", median.Seconds())
+		}
 		state = model.State
 	}
 	return PublicStatusResponse{State: state, CheckedAt: now.UTC(), Capabilities: []CapabilityHealth{
@@ -74,7 +77,7 @@ func renderPublicStatusHTML(status PublicStatusResponse) string {
 		guidance = "The website is reachable and recent recorded model calls completed successfully."
 	case "degraded":
 		statusClass = "status-warn"
-		title = "Some agent requests are failing"
+		title = "Recent model errors"
 		guidance = "Replies may be interrupted. Reopen your conversation to check the result before retrying an action."
 	case "unavailable":
 		statusClass = "status-error"
@@ -98,7 +101,7 @@ func renderPublicStatusHTML(status PublicStatusResponse) string {
 		}
 		fmt.Fprintf(&sb, `<div class="status-item"><div><span class="status-name">%s</span><p class="status-details">%s</p></div><span class="status-badge %s">%s</span></div>`, html.EscapeString(c.Name), html.EscapeString(c.Details), class, label)
 	}
-	sb.WriteString(`</section><section class="page-section"><p><a href="https://github.com/micro/mu/issues/new">Report a problem</a></p><details><summary>About these checks</summary><p class="status-details">Agent results cover recorded model calls in the last 15 minutes, within the latest 500 external calls. They include retries and background work. Call time is not the total time to receive an answer, and a slow successful call is not counted as a failure.</p><p class="status-details">These checks cover this page and recent model calls, not end-to-end mail delivery or scheduled execution. This page runs on the same server as Micro and may be unreachable during an outage.</p></details></section></div>`)
+	sb.WriteString(`</section><section class="page-section"><p><a href="https://github.com/micro/mu/issues/new">Report a problem</a></p><details><summary>About these checks</summary><p class="status-details">Agent results cover recorded model calls in the last 15 minutes, within the latest 500 external calls. They include retries and background work. A single failure counts as degraded. Unavailable means multiple calls failed and none succeeded. Call time is not the total time to receive an answer, and a slow successful call is not counted as a failure.</p><p class="status-details">These checks cover this page and recent model calls, not end-to-end mail delivery or scheduled execution. This page runs on the same server as Micro and may be unreachable during an outage.</p></details></section></div>`)
 	sb.WriteString(Close())
 	return sb.String()
 }

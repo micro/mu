@@ -97,6 +97,7 @@ var knownPricing = map[string]modelPricing{
 	// rates as a proxy (https://api-docs.deepseek.com/quick_start/pricing/).
 	// This is not a verified Atlas invoice rate.
 	"deepseek-ai/deepseek-v4.1-flash-1017": {0.30, 1.20, 0, 0},
+	ModelDeepSeekFlash:                     {0.30, 1.20, 0, 0},
 	"deepseek-ai/deepseek-v4-pro":          {1.68, 3.38, 0, 0},
 	"deepseek-ai/deepseek-v4-flash":        {0.14, 0.28, 0, 0},
 	"deepseek-ai/deepseek-v3":              {0.26, 0.38, 0, 0},
