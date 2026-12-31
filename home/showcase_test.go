@@ -16,7 +16,16 @@ func TestAppShowcase(t *testing.T) {
 		}
 		list = append(list, apps.Listing{Slug: slug, OpenSlug: slug, Name: name, Description: "<script> example", Price: "Free", Tags: tags, Launches: i})
 	}
+	list[0].Featured = true
 	banner := featuredApps(list)
+	if strings.Count(banner, `class="mu-pick"`) != 2 || !strings.Contains(banner, `class="mu-feature" href="/apps/town"`) || !strings.Contains(banner, "/apps/reel") {
+		t.Fatal("managed and popular picks")
+	}
+	for n := 1; n <= 2; n++ {
+		if strings.Count(featuredApps(list[:n]), "<a ") != n {
+			t.Fatal("small catalogue")
+		}
+	}
 	if strings.Contains(banner, "<script>") || strings.Count(banner, "class=\"mu-feature\"") != 1 || strings.Contains(banner, "/apps/wave") {
 		t.Fatal("unexpected banner")
 	}

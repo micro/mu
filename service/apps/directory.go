@@ -278,6 +278,7 @@ func ListingLabels(visibility, price string) string {
 
 // Listing is public metadata for a reader. No app code or private drafts.
 type Listing struct {
+	Featured                                 bool
 	Tags                                     string
 	Launches                                 int
 	Name, Slug, OpenSlug, Description, Price string
@@ -309,7 +310,7 @@ func PublicListings(owner, query, pricing, order string) ([]Listing, bool) {
 	}
 	out := make([]Listing, 0, len(shown))
 	for _, a := range shown {
-		out = append(out, Listing{Tags: a.Tags, Launches: a.Installs, Name: a.Name, Slug: a.Slug, OpenSlug: shareSlug(a.Slug), Description: a.Description, Price: price(a), Updated: a.UpdatedAt.Unix(), CanPin: err == nil && canKeepOnHome(a, owner), Pinned: slices.Contains(ids, a.ID)})
+		out = append(out, Listing{Featured: a.AuthorID == auth.OperatorID && a.Placed("featured"), Tags: a.Tags, Launches: a.Installs, Name: a.Name, Slug: a.Slug, OpenSlug: shareSlug(a.Slug), Description: a.Description, Price: price(a), Updated: a.UpdatedAt.Unix(), CanPin: err == nil && canKeepOnHome(a, owner), Pinned: slices.Contains(ids, a.ID)})
 	}
 	return out, free && paid
 }
