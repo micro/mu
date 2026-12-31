@@ -6,6 +6,7 @@ import (
 	"mu/service/apps"
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestGuestBriefSources(t *testing.T) {
@@ -37,6 +38,18 @@ func TestGuestRequestScope(t *testing.T) {
 func TestGuestFeedWithoutEdition(t *testing.T) {
 	s := publicSnapshot{Headlines: []publicItem{{Title: "Ta-Ha 20:78", URL: "/news?id=verse"}}}
 	if got := s.briefCard(); got != "" {
+		t.Fatal(got)
+	}
+}
+
+func TestRecentUpdatesMixesSources(t *testing.T) {
+	now := time.Now()
+	rows := []publicItem{{"New", "News", "/1", now}, {"Newer", "News", "/2", now.Add(-time.Minute)}, {"More", "News", "/3", now.Add(-time.Hour)}, {"App", "App", "/4", now.Add(-2 * time.Hour)}, {"Post", "Post", "/5", now.Add(-3 * time.Hour)}}
+	got := recentUpdates(rows, now)
+	if len(got) != 3 || got[0].URL != "/1" || got[1].URL != "/4" || got[2].URL != "/5" {
+		t.Fatal(got)
+	}
+	if got := recentUpdates(rows[:3], now); len(got) != 3 {
 		t.Fatal(got)
 	}
 }
