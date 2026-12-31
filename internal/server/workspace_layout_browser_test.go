@@ -682,7 +682,7 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 					const main = document.querySelector('main');
 					if ([...main.querySelectorAll('summary')].some(summary => /Mail (options|settings)/.test(summary.textContent))) return false;
 					if (location.search) {
-						return !!main.querySelector('a[href="/inbox"]') && !!main.querySelector('#gmail') &&
+						return !!main.querySelector('nav[aria-label="Mail folders"] a[href="/mail"]') && !!main.querySelector('#gmail') &&
 							!!main.querySelector('code') && !!main.querySelector('#allowed-sender');
 					}
 					return location.pathname==="/mail" && !!main.querySelector('a[href="/mail?compose=true"]') && !!main.querySelector('a[href="/mail?view=settings"]') && !main.querySelector('#allowed-sender');

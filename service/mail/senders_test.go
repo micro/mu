@@ -212,6 +212,13 @@ func TestMailPreferencesPagesAndIsolation(t *testing.T) {
 		handler(w, r)
 		return w
 	}
+	for _, path := range []string{"/mail", "/mail?view=sent", "/mail?view=outbox", "/mail?view=junk", SettingsURL} {
+		page := get(path, Handler)
+		body := page.Body.String()
+		if page.Code != 200 || strings.Contains(body, `aria-label="Inbox sections"`) || !strings.Contains(body, `aria-label="Mail folders"`) || !strings.Contains(body, `href="`+path+`" aria-current="page"`) {
+			t.Errorf("wrong navigation for %s (%d)", path, page.Code)
+		}
+	}
 	w := get(SettingsURL, SettingsHandler)
 	for _, want := range []string{"Email address or domain", "Allowed senders", "No personal allowed senders", `name="_csrf"`} {
 		if !strings.Contains(w.Body.String(), want) {
@@ -323,6 +330,16 @@ func TestJunkSearchRetainsInboxControlsAndIsOwnerScoped(t *testing.T) {
 	for _, want := range []string{`href="/inbox/new"`, `href="/mail?view=settings"`, `action="/inbox?view=junk"`, `method="POST"`, `name="q"`, `href="/inbox?view=junk" aria-current="page"`, "Matching invoice", "Unmatched subject"} {
 		if get.Code != 200 || !strings.Contains(get.Body.String(), want) {
 			t.Fatalf("Junk list missing %s (status %d)", want, get.Code)
+		}
+	}
+	for _, path := range []string{junkURL, "/mail?view=junk"} {
+		r := httptest.NewRequest("GET", path, nil)
+		r.AddCookie(&http.Cookie{Name: "session", Value: sess.Token})
+		page := httptest.NewRecorder()
+		JunkHandler(page, r)
+		body := page.Body.String()
+		if !strings.Contains(body, `class="collection-item"><div class="directory-content"><a href="`+path+`&id=junk-search-match"`) || strings.Contains(body, `class="collection-list"><div class="record-card"`) || !strings.Contains(body, `action="`+path+`"`) {
+			t.Errorf("wrong Junk layout or destination on %s", path)
 		}
 	}
 	if strings.Contains(get.Body.String(), `href="/chats/new"`) {

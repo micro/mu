@@ -11,7 +11,7 @@ func TestInboxControlsKeepMailActionsSeparateFromChats(t *testing.T) {
 		t.Fatal("mail administration in general inbox")
 	}
 	mail := InboxControls("/inbox", "mail", "", "csrf", "/mail?view=settings")
-	if !strings.Contains(mail, `href="/mail?view=settings"`) || !strings.Contains(mail, "Outbox") {
+	if !strings.Contains(mail, `href="/mail" class="link-text">Open Mail</a>`) || !strings.Contains(mail, `href="/mail?view=settings"`) || !strings.Contains(mail, "Outbox") {
 		t.Fatal("missing mail actions")
 	}
 	for _, want := range []string{`href="/inbox/new"`, `href="/mail"`, `name="q"`} {

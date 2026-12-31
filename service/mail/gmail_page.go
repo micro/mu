@@ -13,6 +13,7 @@ import (
 	"mu/internal/google"
 )
 
+const mailGmailURL = "/mail?view=gmail"
 const gmailURL = "/inbox?view=gmail"
 
 // GmailHandler renders an account-scoped memory cache. It never imports mail into threads or
@@ -30,7 +31,13 @@ func gmailPage(w http.ResponseWriter, r *http.Request,
 	}
 	w.Header().Set("Referrer-Policy", "no-referrer")
 	var b strings.Builder
-	b.WriteString(mailPreferencesNav("all"))
+	base := gmailURL
+	if r.URL.Path == "/mail" {
+		base = mailGmailURL
+		b.WriteString(mailTabs("settings"))
+	} else {
+		b.WriteString(app.InboxViewNavigation("/inbox", "mail"))
+	}
 	render := func() { app.Respond(w, r, app.Response{Title: "Gmail", HTML: b.String()}) }
 	if !google.HasScope(acc.ID, google.GmailScope) {
 		b.WriteString(`<p>Read recent Gmail messages here without importing them into Micro.</p>`)
@@ -50,10 +57,10 @@ func gmailPage(w http.ResponseWriter, r *http.Request,
 			app.BadRequest(w, r, "Message ID is too long")
 			return
 		}
-		b.WriteString(`<p><a href="/inbox">Back to Inbox</a></p>`)
+		b.WriteString(`<p><a href="` + base + `">Back to Gmail</a></p>`)
 		message, err := read(ctx, acc.ID, id)
 		if errors.Is(err, errGmailLoading) {
-			b.WriteString(`<p role="status">Loading message. <a href="` + gmailURL + `&amp;message=` + url.QueryEscape(id) + `">Refresh</a></p>`)
+			b.WriteString(`<p role="status">Loading message. <a href="` + base + `&amp;message=` + url.QueryEscape(id) + `">Refresh</a></p>`)
 			render()
 			return
 		}
@@ -73,7 +80,7 @@ func gmailPage(w http.ResponseWriter, r *http.Request,
 		render()
 		return
 	}
-	listURL := gmailURL
+	listURL := base
 	inboxOnly := r.URL.Query().Get("folder") == "inbox"
 	if inboxOnly {
 		listURL += "&amp;folder=inbox"
@@ -122,7 +129,7 @@ func gmailPage(w http.ResponseWriter, r *http.Request,
 		if subject == "" {
 			subject = "(No subject)"
 		}
-		b.WriteString(`<a class="collection-item" href="` + gmailURL + `&amp;message=` + url.QueryEscape(message.ID) + `"><div><strong>` + html.EscapeString(subject) + `</strong><div class="metadata-row"><span>` + html.EscapeString(message.From) + `</span><span>` + html.EscapeString(message.Date) + `</span></div></div></a>`)
+		b.WriteString(`<a class="collection-item" href="` + base + `&amp;message=` + url.QueryEscape(message.ID) + `"><div><strong>` + html.EscapeString(subject) + `</strong><div class="metadata-row"><span>` + html.EscapeString(message.From) + `</span><span>` + html.EscapeString(message.Date) + `</span></div></div></a>`)
 	}
 	b.WriteString(`</div>`)
 	if result.NextPage != "" {

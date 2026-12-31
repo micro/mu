@@ -1154,7 +1154,7 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 </div>`, msg.ID, html.EscapeString(subject), html.EscapeString(from), html.EscapeString(body))
 			}
 		}
-		pageHTML := app.Page(app.PageOpts{
+		pageHTML := mailTabs(view) + app.Page(app.PageOpts{
 			Action:  "/mail?compose=true",
 			Label:   "New",
 			Content: mailSearchBar(q, auth.CSRFToken(r)) + content,
@@ -1316,26 +1316,15 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 		title = fmt.Sprintf("Mail (%d new)", unreadCount)
 	}
 
-	var navigation strings.Builder
-	navigation.WriteString(`<div class="form-actions"><form method="GET" action="/mail" class="form-inline"><select name="view" aria-label="Mail folder" data-submit-on-change>`)
-	for _, folder := range []struct{ value, label string }{{"", "Inbox"}, {"sent", "Sent"}, {"outbox", "Outbox"}, {"filtered", "Junk"}} {
-		selected := ""
-		if view == folder.value {
-			selected = ` selected`
-		}
-		navigation.WriteString(`<option value="` + folder.value + `"` + selected + `>` + folder.label + `</option>`)
-	}
-	navigation.WriteString(`</select><noscript><button>Open</button></noscript></form><a class="btn btn-primary" href="/mail?compose=true">Compose</a><a class="link-button" href="` + SettingsURL + `">Mail settings</a>`)
-
 	readAction := ""
 	if unreadCount > 0 && view != "sent" && view != "filtered" {
 		readAction = `<form method="POST" action="/mail" class="form-action section-actions">` + app.CSRFField(auth.CSRFToken(r)) + `<input type="hidden" name="action" value="mark_read"><input type="hidden" name="all" value="true"><button type="submit" class="link-button">Mark all as read</button></form>`
 	}
-	navigation.WriteString(readAction + `</div>`)
+	navigation := mailTabs(view) + `<div class="form-actions"><a class="btn btn-primary" href="/mail?compose=true">Compose</a>` + readAction + `</div>`
 	// Search bar
 	searchBar := mailSearchBar(searchTerm(r), auth.CSRFToken(r))
 
-	pageHTML := navigation.String() + searchBar + tagFilter(userInbox, acc.ID, viewTag) + `<div id="mailbox" class="compact-list">` + content + `</div>`
+	pageHTML := navigation + searchBar + tagFilter(userInbox, acc.ID, viewTag) + `<div id="mailbox" class="collection-list">` + content + `</div>`
 
 	app.Respond(w, r, app.Response{Title: title, Description: "Your messages", HTML: pageHTML})
 }
