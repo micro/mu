@@ -40,11 +40,12 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 		agent.ConsoleHandler(w, r)
 		return
 	}
-	if r.URL.Query().Get("view") == "library" {
+	view := homeView(r.URL.Query().Get("view"), false).key
+	if view == "library" {
 		LibraryHandler(w, r)
 		return
 	}
-	if r.URL.Query().Get("view") == "feed" && r.URL.Query().Get("edit") == "1" {
+	if view == "feed" && r.URL.Query().Get("edit") == "1" {
 		w.Header().Set("Cache-Control", "private, no-store")
 		switch r.Method {
 		case http.MethodGet:
@@ -57,7 +58,7 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 		}
 		return
 	}
-	if r.URL.Query().Get("view") == "apps" && r.Method == http.MethodPost {
+	if view == "apps" && r.Method == http.MethodPost {
 		appsView(w, r, acc)
 		return
 	}
@@ -83,7 +84,7 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.Header().Set("Cache-Control", "private, no-store")
-	if r.URL.Query().Get("view") == "apps" {
+	if view == "apps" {
 		if app.WantsJSON(r) {
 			apps.MyAppsHandler(w, r)
 			return
@@ -91,7 +92,7 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 		appsView(w, r, acc)
 		return
 	}
-	if r.URL.Query().Get("view") == "kids" {
+	if view == "kids" {
 		content := KidsHTML(apps.Public(), true)
 		if app.WantsJSON(r) {
 			app.RespondJSON(w, map[string]any{"html": content, "pending": false})
@@ -100,11 +101,6 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 		app.Respond(w, r, app.Response{Title: "Kids", HTML: app.PageControls("", tabs("kids"), "") + content})
 		return
 	}
-	view := "overview"
-	if r.URL.Query().Get("view") == "feed" {
-		view = "feed"
-	}
-
 	if view == "overview" && r.URL.Query().Get("view") != "overview" && !app.WantsJSON(r) {
 		if ask := r.URL.Query().Get("ask"); ask != "" {
 			conversation := agent.HomeConversation(acc.ID, ask)
@@ -154,8 +150,6 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 	body += `</div><div data-home-overview id="home-overview-content" data-source="` + html.EscapeString(source) + `" data-pending="` + fmt.Sprint(pending) + `">` + content + `</div>`
 	app.Respond(w, r, app.Response{Title: "Home", HTML: `<div class="page-stack">` + body + `</div>`})
 }
-
-func tabs(active string) string { return app.HomeViews(active) }
 
 func weatherLine(owner string) string {
 	lat, lon, located := auth.Located(owner)

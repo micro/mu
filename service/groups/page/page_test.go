@@ -1,4 +1,4 @@
-package groups
+package page
 
 import (
 	"mu/internal/auth"

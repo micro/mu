@@ -32,6 +32,7 @@ func TestLandingHomeAndLegacyConversationRoutes(t *testing.T) {
 	}{
 		{"/", false, 200, ""}, {"/", true, 303, "/home"},
 		{"/?view=apps", true, 303, "/home?view=apps"}, {"/?view=apps&pricing=paid", true, 303, "/home?view=apps&pricing=paid"},
+		{"/?view=studio", true, 303, "/studio"}, {"/?view=studio", false, 200, ""},
 		{"/?view=kids", true, 303, "/home?view=kids"}, {"/?view=kids", false, 200, ""},
 		{"/?view=feed", true, 303, "/home?view=feed"}, {"/?view=feed", false, 200, ""},
 		{"/?session=" + th.ID, true, 303, "/agent/micro?session=" + th.ID},
@@ -50,6 +51,11 @@ func TestLandingHomeAndLegacyConversationRoutes(t *testing.T) {
 		signup := "/signup"
 		if tc.path == "/?view=feed" {
 			signup += "?redirect=%2Fhome%3Fview%3Dfeed"
+		} else if tc.path == "/?view=studio" {
+			signup += "?redirect=%2Fstudio"
+			if !tc.signed && (!strings.Contains(w.Body.String(), `id="guest-studio-title"`) || strings.Contains(w.Body.String(), `class="guest-welcome"`)) {
+				t.Fatal("expected inline Studio preview")
+			}
 		} else if tc.path == "/?view=kids" {
 			signup += "?redirect=%2Fhome%3Fview%3Dkids"
 		}
@@ -233,7 +239,7 @@ func TestHostedWorkspaceEntryPoints(t *testing.T) {
 		}
 		if tc.path == "/?view=kids" {
 			body := w.Body.String()
-			if !strings.Contains(body, `id="guest-kids-title"`) || !strings.Contains(body, "Read a story") {
+			if !strings.Contains(body, `id="guest-kids-title"`) || !strings.Contains(body, "guest-kids-grid") {
 				t.Fatal("Kids must introduce the free activities")
 			}
 			if !strings.Contains(body, `href="/apps/hub-kids-fixture"`) || strings.Contains(body, "hub-free-fixture") ||

@@ -158,15 +158,23 @@ private APIs to compensate for UI drift.
 
 ## Layers and ownership
 
+### Views and service data
+
+Each destination owns its view list and handlers. Use a Go file per view, with helpers as needed. Home declares public and personal links in `home/views.go`. The shared shell renders them. The public Studio tab at `/?view=studio` reuses the Studio preview. Signed-in visitors continue to `/studio`. Keep authorisation in the handlers, including POST requests.
+
+Keep service operations independent of the pages that compose them. Use the existing service contracts for actions. Share typed data before rendering cards, serialising client responses or generating AI summaries. For example, Events combines scoped calendar records in `events.Agenda`. Home uses cached provider data and reports freshness. Scheduled briefs request their own window. Guest Home uses public records only.
+
+Apps owns the canonical directory and personal collection. Its category picker filters tagged apps. Kids remains a Home view.
+
 | Layer / package | Responsibility |
 | --- | --- |
 | `client/` and standalone web client | Input, voice capture, playback and safe result rendering |
 | `proto/` | Shared interface/type definitions; not runtime implementation |
 | `internal/server` | Bootstrap services, bind routes, enforce request boundaries and dispatch protocols. Delegate page rendering to the owning package. |
-| `home` | Public and personal Home, Feed, Kids and personal app shortcuts. Keep public data separate from account data. Home tabs open views (`/?view=apps` or `/home?view=apps`). Card headings link to the canonical service (`/apps`, `/events`) or directory (`/services`). Individual apps stay at `/apps/{slug}`. |
-| `internal/app` | Shared shell, Home tab definitions and UI components |
+| `home` | Public and personal Home, Feed, Apps discovery, Kids and Library. Keep public data separate from account data. Home tabs open views (`/?view=apps` or `/home?view=apps`). Card headings link to the canonical service (`/apps`, `/events`) or directory (`/services`). Individual apps stay at `/apps/{slug}`. |
+| `internal/app` | Shared shell, navigation rendering and UI components |
 | `internal/site` | Public information, installation, downloads and service introductions |
-| `service/groups` | Group membership, pages and invitations |
+| `service/groups` | Group operations and invitations. The page subpackage composes membership with chat, events and agents. The core must remain usable without agent execution. |
 | `agent/` | Assistant operations, agent selection and execution; uses permitted services |
 | `service/` | Bottom-layer capabilities and their data; independently callable through authorised interfaces |
 | `internal/` | Shared substrate including identity, threads, quota and storage |
@@ -253,7 +261,7 @@ navigation. They do not define the hierarchy of the full runtime.
   Listing records does not start an inactive workspace.
 - Signed-out Home uses the same start page on hosted and self-hosted instances:
   Micro and its tagline above Home, Feed, Apps, Studio and Kids tabs, an optional bounded
-  assistant, curated free apps and public activity. Feed owns public cached content. Public information
+  assistant, Recent above Apps, and public activity. Use local browser time for the greeting. Feed owns the public Brief card and its sources. Public information
   services open directly; private resources and paid calls retain their gates.
   The demo is enabled by default on the configured micro.mu origin only.
   `MU_PUBLIC_DEMO=true` explicitly enables it elsewhere; false disables it.
@@ -632,7 +640,7 @@ the same agent layer without making internal HTTP calls.
 
 ### Workspace navigation
 
-Sibling tabs keep their owning path. The default view uses the bare path and other tabs use `?view=`. Use `?type=` for project and library filters. Home composes Overview, Feed, Apps, Kids and Library. The Apps service owns discovery and individual app URLs. Link to another area as an action instead of nesting its tabs. Keep old URLs working for bookmarks, clients and form submissions.
+Sibling tabs keep their owning path. The default view uses the bare path and other tabs use `?view=`. Use `?type=` for project and library filters. Home composes Overview, Feed, Apps, Kids and Library. Home owns discovery. The Apps service owns the directory and individual app URLs. Link to another area as an action instead of nesting its tabs. Keep old URLs working for bookmarks, clients and form submissions.
 
 ### On-demand apps and data access
 

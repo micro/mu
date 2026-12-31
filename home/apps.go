@@ -138,7 +138,7 @@ func appsView(w http.ResponseWriter, r *http.Request, acc *auth.Account) {
 		}
 		b.WriteString(`<h2 id="explore">Explore apps</h2>`)
 	} else {
-		b.WriteString(`<section class="guest-welcome mb-4"><h1>Apps</h1><p>Find tools for everyday tasks, learning and play.</p></section>`)
+		b.WriteString(`<h1 class="sr-only">Apps</h1>`)
 	}
 	b.WriteString(`<form class="form app-directory-form" method="post" action="` + html.EscapeString(path) + `">` + app.CSRFField(auth.CSRFToken(r)) + `<div class="search-bar"><input type="search" name="q" value="` + html.EscapeString(query) + `" placeholder="Search apps" aria-label="Search apps"><button type="submit">Search</button></div>`)
 	if query != "" || pricing != "" {

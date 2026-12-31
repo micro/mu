@@ -38,7 +38,7 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 	_, acc, err := auth.RequireSession(r)
 	if err != nil {
 		if r.Method == http.MethodGet && !r.URL.Query().Has("view") && !r.URL.Query().Has("retry") {
-			app.Respond(w, r, app.Response{Title: "Micro Studio", BodyClass: "studio-page", HTML: app.PublicHub("Studio", introduction(r))})
+			app.Respond(w, r, app.Response{Title: "Micro Studio", BodyClass: "studio-page", HTML: app.PublicHub("Studio", PublicPreview(r))})
 			return
 		}
 		app.RedirectToLogin(w, r)
@@ -159,7 +159,8 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 	app.Respond(w, r, app.Response{Title: "Studio", BodyClass: "studio-page", HTML: body})
 }
 
-func introduction(r *http.Request) string {
+// PublicPreview renders the same public example on Home and direct Studio visits.
+func PublicPreview(r *http.Request) string {
 	price := "This instance does not charge for builds."
 	if quota.Charging() {
 		price = "Each AI build costs " + strconv.Itoa(quota.OperationCost(quota.OpAppBuild)) + " credits. Connected services may cost extra."
@@ -170,9 +171,8 @@ func introduction(r *http.Request) string {
 		offer = "Share it for free, sell it for a one-time price or charge credits for individual actions."
 	}
 	slug, tiles := apps.StudioPreview(r.Context())
-	return `<section class="guest-welcome" aria-labelledby="guest-studio-title">
-<h1 id="guest-studio-title">` + title + `</h1>
-<p>Create an app from a description, test it, make changes and publish it when it is ready. Create agents with the services they need. Use what you make in your workspace.</p>
+	return `<section class="studio-intro mb-4" aria-labelledby="guest-studio-title">
+<h1 class="sr-only" id="guest-studio-title">` + title + `</h1>
 <div class="form-actions"><a class="btn" href="/signup?redirect=%2Fstudio">Get started</a><a href="/pricing">Pricing</a><a href="/studio?view=requests">Request an app</a></div>
 </section>
 <div class="guest-discover studio-story mb-4">

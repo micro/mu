@@ -35,7 +35,7 @@ func publicHomeSnapshot(id string) publicSnapshot {
 	if brief.Writing() {
 		s.Work = append(s.Work, publicItem{"World brief", "Writing", "/?view=feed", time.Time{}})
 	} else if s.Edition.Text != "" {
-		s.Work = append(s.Work, publicItem{"World brief", "Published", "#guest-today", s.Edition.Written})
+		s.Work = append(s.Work, publicItem{"World brief", "Published", "/?view=feed#guest-today", s.Edition.Written})
 	}
 	for _, e := range events.PublicUpcoming(now) {
 		item := publicItem{e.Title, "Launch estimate", e.URL, e.Start}
@@ -146,10 +146,10 @@ func publicRows(rows []publicItem) string {
 	}
 	return b.String()
 }
-func (s publicSnapshot) today() string {
+func (s publicSnapshot) briefCard() string {
 	e := s.Edition
 	if strings.TrimSpace(e.Text) == "" {
-		return `<div id="guest-today"><p class="home-summary">Hi, I’m Micro. Ask me what’s in the news or what’s coming up.</p></div>`
+		return ""
 	}
 	var b strings.Builder
 	b.WriteString(`<div id="guest-today"><p class="home-summary">` + html.EscapeString(e.Text) + `</p><small class="text-muted">World brief · ` + e.Written.UTC().Format("2 Jan 15:04 UTC") + `</small>`)
@@ -166,7 +166,14 @@ func (s publicSnapshot) today() string {
 		}
 		b.WriteString("</details>")
 	}
-	return b.String() + "</div>"
+	return app.SectionCard("guest-brief", "Brief", "", b.String()+"</div>")
+}
+
+func (s publicSnapshot) recent() string {
+	if len(s.Recent) == 0 {
+		return `<div id="guest-recent" hidden></div>`
+	}
+	return app.PreviewCard("guest-recent", "Recent", "/?view=feed", publicRows(s.Recent))
 }
 
 func (s publicSnapshot) cards() string {
@@ -181,8 +188,7 @@ func (s publicSnapshot) cards() string {
 		b.WriteString(app.SectionCard("guest-upcoming", "Upcoming", "", `<div class="preview-rows">`+publicRows(s.Upcoming)+`</div>`))
 	}
 	add("inbox", "Inbox", "/studio?view=requests", s.Inbox)
-	add("work", "Work", "/studio", s.Work)
-	add("recent", "Recent", "/?view=feed", s.Recent)
+	add("work", "Work", "/?view=studio", s.Work)
 	if b.Len() == len(`<div id="guest-live">`) {
 		b.WriteString(app.PreviewCard("guest-requests", "Community", "/studio?view=requests", app.SectionLink("Request an app", "/studio?view=requests")))
 	}

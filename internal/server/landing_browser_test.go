@@ -182,7 +182,7 @@ func TestLandingCanvasBrowser(t *testing.T) {
       [...document.querySelectorAll('.public-app-hub>.view-tabs a')].map(a=>a.textContent).join(' ')==='Home Feed Apps Studio Kids' &&
 						document.documentElement.scrollWidth <= innerWidth &&
 						!document.querySelector('header a[href="/pricing"]') && [...document.querySelectorAll('footer a')].map(a=>a.getAttribute('href')).join(' ')==='/about /pricing /studio /developers /download /privacy /status' &&
-						!!document.querySelector('.view-tabs a[href="/studio"]') && !document.querySelector('.view-tabs a[href="/x402"]') &&
+						!!document.querySelector('.view-tabs a[href="/?view=studio"]') && !document.querySelector('.view-tabs a[href="/x402"]') &&
 						!document.querySelector('footer a[href="/install"]') &&
 						!document.querySelector('.home-story');
 				})()`, nil),
@@ -201,7 +201,8 @@ func TestLandingCanvasBrowser(t *testing.T) {
  const box=sel=>document.querySelector(sel).getBoundingClientRect();
  const assistant=box('.guest-ask'),apps=box('#guest-apps'),examples=box('#guest-live'),services=box('#guest-services');
  const tiles=[...document.querySelectorAll('#guest-services .service-shortcuts>a')];
- return !document.querySelector('#guest-news,#guest-blog') && document.querySelector('[data-demo-form] textarea').value==='' &&
+ return !document.querySelector('#guest-news,#guest-blog,#guest-today') && /^Good (morning|afternoon|evening), how can I help/.test(document.querySelector('[data-public-greeting]').textContent) &&
+ document.querySelector('#guest-recent').nextElementSibling.id==='guest-apps' && document.querySelector('[data-demo-form] textarea').value==='' &&
  Math.abs(box('#guest-apps .launcher-tile img').left-box('#guest-services .service-icon').left)<2 &&
  tiles.length===8 && document.querySelectorAll('#guest-apps .launcher-tile').length===8 && tiles.every(a=>a.querySelector('img').naturalWidth>0) &&
  document.documentElement.scrollWidth<=innerWidth && apps.top>=assistant.bottom && services.top>=apps.bottom &&
@@ -255,7 +256,7 @@ func TestLandingCanvasBrowser(t *testing.T) {
 				chromedp.Poll(publicTabContrast, nil, chromedp.WithPollingTimeout(3*time.Second)),
 				chromedp.Evaluate(hubWidth, &appsWidth),
 				chromedp.WaitVisible(`.app-directory-form input[type=search]`, chromedp.ByQuery),
-				chromedp.Poll(`!!document.querySelector('main > .public-app-hub:first-child > .view-tabs:first-child + .guest-welcome h1') && document.querySelectorAll('main h1').length === 1 && document.documentElement.scrollWidth <= innerWidth && document.querySelector('.view-tabs').scrollWidth <= document.querySelector('.view-tabs').clientWidth`, nil, chromedp.WithPollingTimeout(3*time.Second)),
+				chromedp.Poll(`!!document.querySelector('main > .public-app-hub:first-child > .view-tabs:first-child + h1.sr-only') && document.querySelectorAll('main h1').length === 1 && document.documentElement.scrollWidth <= innerWidth && document.querySelector('.view-tabs').scrollWidth <= document.querySelector('.view-tabs').clientWidth`, nil, chromedp.WithPollingTimeout(3*time.Second)),
 				chromedp.Click(`nav[aria-label="Browse apps"] a[href="/?view=apps&pricing=free"]`, chromedp.ByQuery),
 				chromedp.WaitVisible(`.app-directory-form a[href="/?view=apps"]`, chromedp.ByQuery),
 				chromedp.NavigateBack(),
@@ -267,13 +268,13 @@ func TestLandingCanvasBrowser(t *testing.T) {
                   document.querySelectorAll('.guest-discover > .record-card').length === 3 &&
                   !!document.querySelector('.guest-welcome a[href="/signup?redirect=%2Fagents"]') &&
                   document.documentElement.scrollWidth <= innerWidth`, nil, chromedp.WithPollingTimeout(3*time.Second)),
-				chromedp.Click(`.view-tabs a[href="/studio"]`, chromedp.ByQuery),
+				chromedp.Click(`.view-tabs a[href="/?view=studio"]`, chromedp.ByQuery),
 				chromedp.WaitVisible("#guest-studio-title", chromedp.ByQuery),
 				chromedp.Poll(publicTabContrast, nil, chromedp.WithPollingTimeout(3*time.Second)),
 				chromedp.Click(`.studio-rhyme input[value="3"]`, chromedp.ByQuery),
 				chromedp.WaitVisible(`.studio-rhyme [aria-live] span:last-child`, chromedp.ByQuery),
 				chromedp.Poll(`(() => {
-                    const intro = document.querySelector('.guest-welcome');
+                    const intro = document.querySelector('.studio-intro');
                     const cards = document.querySelectorAll('.guest-discover > .record-card');
                     const grid = document.querySelector('.guest-discover');
                     const examples = document.querySelector('#studio-examples')?.closest('section');
@@ -282,7 +283,7 @@ func TestLandingCanvasBrowser(t *testing.T) {
                         !!intro?.querySelector('#guest-studio-title') && cards.length === 3 &&
                         intro.getBoundingClientRect().bottom < cards[0].getBoundingClientRect().top;
                 })()`, nil),
-				chromedp.Poll(`!!document.querySelector('.public-app-hub > .view-tabs a[href="/studio"][aria-current="page"]')`, nil),
+				chromedp.Poll(`!!document.querySelector('.public-app-hub > .view-tabs a[href="/?view=studio"][aria-current="page"]')`, nil),
 				chromedp.Poll(`getComputedStyle(document.body).backgroundColor === 'rgb(255, 255, 255)' && getComputedStyle(document.querySelector('.record-card')).backgroundColor === 'rgb(255, 255, 255)' && document.documentElement.scrollWidth <= innerWidth`, nil),
 				chromedp.Click(`footer a[href="/about"]`, chromedp.ByQuery),
 				chromedp.WaitVisible(`main a[href="/install"]`, chromedp.ByQuery),
@@ -316,7 +317,7 @@ func TestLandingCanvasBrowser(t *testing.T) {
 				chromedp.Poll(`(() => {
 					const frame = document.querySelector('.guest-kids-activity .embedded-app');
 					const box = frame.getBoundingClientRect();
-					const intro = document.querySelector('#guest-kids-title').closest('section').getBoundingClientRect();
+					const intro = document.querySelector('.view-tabs').getBoundingClientRect();
 						const grid = document.querySelector('.guest-kids-grid');
 					const apps = grid.querySelector('.guest-apps').getBoundingClientRect();
 					return frame.src.includes('/apps/pattern-play?raw=1') &&
