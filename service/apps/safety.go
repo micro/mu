@@ -64,7 +64,7 @@ func reviewGeneratedApp(owner, description string, out written, ask func(string,
 // provider. Review with that same selection and never route it to Codex.
 func reviewLegacyGeneratedApp(owner, description string, out written) error {
 	return reviewGeneratedApp(owner, description, out, func(_ string, p *model.Prompt) (string, error) {
-		p.Model = model.ModelDeepSeekFlash
+		p.Model = model.AtlasFlashModel()
 		return model.Ask(p)
 	})
 }

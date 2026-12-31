@@ -194,7 +194,11 @@ func ArticleText(idOrURL string) (string, error) {
 
 	// Pull the richest body/summary we have cached for this URL.
 	body := ""
-	if url != "" {
+	verse := reminderVerse(url)
+	if verse {
+		summary = ""
+		body = articleText(description)
+	} else if url != "" {
 		if md, ok := LookupMetadata(url); ok {
 			if md.Content != "" {
 				body = htmlToText(md.Content)
@@ -210,7 +214,7 @@ func ArticleText(idOrURL string) (string, error) {
 			}
 		}
 	}
-	if body == "" && entry != nil {
+	if !verse && body == "" && entry != nil {
 		body = htmlToText(entry.Content)
 	}
 	if body == "" {

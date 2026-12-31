@@ -133,11 +133,8 @@ func publicRows(rows []publicItem) string {
 }
 func (s publicSnapshot) today() string {
 	e := s.Edition
-	if e.Text == "" {
-		if len(s.Headlines) == 0 {
-			return ""
-		}
-		return `<div id="guest-today">` + publicRows(s.Headlines[:1]) + `</div>`
+	if strings.TrimSpace(e.Text) == "" {
+		return `<div id="guest-today"><p class="home-summary">Hi, I’m Micro. Ask me what’s in the news or what’s coming up.</p></div>`
 	}
 	var b strings.Builder
 	b.WriteString(`<div id="guest-today"><p class="home-summary">` + html.EscapeString(e.Text) + `</p><small class="text-muted">World brief · ` + e.Written.UTC().Format("2 Jan 15:04 UTC") + `</small>`)

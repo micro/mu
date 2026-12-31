@@ -55,7 +55,7 @@ func Edit(current *Spec, instruction string) (*Spec, error) {
 		raw, err := model.Ask(&model.Prompt{
 			System:    editPrompt,
 			Question:  question,
-			Model:     model.ModelDeepSeekFlash,
+			Model:     model.AtlasFlashModel(),
 			Caller:    "micro-app-edit",
 			MaxTokens: 800,
 		})

@@ -30,3 +30,10 @@ func TestGuestRequestScope(t *testing.T) {
 		}
 	}
 }
+
+func TestGuestGreetingWithoutEdition(t *testing.T) {
+	s := publicSnapshot{Headlines: []publicItem{{Title: "Ta-Ha 20:78", URL: "/news?id=verse"}}}
+	if got := s.today(); !strings.Contains(got, "Hi, I’m Micro") || strings.Contains(got, "/news") {
+		t.Fatal(got)
+	}
+}

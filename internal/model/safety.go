@@ -56,7 +56,7 @@ func checkImagePrompt(prompt string, review func(system, question string) (strin
 // background-generation setting can turn off the safety pass.
 func reviewImagePrompt(prompt string) error {
 	return checkImagePrompt(prompt, func(system, question string) (string, error) {
-		return generateViaMicro(ModelDeepSeekFlash, system, []map[string]string{
+		return generateViaMicro(AtlasFlashModel(), system, []map[string]string{
 			{"role": "user", "content": question},
 		}, "image-safety", 1024, ProviderAtlasCloud)
 	})

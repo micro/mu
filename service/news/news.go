@@ -697,6 +697,15 @@ func FetchHNComments(storyID string) (string, error) {
 	return "", nil
 }
 
+// Reminder links individual verses into a chapter. The RSS description
+// belongs to the verse, while the reader cache describes the whole page.
+var versePath = regexp.MustCompile(`^/quran/[0-9]{1,3}#[0-9]{1,3}$`)
+
+func reminderVerse(link string) bool {
+	u, err := url.Parse(link)
+	return err == nil && strings.EqualFold(u.Hostname(), "reminder.dev") && versePath.MatchString(u.Path+"#"+u.Fragment)
+}
+
 // parseFeedItem processes a single RSS feed item and returns a Post
 func parseFeedItem(item *gofeed.Item, categoryName string) (*Post, error) {
 	// Apply content parsers to clean up description
@@ -714,9 +723,15 @@ func parseFeedItem(item *gofeed.Item, categoryName string) (*Post, error) {
 	postedAt := parsePublishTime(item)
 
 	// Get metadata
-	md, _, err := getMetadata(link, postedAt)
-	if err != nil {
-		return nil, fmt.Errorf("error parsing metadata: %w", err)
+	md := &Metadata{}
+	if reminderVerse(link) {
+		item.Content = ""
+	} else {
+		var err error
+		md, _, err = getMetadata(link, postedAt)
+		if err != nil {
+			return nil, fmt.Errorf("error parsing metadata: %w", err)
+		}
 	}
 
 	if strings.Contains(link, "themwl.org") {
@@ -1447,7 +1462,10 @@ func handleArticleView(w http.ResponseWriter, r *http.Request, articleID string)
 	// The feed often has a title and teaser before the reader cache has a
 	// summary or article. Always consult the cache, even for complete cards.
 	var md *Metadata
-	if articleURL != "" {
+	verse := reminderVerse(articleURL)
+	if verse {
+		summary = ""
+	} else if articleURL != "" {
 		md, _ = LookupMetadata(articleURL)
 		if md == nil && (title == "" || description == "") {
 			md, _, _ = getMetadata(articleURL, postedAt)
@@ -1474,7 +1492,7 @@ func handleArticleView(w http.ResponseWriter, r *http.Request, articleID string)
 	body = distinctBody(body, description, summary, title)
 	// Legacy search records can contain discussion comments. Only use
 	// explicitly attributed source text as the fallback.
-	if body == "" && entry.Metadata["content_kind"] == "source excerpt" && !strings.Contains(articleURL, "news.ycombinator.com/item") {
+	if !verse && body == "" && entry.Metadata["content_kind"] == "source excerpt" && !strings.Contains(articleURL, "news.ycombinator.com/item") {
 		body = distinctBody(articleText(entry.Content), description, summary, title)
 	}
 
