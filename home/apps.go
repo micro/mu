@@ -137,8 +137,6 @@ func appsView(w http.ResponseWriter, r *http.Request, acc *auth.Account) {
 			b.WriteString(personalApps(owner))
 		}
 		b.WriteString(`<h2 id="explore">Explore apps</h2>`)
-	} else {
-		b.WriteString(`<h1 class="sr-only">Apps</h1>`)
 	}
 	b.WriteString(`<form class="form app-directory-form" method="post" action="` + html.EscapeString(path) + `">` + app.CSRFField(auth.CSRFToken(r)) + `<div class="search-bar"><input type="search" name="q" value="` + html.EscapeString(query) + `" placeholder="Search apps" aria-label="Search apps"><button type="submit">Search</button></div>`)
 	if query != "" || pricing != "" {
@@ -149,7 +147,7 @@ func appsView(w http.ResponseWriter, r *http.Request, acc *auth.Account) {
 	b.WriteString(discoveryCards(apps.PublicListings(owner, query, pricing, "newest"), auth.CSRFToken(r), query != "" || pricing != ""))
 	body := b.String()
 	if !signed {
-		body = app.PublicHub("Apps", body)
+		body = publicView("apps", body)
 	}
 	app.Respond(w, r, app.Response{Title: "Apps", HTML: body})
 }

@@ -187,7 +187,7 @@ func Respond(w http.ResponseWriter, r *http.Request, resp Response) {
 var htmlFiles embed.FS
 
 func FooterLinks() string {
-	return `<a href="/about">About</a> · <a href="/pricing">Pricing</a> · <a href="/studio">Studio</a> · <a href="/developers">Developers</a> · <a href="/download">Download</a> · <a href="/privacy">Privacy</a> · <a href="/status">Status</a>`
+	return `<a href="/about">About</a> · <a href="/pricing">Pricing</a> · <a href="/developers">Developers</a> · <a href="/download">Download</a> · <a href="/privacy">Privacy</a> · <a href="/status">Status</a>`
 }
 
 var CardTemplate = `
@@ -422,7 +422,9 @@ func renderForRequest(title, desc, html, bodyClass string, r *http.Request) stri
 		here += "?" + r.URL.RawQuery
 	}
 	switch r.URL.Path {
-	case "/about", "/contact", "/privacy", "/status", "/verify", "/invite", "/request-invite":
+	case "/about", "/privacy", "/pricing", "/developers":
+		return ConsoleHTML(title, PublicIntro("page-title", title, desc)+html, acc, here)
+	case "/contact", "/status", "/verify", "/invite", "/request-invite":
 		return ConsoleHTML(title, `<h1>`+htmlpkg.EscapeString(title)+`</h1>`+html, acc, here)
 	}
 

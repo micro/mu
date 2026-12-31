@@ -195,7 +195,7 @@ func downloadPage(userAgent string, release androidRelease) string {
 		}
 	}
 	var page strings.Builder
-	page.WriteString(`<h1>Download Micro</h1><div class="card-grid" style="align-items:stretch">`)
+	page.WriteString(app.PublicIntro("page-title", "Download", "Choose a version of Micro for your device.") + `<div class="card-grid" style="align-items:stretch">`)
 	writePlatform := func(opt option) {
 		page.WriteString(`<section class="page-section section-stack"><h2>` + opt.name + `</h2><div class="form-actions">` + opt.content + `</div></section>`)
 	}

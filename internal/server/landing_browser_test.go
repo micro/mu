@@ -181,7 +181,7 @@ func TestLandingCanvasBrowser(t *testing.T) {
       document.querySelector('#guest-home-title').textContent==='Micro' &&
       [...document.querySelectorAll('.public-app-hub>.view-tabs a')].map(a=>a.textContent).join(' ')==='Home Feed Apps Studio Kids' &&
 						document.documentElement.scrollWidth <= innerWidth &&
-						!document.querySelector('header a[href="/pricing"]') && [...document.querySelectorAll('footer a')].map(a=>a.getAttribute('href')).join(' ')==='/about /pricing /studio /developers /download /privacy /status' &&
+						!document.querySelector('header a[href="/pricing"]') && [...document.querySelectorAll('footer a')].map(a=>a.getAttribute('href')).join(' ')==='/about /pricing /developers /download /privacy /status' &&
 						!!document.querySelector('.view-tabs a[href="/?view=studio"]') && !document.querySelector('.view-tabs a[href="/x402"]') &&
 						!document.querySelector('footer a[href="/install"]') &&
 						!document.querySelector('.home-story');
@@ -277,7 +277,7 @@ func TestLandingCanvasBrowser(t *testing.T) {
 				chromedp.Poll(publicTabContrast, nil, chromedp.WithPollingTimeout(3*time.Second)),
 				chromedp.Evaluate(hubWidth, &appsWidth),
 				chromedp.WaitVisible(`.app-directory-form input[type=search]`, chromedp.ByQuery),
-				chromedp.Poll(`!!document.querySelector('main > .public-app-hub:first-child > .view-tabs:first-child + h1.sr-only') && document.querySelectorAll('main h1').length === 1 && document.documentElement.scrollWidth <= innerWidth && document.querySelector('.view-tabs').scrollWidth <= document.querySelector('.view-tabs').clientWidth`, nil, chromedp.WithPollingTimeout(3*time.Second)),
+				chromedp.Poll(`!!document.querySelector('main > .public-app-hub:first-child > .view-tabs:first-child + .public-intro h1') && document.querySelectorAll('main h1').length === 1 && document.documentElement.scrollWidth <= innerWidth && document.querySelector('.view-tabs').scrollWidth <= document.querySelector('.view-tabs').clientWidth`, nil, chromedp.WithPollingTimeout(3*time.Second)),
 				chromedp.Click(`nav[aria-label="Browse apps"] a[href="/?view=apps&pricing=free"]`, chromedp.ByQuery),
 				chromedp.WaitVisible(`.app-directory-form a[href="/?view=apps"]`, chromedp.ByQuery),
 				chromedp.NavigateBack(),
@@ -295,7 +295,7 @@ func TestLandingCanvasBrowser(t *testing.T) {
 				chromedp.Click(`.studio-rhyme input[value="3"]`, chromedp.ByQuery),
 				chromedp.WaitVisible(`.studio-rhyme [aria-live] span:last-child`, chromedp.ByQuery),
 				chromedp.Poll(`(() => {
-                    const intro = document.querySelector('.studio-intro');
+                    const intro = document.querySelector('.public-intro');
                     const cards = document.querySelectorAll('.guest-discover > .record-card');
                     const grid = document.querySelector('.guest-discover');
                     const examples = document.querySelector('#studio-examples')?.closest('section');
@@ -318,7 +318,7 @@ func TestLandingCanvasBrowser(t *testing.T) {
                     const free = document.querySelector('.plan-section a[href="/?view=kids"]');
                     if (!grid || !free || plans.length !== 3 || document.querySelectorAll('main h1').length !== 1) return false;
                     const [first, second, third] = plans.map(p => p.getBoundingClientRect());
-                    return grid.previousElementSibling?.querySelector('h1')?.textContent === 'Pay for the AI you use' &&
+                    return document.querySelector('main .public-intro h1')?.textContent === 'Pricing' &&
                         grid.getBoundingClientRect().bottom <= free.closest('.plan-section').getBoundingClientRect().top &&
                         (innerWidth <= 700 ? first.bottom <= second.top && second.bottom <= third.top :
                             first.right <= second.left && second.right <= third.left) &&
@@ -338,7 +338,7 @@ func TestLandingCanvasBrowser(t *testing.T) {
 				chromedp.Poll(`(() => {
 					const frame = document.querySelector('.guest-kids-activity .embedded-app');
 					const box = frame.getBoundingClientRect();
-					const intro = document.querySelector('.view-tabs').getBoundingClientRect();
+					const intro = document.querySelector('.public-intro').getBoundingClientRect();
 						const grid = document.querySelector('.guest-kids-grid');
 					const apps = grid.querySelector('.guest-apps').getBoundingClientRect();
 					return frame.src.includes('/apps/pattern-play?raw=1') &&

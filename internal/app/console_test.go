@@ -97,7 +97,7 @@ func TestPrimaryWorkspaceDestinations(t *testing.T) {
 // Instance reference pages share the reading-width shell and exactly the
 // same footer as the guest start page, without exposing it in workspace views.
 func TestReferenceShellAndGuestNavigation(t *testing.T) {
-	landing := ConsoleHTML("Home", PublicHub("Home", "<p>Start</p>"), nil)
+	landing := ConsoleHTML("Home", PublicHub("Home", PublicIntro("guest-home-title", "Micro", "Your personal AI workspace")+"<p>Start</p>"), nil)
 	if !strings.Contains(landing, `id="guest-home-title">Micro</h1>`) {
 		t.Fatal("missing title")
 	}

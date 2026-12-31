@@ -1,6 +1,7 @@
 package server
 
 import (
+	"mu/internal/app"
 	"mu/internal/site"
 	"net/http"
 	"net/http/httptest"
@@ -295,5 +296,31 @@ func TestPublicHomeSharingMetadata(t *testing.T) {
 		if strings.Contains(head, "untrusted.test") {
 			t.Fatal("reflected an untrusted forwarded host into metadata")
 		}
+	}
+}
+
+func TestPublicPageIntroductions(t *testing.T) {
+	for path, handler := range map[string]http.HandlerFunc{
+		"/about": site.AboutHandler, "/developers": site.DevelopersHandler, "/download": site.DownloadHandler, "/pricing": site.PricingHandler, "/privacy": site.PrivacyHandler, "/status": app.StatusHandler,
+		"/": IndexHandler, "/?view=feed": IndexHandler, "/?view=apps": IndexHandler, "/?view=studio": IndexHandler, "/?view=kids": IndexHandler,
+	} {
+		t.Run(path, func(t *testing.T) {
+			w := httptest.NewRecorder()
+			handler(w, httptest.NewRequest("GET", "https://micro.mu"+path, nil))
+			body := w.Body.String()
+			intro := strings.Index(body, `<div class="public-intro"><h1`)
+			if w.Code != 200 || intro < 0 || strings.Count(body, "<h1") != 1 || !strings.Contains(body[intro:], "</h1><p>") {
+				t.Fatal("expected one heading and introduction", w.Code)
+			}
+			if path == "/" || strings.HasPrefix(path, "/?") {
+				if nav := strings.Index(body, `aria-label="Public Home"`); nav < 0 || nav >= intro {
+					t.Fatal("expected tabs before introduction")
+				}
+			}
+			_, footer, ok := strings.Cut(body, "<footer")
+			if !ok || strings.Contains(footer, `href="/studio"`) {
+				t.Fatal("unexpected footer")
+			}
+		})
 	}
 }

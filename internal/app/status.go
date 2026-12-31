@@ -100,7 +100,7 @@ func StatusHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	RespondPublic(w, r, Response{Title: "Status", Description: "Micro availability",
+	RespondPublic(w, r, Response{Title: "Status", Description: "Check the availability of Micro and its services.",
 		HTML: renderPublicStatusHTML(status)})
 }
 

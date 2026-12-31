@@ -176,7 +176,7 @@ dd{margin:0 0 12px;overflow-wrap:anywhere}
 .guest-home-grid{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:var(--section-gap);align-items:start}
 .guest-welcome h1{margin:0 0 12px;font-size:clamp(2rem,4vw,3.25rem);line-height:1.12;letter-spacing:-.025em}
 .guest-welcome p{max-width:42ch;margin:0;color:var(--text-secondary);font-size:1.05rem}
-.guest-welcome.pricing-intro p{max-width:none}
+
 .guest-welcome .form-actions{align-items:center;margin:20px 0 0}
 .public-app-hub .launcher-section{margin:0}
 .guest-discover{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:start;gap:16px;margin-top:16px}
@@ -1389,8 +1389,9 @@ header>.ask-trigger:is(:hover,[aria-expanded=true]){background:var(--surface-act
 /* Public tabs need a visible surface against the grey canvas. */
 .public-app-hub>.view-tabs{margin-block:var(--space-3) var(--space-4)}
 @media(max-width:420px){.public-app-hub>.view-tabs{justify-content:space-between;column-gap:0}.public-app-hub>.view-tabs>a{padding-inline:2px}}
-.public-app-hub>.text-center h1{font-size:clamp(1.8rem,3vw,2.4rem);margin:0 0 6px}
-.public-app-hub>.text-center p{margin:0 0 var(--space-4)}
+.public-intro{margin:0 0 var(--space-4);text-align:left;overflow-wrap:anywhere}
+.public-intro h1{font-size:clamp(1.65rem,3vw,2.25rem);line-height:1.16;letter-spacing:-.025em;margin:0 0 6px}
+.public-intro p{max-width:65ch;color:var(--text-secondary);line-height:1.5;margin:0}
 .plan-section{padding:28px 0;border-top:1px solid #ddd;gap:12px}
 .plan-section:first-child{padding-top:0;border-top:0}
 .account-sections{gap:0}
