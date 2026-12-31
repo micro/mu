@@ -2077,11 +2077,12 @@ body>.page>header{background:var(--surface-raised)}
 /* Standalone list rows use the same surface as Home cards. */
 .collection-list.notes-list{gap:10px;background:transparent;padding:0;box-shadow:none}
 :is(
- .notes-list>.collection-item,#mailbox>.thread-preview,.editorial-entry,.ar-row,
+ .notes-list>.collection-item,.editorial-entry,.ar-row,
  .places-results>.place-card,.bookmarks-page>.post-item,.event-list>.event-row,
  .reading-list>.news-reading-row,.video-grid>.reading-row,.rc-hits>.rc-hit
 ){padding:12px 16px;border:0;border-radius:var(--card-radius);background:var(--surface-raised);box-shadow:var(--surface-shadow);overflow-wrap:anywhere}
-:is(#mailbox>.thread-preview,.editorial-entry,.ar-row){margin-block:0 10px}
+#mailbox>.thread-preview:last-child{border-bottom:0}
+:is(.editorial-entry,.ar-row){margin-block:0 10px}
 :is(.places-results,.event-list,.reading-list:has(>.news-reading-row),.rc-hits){gap:10px}
 .event-row>.btn{white-space:nowrap}
 @media(max-width:600px){.event-row>.grow{flex-basis:100%}}

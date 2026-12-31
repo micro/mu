@@ -44,8 +44,22 @@ func mailPreferencesSession(w http.ResponseWriter, r *http.Request) (*auth.Accou
 	return acc, true
 }
 
-func mailPreferencesNav(active string) string {
-	return app.InboxViewNavigation("/inbox", active)
+func mailTabs(active string) string {
+	return app.ViewNavigation("Mail folders", active, []app.ViewLink{
+		{Key: "inbox", Label: "Inbox", URL: "/mail"},
+		{Key: "sent", Label: "Sent", URL: "/mail?view=sent"},
+		{Key: "outbox", Label: "Outbox", URL: "/mail?view=outbox"},
+		{Key: "junk", Label: "Junk", URL: "/mail?view=junk"},
+		{Key: "settings", Label: "Settings", URL: SettingsURL},
+	}, false)
+}
+
+// Preserve the entry point for shared Inbox and Mail views.
+func junkPath(r *http.Request) string {
+	if r.URL.Path == "/mail" {
+		return "/mail?view=junk"
+	}
+	return junkURL
 }
 
 // SettingsHandler manages mail connections and delivery preferences for the signed-in mailbox.
@@ -74,7 +88,7 @@ func SettingsHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	csrf := app.CSRFField(auth.CSRFToken(r))
 	var b strings.Builder
-	b.WriteString(`<div class="page-col page-stack"><div class="form-actions"><a href="/inbox">Back to Inbox</a></div>`)
+	b.WriteString(mailTabs("settings") + `<div class="page-col page-stack">`)
 	b.WriteString(mailAddressSettings(acc.ID))
 	b.WriteString(`<section class="section-stack" id="gmail"><h2>Gmail</h2>`)
 	b.WriteString(gmailConnectionSettings(acc.ID))
@@ -108,7 +122,7 @@ func gmailConnectionSettings(owner string) string {
 		if account != "" {
 			status = account + " · Read-only"
 		}
-		return `<p>` + html.EscapeString(status) + `</p><div class="form-actions"><a class="btn" href="` + gmailURL + `">Search recent Gmail</a><a href="/account?view=google-access#google-access">Manage Google access</a></div>`
+		return `<p>` + html.EscapeString(status) + `</p><div class="form-actions"><a class="btn" href="` + mailGmailURL + `">Search recent Gmail</a><a href="/account?view=google-access#google-access">Manage Google access</a></div>`
 	}
 	if !google.Configured() {
 		return `<p class="text-muted">Google connections are unavailable on this server.</p>`
@@ -130,7 +144,7 @@ func junkMessage(owner, id string) *Message {
 
 func junkActions(r *http.Request, m *Message) string {
 	var b strings.Builder
-	b.WriteString(`<form method="POST" action="` + junkURL + `" class="form-actions">` + app.CSRFField(auth.CSRFToken(r)) + `<input type="hidden" name="msg_id" value="` + html.EscapeString(m.ID) + `">`)
+	b.WriteString(`<form method="POST" action="` + junkPath(r) + `" class="form-actions">` + app.CSRFField(auth.CSRFToken(r)) + `<input type="hidden" name="msg_id" value="` + html.EscapeString(m.ID) + `">`)
 	for _, a := range []struct{ value, label string }{{"not_spam", "Move to inbox"}, {"allow_sender", "Always allow sender"}, {"allow_domain", "Always allow domain"}, {"delete_spam", "Delete"}} {
 		b.WriteString(`<button type="submit" name="action" value="` + a.value + `" class="btn-secondary">` + a.label + `</button>`)
 	}
@@ -141,6 +155,7 @@ func junkActions(r *http.Request, m *Message) string {
 // JunkHandler reuses the stored spam flag and the IMAP Junk folder. Releasing
 // mail updates Inbox but never publishes the event that starts an agent.
 func JunkHandler(w http.ResponseWriter, r *http.Request) {
+	folderURL := junkPath(r)
 	acc, ok := mailPreferencesSession(w, r)
 	if !ok {
 		return
@@ -180,7 +195,7 @@ func JunkHandler(w http.ResponseWriter, r *http.Request) {
 			app.Error(w, r, 503, "Could not update this message: "+err.Error())
 			return
 		}
-		http.Redirect(w, r, junkURL, http.StatusSeeOther)
+		http.Redirect(w, r, folderURL, http.StatusSeeOther)
 		return
 	}
 	var b strings.Builder
@@ -188,14 +203,18 @@ func JunkHandler(w http.ResponseWriter, r *http.Request) {
 	if search {
 		query = strings.TrimSpace(r.PostForm.Get("q"))
 	}
-	b.WriteString(app.InboxControls("/inbox", "junk", query, auth.CSRFToken(r), SettingsURL))
+	if r.URL.Path == "/mail" {
+		b.WriteString(mailTabs("junk") + app.SearchBar(folderURL, "Search junk mail", query, auth.CSRFToken(r)))
+	} else {
+		b.WriteString(app.InboxControls("/inbox", "junk", query, auth.CSRFToken(r), SettingsURL))
+	}
 	if id := r.URL.Query().Get("id"); id != "" && !search {
 		m := junkMessage(acc.ID, id)
 		if m == nil {
 			app.NotFound(w, r, "Message not found")
 			return
 		}
-		b.WriteString(`<p><a href="` + junkURL + `">Back to Junk</a></p><p class="text-muted">` + html.EscapeString(m.FromID) + `</p><p class="text-sm text-muted">` + html.EscapeString(strings.Join(m.SpamReasons, "; ")) + `</p>`)
+		b.WriteString(`<p><a href="` + folderURL + `">Back to Junk</a></p><p class="text-muted">` + html.EscapeString(m.FromID) + `</p><p class="text-sm text-muted">` + html.EscapeString(strings.Join(m.SpamReasons, "; ")) + `</p>`)
 		b.WriteString(`<div class="thread-message-body">` + Rendered(m) + `</div>` + junkActions(r, m))
 		app.Respond(w, r, app.Response{Title: decodeMIMEHeader(m.Subject), HTML: b.String()})
 		return
@@ -243,11 +262,11 @@ func JunkHandler(w http.ResponseWriter, r *http.Request) {
 		if subject == "" {
 			subject = "(no subject)"
 		}
-		fmt.Fprintf(&b, `<div class="record-card"><a href="%s&id=%s"><strong>%s</strong></a><div class="metadata-row"><span>%s</span><span>%s</span></div><p class="text-sm text-muted">%s</p>%s</div>`, junkURL, url.QueryEscape(m.ID), html.EscapeString(subject), html.EscapeString(m.FromID), app.TimeAgo(m.CreatedAt), html.EscapeString(strings.Join(m.SpamReasons, "; ")), junkActions(r, m))
+		fmt.Fprintf(&b, `<div class="collection-item"><div class="directory-content"><a href="%s&id=%s"><strong>%s</strong></a><div class="metadata-row"><span>%s</span><span>%s</span></div><p class="text-sm text-muted">%s</p>%s</div></div>`, folderURL, url.QueryEscape(m.ID), html.EscapeString(subject), html.EscapeString(m.FromID), app.TimeAgo(m.CreatedAt), html.EscapeString(strings.Join(m.SpamReasons, "; ")), junkActions(r, m))
 	}
 	b.WriteString(`</div>`)
 	if query == "" {
-		b.WriteString(pager.Nav(junkURL))
+		b.WriteString(pager.Nav(folderURL))
 	}
 	app.Respond(w, r, app.Response{Title: "Junk", Description: "Review unfamiliar or filtered mail. Messages here do not trigger your assistant.", HTML: b.String()})
 }

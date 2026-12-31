@@ -69,7 +69,8 @@ func InboxControls(path, filter, query, csrf, settingsURL string) string {
 	actions := ActionLink("/inbox/new", "New message")
 	if filter == "mail" || filter == "junk" || filter == "sent" {
 		actions += ActionLinks([]ViewLink{{Label: "Outbox", URL: "/mail?view=outbox"}, {Label: "Mail settings", URL: settingsURL}})
-	} else if path == "/inbox" && (filter == "" || filter == "all") {
+	}
+	if path == "/inbox" && (filter == "" || filter == "all" || filter == "mail") {
 		actions += TextLink("Open Mail", "/mail")
 	}
 	controls := inboxFolders(path, filter, actions)
