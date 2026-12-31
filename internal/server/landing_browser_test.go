@@ -142,6 +142,11 @@ func TestLandingCanvasBrowser(t *testing.T) {
 		if (!nav) return false;
 		const tabs = [...nav.querySelectorAll('a')];
 		const active = tabs.filter(a => a.getAttribute('aria-current') === 'page');
+        if (innerWidth <= 700) {
+            const above = nav.getBoundingClientRect().top - document.querySelector('header').getBoundingClientRect().bottom;
+            const gap = tabs[1].getBoundingClientRect().left - tabs[0].getBoundingClientRect().right;
+            if (above < 0 || above > 12 || gap < 4 || gap > 12) return false;
+        }
 		const onStart = location.pathname==='/' || location.pathname==='/apps' || location.pathname==='/studio';
 		return tabs.map(a=>a.textContent).join(' ')==='Home Feed Apps Kids Studio' &&
 			active.length === (onStart ? 1 : 0) &&

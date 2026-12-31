@@ -1387,7 +1387,11 @@ header>.ask-trigger:is(:hover,[aria-expanded=true]){background:var(--surface-act
 .page-menu a:hover,.page-menu a[aria-current="page"]{background:var(--surface);text-decoration:none}
 /* Public tabs need a visible surface against the grey canvas. */
 .public-app-hub>.view-tabs{margin-block:var(--space-3) var(--space-4)}
-@media(max-width:420px){.public-app-hub>.view-tabs{justify-content:space-between;column-gap:0}.public-app-hub>.view-tabs>a{padding-inline:2px}}
+@media(max-width:700px){
+ main:has(>.public-app-hub){padding-top:var(--space-2)}
+ .public-app-hub{padding-top:0}
+ .public-app-hub>.view-tabs{margin-top:0;column-gap:var(--space-2)}
+}
 .public-intro{margin:0 0 var(--space-4);text-align:left;overflow-wrap:anywhere}
 .public-intro h1{font-size:clamp(1.65rem,3vw,2.25rem);line-height:1.16;letter-spacing:-.025em;margin:0 0 6px}
 .public-intro p{max-width:65ch;color:var(--text-secondary);line-height:1.5;margin:0}
