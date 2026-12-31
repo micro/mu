@@ -2411,14 +2411,16 @@ if (typeof document !== "undefined") {
  const resize=fitComposer(input);
  const history=[];let busy=false;
  input.addEventListener('keydown',event=>{
-  if(event.key==='Enter'&&(event.ctrlKey||event.metaKey)&&!event.shiftKey&&!event.altKey&&!event.isComposing&&event.keyCode!==229){event.preventDefault();if(!busy)form.requestSubmit();}
+  if(event.key==='Enter'&&!event.repeat&&!event.shiftKey&&!event.altKey&&!event.isComposing&&event.keyCode!==229){event.preventDefault();if(!busy)form.requestSubmit();}
  });
  form.addEventListener('submit',async event=>{
   event.preventDefault();const prompt=input.value.trim();if(busy||!prompt)return;busy=true;button.disabled=true;status.textContent='';document.body.classList.add('demo-active');log.setAttribute('aria-busy','true');
-  const turn=document.createElement('section');turn.className='turn';const question=document.createElement('div');question.className='request';question.textContent=prompt;const answer=document.createElement('div');answer.className='answer';answer.textContent='Working…';turn.append(question,answer);log.replaceChildren(turn);input.value='';resize();form.scrollIntoView({block:'start',behavior:'instant'});
+  const turn=document.createElement('section');turn.className='turn';const question=document.createElement('div');question.className='request';question.textContent=prompt;const answer=document.createElement('div');answer.className='answer';answer.textContent='Working…';turn.append(question,answer);log.append(turn);input.value='';resize();input.focus({preventScroll:true});form.scrollIntoView({block:'nearest'});
   try{
    const response=await fetch('/',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','X-CSRF-Token':decodeURIComponent((document.cookie.match(/(?:^|; )csrf_token=([^;]+)/)||[])[1]||'')},body:JSON.stringify({prompt,edition:form.dataset.edition,history:history.slice(-4)}),signal:AbortSignal.timeout(50000)});
    const result=await response.json();if(!response.ok){const error=Error(result.error||'Please try again.');error.status=response.status;throw error;}answer.innerHTML=result.html;history.push({Role:'user',Text:prompt},{Role:'assistant',Text:result.text.slice(0,2000)});
+   if(history.length>4)history.splice(0,2);
+   if(document.activeElement===input)turn.scrollIntoView({block:'nearest'});
   }catch(error){answer.textContent=error.message;if(!input.value){input.value=prompt;resize();}if(error.status===429){const link=document.createElement('a');link.href='/login';link.textContent='Sign in to continue';answer.replaceChildren(link);}}
   finally{busy=false;button.disabled=false;log.removeAttribute('aria-busy');}
  });

@@ -235,6 +235,27 @@ func TestLandingCanvasBrowser(t *testing.T) {
 			); err != nil {
 				t.Fatalf("guest field focus at %dpx: %v", width, err)
 			}
+			// Exercise the public composer without contacting a model.
+			if err := chromedp.Run(ctx,
+				chromedp.Evaluate(`(()=>{
+                const field=document.querySelector('[data-demo-form] textarea');
+                const fetchOriginal=window.fetch;
+                window.fetch=async(url,options)=>{
+                  if(url!=='/'||options?.method!=='POST')return fetchOriginal(url,options);
+                  const req=JSON.parse(options.body);
+                  return Response.json({html:'Reply '+req.history.length,text:'Answer'});
+                };
+                field.value='First';
+                field.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',shiftKey:true,bubbles:true,cancelable:true}));
+                if(!field.value)throw Error('Shift+Enter submitted');
+                field.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true,cancelable:true}));
+              })()`, nil),
+				chromedp.Poll(`document.querySelector('[data-demo-responses]').textContent.includes('Reply 0')`, nil),
+				chromedp.Evaluate(`(()=>{const field=document.querySelector('[data-demo-form] textarea');field.value='Second';field.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true,cancelable:true}));})()`, nil),
+				chromedp.Poll(`(()=>{const turns=document.querySelectorAll('[data-demo-responses] .turn');return turns.length===2&&turns[1].textContent.includes('Reply 2')&&turns[1].getBoundingClientRect().bottom<=document.querySelector('[data-demo-form]').getBoundingClientRect().top+1})()`, nil),
+			); err != nil {
+				t.Fatalf("public follow-up at %dpx: %v", width, err)
+			}
 			var homeWidth, walletWidth, appsWidth int
 			const hubWidth = `document.querySelector('.public-app-hub').offsetWidth`
 			if err := chromedp.Run(ctx,
