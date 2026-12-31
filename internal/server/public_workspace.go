@@ -180,7 +180,7 @@ func (s publicSnapshot) cards() string {
 	if len(s.Upcoming) > 0 {
 		b.WriteString(app.SectionCard("guest-upcoming", "Upcoming", "", `<div class="preview-rows">`+publicRows(s.Upcoming)+`</div>`))
 	}
-	add("inbox", "Public Inbox", "/studio?view=requests", s.Inbox)
+	add("inbox", "Inbox", "/studio?view=requests", s.Inbox)
 	add("work", "Work", "/studio", s.Work)
 	add("recent", "Recent", "/?view=feed", s.Recent)
 	if b.Len() == len(`<div id="guest-live">`) {

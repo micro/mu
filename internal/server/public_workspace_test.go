@@ -24,6 +24,9 @@ func TestGuestRequestScope(t *testing.T) {
 		}
 		defer userdb.Delete(apps.StudioRequestsNamespace, "public-fixture", "posts", rec.ID)
 	}
+	if cards := publicHomeSnapshot("").cards(); !strings.Contains(cards, `id="guest-inbox"`) || !strings.Contains(cards, `>Inbox</a>`) {
+		t.Fatal("missing guest Inbox heading")
+	}
 	for _, v := range []string{publicHomeSnapshot("").cards(), guestContext("")} {
 		if !strings.Contains(v, "public-idea") || strings.Contains(v, "private-idea") || strings.Contains(v, "unneeded-body") {
 			t.Fatal(v)
