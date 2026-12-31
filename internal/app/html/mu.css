@@ -77,7 +77,7 @@ button:disabled{opacity:.5;cursor:wait}
 input,select,textarea{min-width:0;max-width:100%;padding:var(--control-padding);font-size:var(--reading-size);line-height:20px;border:1px solid #bbb;border-radius:var(--border-radius);background:var(--surface-raised)}
 input:not([type=checkbox]):not([type=radio]):not([type=hidden]),select{width:100%}
 input[type=checkbox],input[type=radio]{width:auto}
-button:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid var(--control-focus);outline-offset:3px}
+button:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid #64748b;outline-offset:1px}
 
 .page{flex:1;min-height:0;min-width:0}
 header{min-height:56px;height:auto;padding:12px var(--page-gutter) 4px;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:16px;border-bottom:1px solid var(--card-border)}

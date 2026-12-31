@@ -44,6 +44,27 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 		app.RedirectToLogin(w, r)
 		return
 	}
+	if r.Method == http.MethodPost && r.URL.Query().Get("view") == "release" {
+		r.Body = http.MaxBytesReader(w, r.Body, 4096)
+		if !acc.Admin || r.ParseForm() != nil || !auth.StrictCSRF(r) {
+			app.Forbidden(w, r, "Administrator approval required")
+			return
+		}
+		if r.PostForm.Get("decision") != "publish" && r.PostForm.Get("decision") != "draft" {
+			app.BadRequest(w, r, "Choose a release action")
+			return
+		}
+		release := apps.PublishFromStudio
+		if r.PostForm.Get("decision") == "draft" {
+			release = apps.WithdrawFromStudio
+		}
+		if err := release(acc.ID, r.PostForm.Get("slug"), r.PostForm.Get("version")); err != nil {
+			app.Error(w, r, 409, "Release unavailable. Refresh Studio and check the current version and moderation status.")
+			return
+		}
+		http.Redirect(w, r, "/studio?type=apps", http.StatusSeeOther)
+		return
+	}
 	if r.Method == http.MethodPost && r.URL.Query().Get("view") == "proposal" {
 		if !acc.Admin || !agentstudio.Enabled() || acc.ID != agentstudio.Owner() || r.ParseForm() != nil || !auth.StrictCSRF(r) {
 			app.Forbidden(w, r, "Administrator approval required")
@@ -77,6 +98,9 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 	auth.SetCSRFCookie(w, r)
 	ctx := service.WithAccount(r.Context(), acc.ID)
 	switch r.URL.Query().Get("view") {
+	case "review":
+		reviewPage(w, r, acc)
+		return
 	case "templates":
 		app.Respond(w, r, app.Response{Title: "Studio", BodyClass: "studio-page", HTML: app.PageControls("", tabs("templates"), "") + templatesHTML(acc.ID)})
 		return
@@ -106,7 +130,7 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 		}
 		var saved apps.CollectionResponse
 		err := (apps.Server{}).Collection(ctx, &apps.CollectionRequest{}, &saved)
-		body := myApps(saved.Items, auth.CSRFToken(r))
+		body := releaseProjects(saved.Items, auth.CSRFToken(r), acc.Admin)
 		if err != nil {
 			body = `<p>Your apps are unavailable. <a href="/studio?type=apps">Refresh</a></p>`
 		}
@@ -256,30 +280,67 @@ func buildHistory(items []apps.BuildStatusResponse) string {
 	return b.String()
 }
 
-func myApps(items []apps.SavedApp, csrf string) string {
+func myApps(items []apps.SavedApp, csrf string) string { return releaseProjects(items, csrf, false) }
+func releaseProjects(items []apps.SavedApp, csrf string, admin bool) string {
 	var b strings.Builder
+	var pending, others []apps.SavedApp
+	for _, item := range items {
+		if item.Visibility == "Pending review" {
+			pending = append(pending, item)
+		} else {
+			others = append(others, item)
+		}
+	}
+	if len(pending) > 0 {
+		fmt.Fprintf(&b, `<section class="record-card" id="pending"><h2>Pending review (%d)</h2>`, len(pending))
+		for _, item := range pending {
+			b.WriteString(projectRow(item, csrf, admin))
+		}
+		b.WriteString("</section>")
+	}
+	if len(others) == 0 && len(pending) > 0 {
+		return b.String()
+	}
 	b.WriteString(`<section class="record-card" id="my-apps"><h2>Projects</h2>`)
 	if len(items) == 0 {
 		b.WriteString(`<p><a href="/studio?view=new-app">Create an app</a> or save one from a connected assistant.</p>`)
 	}
-	for _, item := range items {
-		link := "/apps/" + html.EscapeString(url.PathEscape(item.Slug))
-		action := "Manage release"
-		switch item.Visibility {
-		case "Private", "":
-			action = "Publish"
-		case "Pending review":
-			action = "Review status"
-		case "Public":
-			action = "Manage listing"
-		}
-		summary := fmt.Sprintf("%s · %s · %d launches · %d credits earned", item.Visibility, item.Pricing, item.Launches, item.Earnings)
-		if len(item.ListingGaps) > 0 {
-			summary += " · Missing " + strings.Join(item.ListingGaps, ", ")
-		}
-		b.WriteString(`<div class="list-row"><img width="36" height="36" alt="" src="` + link + `/icon.svg?v=` + strconv.FormatInt(item.Updated.Unix(), 10) + `"><div class="grow"><a class="record-title" href="` + link + `">` + html.EscapeString(item.Name) + `</a><div class="text-muted text-sm">` + html.EscapeString(summary) + ` · Updated ` + app.TimeAgo(item.Updated) + `</div></div><div class="form-actions"><form method="post" action="/studio/continue">` + app.CSRFField(csrf) + `<input type="hidden" name="slug" value="` + html.EscapeString(item.Slug) + `"><button>Continue</button></form><a href="` + link + `/share">` + action + `</a>` + app.ActionLinks([]app.ViewLink{{Label: "Edit source", URL: link + "/edit"}, {Label: "Versions", URL: link + "/versions"}}) + `</div></div>`)
+	for _, item := range others {
+		b.WriteString(projectRow(item, csrf, admin))
 	}
-	b.WriteString(`</section>`)
+	b.WriteString("</section>")
+	return b.String()
+}
+func projectRow(item apps.SavedApp, csrf string, admin bool) string {
+	var b strings.Builder
+	publish := ""
+	if admin && item.ReleaseToken != "" {
+		publish = `<form method="post" action="/studio?view=release">` + app.CSRFField(csrf) + `<input type="hidden" name="slug" value="` + html.EscapeString(item.Slug) + `"><input type="hidden" name="version" value="` + html.EscapeString(item.ReleaseToken) + `"><button class="btn" type="submit" name="decision" value="publish">Publish now</button></form>`
+	}
+	link := "/apps/" + html.EscapeString(url.PathEscape(item.Slug))
+	review := `<a href="/studio?view=review&amp;slug=` + html.EscapeString(url.QueryEscape(item.Slug)) + `">Review</a>`
+	action := "Manage release"
+	switch item.Visibility {
+	case "Private", "":
+		if publish == "" {
+			action = "Publish"
+		} else {
+			action = "Settings"
+		}
+	case "Pending review":
+		if publish == "" {
+			action = "Review status"
+		} else {
+			action = "Settings"
+		}
+	case "Public":
+		action = "Manage listing"
+	}
+	summary := fmt.Sprintf("%s · %s · %d launches · %d credits earned", item.Visibility, item.Pricing, item.Launches, item.Earnings)
+	if len(item.ListingGaps) > 0 {
+		summary += " · Missing " + strings.Join(item.ListingGaps, ", ")
+	}
+	b.WriteString(`<div class="list-row"><img width="36" height="36" alt="" src="` + link + `/icon.svg?v=` + strconv.FormatInt(item.Updated.Unix(), 10) + `"><div class="grow"><a class="record-title" href="` + link + `">` + html.EscapeString(item.Name) + `</a><div class="text-muted text-sm">` + html.EscapeString(summary) + ` · Updated ` + app.TimeAgo(item.Updated) + `</div></div><div class="form-actions">` + review + publish + `<form method="post" action="/studio/continue">` + app.CSRFField(csrf) + `<input type="hidden" name="slug" value="` + html.EscapeString(item.Slug) + `"><button>Continue</button></form><a href="` + link + `/share">` + action + `</a>` + app.ActionLinks([]app.ViewLink{{Label: "Edit source", URL: link + "/edit"}, {Label: "Versions", URL: link + "/versions"}}) + `</div></div>`)
 	return b.String()
 }
 

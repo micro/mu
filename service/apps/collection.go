@@ -11,16 +11,17 @@ import (
 
 type CollectionRequest struct{}
 type SavedApp struct {
-	ListingGaps []string  `json:"-"`
-	Visibility  string    `json:"visibility"`
-	Launches    int       `json:"launches"`
-	Earnings    int       `json:"credits_earned"`
-	Pricing     string    `json:"pricing"`
-	Slug        string    `json:"slug"`
-	Name        string    `json:"name"`
-	Description string    `json:"description"`
-	Source      string    `json:"source,omitempty"`
-	Updated     time.Time `json:"updated"`
+	ReleaseToken string    `json:"-"`
+	ListingGaps  []string  `json:"-"`
+	Visibility   string    `json:"visibility"`
+	Launches     int       `json:"launches"`
+	Earnings     int       `json:"credits_earned"`
+	Pricing      string    `json:"pricing"`
+	Slug         string    `json:"slug"`
+	Name         string    `json:"name"`
+	Description  string    `json:"description"`
+	Source       string    `json:"source,omitempty"`
+	Updated      time.Time `json:"updated"`
 }
 type CollectionResponse struct {
 	Items []SavedApp `json:"items"`
@@ -48,7 +49,11 @@ func (Server) Collection(ctx context.Context, _ *CollectionRequest, rsp *Collect
 		if source == "" {
 			source = origins[a.Slug]
 		}
-		rsp.Items = append(rsp.Items, SavedApp{ListingGaps: listingGaps(a), Visibility: a.visibilityLabel(), Launches: a.Installs, Earnings: a.Earnings, Pricing: a.priceLabel(), Slug: a.Slug, Name: a.Name, Description: a.Description, Source: source, Updated: a.UpdatedAt})
+		token := ""
+		if releaseAllowed(a) {
+			token = releaseToken(a)
+		}
+		rsp.Items = append(rsp.Items, SavedApp{ReleaseToken: token, ListingGaps: listingGaps(a), Visibility: a.visibilityLabel(), Launches: a.Installs, Earnings: a.Earnings, Pricing: a.priceLabel(), Slug: a.Slug, Name: a.Name, Description: a.Description, Source: source, Updated: a.UpdatedAt})
 	}
 	mutex.RUnlock()
 	sort.Slice(rsp.Items, func(i, j int) bool { return rsp.Items[i].Updated.After(rsp.Items[j].Updated) })
