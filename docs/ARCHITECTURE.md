@@ -61,6 +61,18 @@ using its scope and the current context. Discovery never authorises execution.
 | `/workspace` | Discover and invoke authorised workspace actions with a token |
 | `/mucp` | Typed client operations over the protocol |
 
+Use one familiar product name per job. Events owns `/events`, including the
+calendar. A service owns the data, permissions and actions. Its native page
+should handle the common task directly. Extend that page when the richer
+experience belongs to everyone using the service.
+
+An independently installed or generated app runs at `/apps/{slug}`. It can
+combine services or provide a specialised view. The Apps service manages
+those installations, versions and permissions. Its directory is `/apps`,
+and Studio is where people create and edit apps. Keep a single destination
+for each first-party product. For example, survey analysis belongs in Forms
+once integrated. A private prototype can keep its own stable URL during testing.
+
 Keep page composition in the owning product package. Bind service pages in
 `internal/server/service_pages.go`. Preserve specific subresources, protocol
 callbacks and webhooks where an external client depends on them. Avoid inventing

@@ -45,7 +45,7 @@ func TestPilotOnce(t *testing.T) {
 		if p.Caller == "app-safety" {
 			return "SAFE", nil
 		}
-		if p.Caller != "studio-pilot" || p.MaxTokens > 4096 || strings.Contains(p.Question, "private-sentinel") {
+		if p.Caller != "studio-pilot" || p.MaxTokens != 8192 || strings.Contains(p.Question, "private-sentinel") {
 			t.Error("invalid prompt")
 		}
 		return draft, nil

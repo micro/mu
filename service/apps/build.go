@@ -20,7 +20,8 @@ const incompleteDocument = "Incomplete document: close the script and HTML tags"
 // buildTokens bounds one document. A single-page app with its styles and its
 // script is a few thousand tokens; this is room for a generous one and short of
 // the 256KB an app may be.
-const buildTokens = 8000
+const buildTokens = 16000
+const maxBuildTokens = 4 * buildTokens
 
 // BuildApp writes an app from a description and saves it.
 func BuildApp(description, authorID, authorName string) (*App, error) {
@@ -73,7 +74,11 @@ func (rf refinement) run() (written, int, error) {
 		if err != nil {
 			return "", err
 		}
-		if err := reviewGeneratedApp(owner, rf.describes, splitHeader(raw, rf.describes), model.AskHTMLApp); err != nil {
+		candidate := splitHeader(raw, rf.describes)
+		if incompleteHTML(strings.ToLower(candidate.HTML)) {
+			return raw, nil
+		}
+		if err := reviewGeneratedApp(owner, rf.describes, candidate, model.AskHTMLApp); err != nil {
 			return "", err
 		}
 		return raw, nil
@@ -103,15 +108,18 @@ func (rf refinement) runWith(ask func(string, *model.Prompt) (string, error)) (w
 		if rf.progress != nil {
 			rf.progress(fmt.Sprintf("Checking the changes · Attempt %d of %d", attempt, buildAttempts))
 		}
-		problems := candidateProblems(out.HTML, rf.author, rf.describes)
+		problems := []string{incompleteDocument}
+		if !incompleteHTML(strings.ToLower(out.HTML)) {
+			problems = candidateProblems(out.HTML, rf.author, rf.describes)
+		}
 		if len(problems) == 0 {
 			return out, attempt, nil
 		}
 		last = problems
-		if rf.caller == "app-edit" && slices.Contains(problems, incompleteDocument) {
+		if slices.Contains(problems, incompleteDocument) {
 			// Reuse the intact source. Appending another partial copy can crowd
 			// the requested change out of the context on large games.
-			tokens = min(tokens*2, 32000)
+			tokens = min(tokens*2, maxBuildTokens)
 			question = rf.first + "\nThe previous response ended early. Keep the code concise and return the complete app including closing script and HTML tags."
 			continue
 		}

@@ -204,7 +204,7 @@ func build(c apps.Commission, pick opportunity, ask func(*model.Prompt) (string,
 		return err
 	}
 	fail := func(detail string) error { return apps.FinishCommission(c.Started, "", detail) }
-	raw, err := ask(&model.Prompt{System: instructions, Question: pick.title + ". " + pick.brief, Caller: "studio-pilot", MaxTokens: 4096})
+	raw, err := ask(&model.Prompt{System: instructions, Question: pick.title + ". " + pick.brief, Caller: "studio-pilot", MaxTokens: 8192})
 	if err != nil {
 		return fail("Generation failed. Check the configured model.")
 	}
