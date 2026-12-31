@@ -133,29 +133,28 @@ func appsView(w http.ResponseWriter, r *http.Request, acc *auth.Account) {
 		owner = acc.ID
 	}
 	items, mixed := apps.PublicListings(owner, query, pricing, "newest")
+	items, category := browseApps(items, r.PostForm.Get("category"))
+	filtered := query != "" || pricing != "" || category != ""
 	var b strings.Builder
 	if signed {
 		b.WriteString(app.PageControls("", tabs("apps"), ""))
-		if query == "" && pricing == "" {
+		if !filtered {
 			b.WriteString(featuredApps(items))
 			b.WriteString(personalApps(owner))
 		}
 		b.WriteString(`<h2 id="explore">Explore apps</h2>`)
-	} else if query == "" && pricing == "" {
+	} else if !filtered {
 		b.WriteString(featuredApps(items))
 	}
-	b.WriteString(`<form class="form app-directory-form" method="post" action="` + html.EscapeString(path) + `">` + app.CSRFField(auth.CSRFToken(r)) + `<div class="search-bar"><input type="search" name="q" value="` + html.EscapeString(query) + `" placeholder="Search apps" aria-label="Search apps"><button type="submit">Search</button></div>`)
-	b.WriteString(`</form>`)
+	b.WriteString(`<form class="form app-directory-form" method="post" action="` + html.EscapeString(path) + `">` + app.CSRFField(auth.CSRFToken(r)) + `<div class="app-browse">` + categorySelect(category) + `<div class="search-bar"><input type="search" name="q" value="` + html.EscapeString(query) + `" placeholder="Search apps" aria-label="Search apps"><button type="submit">Search</button></div>`)
+	b.WriteString(`</div></form>`)
 
 	if mixed {
 		b.WriteString(app.ViewNavigation("Browse apps", pricing, []app.ViewLink{{Key: "", Label: "All", URL: base}, {Key: "free", Label: "Free", URL: discoveryURL(signed, "free")}, {Key: "paid", Label: "Paid", URL: discoveryURL(signed, "paid")}}, true))
-	} else if query != "" || pricing != "" {
+	} else if filtered {
 		b.WriteString(app.ActionLink(base, "All apps"))
 	}
-	if query == "" && pricing == "" {
-		b.WriteString(appShelves(items))
-	}
-	b.WriteString(discoveryCards(items, auth.CSRFToken(r), query != "" || pricing != ""))
+	b.WriteString(discoveryCards(items, auth.CSRFToken(r), filtered))
 	body := b.String()
 	if !signed {
 		body = publicView("apps", body)
