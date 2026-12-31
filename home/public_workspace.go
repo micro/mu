@@ -115,13 +115,45 @@ func publicHomeSnapshot(id string) publicSnapshot {
 		s.Inbox = append(s.Inbox, item)
 
 	}
-	s.Recent = append(s.Recent, s.Headlines...)
-	for _, list := range []*[]publicItem{&s.Recent, &s.Inbox} {
-		rows := *list
-		sort.SliceStable(rows, func(i, j int) bool { return rows[i].At.After(rows[j].At) })
-		*list = rows[:min(3, len(rows))]
+	if !s.Edition.Written.IsZero() && s.Edition.Text != "" {
+		s.Recent = append(s.Recent, publicItem{"World brief", "Brief", "/?view=feed#guest-today", s.Edition.Written})
 	}
+	s.Recent = append(s.Recent, s.Headlines...)
+	s.Recent = recentUpdates(s.Recent, now)
+	sort.SliceStable(s.Inbox, func(i, j int) bool { return s.Inbox[i].At.After(s.Inbox[j].At) })
+	s.Inbox = s.Inbox[:min(3, len(s.Inbox))]
 	return s
+}
+
+// Choose one recent update per source before filling spare slots by date.
+func recentUpdates(rows []publicItem, now time.Time) []publicItem {
+	sort.SliceStable(rows, func(i, j int) bool { return rows[i].At.After(rows[j].At) })
+	seen, used := map[string]bool{}, map[string]bool{}
+	var out, extra []publicItem
+	for _, r := range rows {
+		if r.At.After(now) || r.At.IsZero() || r.Title == "" || r.URL == "" || seen[r.URL] {
+			continue
+		}
+		seen[r.URL] = true
+		source := r.Label
+		if source == "Open request" || source == "Closed request" {
+			source = "Request"
+		}
+		if used[source] || now.Sub(r.At) > 7*24*time.Hour {
+			if len(extra) < 3 {
+				extra = append(extra, r)
+			}
+			continue
+		}
+		out = append(out, r)
+		used[source] = true
+		if len(out) == 3 {
+			return out
+		}
+	}
+	out = append(out, extra[:min(len(extra), 3-len(out))]...)
+	sort.SliceStable(out, func(i, j int) bool { return out[i].At.After(out[j].At) })
+	return out
 }
 
 func guestContext(id string) string {
