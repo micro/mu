@@ -75,18 +75,9 @@ func PublicHandler(w http.ResponseWriter, r *http.Request, hosted bool) {
 		app.MethodNotAllowed(w, r)
 		return
 	}
-	view := r.URL.Query().Get("view")
-	target := ""
-	switch view {
-	case "feed":
-		target = "/home?view=feed"
-	case "kids":
-		target = "/home?view=kids"
-	}
+	tab := homeView(q.Get("view"), true)
+	view, target := tab.key, tab.personal
 	if _, acc := auth.TrySession(r); acc != nil {
-		if target == "" {
-			target = "/home"
-		}
 		http.Redirect(w, r, target, http.StatusSeeOther)
 		return
 	}

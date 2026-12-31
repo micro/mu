@@ -659,6 +659,22 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 					t.Fatalf("alphabetical apps including utilities at %d: %v", width, err)
 				}
 				capture(fmt.Sprintf("workspace-%d-apps-all", width))
+				if _, err := chromedp.RunResponse(ctx, chromedp.Evaluate(`(() => {
+                    const select=document.querySelector('select[name="category"]');
+                    select.value="kids";
+                    select.dispatchEvent(new Event("change",{bubbles:true}));
+                })()`, nil)); err != nil {
+					t.Fatal(err)
+				}
+				var filtered bool
+				if err := chromedp.Run(ctx, chromedp.Evaluate(`location.search==="?category=kids" &&
+                    document.querySelector('select[name="category"]').value==="kids" &&
+                    !!document.querySelector('.app-directory-card a[href="/apps/layout-kids-drawing"]') &&
+                    !document.querySelector('.app-directory-card a[href="/apps/layout-app-0"],nav[aria-label="App views"] a[href*="kids"]')`, &filtered)); err != nil || !filtered {
+					t.Fatalf("Kids category at %dpx: %v", width, err)
+				}
+				check()
+
 			}
 			if route == "/mail" || route == "/mail?view=settings" {
 				var controls bool

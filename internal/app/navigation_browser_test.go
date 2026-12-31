@@ -60,13 +60,15 @@ func TestResponsiveRuntimeNavigation(t *testing.T) {
 			w.Header().Set("Content-Type", "text/html")
 			body := `<h1>Home</h1><div class="section-stack"><section class="record-card"><h2>Agents</h2><p>Micro</p><p>A personal assistant</p></section><section class="record-card"><h2>Inbox</h2><p>No unread messages.</p></section><section class="record-card"><h2>Scheduled</h2><p>Morning Brief</p></section></div>`
 			title := "Home"
+			links := []ViewLink{{Key: "kids", Label: "Kids", URL: "/home?view=kids"}}
+			body += ViewNavigation("Home views", "overview", links, false)
 			if r.URL.Path == "/home" && r.URL.Query().Get("view") == "kids" {
 				title = "Kids"
-				body = `<h1>Kids</h1><p>Play and learn.</p>` + HomeViews("kids")
+				body = `<h1>Kids</h1><p>Play and learn.</p>` + ViewNavigation("Home views", "kids", links, false)
 			}
 			if r.URL.Path == "/apps" && r.URL.Query().Get("view") != "kids" {
 				title = "Apps"
-				body = `<h1>Apps</h1>` + AppViews("explore")
+				body = `<h1>Apps</h1>` + ViewNavigation("App views", "explore", []ViewLink{{Key: "explore", Label: "All apps", URL: "/apps"}, {Key: "mine", Label: "My apps", URL: "/apps?view=mine"}}, false)
 			}
 			if r.URL.Path == "/inbox" {
 				title = "Inbox"
@@ -148,7 +150,7 @@ func TestResponsiveRuntimeNavigation(t *testing.T) {
 			}
 		}
 		kidsLink := `main a[href="/home?view=kids"]`
-		if err := chromedp.Run(ctx, chromedp.Navigate(server.URL+"/apps")); err != nil {
+		if err := chromedp.Run(ctx, chromedp.Navigate(server.URL+"/home")); err != nil {
 			t.Fatal(err)
 		}
 		if _, err := chromedp.RunResponse(ctx, chromedp.Click(kidsLink, chromedp.ByQuery)); err != nil {

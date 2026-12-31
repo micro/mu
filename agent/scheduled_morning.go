@@ -190,10 +190,6 @@ func briefAgenda(local []*events.Event, external []events.External, now, end tim
 // Both daily deliveries use the same calendar source and deduplication.
 // For a single day, times alone are sufficient unless an event began earlier.
 func briefAgendaLines(local []*events.Event, external []events.External, now, end time.Time, compact bool) []string {
-	type item struct {
-		at   time.Time
-		text string
-	}
 	label := func(at time.Time, allDay bool) string {
 		at = at.In(now.Location())
 		if compact && allDay {
@@ -207,41 +203,13 @@ func briefAgendaLines(local []*events.Event, external []events.External, now, en
 		}
 		return at.Format("Mon 2 Jan 15:04")
 	}
-	var rows []item
-	for _, e := range local {
-		if e == nil {
-			continue
-		}
-		if e.Kind != "" || e.Prompt != "" || e.Paused || e.Fired || !e.When.Before(end) || !e.When.Add(e.Length()).After(now) {
-			continue
-		}
-		rows = append(rows, item{e.When, label(e.When, false) + " — " + e.Title})
-	}
-	for _, e := range external {
-		start, finish := e.Start, e.End
-		if e.AllDay {
-			// Calendar dates, not midnight instants: a provider may parse
-			// DATE values in its own zone. Preserve their calendar day.
-			start = time.Date(start.Year(), start.Month(), start.Day(), 0, 0, 0, 0, now.Location())
-			finish = time.Date(finish.Year(), finish.Month(), finish.Day(), 0, 0, 0, 0, now.Location())
-		}
-		if !start.Before(end) || !finish.After(now) {
-			continue
-		}
-		rows = append(rows, item{start, label(start, e.AllDay) + " — " + e.Title})
-	}
-	sort.SliceStable(rows, func(i, j int) bool {
-		if rows[i].at.Equal(rows[j].at) {
-			return rows[i].text < rows[j].text
-		}
-		return rows[i].at.Before(rows[j].at)
-	})
 	var lines []string
 	seen := map[string]bool{}
-	for _, r := range rows {
-		if !seen[r.text] {
-			seen[r.text] = true
-			lines = append(lines, r.text)
+	for _, e := range events.Agenda(local, external, now, end) {
+		text := label(e.Start, e.AllDay) + " — " + e.Title
+		if !seen[text] {
+			seen[text] = true
+			lines = append(lines, text)
 		}
 		if len(lines) == 20 {
 			break

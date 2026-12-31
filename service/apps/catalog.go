@@ -338,5 +338,5 @@ func serveCatalog(w http.ResponseWriter, r *http.Request, fetch catalogFetch) {
 		}
 		b.WriteString(`</div>`)
 	}
-	app.Respond(w, r, app.Response{Title: "App directory", HTML: app.AppViews("explore") + b.String()})
+	app.Respond(w, r, app.Response{Title: "App directory", HTML: appViews("explore") + b.String()})
 }

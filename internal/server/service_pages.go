@@ -19,7 +19,7 @@ import (
 	"mu/service/flights"
 	"mu/service/food"
 	"mu/service/forms"
-	"mu/service/groups"
+	groups "mu/service/groups/page"
 	"mu/service/hazards"
 	"mu/service/images"
 	"mu/service/islam"

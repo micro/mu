@@ -11,7 +11,7 @@ import (
 	_ "embed"
 	"encoding/json"
 	"mu/internal/site"
-	"mu/service/groups"
+	groups "mu/service/groups/page"
 	host402 "mu/x402"
 	"mu/x402/billing"
 	"net/http"

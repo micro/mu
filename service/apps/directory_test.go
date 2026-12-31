@@ -245,3 +245,25 @@ func TestExplorePinControlsAndSingleMenu(t *testing.T) {
 		t.Fatal("unexpected redirect outside the app")
 	}
 }
+
+func TestAppCategoryPicker(t *testing.T) {
+	for _, active := range []string{"explore", "mine"} {
+		if strings.Contains(appViews(active), "Kids") {
+			t.Fatal("Kids belongs to Home and the category picker")
+		}
+	}
+	list := []*App{{Name: "Calculator", Slug: "calc", Public: true, Tags: "utility"}, {Name: "Counting", Slug: "count", Public: true, Tags: "kids"}}
+	for _, viewer := range []*auth.Account{nil, {ID: "owner"}} {
+		w := httptest.NewRecorder()
+		appDirectory(w, httptest.NewRequest("GET", "/apps?category=utilities", nil), list, viewer)
+		body := w.Body.String()
+		for _, want := range []string{`<select name="category"`, `value="utilities" selected`, `value="kids">Kids`, `value="other">Other`, "Calculator"} {
+			if !strings.Contains(body, want) {
+				t.Errorf("missing %q", want)
+			}
+		}
+		if strings.Count(body, `name="category"`) != 1 || strings.Contains(body, "Counting") {
+			t.Error("ambiguous or unfiltered directory")
+		}
+	}
+}

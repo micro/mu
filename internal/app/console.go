@@ -15,7 +15,7 @@ func PublicHub(active, content string) string {
 		active = "overview"
 		heading = `<div class="text-center"><h1 id="guest-home-title">Micro</h1><p class="text-muted">Your personal AI workspace</p></div>`
 	}
-	return `<div class="public-app-hub">` + heading + homeNavigation(strings.ToLower(active), true) + content + `</div>`
+	return `<div class="public-app-hub">` + heading + ViewNavigation("Public Home", strings.ToLower(active), publicViews, false) + content + `</div>`
 }
 
 // ConsoleHTML is the single sparse shell, also used by authentication and legal pages.

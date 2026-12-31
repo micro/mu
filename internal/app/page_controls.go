@@ -54,48 +54,10 @@ func PageControls(description, tabs, controls string) string {
 	return body + `</div>`
 }
 
-// Home and Feed belong to Home in both sessions. Apps and Kids are Home views.
-// The Apps service keeps its own canonical directory and individual app URLs.
-var homeTabs = []struct{ key, label, public, personal string }{
-	{"overview", "Overview", "/", "/home"},
-	{"feed", "Feed", "/?view=feed", "/home?view=feed"},
-	{"apps", "Apps", "/?view=apps", "/home?view=apps"},
-	{"studio", "Studio", "/studio", ""},
-	{"kids", "Kids", "/?view=kids", "/home?view=kids"},
-	{"library", "Library", "", "/home?view=library"},
-}
+var publicViews []ViewLink
 
-func homeNavigation(active string, public bool) string {
-	label := "Home views"
-	if public {
-		label = "Public Home"
-	}
-	var links []ViewLink
-	for _, tab := range homeTabs {
-		path, name := tab.personal, tab.label
-		if public {
-			path = tab.public
-			if tab.key == "overview" {
-				name = "Home"
-			}
-		}
-		if path != "" {
-			links = append(links, ViewLink{tab.key, name, path})
-		}
-	}
-	return ViewNavigation(label, active, links, false)
-}
-
-func HomeViews(active string) string { return homeNavigation(active, false) }
-
-// AppViews separates personal use, discovery and the curated Kids experience.
-func AppViews(active string) string {
-	return ViewNavigation("App views", active, []ViewLink{
-		{Key: "explore", Label: "All apps", URL: "/apps"},
-		{Key: "mine", Label: "My apps", URL: "/apps?view=mine"},
-		{Key: "kids", Label: "Kids", URL: "/home?view=kids"},
-	}, false)
-}
+// SetPublicViews is called once by Home during package initialization.
+func SetPublicViews(links []ViewLink) { publicViews = append([]ViewLink(nil), links...) }
 
 // ViewPicker keeps the current filter visible and sibling links available
 // without scripting. LinkMenu uses the same keyboard and overflow handling.

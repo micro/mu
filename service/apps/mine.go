@@ -45,7 +45,7 @@ func MyAppsHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	actions := appCreation(acc.Admin, true)
 	var b strings.Builder
-	b.WriteString(app.PageControls("Apps you own, including imported and generated apps.", app.AppViews("mine"), actions))
+	b.WriteString(app.PageControls("Apps you own, including imported and generated apps.", appViews("mine"), actions))
 	if len(collection.Items) == 0 {
 		b.WriteString(`<p class="text-muted">Your apps will appear here.</p>`)
 	}

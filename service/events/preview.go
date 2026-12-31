@@ -16,20 +16,12 @@ func Preview(owner string, external []External) string {
 		return ""
 	}
 	now := time.Now()
-	rows := mergedRows(Upcoming(owner), external)
+	rows := Agenda(Upcoming(owner), external, now, time.Time{})
 	var b strings.Builder
 	b.WriteString(`<div class="compact-list">`)
 	count := 0
 	for _, row := range rows {
-		href := externalURL(row.External)
-		title, when, allDay := row.External.Title, row.When, row.External.AllDay
-		if row.Event != nil {
-			if row.Event.Kind != "" || row.When.Before(now) {
-				continue
-			}
-			title = row.Event.Title
-			href = eventURL(row.Event.ID)
-		}
+		href, title, when, allDay := row.URL, row.Title, row.Start, row.AllDay
 		label := when.Format("Mon 2 Jan, 15:04")
 		stamp := ` data-event-time`
 		if allDay {
@@ -45,6 +37,8 @@ func Preview(owner string, external []External) string {
 	if count == 0 {
 		if CanConnectExternal() && !HasExternal(owner) {
 			b.WriteString(`<p class="text-muted">See your Google Calendar here with read-only access.</p><a href="` + calendarSettingsURL + `" class="link compact-list-item">Connect Google Calendar</a>`)
+		} else if !OverviewFresh(owner) {
+			b.WriteString(`<p class="text-muted">Checking calendar…</p>`)
 		} else {
 			b.WriteString(`<p class="text-muted">No upcoming events.</p>`)
 		}

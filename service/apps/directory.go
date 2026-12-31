@@ -155,13 +155,13 @@ func appDirectory(w http.ResponseWriter, r *http.Request, list []*App, viewer *a
 	}
 	actions := ""
 	if owner != "" {
-		actions = app.PageControls("", app.AppViews("explore"), appCreation(admin, false))
+		actions = app.PageControls("", appViews("explore"), appCreation(admin, false))
 	}
 	var search strings.Builder
 	fmt.Fprintf(&search, `<div class="search-bar"><input type="search" name="q" value="%s" placeholder="Search apps" aria-label="Search apps"><button type="submit">Search</button></div>`, html.EscapeString(v.query))
-	filters := ""
+	filters := categorySelect(v.category)
 	if v.category != "" || v.order != "" || v.tag != "" || v.scope != "" || v.pricing != "" {
-		filters = `<a href="/apps">Show all apps</a>`
+		filters += `<a href="/apps">Show all apps</a>`
 	}
 	var b strings.Builder
 	b.WriteString(actions + `<form method="POST" action="/apps" class="form app-directory-form">` + app.CSRFField(auth.CSRFToken(r)) + app.CollectionControls(search.String(), "", filters))
@@ -170,7 +170,7 @@ func appDirectory(w http.ResponseWriter, r *http.Request, list []*App, viewer *a
 			fmt.Fprintf(&b, `<input type="hidden" name="%s" value="%s">`, key, html.EscapeString(value))
 		}
 	}
-	fmt.Fprintf(&b, `<input type="hidden" name="category" value="%s"></form>`, html.EscapeString(v.category))
+	b.WriteString("</form>")
 	if v.category == "kids" && owner == "" {
 		kidsPath := "/?view=kids"
 		b.WriteString(`<p>Small apps for learning and play. <a href="` + kidsPath + `">Open Kids space</a>.</p>`)
@@ -297,4 +297,25 @@ func PublicListings(owner, query, pricing, order string) []Listing {
 		out = append(out, Listing{Name: a.Name, Slug: a.Slug, OpenSlug: shareSlug(a.Slug), Description: a.Description, Price: price(a), Updated: a.UpdatedAt.Unix(), CanPin: err == nil && canKeepOnHome(a, owner), Pinned: slices.Contains(ids, a.ID)})
 	}
 	return out
+}
+
+// appViews separates personal use and discovery.
+func appViews(active string) string {
+	return app.ViewNavigation("App views", active, []app.ViewLink{
+		{Key: "explore", Label: "All apps", URL: "/apps"},
+		{Key: "mine", Label: "My apps", URL: "/apps?view=mine"},
+	}, false)
+}
+
+func categorySelect(active string) string {
+	var b strings.Builder
+	b.WriteString(`<select name="category" aria-label="App category" onchange="this.form.requestSubmit()">`)
+	for _, cat := range []struct{ key, label string }{{"", "All categories"}, {"kids", "Kids"}, {"utilities", "Utilities"}, {"other", "Other"}} {
+		selected := ""
+		if cat.key == active {
+			selected = " selected"
+		}
+		fmt.Fprintf(&b, `<option value="%s"%s>%s</option>`, cat.key, selected, cat.label)
+	}
+	return b.String() + "</select>"
 }
