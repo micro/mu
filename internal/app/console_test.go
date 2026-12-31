@@ -115,7 +115,7 @@ func TestReferenceShellAndGuestNavigation(t *testing.T) {
 	if strings.Contains(header, "/pricing") {
 		t.Fatal("pricing should be in the footer")
 	}
-	for _, path := range []string{"/account/clients", "/account/tokens", "/api", "/tools", "/mcp", "/developers", "/about", "/download", "/privacy", "/status"} {
+	for _, path := range []string{"/account/clients", "/account/tokens", "/api", "/tools", "/mcp", "/developers", "/about", "/privacy", "/status"} {
 		page := ConsoleHTML("Reference", "<p>Content</p>", &auth.Account{ID: "reader"}, path)
 		if !strings.Contains(page, "signed-in public-page") {
 			t.Fatalf("reference reading frame missing: %s", path)

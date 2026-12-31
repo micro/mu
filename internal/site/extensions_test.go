@@ -10,7 +10,9 @@ import (
 )
 
 func TestChromeExtensionDownload(t *testing.T) {
-	page := downloadPage("Chrome", androidRelease{})
+	guide := httptest.NewRecorder()
+	DevelopersHandler(guide, httptest.NewRequest("GET", "/developers", nil))
+	page := guide.Body.String()
 	if !strings.Contains(page, `id="extensions"`) || !strings.Contains(page, `href="/download/open-in-micro.zip"`) {
 		t.Fatal("missing extension download")
 	}

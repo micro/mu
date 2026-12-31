@@ -139,12 +139,14 @@ func appsView(w http.ResponseWriter, r *http.Request, acc *auth.Account) {
 		b.WriteString(`<h2 id="explore">Explore apps</h2>`)
 	}
 	b.WriteString(`<form class="form app-directory-form" method="post" action="` + html.EscapeString(path) + `">` + app.CSRFField(auth.CSRFToken(r)) + `<div class="search-bar"><input type="search" name="q" value="` + html.EscapeString(query) + `" placeholder="Search apps" aria-label="Search apps"><button type="submit">Search</button></div>`)
-	if query != "" || pricing != "" {
-		b.WriteString(`<a href="` + base + `">Show all apps</a>`)
-	}
 	b.WriteString(`</form>`)
-	b.WriteString(app.ViewNavigation("Browse apps", pricing, []app.ViewLink{{Key: "", Label: "All", URL: base}, {Key: "free", Label: "Free", URL: discoveryURL(signed, "free")}, {Key: "paid", Label: "Paid", URL: discoveryURL(signed, "paid")}}, true))
-	b.WriteString(discoveryCards(apps.PublicListings(owner, query, pricing, "newest"), auth.CSRFToken(r), query != "" || pricing != ""))
+	items, mixed := apps.PublicListings(owner, query, pricing, "newest")
+	if mixed {
+		b.WriteString(app.ViewNavigation("Browse apps", pricing, []app.ViewLink{{Key: "", Label: "All", URL: base}, {Key: "free", Label: "Free", URL: discoveryURL(signed, "free")}, {Key: "paid", Label: "Paid", URL: discoveryURL(signed, "paid")}}, true))
+	} else if query != "" || pricing != "" {
+		b.WriteString(app.ActionLink(base, "All apps"))
+	}
+	b.WriteString(discoveryCards(items, auth.CSRFToken(r), query != "" || pricing != ""))
 	body := b.String()
 	if !signed {
 		body = publicView("apps", body)

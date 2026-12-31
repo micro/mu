@@ -284,8 +284,21 @@ type Listing struct {
 }
 
 // PublicListings applies the same visibility, search and price rules as /apps.
-func PublicListings(owner, query, pricing, order string) []Listing {
-	shown := directoryApps(Public(), owner, directoryView{query: query, pricing: pricing, order: order})
+// The second result reports whether the public catalogue has both price types.
+func PublicListings(owner, query, pricing, order string) ([]Listing, bool) {
+	catalogue := Public()
+	free, paid := false, false
+	for _, a := range catalogue {
+		if a.paid() || a.offersItems() {
+			paid = true
+		} else {
+			free = true
+		}
+		if free && paid {
+			break
+		}
+	}
+	shown := directoryApps(catalogue, owner, directoryView{query: query, pricing: pricing, order: order})
 	price := listingPrice(owner)
 	var ids []string
 	var err error
@@ -296,7 +309,7 @@ func PublicListings(owner, query, pricing, order string) []Listing {
 	for _, a := range shown {
 		out = append(out, Listing{Name: a.Name, Slug: a.Slug, OpenSlug: shareSlug(a.Slug), Description: a.Description, Price: price(a), Updated: a.UpdatedAt.Unix(), CanPin: err == nil && canKeepOnHome(a, owner), Pinned: slices.Contains(ids, a.ID)})
 	}
-	return out
+	return out, free && paid
 }
 
 // appViews separates personal use and discovery.

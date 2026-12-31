@@ -54,6 +54,10 @@ func TestLandingCanvasBrowser(t *testing.T) {
 		}
 		defer apps.DeleteApp(strings.ToLower(strings.ReplaceAll(name, " ", "-")))
 	}
+	if _, err := apps.CreateApp(owner, "Paid fixture", "hub-paid-fixture", "", "", "<p>Paid</p>", "", 5, true); err != nil {
+		t.Fatal(err)
+	}
+	defer apps.DeleteApp("hub-paid-fixture")
 	for i := range 20 {
 		if _, err := apps.CreateApp(owner, fmt.Sprintf("Test app %02d", i), fmt.Sprintf("hub-test-app-%02d", i), "", "", "<p>Free app</p>", "", 0, true); err != nil {
 			t.Fatal(err)
@@ -181,7 +185,7 @@ func TestLandingCanvasBrowser(t *testing.T) {
       document.querySelector('#guest-home-title').textContent==='Micro' &&
       [...document.querySelectorAll('.public-app-hub>.view-tabs a')].map(a=>a.textContent).join(' ')==='Home Feed Apps Studio Kids' &&
 						document.documentElement.scrollWidth <= innerWidth &&
-						!document.querySelector('header a[href="/pricing"]') && [...document.querySelectorAll('footer a')].map(a=>a.getAttribute('href')).join(' ')==='/about /pricing /developers /download /privacy /status' &&
+						!document.querySelector('header a[href="/pricing"]') && [...document.querySelectorAll('footer a')].map(a=>a.getAttribute('href')).join(' ')==='/about /pricing /developers /privacy /status' &&
 						!!document.querySelector('.view-tabs a[href="/?view=studio"]') && !document.querySelector('.view-tabs a[href="/x402"]') &&
 						!document.querySelector('footer a[href="/install"]') &&
 						!document.querySelector('.home-story');
@@ -279,7 +283,13 @@ func TestLandingCanvasBrowser(t *testing.T) {
 				chromedp.WaitVisible(`.app-directory-form input[type=search]`, chromedp.ByQuery),
 				chromedp.Poll(`!!document.querySelector('main > .public-app-hub:first-child > .view-tabs:first-child + .public-intro h1') && document.querySelectorAll('main h1').length === 1 && document.documentElement.scrollWidth <= innerWidth && document.querySelector('.view-tabs').scrollWidth <= document.querySelector('.view-tabs').clientWidth`, nil, chromedp.WithPollingTimeout(3*time.Second)),
 				chromedp.Click(`nav[aria-label="Browse apps"] a[href="/?view=apps&pricing=free"]`, chromedp.ByQuery),
-				chromedp.WaitVisible(`.app-directory-form a[href="/?view=apps"]`, chromedp.ByQuery),
+				chromedp.WaitVisible(`nav[aria-label="Browse apps"] a[href$="pricing=free"][aria-current="page"]`, chromedp.ByQuery),
+				chromedp.Poll(`!document.querySelector('.app-directory-form a, a[href="/apps/hub-paid-fixture"]')`, nil),
+				chromedp.Click(`nav[aria-label="Browse apps"] a[href$="pricing=paid"]`, chromedp.ByQuery),
+				chromedp.WaitVisible(`a[href="/apps/hub-paid-fixture"]`, chromedp.ByQuery),
+				chromedp.Poll(`!document.querySelector('.app-directory-form a')`, nil),
+				chromedp.Click(`nav[aria-label="Browse apps"] a[href="/?view=apps"]`, chromedp.ByQuery),
+				chromedp.WaitVisible(`nav[aria-label="Browse apps"] a[href="/?view=apps"][aria-current="page"]`, chromedp.ByQuery),
 				chromedp.NavigateBack(),
 				chromedp.WaitVisible(`nav[aria-label="Browse apps"] a[href="/?view=apps&pricing=paid"]`, chromedp.ByQuery),
 				chromedp.Navigate(server.URL+"/agents"),

@@ -71,7 +71,7 @@ func shellHTML(title, body string, acc *auth.Account, returnTo ...string) string
 	publicPage := false
 	if len(returnTo) > 0 {
 		switch strings.SplitN(returnTo[0], "?", 2)[0] {
-		case "/", "/download", "/download/android", "/about", "/contact", "/pricing", "/privacy", "/status", "/blog", "/blog/post", "/connect", "/api", "/tools", "/developers", "/x402", "/account/clients", "/account/tokens", "/mcp":
+		case "/", "/about", "/contact", "/pricing", "/privacy", "/status", "/blog", "/blog/post", "/connect", "/api", "/tools", "/developers", "/x402", "/account/clients", "/account/tokens", "/mcp":
 			publicPage = true
 		}
 	}

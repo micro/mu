@@ -450,7 +450,7 @@ function Client({
           </a>
           <a
             className="collection-item"
-            href={session.server + "/download"}
+            href="https://github.com/micro/mu/releases/latest"
             target="_blank"
             rel="noopener noreferrer"
           >
