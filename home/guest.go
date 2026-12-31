@@ -154,13 +154,13 @@ func guestStartHTML(tiles string, demo bool) string {
 	if demo {
 		assistant = `<section class="guest-assistant" aria-label="Ask Micro">
 <div class="public-demo">
+<div data-demo-responses role="log" aria-live="polite"></div>
 <form action="/" method="post" data-demo-form data-edition="` + snap.Edition.ID() + `">
 <textarea name="prompt" rows="1" maxlength="1000" aria-label="Ask Micro" aria-describedby="guest-demo-caption" placeholder="Ask Micro" required></textarea>
 <button type="submit">Ask</button>
 </form>
 <p class="demo-caption" id="guest-demo-caption">Ask about the public briefing and updates. No access to private data.</p>
 <p data-demo-status role="status"></p>
-<div data-demo-responses aria-live="polite"></div>
 </div>
 </section>`
 	}
