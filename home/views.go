@@ -10,8 +10,8 @@ var homeTabs = []homeTab{
 	{"overview", "Overview", "/", "/home", "Micro", "Your personal AI workspace"},
 	{"feed", "Feed", "/?view=feed", "/home?view=feed", "Stay informed", "Follow the news, markets and public updates with a brief from Micro."},
 	{"apps", "Apps", "/?view=apps", "/home?view=apps", "Discover apps", "Find useful tools for everyday tasks."},
-	{"studio", "Studio", "/?view=studio", "", "Create with AI", "Turn ideas into apps, agents and workflows."},
 	{"kids", "Kids", "/?view=kids", "/home?view=kids", "Play and learn", "Explore stories, games and learning activities."},
+	{"studio", "Studio", "/?view=studio", "", "Create with AI", "Turn ideas into apps, agents and workflows."},
 	{"library", "Library", "", "/home?view=library", "", ""},
 }
 

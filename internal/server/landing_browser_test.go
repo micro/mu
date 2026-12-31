@@ -143,7 +143,7 @@ func TestLandingCanvasBrowser(t *testing.T) {
 		const tabs = [...nav.querySelectorAll('a')];
 		const active = tabs.filter(a => a.getAttribute('aria-current') === 'page');
 		const onStart = location.pathname==='/' || location.pathname==='/apps' || location.pathname==='/studio';
-		return tabs.map(a=>a.textContent).join(' ')==='Home Feed Apps Studio Kids' &&
+		return tabs.map(a=>a.textContent).join(' ')==='Home Feed Apps Kids Studio' &&
 			active.length === (onStart ? 1 : 0) &&
             new Set(tabs.map(a=>a.offsetTop)).size===1 &&
 			nav.scrollWidth <= nav.clientWidth + 1 &&
@@ -183,7 +183,7 @@ func TestLandingCanvasBrowser(t *testing.T) {
       document.querySelector('footer a[href="/about"]') &&
       ![...document.querySelectorAll('header a, nav a, footer a')].some(a=>a.hostname==='heymicro.org'||a.hostname.endsWith('.heymicro.org')) &&
       document.querySelector('#guest-home-title').textContent==='Micro' &&
-      [...document.querySelectorAll('.public-app-hub>.view-tabs a')].map(a=>a.textContent).join(' ')==='Home Feed Apps Studio Kids' &&
+      [...document.querySelectorAll('.public-app-hub>.view-tabs a')].map(a=>a.textContent).join(' ')==='Home Feed Apps Kids Studio' &&
 						document.documentElement.scrollWidth <= innerWidth &&
 						!document.querySelector('header a[href="/pricing"]') && [...document.querySelectorAll('footer a')].map(a=>a.getAttribute('href')).join(' ')==='/about /pricing /developers /privacy /status' &&
 						!!document.querySelector('.view-tabs a[href="/?view=studio"]') && !document.querySelector('.view-tabs a[href="/x402"]') &&
