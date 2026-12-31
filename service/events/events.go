@@ -111,6 +111,7 @@ func Load() {
 	}
 	go scheduler()
 	go refreshLaunches()
+	go refreshBankDays()
 }
 
 // saveLocked persists the store. Callers must hold mu.

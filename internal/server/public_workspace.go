@@ -37,8 +37,23 @@ func publicHomeSnapshot(id string) publicSnapshot {
 	} else if s.Edition.Text != "" {
 		s.Work = append(s.Work, publicItem{"World brief", "Published", "#guest-today", s.Edition.Written})
 	}
-	for _, e := range events.UpcomingLaunches(now) {
-		s.Upcoming = append(s.Upcoming, publicItem{e.Title, "Launch estimate", e.URL, e.Start})
+	for _, e := range events.PublicUpcoming(now) {
+		item := publicItem{e.Title, "Launch estimate", e.URL, e.Start}
+		if e.AllDay {
+			date := e.Start.Format("2 Jan")
+			switch e.Start.Sub(now.UTC().Truncate(24 * time.Hour)) {
+			case 0:
+				date = "Today"
+			case 24 * time.Hour:
+				date = "Tomorrow"
+			}
+			item.Label = date + " · " + e.Source
+			if e.Location != "" {
+				item.Label += " · " + e.Location
+			}
+			item.At = time.Time{}
+		}
+		s.Upcoming = append(s.Upcoming, item)
 	}
 	for _, p := range news.PreviewPosts(news.GetFeed(), now, 3) {
 		link := p.URL
@@ -162,7 +177,9 @@ func (s publicSnapshot) cards() string {
 			b.WriteString(app.PreviewCard("guest-"+key, title, href, publicRows(rows)))
 		}
 	}
-	add("upcoming", "Upcoming", "https://spacelaunchnow.me/launch/upcoming/", s.Upcoming)
+	if len(s.Upcoming) > 0 {
+		b.WriteString(app.SectionCard("guest-upcoming", "Upcoming", "", `<div class="preview-rows">`+publicRows(s.Upcoming)+`</div>`))
+	}
 	add("inbox", "Public Inbox", "/studio?view=requests", s.Inbox)
 	add("work", "Work", "/studio", s.Work)
 	add("recent", "Recent", "/?view=feed", s.Recent)
