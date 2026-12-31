@@ -34,7 +34,7 @@ func TestWalletPublish(t *testing.T) {
 	if e := quota.LoadFromTree(); e != nil {
 		t.Fatal(e)
 	}
-	if quota.OperationCost(quota.OpAppBuild) != 39 || quota.OperationCost(quota.OpAppEdit) != 10 || quota.OperationCost(quota.OpAppCreate) != 0 {
+	if quota.OperationCost(quota.OpAppBuild) != 100 || quota.OperationCost(quota.OpAppEdit) != 10 || quota.OperationCost(quota.OpAppCreate) != 0 {
 		t.Fatal("unexpected creator pricing")
 	}
 	quota.Enabled = func() bool { return true }
