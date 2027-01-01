@@ -20,8 +20,8 @@ var starterCopies = map[string]starterCopy{
 		description: "Find places, plan journeys and check nearby transport and weather.",
 		tags:        "maps,travel,transport",
 		icon:        `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><rect width="40" height="40" rx="12" fill="#104c49"/><path fill="white" d="M8 30 20 6l12 24-12-6Z"/><circle fill="#ff9965" cx="20" cy="30" r="3"/></svg>`,
-		source:      "https://raw.githubusercontent.com/micro/xyz/2cb320d527dc1926bffdefabc299c961c5f8086a/atlas/apps/map/index.html",
-		digest:      "6efb3bdb5b0d47baddb2fc50273c11b05492c390c57d23b70969d4f2dc179948",
+		source:      "https://raw.githubusercontent.com/micro/xyz/30e3b34ef194467adcfaccec7f5e7638dee0b3b4/atlas/apps/map/index.html",
+		digest:      "8bae8400a868992341ae022e8c8586645aefcee5b09702fdfb19d567ec9b7bdd",
 	},
 }
 
