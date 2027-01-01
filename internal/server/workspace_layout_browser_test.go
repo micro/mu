@@ -441,7 +441,7 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 			}
 			if route == "/studio" || route == "/studio?view=new-app" || route == "/studio?view=apps" || route == "/studio?view=builds" || route == "/studio?view=payments" || strings.HasPrefix(route, "/studio?view=sales") {
 				var ok bool
-				expr := `(()=>{const main=document.querySelector('main');return [...main.querySelectorAll('nav[aria-label="Studio views"] a')].map(a=>a.textContent).join(' ')==='Projects Agents Workflows' && !!main.querySelector('nav[aria-label="Studio views"] a[href="/studio"][aria-current="page"]') && (['?view=sales','?view=payments'].includes(location.search)?[...main.querySelectorAll('nav[aria-label="Publish settings"] a')].map(a=>a.textContent).join('|')==='Settings|Payments' && main.textContent.includes('Sales and payouts')===location.search.includes('view=payments'):(location.search===''?!!main.querySelector('a[href="/studio?view=sales"]'):!!main.querySelector('a[href="/studio"]')))})()`
+				expr := `(()=>{const main=document.querySelector('main');return [...main.querySelectorAll('nav[aria-label="Studio views"] a')].map(a=>a.textContent).join(' ')==='Projects Review Catalogue' && !!main.querySelector('nav[aria-label="Studio views"] a[href="/studio"][aria-current="page"]') && (['?view=sales','?view=payments'].includes(location.search)?[...main.querySelectorAll('nav[aria-label="Publish settings"] a')].map(a=>a.textContent).join('|')==='Settings|Payments' && main.textContent.includes('Sales and payouts')===location.search.includes('view=payments'):(location.search===''?!!main.querySelector('a[href="/studio?view=sales"]'):!!main.querySelector('a[href="/studio"]')))})()`
 				if err := chromedp.Run(ctx, chromedp.Evaluate(expr, &ok)); err != nil || !ok {
 					t.Fatalf("Studio app management on %s at %dpx: %v", route, width, err)
 				}
@@ -454,7 +454,7 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 			}
 			if route == "/studio?view=workflows&mode=new" || route == workflowRoute || route == workflowRoute+"&mode=edit" {
 				var ok bool
-				expr := `!!document.querySelector('main nav[aria-label="Studio views"] a[href="/studio?type=workflows"][aria-current="page"]') && `
+				expr := `!!document.querySelector('main nav[aria-label="Studio views"] a[href="/studio"][aria-current="page"]') && `
 				if route == workflowRoute {
 					expr += `!!document.querySelector('main textarea[name=input]') && !!document.querySelector('main button[value=run]') && !!document.querySelector('main button[value=schedule]')`
 				} else {

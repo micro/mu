@@ -379,3 +379,14 @@ func HomeComposer(owner string) string {
 func commandForm(owner, selected, session, agentName, basePath, placeholder, button string, inline bool) string {
 	return `<form id="command-form" data-path="` + html.EscapeString(basePath) + `" data-account="` + html.EscapeString(owner) + `" data-thread="` + html.EscapeString(session) + `" data-pending="` + fmt.Sprint(!inline && session != "" && Pending(owner, session)) + `" data-agent="` + html.EscapeString(selected) + `" data-agent-name="` + html.EscapeString(agentName) + `"><label class="sr-only" for="command-input">Message</label><div class="composer"><textarea id="command-input" rows="1" maxlength="8000" placeholder="` + html.EscapeString(placeholder) + `" required></textarea><button id="send" type="submit" aria-label="Send message">` + button + `</button></div><p id="status" role="status"></p>` + `</form>`
 }
+
+// ProjectComposer uses a dedicated conversation, separate from the Home thread.
+func ProjectComposer(owner, slug, name string) string {
+	t := thread.Open(owner, thread.WebClient, "app:"+slug)
+	if t == nil {
+		return ""
+	}
+	path := Path(owner, "")
+	form := commandForm(owner, "", t.ID, "Micro", path, "Ask about "+name+" or describe a change…", `<span aria-hidden="true">↑</span>`, true)
+	return `<section class="record-card" data-home-prompt><div class="conversation is-active home-ask"><div class="home-exchange"><div><div id="responses" role="log" aria-label="Project conversation"></div><div class="home-exchange-actions"><button type="button" data-dismiss-answer aria-label="Dismiss answer">×</button></div></div></div>` + form + `<a href="` + html.EscapeString(path+"?session="+t.ID) + `">Full conversation</a></div></section>`
+}

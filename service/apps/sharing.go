@@ -24,7 +24,7 @@ func publicationNotice(a *App, admin bool) string {
 	}
 	links := `<a href="/apps/` + html.EscapeString(a.Slug) + `">Preview app</a>`
 	if admin {
-		links += `<a href="/studio#pending">Review in Studio</a><a href="/admin/flagged?reference=` + url.QueryEscape(a.Slug) + `">Review in Modbot</a>`
+		links += `<a href="/studio?view=review">Review in Studio</a><a href="/admin/flagged?reference=` + url.QueryEscape(a.Slug) + `">Review in Modbot</a>`
 	}
 	return `<section class="record-card section-body"><strong>` + html.EscapeString(status) + `</strong><p>` + message + `</p><div class="form-actions">` + links + `</div></section>`
 }
@@ -228,7 +228,7 @@ func publishVersion(owner, slug, visibility string, cents, credits int, version 
 		mutex.Unlock()
 		return fmt.Errorf("app not found")
 	}
-	if version != "" && (version != releaseToken(a) || !releaseAllowed(a)) {
+	if version != "" && (version != releaseToken(a) || (!releaseAllowed(a) && !(visibility == "private" && a.visibilityLabel() == "Pending review"))) {
 		mutex.Unlock()
 		return fmt.Errorf("release changed or requires moderation")
 	}

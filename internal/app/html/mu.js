@@ -522,7 +522,7 @@ if(root&&!inline){
 
 const sizeInput=fitComposer(input);
 if(inline){
- form.currentRoom=()=> 'home';
+ form.currentRoom=()=>form.closest('[data-studio-project]')?'studio':'home';
  const card=form.closest('[data-home-prompt]');
  const update=card.querySelector('[data-ask-update]');
  const exchange=card.querySelector('.home-exchange');
@@ -559,6 +559,7 @@ if(inline){
 function anchorQuestion(){
  if(inline)return;
  const questions=log.querySelectorAll('.request'),question=questions[questions.length-1];
+ if(root){log.scrollTop=log.scrollHeight;return;}
  log.scrollTo({top:question?log.scrollTop+question.getBoundingClientRect().top-log.getBoundingClientRect().top-log.clientTop:0,behavior:'instant'});
 }
 if(!root&&conversation.classList.contains('is-active'))requestAnimationFrame(anchorQuestion);
@@ -660,6 +661,10 @@ async function waitForAnswer(answer,messageID,version=viewVersion,targetThread=t
 }
 async function assistant(command,answer,version){
  const room=form.currentRoom?.(),inboxID=form.inboxSelection?.();
+ let project;
+ if(room==='studio'){
+   try{project=(inline?document:window.parent.document).querySelector('[data-studio-project]')?.dataset.studioProject;}catch{}
+ }
  const previous=submission;
  // Serialize acceptance only. Each response is polled by its own receipt.
  const accepted=submission=(async()=>{
@@ -669,10 +674,10 @@ async function assistant(command,answer,version){
 
  const key=receiptKey();
  if(!receipt||receipt.text!==command||receipt.thread!==thread)receipt=savedReceipt(key);
- if(!receipt||receipt.text!==command||receipt.thread!==thread)receipt={text:command,thread,id:crypto.randomUUID(),at:Date.now(),room,inboxID};
+ if(!receipt||receipt.text!==command||receipt.thread!==thread)receipt={text:command,thread,id:crypto.randomUUID(),at:Date.now(),room,inboxID,project};
  try{sessionStorage.setItem(key,JSON.stringify(receipt));}catch{}
  const pendingReceipt=receipt;
-  const response=await fetch('/agent',{method:'POST',credentials:'same-origin',signal:AbortSignal.timeout(15000),headers:{'Content-Type':'application/json',Accept:'application/vnd.micro.queued+json','X-CSRF-Token':decodeURIComponent((document.cookie.match(/(?:^|; )csrf_token=([^;]+)/)||[])[1]||'')},body:JSON.stringify({prompt:command,context:pendingReceipt.room?{room:pendingReceipt.room,inbox_id:pendingReceipt.inboxID}:undefined,context_id:pendingReceipt.thread,agent:form.dataset.agent||'',message_id:pendingReceipt.id})});
+  const response=await fetch('/agent',{method:'POST',credentials:'same-origin',signal:AbortSignal.timeout(15000),headers:{'Content-Type':'application/json',Accept:'application/vnd.micro.queued+json','X-CSRF-Token':decodeURIComponent((document.cookie.match(/(?:^|; )csrf_token=([^;]+)/)||[])[1]||'')},body:JSON.stringify({prompt:command,context:pendingReceipt.room?{room:pendingReceipt.room,inbox_id:pendingReceipt.inboxID,project:pendingReceipt.project}:undefined,context_id:pendingReceipt.thread,agent:form.dataset.agent||'',message_id:pendingReceipt.id})});
   if(!response.ok)throw Error(await failure(response));
   const result=await response.json();thread=result.thread;remember(result.title);receipt=null;try{sessionStorage.removeItem(key);}catch{}form.dispatchEvent(new Event('message-accepted'));
  return pendingReceipt;
