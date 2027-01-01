@@ -171,5 +171,9 @@ if(process.env.APP_BRIDGE_FIXTURE){
   assert.equal(s.get('app-permission').hidden,false)
   s.get('app-permission-cancel').click();await tick()
   assert.equal(calls.length,2)
+  tile(6,3);await tick()
+  assert.equal(s.get('app-permission').hidden,false)
+  s.get('app-permission-allow').click();await tick()
+  assert.equal(calls.length,3)
  })
 }

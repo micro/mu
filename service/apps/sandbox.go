@@ -499,7 +499,10 @@ func appBridgeJS(slug string, owner ...string) string {
           'Use your map tile allowance while this app is open. You can revoke access above.',
           'Map images only','Allow for this page','maps.tile');
       }
-      if(!await tilePermission||!current())throw Error('Map access declined');
+      var pendingTileGrant=tilePermission;
+      var allowed=await pendingTileGrant;
+      if(tilePermission===pendingTileGrant)tilePermission=null;
+      if(!allowed||!current())throw Error('Map access declined');
       var response=await fetch('/maps/tiles/'+style+'/'+z+'/'+x+'/'+y+'.png',{credentials:'same-origin',redirect:'error'});
       if(!response.ok||response.headers.get('Content-Type')!=='image/png')throw Error('Tile unavailable ('+response.status+')');
       var image=await response.blob();
