@@ -141,3 +141,21 @@ func interfaceLabels(doc string) string {
 	}
 	return strings.Join(labels, " | ")
 }
+
+// ProjectReferences checks a literal SDK call without exposing app source.
+func ProjectReferences(owner, slug, method string) bool {
+	mutex.RLock()
+	a := apps[slug]
+	if owner == "" || a == nil || a.AuthorID != owner {
+		mutex.RUnlock()
+		return false
+	}
+	doc := a.RenderHTML()
+	mutex.RUnlock()
+	for _, ref := range serviceRefs(doc) {
+		if ref == method {
+			return true
+		}
+	}
+	return false
+}

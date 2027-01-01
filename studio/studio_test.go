@@ -251,7 +251,7 @@ func TestProjectLinks(t *testing.T) {
 			t.Fatal(path, w.Code)
 		}
 		body := w.Body.String()
-		if strings.Contains(path, "slug=") && (!strings.Contains(body, "data-studio-project=") || !strings.Contains(body, "App · "+child.Name)) {
+		if strings.Contains(path, "slug=") && (!strings.Contains(body, "data-studio-project=") || !strings.Contains(body, "<h2>Activity</h2>") || !strings.Contains(body, "App · "+child.Name)) {
 			t.Fatal("project details missing")
 		}
 		if strings.Contains(path, "starter=") && !strings.Contains(body, "London engineering roles") {

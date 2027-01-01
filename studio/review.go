@@ -23,7 +23,7 @@ func reviewPage(w http.ResponseWriter, r *http.Request, acc *auth.Account) {
 	if item.Visibility == "Pending review" {
 		active = "review"
 	}
-	body := app.PageControls("", tabs(active), "") + `<div class="page-stack" data-studio-project="` + html.EscapeString(item.Slug) + `">` + decisions(item, acc.Admin, csrf, checks) + agent.ProjectComposer(acc.ID, item.Slug, item.Name) + components(acc.ID, item, csrf) + `</div>`
+	body := app.PageControls("", tabs(active), "") + `<div class="page-stack" data-studio-project="` + html.EscapeString(item.Slug) + `">` + decisions(item, acc.Admin, csrf, checks) + agent.ProjectComposer(acc.ID, item.Slug, item.Name) + projectActivity(r.Context(), acc.ID, item.Slug) + components(acc.ID, item, csrf) + `</div>`
 	app.Respond(w, r, app.Response{Title: "Studio", BodyClass: "studio-page", HTML: body})
 }
 

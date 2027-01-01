@@ -249,3 +249,18 @@ func CachedJobSummary() string {
 	}
 	return fmt.Sprintf("Public job index as of %s: %d listings across %d employer boards before filters. Viewer filters and shortlist are unknown. Use web_jobs to check roles and locations.", s.checked.Format(time.RFC3339), len(s.roles), s.count)
 }
+
+// JobIndexStatus reads the last successful scan without starting a scan.
+func JobIndexStatus() string {
+	jobFeed.RLock()
+	s := jobFeed.current
+	jobFeed.RUnlock()
+	if s.count == 0 {
+		return "No completed scan on this server. Opening a job search requests the first scan."
+	}
+	state := "Last successful scan"
+	if time.Since(s.checked) > 24*time.Hour {
+		state = "Outdated results withheld. Last successful scan"
+	}
+	return fmt.Sprintf("%s: %s · %d of %d boards · %d listings before filters", state, s.checked.UTC().Format("2 Jan 2006 15:04 UTC"), s.count, len(boards), len(s.roles))
+}
