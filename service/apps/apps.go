@@ -776,6 +776,19 @@ func handleCreate(w http.ResponseWriter, r *http.Request) {
 		html = r.FormValue("html")
 		public = r.FormValue("public") == "1"
 		fmt.Sscanf(r.FormValue("price"), "%d", &price)
+		if key := r.PostFormValue("starter_copy"); key != "" {
+			if !auth.StrictCSRF(r) {
+				app.Forbidden(w, r, "Reload Studio and try again")
+				return
+			}
+			example, source, err := loadStarterCopy(r.Context(), key, fetchCatalog)
+			if err != nil {
+				app.Error(w, r, http.StatusBadGateway, "Could not load the verified template. Return to Studio to retry or edit the brief.")
+				return
+			}
+			name, slug, description, tags = example.name, key, example.description, example.tags
+			html, icon, price, public = source, example.icon, 0, false
+		}
 	}
 
 	newApp, err := CreateApp(acc.ID, name, slug, description, tags, html, icon, price, public)

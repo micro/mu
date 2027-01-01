@@ -160,9 +160,14 @@ func buildForm(r *http.Request, acc *auth.Account, fetch catalogFetch) string {
 			connections = j.Connections
 		}
 	} else if r.URL.Path == "/studio" && r.URL.Query().Get("view") == "new-app" {
-		if brief := starterBriefs[r.URL.Query().Get("starter")]; brief != "" {
+		starter := r.URL.Query().Get("starter")
+		if brief := starterBriefs[starter]; brief != "" {
 			description = htmlpkg.EscapeString(brief)
-			intro += `<p>Adapt this XYZ brief before generating your app. No accounts or permissions are copied.</p>`
+			if example, ok := starterCopies[starter]; ok && acc.Admin {
+				intro = `<h3>` + htmlpkg.EscapeString(example.name) + `</h3><p>` + htmlpkg.EscapeString(example.description) + `</p><form method="post" action="/apps/new" class="form-actions">` + app.CSRFField(auth.CSRFToken(r)) + `<button class="btn" name="starter_copy" value="` + htmlpkg.EscapeString(starter) + `">Create private copy</button></form><p>Uses the tested XYZ app. Requires access to GitHub. Uses no AI credits. No schedules or permissions are copied.</p><h3>Generate a variation</h3><p>Edit the brief below to build with your configured model.</p>`
+			} else {
+				intro += `<p>Adapt this XYZ brief before generating your app. No accounts or permissions are copied.</p>`
+			}
 		} else {
 			switch r.URL.Query().Get("definition") {
 			case "":
@@ -203,6 +208,7 @@ func buildActions(cost, available int) string {
 
 // Reviewed snapshots of the XYZ project briefs. Never accept an arbitrary fetch URL.
 var starterBriefs = map[string]string{
+	"atlas":   "Build Atlas, a mobile map for finding a place, planning a journey and checking the destination. Start in London without requesting device location. Use a full map next to a narrow panel on desktop and above it at 320px. Offer Explore, Directions and Saved.\n\nUse native HTML and JavaScript. Position visible 256px Web Mercator image tiles from /maps/tiles/world/{z}/{x}/{y}.png with integer zoom 2–19, longitude wrapping and latitude clamping. Credit OpenStreetMap contributors. Support pan, zoom, recenter and dropping a pin. Keep text results usable when tiles fail.\n\nUse mu.service('places','Geocode',{address}). Parse the final “ — latitude, longitude” from response.text. Accept coordinate inputs. For mu.service('routes','Directions',{from,to,mode}) support walk, cycle, drive and transit. Replace names with from_lat/from_lon or to_lat/to_lon for pins. Render summary and instructions safely as text. Fit the returned shape of {Lat,Lon} points to the map, clear stale routes and label estimates without drawing invented lines. Show nearby stops with mu.service('transit','Nearby',{lat,lon}).text and local conditions with mu.service('weather','Forecast',{lat,lon}).summary after awaiting the responses.\n\nPersist named places privately with mu.store.get('atlas.places') and mu.store.set('atlas.places',JSON.stringify(places)). Keep search usable without storage. No external scripts, tracking, location sharing or background work. Test mobile layout, unavailable services, reversed journeys and saved places after reload.",
 	"brief":   "# Reader\n\nLead with the edition date, question and a short synthesis. Give each story an original headline, context, source link and Save button. Make the edition readable when services fail. Provide a timestamp for market data, omit stale or missing numbers and keep the live headline list distinct from the dated editorial selection. Use viewer storage for saves and topic choice. Treat all service strings as untrusted text. Accept only HTTPS article links.\n\nCheck phone and desktop layout, topic changes, persistence, duplicate tracking links, malformed storage and denied service access. A refresh must preserve the editorial edition.\n",
 	"circles": "# Community\n\nAsk before loading group names. Present All and Pinned, name search and direct actions for chat, events, members and agents. Keep private planning prompts in memory. Let viewers select text and decide whether to send it in native chat. Link new users to group creation and invitations. Clear the displayed list on refresh and offer native navigation if access fails.\n",
 	"pulse":   "# Social reader\n\nRead mu.social().threads on open and refresh. Separate For you, Following, Explore and Saved. Keep preferences in viewer storage. Never store copies of a removed post. Render text literally and links with explicit protocols. Use the platform thread URL for replies. Provide a visible public preview before Social.Post, preserve unconfirmed drafts and never retry automatically. Summarise only on an explicit request with a cost notice.\n",

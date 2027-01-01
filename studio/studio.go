@@ -405,6 +405,7 @@ func catalogue() string {
 	var b strings.Builder
 	b.WriteString(`<section class="record-card"><h2>XYZ catalogue</h2><p>Choose a template to edit its app description before generating. Agents and workflows are listed in the source and are not installed.</p>`)
 	for _, template := range []struct{ name, icon, description string }{
+		{"Atlas", "🗺️", "Find places and plan journeys"},
 		{"Scout", "🔎", "Find jobs and save a shortlist"},
 		{"Reel", "🎬", "Curate a video selection"},
 		{"Brief", "📰", "Publish a news digest"},

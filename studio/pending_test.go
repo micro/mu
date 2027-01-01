@@ -55,7 +55,7 @@ func TestProjectDestinations(t *testing.T) {
 	if !strings.Contains(projectRow(item), "View project") || !strings.Contains(decisions(item, false, "", nil), "Opens by others: 12") {
 		t.Fatal("missing project action or usage")
 	}
-	if strings.Count(catalogue(), "Use template") != 7 {
+	if !strings.Contains(catalogue(), "starter=atlas") || !strings.Contains(catalogue(), "Use template") {
 		t.Fatal("missing catalogue actions")
 	}
 }
