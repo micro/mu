@@ -202,6 +202,7 @@ const appShimJS = `<script>
       search:function(o){return ask('places.search',{body:o})},
       nearby:function(o){return ask('places.nearby',{body:o})},
     },
+    openJob:function(url){return ask('jobs.open',{url:url})},
     saveFile:function(name,blob){return ask('files.save',{name:name,blob:blob})},
     apps:{
       resolve:function(slug,params){return ask('apps.resolve',{slug:slug,params:params})},
@@ -437,7 +438,7 @@ func appBridgeJS(slug string, owner ...string) string {
     agentAllowed=false;
     tilePermission=null;
     cancelPermissions();
-    accessGeneration++;
+    accessGeneration++;jobLinks.clear();
     agentRequests.forEach(function(c){c.abort()});agentRequests.clear();
     if(access) access.hidden=true;
     cancelStreams();
@@ -512,7 +513,7 @@ func appBridgeJS(slug string, owner ...string) string {
     }catch(err){reply(target,m.id,null,String(err))}
     finally{tilesInFlight--}
   }
-  var connection;
+  var connection,jobLinks=new Set();
   window.addEventListener('message', function(e){
     // A WindowProxy survives navigation. A MessagePort belongs to one
     // document, so its replacement must connect and revoke before any call.
@@ -612,6 +613,26 @@ func appBridgeJS(slug string, owner ...string) string {
     // Read grants are scoped to a service method; writes still require approval.
     var agentOp=op==='agent'||op==='agent.stream';
     if(csrf()!==pageCSRF){revokeAgent();reply(target,m.id,null,'Your sign-in changed. Reload this app before continuing.');return;}
+    // Keep job sites outside the opaque app frame. Only offer links returned
+    // to this document by Web.Jobs, with a fresh host confirmation per visit.
+    if(op==='jobs.open'){
+      try{
+        if(!navigator.userActivation?.isActive||!jobLinks.has(args.url))
+          throw Error('Refresh the roles and select a listed job.');
+        var jobURL=new URL(args.url);
+        if(jobURL.protocol!=='https:'||jobURL.username||jobURL.password||jobURL.origin===location.origin)
+          throw Error('Invalid job link.');
+        var approved=await requestPermission(m.id,'Open job listing?', 'Continue to '+jobURL.host+' in a new tab?',jobURL.href,'Open listing');
+        if(!approved||connection!==requestConnection||accessGeneration!==requestGeneration||csrf()!==requestCSRF||!navigator.userActivation.isActive){
+          reply(target,m.id,false,null);return;
+        }
+        var jobLink=document.createElement('a');
+        jobLink.href=jobURL.href;jobLink.target='_blank';jobLink.rel='noopener noreferrer';
+        jobLink.click();
+        reply(target,m.id,true,null);
+      }catch(err){reply(target,m.id,null,err.message)}
+      return;
+    }
     if(op==='location.once'){
       function sameViewer(){return connection===requestConnection&&csrf()===requestCSRF&&accessGeneration===requestGeneration}
       if(!navigator.geolocation){reply(target,m.id,null,'Location unavailable');return;}
@@ -727,6 +748,13 @@ func appBridgeJS(slug string, owner ...string) string {
         .then(function(r){return r.json().then(function(d){if(!r.ok) throw new Error(d.error&&d.error.message||d.error||'Request failed');return d})})
         .then(function(d){
           if(connection!==requestConnection||csrf()!==requestCSRF||accessGeneration!==requestGeneration){reply(target,m.id,null,'Permission changed');return;}
+          if(op==='sdk:service'&&serviceKey==='web/jobs'&&Array.isArray(d?.items)){
+            for(var row of d.items){
+              if(typeof row?.url!=='string')continue;
+              jobLinks.add(row.url);
+              if(jobLinks.size>200)jobLinks.delete(jobLinks.values().next().value);
+            }
+          }
           reply(target,m.id,d,null);
         })
         .catch(function(err){reply(target,m.id,null,String(err))});
