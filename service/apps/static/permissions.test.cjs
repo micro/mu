@@ -177,3 +177,22 @@ if(process.env.APP_BRIDGE_FIXTURE){
   assert.equal(calls.length,3)
  })
 }
+
+if(process.env.APP_BRIDGE_FIXTURE){
+ test('location requires a fresh grant and drops responses after a session change',async()=>{
+  const s=setup(true),port=s.connect(),callbacks=[]
+  s.context.navigator={geolocation:{getCurrentPosition:success=>callbacks.push(success)}}
+  const locate=id=>port.onmessage({data:{mu:'call',id,op:'location.once'}})
+  locate(1);await tick()
+  assert.equal(callbacks.length,0)
+  s.get('app-permission-allow').click();await tick()
+  callbacks[0]({coords:{latitude:51,longitude:1,accuracy:42}})
+  assert.equal(JSON.stringify(s.sent.at(-1).result),'{"lat":51,"lon":1}')
+  locate(2);await tick()
+  assert.equal(callbacks.length,1)
+  s.get('app-permission-allow').click();await tick()
+  s.setToken('changed')
+  callbacks[1]({coords:{latitude:51,longitude:1}})
+  assert.equal(s.sent.at(-1).result,null)
+ })
+}

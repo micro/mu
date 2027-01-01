@@ -1733,20 +1733,33 @@ if (typeof document !== "undefined") {
   if(zin) zin.onclick=function(){ zoomTo(z+1); };
   if(zout) zout.onclick=function(){ zoomTo(z-1); };
 
-  // Where you are, asked for rather than taken. The browser prompts, and a
-  // refusal leaves the map where it was rather than saying anything: somebody
-  // who declines has answered the question.
-  var here=document.getElementById('map-here');
+  var here=document.getElementById('map-here'), notice=document.getElementById('map-location-status');
   if(here) here.onclick=function(){
-    if(!navigator.geolocation) return;
-    here.disabled=true;
-    navigator.geolocation.getCurrentPosition(function(p){
-      here.disabled=false;
-      locationPin={lat:p.coords.latitude,lon:p.coords.longitude};
-      z=Math.max(z,14);
-      cx=xOf(p.coords.longitude,z); cy=yOf(p.coords.latitude,z);
-      layer.innerHTML=''; live={}; render();
-    },function(){ here.disabled=false; },{timeout:10000});
+    var finished=false;
+    function finish(message){
+      if(finished)return;
+      finished=true;
+      clearTimeout(timer);
+      here.disabled=false;here.textContent='Locate';
+      if(notice){notice.textContent=message;notice.hidden=false;}
+    }
+    if(!navigator.geolocation){finish('Location unavailable. Search by address instead.');return;}
+    here.disabled=true;here.textContent='Locating…';
+    if(notice)notice.hidden=true;
+    var timer=setTimeout(function(){finish('Location timed out. Tap Locate to retry.');},15000);
+    try{
+      navigator.geolocation.getCurrentPosition(function(p){
+        if(finished)return;
+        locationPin={lat:p.coords.latitude,lon:p.coords.longitude};
+        z=Math.max(z,14);
+        cx=xOf(p.coords.longitude,z); cy=yOf(p.coords.latitude,z);
+        layer.innerHTML=''; live={}; render();
+        finish('Your location is marked on the map.');
+      },function(e){
+        finish(e.code===1?'Location blocked. Allow location for this site or enter an address.':
+          e.code===3?'Location timed out. Tap Locate to retry.':'Location unavailable. Check device settings or enter an address.');
+      },{timeout:10000});
+    }catch(err){finish('Location unavailable. Check site permissions.');}
   };
 
   window.addEventListener('resize',render);

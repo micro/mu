@@ -214,7 +214,7 @@ func mapPane(style string) string {
 		`<button type="button" id="map-in" aria-label="Zoom in">+</button>` +
 		`<button type="button" id="map-out" aria-label="Zoom out">&minus;</button>` +
 		`<button type="button" id="map-here" aria-label="Go to my location">Locate</button>` +
-		`</div>`)
+		`</div><p class="map-note" role="status" id="map-location-status" hidden></p>`)
 	if style == "world" {
 		b.WriteString(`<p class="map-note">© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors</p>`)
 	}
