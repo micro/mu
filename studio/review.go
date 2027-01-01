@@ -1,6 +1,7 @@
 package studio
 
 import (
+	"fmt"
 	"html"
 	"mu/agent"
 	"mu/internal/app"
@@ -22,7 +23,7 @@ func reviewPage(w http.ResponseWriter, r *http.Request, acc *auth.Account) {
 	if item.Visibility == "Pending review" {
 		active = "review"
 	}
-	body := app.PageControls("", tabs(active), "") + `<div class="page-stack" data-studio-project="` + html.EscapeString(item.Slug) + `">` + decisions(item, acc.Admin, csrf, checks) + agent.ProjectComposer(acc.ID, item.Slug, item.Name) + components(acc.ID, item, csrf) + `</div>`
+	body := app.PageControls("", tabs(active), "") + `<div class="page-stack" data-studio-project="` + html.EscapeString(item.Slug) + `">` + decisions(item, acc.Admin, csrf, checks) + agent.ProjectComposer(acc.ID, item.Slug, item.Name) + projectActivity(r.Context(), acc.ID, item.Slug) + components(acc.ID, item, csrf) + `</div>`
 	app.Respond(w, r, app.Response{Title: "Studio", BodyClass: "studio-page", HTML: body})
 }
 
@@ -31,7 +32,8 @@ func decisions(item apps.SavedApp, admin bool, csrf string, checks []string) str
 	link := "/apps/" + html.EscapeString(url.PathEscape(item.Slug))
 	pending := item.Visibility == "Pending review"
 	slug := `<input type="hidden" name="slug" value="` + html.EscapeString(item.Slug) + `">`
-	b.WriteString(`<section class="record-card section-stack"><h2>` + html.EscapeString(item.Name) + `</h2><p>` + html.EscapeString(item.Visibility+" · "+item.Pricing) + `</p><p>` + html.EscapeString(item.Description) + `</p><div class="form-actions"><a target="_blank" rel="noopener" href="` + link + `">Preview</a>`)
+	b.WriteString(`<section class="record-card section-stack"><div class="form-actions"><img width="48" height="48" alt="" src="` + link + `/icon.svg"><h2 class="grow">` + html.EscapeString(item.Name) + `</h2><a class="btn" target="_blank" rel="noopener" href="` + link + `">Preview app</a></div><p>` + html.EscapeString(item.Visibility+" · "+item.Pricing) + `</p><p>` + html.EscapeString(item.Description) + `</p>`)
+	fmt.Fprintf(&b, `<p class="text-muted text-sm">Opens by others: %d · Credits earned: %d</p><div class="form-actions">`, item.Launches, item.Earnings)
 	if admin && item.ReleaseToken != "" {
 		label := "Publish"
 		if pending {

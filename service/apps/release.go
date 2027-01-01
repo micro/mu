@@ -62,7 +62,7 @@ func StudioReview(owner, slug string) (SavedApp, []string, bool) {
 	if a == nil || owner == "" || a.AuthorID != owner {
 		return SavedApp{}, nil, false
 	}
-	item := SavedApp{ProjectID: a.ID, XYZ: isManagedXYZ(a), Slug: a.Slug, Name: a.Name, Description: a.Description, Visibility: a.visibilityLabel(), Pricing: a.priceLabel(), ListingGaps: listingGaps(a)}
+	item := SavedApp{ProjectID: a.ID, Launches: a.Installs, Earnings: a.Earnings, XYZ: isManagedXYZ(a), Slug: a.Slug, Name: a.Name, Description: a.Description, Visibility: a.visibilityLabel(), Pricing: a.priceLabel(), ListingGaps: listingGaps(a)}
 	if item.Visibility == "Pending review" {
 		item.DraftToken = releaseToken(a)
 	}

@@ -44,3 +44,18 @@ func TestCatalogueLinks(t *testing.T) {
 		t.Fatal("missing catalogue")
 	}
 }
+
+func TestProjectDestinations(t *testing.T) {
+	item := apps.SavedApp{Slug: "scout", Launches: 12}
+	for _, body := range []string{projectRow(item), decisions(item, false, "", nil)} {
+		if !strings.Contains(body, `href="/apps/scout"`) || !strings.Contains(body, "Preview app") {
+			t.Fatal(body)
+		}
+	}
+	if !strings.Contains(projectRow(item), "View project") || !strings.Contains(decisions(item, false, "", nil), "Opens by others: 12") {
+		t.Fatal("missing project action or usage")
+	}
+	if !strings.Contains(catalogue(), "starter=atlas") || !strings.Contains(catalogue(), "Use template") {
+		t.Fatal("missing catalogue actions")
+	}
+}
