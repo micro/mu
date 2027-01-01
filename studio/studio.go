@@ -345,7 +345,7 @@ func projectRow(item apps.SavedApp) string {
 	if !item.Updated.IsZero() {
 		summary += " · Updated " + app.TimeAgo(item.Updated)
 	}
-	return `<div class="reading-row"><a class="grow form-actions" href="/studio?view=review&amp;slug=` + html.EscapeString(url.QueryEscape(item.Slug)) + `"><img width="36" height="36" alt="" src="/apps/` + html.EscapeString(url.PathEscape(item.Slug)) + `/icon.svg?v=` + strconv.FormatInt(item.Updated.Unix(), 10) + `"><span class="grow"><span class="record-title">` + html.EscapeString(item.Name) + `</span><br><span class="text-muted text-sm">` + html.EscapeString(summary) + `</span></span><span>` + label + `</span></a><a class="btn" href="/apps/` + html.EscapeString(url.PathEscape(item.Slug)) + `" target="_blank" rel="noopener">Preview app</a></div>`
+	return `<div class="reading-row studio-project"><img width="36" height="36" alt="" src="/apps/` + html.EscapeString(url.PathEscape(item.Slug)) + `/icon.svg?v=` + strconv.FormatInt(item.Updated.Unix(), 10) + `"><div class="grow"><div class="record-title">` + html.EscapeString(item.Name) + `</div><div class="text-muted text-sm">` + html.EscapeString(summary) + `</div></div><div class="form-actions"><a href="/studio?view=review&amp;slug=` + html.EscapeString(url.QueryEscape(item.Slug)) + `">` + label + `</a><a class="btn" href="/apps/` + html.EscapeString(url.PathEscape(item.Slug)) + `" target="_blank" rel="noopener">Preview app</a></div></div>`
 }
 
 func pilotStatus(r *http.Request, owner string) string {
