@@ -31,11 +31,17 @@ func agentsHTML(acc *auth.Account) string {
 		if a.Description != "" {
 			b.WriteString(`<p>` + html.EscapeString(a.Description) + `</p>`)
 		}
-		b.WriteString(`<div class="form-actions"><a href="` + path + `">Open chat</a>`)
+		if len(a.Services) > 0 {
+			labels := make([]string, 0, len(a.Services))
+			for _, id := range a.Services {
+				labels = append(labels, agent.ToolLabel(id))
+			}
+			b.WriteString(`<p class="text-muted text-sm">Services · ` + html.EscapeString(strings.Join(labels, ", ")) + `</p>`)
+		}
 		if acc.Admin || a.Ready() {
 			b.WriteString(`<a href="/studio?view=agents&amp;id=` + html.EscapeString(url.QueryEscape(a.ID)) + `">Edit</a>`)
 		}
-		b.WriteString(`</div></section>`)
+		b.WriteString(`</section>`)
 	}
 	return b.String() + `</div></div>`
 }
@@ -49,7 +55,7 @@ func agentEditor(r *http.Request) string {
 		b.WriteString(`<p>No services are available to configure an agent.</p>`)
 	} else {
 		b.WriteString(`<form method="post" action="/studio?view=agents&amp;new=1" class="form record-editor">` + app.CSRFField(auth.CSRFToken(r)) +
-			`<label for="agent-name">Name</label><input id="agent-name" name="name" maxlength="60" required placeholder="Research assistant">
+			`<label for="agent-name">Name</label><input id="agent-name" name="name" maxlength="60" required placeholder="Research agent">
 <label for="agent-prompt">Instructions</label><textarea id="agent-prompt" name="prompt" maxlength="8000" rows="4" required placeholder="What should this agent do?"></textarea>
 <fieldset><legend>Services</legend><p>Choose only the services this agent needs. At least one is required.</p><div class="card-grid">`)
 		for _, tool := range tools {
@@ -126,7 +132,7 @@ func createAgent(w http.ResponseWriter, r *http.Request) {
 
 func workflowsHTML(owner string) string {
 	var b strings.Builder
-	b.WriteString(`<div class="page-stack"><section class="record-card section-stack"><div class="section-card-head"><h2>Workflows</h2><a class="btn" href="/studio?view=workflows&amp;mode=new">New workflow</a></div><p>Write instructions for an assistant. Run them now or on a schedule. Results arrive in Inbox.</p>`)
+	b.WriteString(`<div class="page-stack"><section class="record-card section-stack"><div class="section-card-head"><h2>Workflows</h2><a class="btn" href="/studio?view=workflows&amp;mode=new">New workflow</a></div><p>Choose an agent and describe the task. Run it once or on a schedule. Results arrive in Inbox.</p>`)
 	own, _, err := agent.ListWorkflows(owner)
 	if err != nil {
 		b.WriteString(`<p>Some workflow definitions are unavailable. Check which agents are installed.</p>`)
@@ -135,7 +141,7 @@ func workflowsHTML(owner string) string {
 		b.WriteString(`<p>No saved workflows yet. Create one or customize a template.</p>`)
 	}
 	for _, item := range own {
-		b.WriteString(`<div class="list-row"><div class="grow"><a class="record-title" href="` + workflowLink(item.Ref) + `">` + html.EscapeString(item.Name) + `</a><p>` + html.EscapeString(item.Description) + `</p></div><a href="` + workflowLink(item.Ref) + `">Open</a></div>`)
+		b.WriteString(`<div class="list-row"><div class="grow"><a class="record-title" href="` + workflowLink(item.Ref) + `">` + html.EscapeString(item.Name) + `</a><p>` + html.EscapeString(item.Description) + `</p></div></div>`)
 	}
 	return b.String() + `<div class="form-actions"><a href="/work?view=scheduled">Runs and schedules</a><a href="/studio?view=templates">Browse templates</a></div></section></div>`
 }

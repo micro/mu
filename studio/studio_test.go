@@ -38,12 +38,12 @@ func TestStudioUsesPrivateAppBuilder(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	// The signed-in root is the Apps management collection, not a separate tab.
+	// The signed-in root is the Projects collection, not a separate tab.
 	r = httptest.NewRequest("GET", "/studio", nil)
 	r.AddCookie(&http.Cookie{Name: "session", Value: sess.Token})
 	w = httptest.NewRecorder()
 	Handler(w, r)
-	if w.Code != http.StatusOK || !strings.Contains(w.Body.String(), `href="/studio?type=apps" aria-current="page"`) || !strings.Contains(w.Body.String(), `href="/studio?view=new-app"`) || strings.Contains(w.Body.String(), `action="/apps/generate"`) {
+	if w.Code != http.StatusOK || !strings.Contains(w.Body.String(), `href="/studio" aria-current="page"`) || !strings.Contains(w.Body.String(), `href="/studio?view=new-app"`) || strings.Contains(w.Body.String(), `action="/apps/generate"`) {
 		t.Fatal("Studio root must show app management with explicit authoring action")
 	}
 	r = httptest.NewRequest("GET", "/studio?view=new-app", nil)
@@ -54,12 +54,12 @@ func TestStudioUsesPrivateAppBuilder(t *testing.T) {
 	if w.Code != http.StatusOK || strings.Contains(body, `href="/apps/new"`) {
 		t.Fatal("expected a regular user's Studio page")
 	}
-	for _, want := range []string{`action="/apps/generate"`, `name="request_key"`, `name="description"`, `href="/studio?type=agents"`, `href="/studio?type=workflows"`, `href="/studio?type=apps" aria-current="page"`} {
+	for _, want := range []string{`action="/apps/generate"`, `name="request_key"`, `name="description"`, `href="/studio?type=agents"`, `href="/studio?type=workflows"`, `href="/studio" aria-current="page"`} {
 		if !strings.Contains(body, want) {
 			t.Errorf("missing %s", want)
 		}
 	}
-	if strings.Contains(body, `id="builds"`) || !strings.Contains(body, `href="/studio?type=apps"`) {
+	if strings.Contains(body, `id="builds"`) || !strings.Contains(body, `href="/studio"`) {
 		t.Fatal("Create should link to projects without rendering it")
 	}
 	r = httptest.NewRequest("GET", "/studio?view=builds", nil)
@@ -89,13 +89,13 @@ func TestBuildHistory(t *testing.T) {
 }
 
 func TestMyApps(t *testing.T) {
-	body := myApps([]apps.SavedApp{{Slug: "game", Name: "A <game>"}}, "csrf")
-	for _, want := range []string{"A &lt;game&gt;", `action="/studio/continue"`, "/apps/game/edit", "/apps/game/versions", "/apps/game/share"} {
+	body := releaseProjects([]apps.SavedApp{{Slug: "game", Name: "A <game>"}})
+	for _, want := range []string{"A &lt;game&gt;", `href="/studio?view=review&amp;slug=game"`} {
 		if !strings.Contains(body, want) {
 			t.Errorf("missing %s", want)
 		}
 	}
-	if !strings.Contains(myApps(nil, "csrf"), `href="/studio?view=new-app"`) {
+	if !strings.Contains(releaseProjects(nil), `href="/studio?view=new-app"`) {
 		t.Fatal("empty list should offer creation")
 	}
 }
@@ -115,23 +115,21 @@ func TestStudioNavigationGroupsAppManagement(t *testing.T) {
 		if strings.Count(nav, "<nav") != 1 || strings.Contains(nav, "Requests") || !strings.Contains(tabs("templates"), `href="/studio?type=workflows" aria-current="page"`) {
 			t.Error(nav)
 		}
-		for _, label := range []string{">Apps</a>", ">Agents</a>", ">Workflows</a>"} {
+		for _, label := range []string{">Projects</a>", ">Agents</a>", ">Workflows</a>"} {
 			if !strings.Contains(nav, label) {
 				t.Errorf("missing primary destination %s", label)
 			}
 		}
-		if !strings.Contains(nav, `href="/studio?type=apps" aria-current="page"`) || strings.Contains(nav, "view=builds") || strings.Contains(nav, "view=sales") {
+		if !strings.Contains(nav, `href="/studio" aria-current="page"`) || strings.Contains(nav, "view=builds") || strings.Contains(nav, "view=sales") {
 			t.Errorf("app-management view %s should activate Apps only: %s", active, nav)
 		}
-		actions := appActions(active)
-		if active == "apps" {
-			for _, target := range []string{"new-app", "builds", "sales", "requests"} {
-				if !strings.Contains(actions, "view="+target) {
-					t.Error(target)
-				}
+		if active == "apps" && strings.Count(appActions(active), "href=") != 1 {
+			t.Fatal("expected one create action")
+		}
+		for _, target := range []string{"builds", "sales", "requests"} {
+			if !strings.Contains(studioTools(), "view="+target) || strings.Contains(appActions(active), "view="+target) {
+				t.Fatal(target)
 			}
-		} else if !strings.Contains(actions, "type=apps") || strings.Contains(actions, "view=new-app") {
-			t.Errorf("unexpected secondary actions %s", actions)
 		}
 	}
 }
