@@ -1954,6 +1954,7 @@ a.traffic-row:focus-visible{outline:2px solid var(--text-primary);outline-offset
 .agent-app-text { white-space: pre-wrap; overflow-wrap: anywhere; }
 .agent-app .search-bar textarea { flex: 1; min-width: 0; }
 
+.mu-picks + .app-directory-form{margin-block-start:var(--section-gap)}
 .document-page main>.form.app-directory-form{max-width:none;width:100%;border:0;padding:0;background:transparent;gap:0}
 .app-directory-filters{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;margin-top:12px}
 .app-directory-filters .field-label{display:flex;flex-direction:column;gap:6px;flex:1 1 140px;min-width:0;margin:0}
