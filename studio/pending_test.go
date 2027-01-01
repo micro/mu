@@ -13,7 +13,7 @@ func TestStudioPending(t *testing.T) {
 		t.Fatal(projects)
 	}
 	body := projectList(items, true)
-	if !strings.Contains(body, "Pending review (1)") || strings.Contains(body, "Later") || !strings.Contains(body, "First") || strings.Count(body, ">Review</span>") != 1 || strings.Contains(body, "revision") {
+	if !strings.Contains(body, "Pending review (1)") || strings.Contains(body, "Later") || !strings.Contains(body, "First") || strings.Count(body, ">Review</a>") != 1 || strings.Contains(body, "revision") {
 		t.Fatal(body)
 	}
 	if strings.Contains(body, "Publish now") {

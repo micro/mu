@@ -2486,6 +2486,15 @@ body.root-conversation main:has(.assistant-workspace){padding:var(--space-3) var
 
 }
 
+.studio-project{align-items:center}
+.studio-project>img{flex:none}
+.studio-project>.grow{overflow-wrap:anywhere}
+.studio-project>.form-actions>a{display:flex;align-items:center;justify-content:center;min-height:44px}
+@media(max-width:600px){
+ .studio-project{display:grid;grid-template-columns:36px minmax(0,1fr);align-items:start;gap:12px}
+ .studio-project>.form-actions{grid-column:1/-1;justify-content:space-between;gap:8px}
+ .studio-project>.form-actions>a{flex:1 1 auto}
+}
 .studio-titles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,185px),1fr));gap:16px 12px}
 .studio-titles a{display:flex;align-items:flex-start;gap:9px;font-size:13px;line-height:1.4;color:inherit}
 .studio-titles svg{flex:none;width:30px;height:30px}
