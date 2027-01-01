@@ -562,7 +562,7 @@ button,.btn,.link-button{max-width:100%;overflow-wrap:anywhere}
 .thumb-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:12px}
 .thumb-grid img{width:100%;aspect-ratio:1;object-fit:cover}
 iframe,video,canvas{max-width:100%}
-.map{position:relative;height:clamp(240px,50svh,420px);overflow:hidden;border:1px solid var(--card-border);border-radius:6px;touch-action:none}
+.map{position:relative;width:100%;height:clamp(320px,65svh,720px);overflow:hidden;border:1px solid var(--card-border);border-radius:6px;touch-action:none}
 .map-layer{position:absolute;inset:0}
 .wx-now,.wx-days{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 16px}
 .wx-temp{font-size:1.6rem}.wx-day{font-size:.875rem}

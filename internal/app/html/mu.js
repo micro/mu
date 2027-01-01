@@ -1608,8 +1608,7 @@ if (typeof document !== "undefined") {
   if(shared.has('pinlat')&&shared.has('pinlon')&&validPoint(+shared.get('pinlat'),+shared.get('pinlon')))locationPin={lat:+shared.get('pinlat'),lon:+shared.get('pinlon')};
  var overlay=document.createElementNS('http://www.w3.org/2000/svg','svg');overlay.classList.add('map-overlay');el.appendChild(overlay);
  el.addEventListener('map-route',function(e){routeShape=e.detail.filter(function(p){return Number.isFinite(p.Lat)&&Number.isFinite(p.Lon);});if(!routeShape.length){render();return;}var lat=routeShape.reduce(function(a,p){return a+p.Lat;},0)/routeShape.length,lon=routeShape.reduce(function(a,p){return a+p.Lon;},0)/routeShape.length;z=Math.min(maxZ,15);while(z>minZ){var xs=routeShape.map(function(p){return xOf(p.Lon,z)*SIZE;}),ys=routeShape.map(function(p){return yOf(p.Lat,z)*SIZE;});if(Math.max.apply(null,xs)-Math.min.apply(null,xs)<el.clientWidth-40&&Math.max.apply(null,ys)-Math.min.apply(null,ys)<el.clientHeight-40)break;z--;}cx=xOf(lon,z);cy=yOf(lat,z);layer.innerHTML='';live={};render();});
- var live={}, arrived=0, missing=0, asked=0;
-  function done(){ say(); }
+ var live={};
 
   // Web Mercator, the same formula the service uses server-side. Kept as a
   // float so the centre can sit anywhere in a tile rather than snapping.
@@ -1640,13 +1639,22 @@ if (typeof document !== "undefined") {
           img=new Image();
           img.className='map-tile';
           img.alt='';
-          img.src='/maps/tiles/'+style+'/'+z+'/'+wx+'/'+y+'.png';
-          // A tile outside Britain is a 404 and that is normal here, so it
-          // fades out rather than showing a broken image.
-          img.onerror=function(){ this.classList.add('map-gap'); missing++; done(); };
-          img.onload=function(){ arrived++; done(); };
+          img.dataset.state='loading';
+          img.onerror=(function(key,zoom,col,row){return function(){
+            if(live[key]!==this) return;
+            if(style==='world'&&el.dataset.osFallback==='true'&&!this.dataset.fallback&&zoom>=7&&
+               col>=Math.floor(xOf(-9,zoom))&&col<=Math.floor(xOf(2,zoom))&&
+               row>=Math.floor(yOf(61,zoom))&&row<=Math.floor(yOf(49,zoom))){
+              this.dataset.fallback='true';
+              this.src='/maps/tiles/road/'+zoom+'/'+col+'/'+row+'.png';
+              return;
+            }
+            this.dataset.state='missing'; this.classList.add('map-gap'); say();
+          };})(k,z,wx,y);
+          img.onload=(function(key){return function(){if(live[key]!==this)return;this.dataset.state='loaded';say();};})(k);
           layer.appendChild(img);
           live[k]=img;
+          img.src='/maps/tiles/'+style+'/'+z+'/'+wx+'/'+y+'.png';
         }
         img.style.left=(x*SIZE-left)+'px';
         img.style.top=(y*SIZE-top)+'px';
@@ -1659,7 +1667,6 @@ if (typeof document !== "undefined") {
  if(locationPin){var dot=document.createElementNS('http://www.w3.org/2000/svg','circle');dot.setAttribute('cx',xOf(locationPin.lon,z)*SIZE-left);dot.setAttribute('cy',yOf(locationPin.lat,z)*SIZE-top);dot.setAttribute('r','7');dot.setAttribute('fill','#2563eb');dot.setAttribute('stroke','white');dot.setAttribute('stroke-width','3');var title=document.createElementNS('http://www.w3.org/2000/svg','title');title.textContent='Selected location';dot.appendChild(title);overlay.appendChild(dot);}
  el.dataset.viewLat=latOf(cy,z);el.dataset.viewLon=((lonOf(cx,z)+180)%360+360)%360-180;el.dataset.viewZoom=z;
  if(locationPin){el.dataset.pinLat=locationPin.lat;el.dataset.pinLon=locationPin.lon;}
- asked=Object.keys(live).length;
     say();
   }
 
@@ -1671,7 +1678,8 @@ if (typeof document !== "undefined") {
   function say(){
     if(!where) return;
     var at=latOf(cy,z).toFixed(4)+', '+lonOf(cx,z).toFixed(4)+'  ·  zoom '+z;
-    if(asked>0 && arrived===0 && missing>=asked){
+    var tiles=Object.values(live);
+    if(tiles.length>0 && tiles.every(function(tile){return tile.dataset.state==='missing';})){
       where.textContent=at+(style==='world'?' · Map tiles could not be loaded.':' · No tiles loaded. This layer covers Britain and requires an Ordnance Survey key.');
       return;
     }
@@ -1684,7 +1692,7 @@ if (typeof document !== "undefined") {
     var lat=latOf(cy,z), lon=lonOf(cx,z);
     z=next; cx=xOf(lon,z); cy=yOf(lat,z);
     // Every tile is the wrong size now, so start again rather than reposition.
-    layer.innerHTML=''; live={}; arrived=0; missing=0;
+    layer.innerHTML=''; live={};
     render();
   }
 
@@ -1737,7 +1745,7 @@ if (typeof document !== "undefined") {
       locationPin={lat:p.coords.latitude,lon:p.coords.longitude};
       z=Math.max(z,14);
       cx=xOf(p.coords.longitude,z); cy=yOf(p.coords.latitude,z);
-      layer.innerHTML=''; live={}; arrived=0; missing=0; render();
+      layer.innerHTML=''; live={}; render();
     },function(){ here.disabled=false; },{timeout:10000});
   };
 

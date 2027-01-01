@@ -39,7 +39,7 @@ type settingGroup struct {
 func (g settingGroup) on() (bool, []string) {
 	var missing []string
 	for _, k := range g.Needs {
-		if strings.TrimSpace(settings.Get(k)) == "" {
+		if strings.TrimSpace(settings.Get(k)) == "" && !(k == "OS_MAPS_KEY" && strings.TrimSpace(settings.Get("OS_API_KEY")) != "") {
 			missing = append(missing, k)
 		}
 	}

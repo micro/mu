@@ -63,6 +63,7 @@ import (
 	"context"
 	"fmt"
 	"net/http"
+	"net/url"
 	"strconv"
 	"strings"
 	"time"
@@ -105,7 +106,14 @@ func StyleNames() []string { return []string{"road", "outdoor", "light"} }
 // It can still serve every tile it already holds without a key, which is worth
 // knowing: an instance whose key has lapsed keeps working over the region it
 // has already seen rather than going blank.
-func Configured() bool { return settings.Get("OS_MAPS_KEY") != "" }
+func mapsKey() string {
+	if key := settings.Get("OS_MAPS_KEY"); key != "" {
+		return key
+	}
+	return settings.Get("OS_API_KEY")
+}
+
+func Configured() bool { return mapsKey() != "" }
 
 // TileRequest names one image.
 type TileRequest struct {
@@ -316,7 +324,7 @@ func fetch(owner, layer string, z, x, y int) ([]byte, error) {
 	if b, err := blob.Get(k); err == nil {
 		return b, nil
 	}
-	apiKey := settings.Get("OS_MAPS_KEY")
+	apiKey := mapsKey()
 	if apiKey == "" {
 		return nil, fmt.Errorf("this instance has no Ordnance Survey key, so it can only " +
 			"serve tiles it already holds")
@@ -330,11 +338,11 @@ func fetch(owner, layer string, z, x, y int) ([]byte, error) {
 	}
 
 	url := fmt.Sprintf("https://api.os.uk/maps/raster/v1/zxy/%s/%d/%d/%d.png?key=%s",
-		layer, z, x, y, apiKey)
+		layer, z, x, y, url.QueryEscape(apiKey))
 	client := &http.Client{Timeout: 20 * time.Second}
 	resp, err := client.Get(url)
 	if err != nil {
-		return nil, fmt.Errorf("could not reach Ordnance Survey: %w", err)
+		return nil, fmt.Errorf("could not reach Ordnance Survey")
 	}
 	defer resp.Body.Close() //nolint:errcheck
 
