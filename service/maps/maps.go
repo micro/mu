@@ -63,6 +63,7 @@ import (
 	"context"
 	"fmt"
 	"net/http"
+	"net/url"
 	"strconv"
 	"strings"
 	"time"
@@ -102,9 +103,7 @@ func StyleNames() []string { return []string{"road", "outdoor", "light"} }
 
 // Configured reports whether this instance can fetch a tile it has not got.
 //
-// It can still serve every tile it already holds without a key, which is worth
-// knowing: an instance whose key has lapsed keeps working over the region it
-// has already seen rather than going blank.
+// It can still serve every tile it already holds without a key.
 func Configured() bool { return settings.Get("OS_MAPS_KEY") != "" }
 
 // TileRequest names one image.
@@ -330,11 +329,11 @@ func fetch(owner, layer string, z, x, y int) ([]byte, error) {
 	}
 
 	url := fmt.Sprintf("https://api.os.uk/maps/raster/v1/zxy/%s/%d/%d/%d.png?key=%s",
-		layer, z, x, y, apiKey)
+		layer, z, x, y, url.QueryEscape(apiKey))
 	client := &http.Client{Timeout: 20 * time.Second}
 	resp, err := client.Get(url)
 	if err != nil {
-		return nil, fmt.Errorf("could not reach Ordnance Survey: %w", err)
+		return nil, fmt.Errorf("could not reach Ordnance Survey")
 	}
 	defer resp.Body.Close() //nolint:errcheck
 

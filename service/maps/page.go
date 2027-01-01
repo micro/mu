@@ -206,7 +206,8 @@ func mapPane(style string) string {
 		`" data-lon="` + strconv.FormatFloat(homeLon, 'f', -1, 64) +
 		`" data-zoom="` + strconv.Itoa(homeZoom) +
 		`" data-min="` + strconv.Itoa(min) +
-		`" data-max="` + strconv.Itoa(max) + `">`)
+		`" data-max="` + strconv.Itoa(max) +
+		`" data-os-fallback="` + strconv.FormatBool(style == "world" && Configured()) + `">`)
 	b.WriteString(`<div id="map-layer" class="map-layer"></div>`)
 	b.WriteString(`</div>`)
 	b.WriteString(`<div class="form-actions">` +
@@ -216,6 +217,9 @@ func mapPane(style string) string {
 		`</div>`)
 	if style == "world" {
 		b.WriteString(`<p class="map-note">© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors</p>`)
+	}
+	if style != "world" || Configured() {
+		b.WriteString(`<p class="map-note">Contains OS data © Crown copyright and database rights</p>`)
 	}
 	b.WriteString(`<p class="map-note" id="map-where"></p>`)
 	b.WriteString(`</div>`)
