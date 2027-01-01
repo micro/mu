@@ -178,6 +178,7 @@ const appShimJS = `<script>
     }
   }
   window.mu={
+    mapTile:function(z,x,y,style){return ask('maps.tile',{z:z,x:x,y:y,style:style||'world'})},
     agents:catalogue('agent'),workflows:catalogue('workflow'),
     pay:{open:function(key,request){return ask('pay.open',{key:key,request:request||''})}},
     service:function(n,m,a){return proxy('service',{service:n,method:m,args:a||{}})},
@@ -433,6 +434,7 @@ func appBridgeJS(slug string, owner ...string) string {
   var revoke=document.getElementById('app-agent-revoke');
   function revokeAgent(){
     agentAllowed=false;
+    tilePermission=null;
     cancelPermissions();
     accessGeneration++;
     agentRequests.forEach(function(c){c.abort()});agentRequests.clear();
@@ -479,6 +481,32 @@ func appBridgeJS(slug string, owner ...string) string {
       headers:{'Content-Type':j,'X-CSRF-Token':pageCSRF},
       body:JSON.stringify({version:Number(version.content),kind:m.kind,line:m.line,column:m.column})
     }).catch(function(){});
+  }
+  var tilePermission,tilesInFlight=0;
+  async function loadMapTile(m,target,args,port,generation,token){
+    var z=args.z,x=args.x,y=args.y,style=args.style;
+    if(!Number.isInteger(z)||z<1||z>19||!Number.isInteger(x)||!Number.isInteger(y)||
+       x<0||y<0||x>=Math.pow(2,z)||y>=Math.pow(2,z)||(style!=='world'&&style!=='road')){
+      reply(target,m.id,null,'Invalid map tile');return;
+    }
+    function current(){return connection===port&&accessGeneration===generation&&csrf()===token&&token===pageCSRF}
+    if(!current()||MEDIA_OWNER==='guest'){reply(target,m.id,null,'Sign in to load new map tiles');return;}
+    if(tilesInFlight>=96){reply(target,m.id,null,'Too many map requests');return;}
+    tilesInFlight++;
+    try{
+      if(!tilePermission){
+        tilePermission=requestPermission(m.id,'Allow '+SLUG+' to load map tiles?',
+          'Use your map tile allowance while this app is open. You can revoke access above.',
+          'Map images only','Allow for this page','maps.tile');
+      }
+      if(!await tilePermission||!current())throw Error('Map access declined');
+      var response=await fetch('/maps/tiles/'+style+'/'+z+'/'+x+'/'+y+'.png',{credentials:'same-origin',redirect:'error'});
+      if(!response.ok||response.headers.get('Content-Type')!=='image/png')throw Error('Tile unavailable ('+response.status+')');
+      var image=await response.blob();
+      if(!current()||image.size>2097152)throw Error('Map tile unavailable');
+      reply(target,m.id,image,null);
+    }catch(err){reply(target,m.id,null,String(err))}
+    finally{tilesInFlight--}
   }
   var connection;
   window.addEventListener('message', function(e){
@@ -580,6 +608,10 @@ func appBridgeJS(slug string, owner ...string) string {
     // Read grants are scoped to a service method; writes still require approval.
     var agentOp=op==='agent'||op==='agent.stream';
     if(csrf()!==pageCSRF){revokeAgent();reply(target,m.id,null,'Your sign-in changed. Reload this app before continuing.');return;}
+    if(op==='maps.tile'){
+      await loadMapTile(m,target,args,requestConnection,requestGeneration,requestCSRF);
+      return;
+    }
     // Only forward the exact fields used to determine consent. Do not
     // pass through duplicate case variants accepted by the JSON decoder.
     if(op==='sdk:service'){

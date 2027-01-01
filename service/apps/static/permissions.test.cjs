@@ -151,3 +151,25 @@ if(process.env.APP_BRIDGE_FIXTURE){
   assert.equal(posts.length,1)
  })
 }
+
+if(process.env.APP_BRIDGE_FIXTURE){
+ test('map images use one revocable grant and fixed same-origin tile paths',async()=>{
+  const s=setup(true),port=s.connect(),calls=[]
+  s.context.fetch=async(url,opts)=>{
+   calls.push([url,opts.credentials,opts.redirect])
+   return {ok:true,headers:{get:()=> 'image/png'},blob:async()=>({size:150})}
+  }
+  const tile=(id,x,style='world')=>port.onmessage({data:{mu:'call',id,op:'maps.tile',args:{z:3,x,y:2,style}}})
+  tile(1,8);tile(2,1,'../other');await tick()
+  assert.equal(s.get('app-permission').hidden,true)
+  tile(3,1);tile(4,2);await tick()
+  assert.equal(calls.length,0)
+  s.get('app-permission-allow').click();await tick()
+  assert.deepEqual(calls,[1,2].map(x=>['/maps/tiles/world/3/'+x+'/2.png','same-origin','error']))
+  assert.equal(s.sent.at(-1).result.size,150)
+  s.get('app-agent-revoke').click();tile(5,3);await tick()
+  assert.equal(s.get('app-permission').hidden,false)
+  s.get('app-permission-cancel').click();await tick()
+  assert.equal(calls.length,2)
+ })
+}
