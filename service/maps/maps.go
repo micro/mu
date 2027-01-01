@@ -101,11 +101,6 @@ var styles = map[string]string{
 // StyleNames is what a caller may ask for, in a stable order.
 func StyleNames() []string { return []string{"road", "outdoor", "light"} }
 
-// Configured reports whether this instance can fetch a tile it has not got.
-//
-// It can still serve every tile it already holds without a key, which is worth
-// knowing: an instance whose key has lapsed keeps working over the region it
-// has already seen rather than going blank.
 func mapsKey() string {
 	if key := settings.Get("OS_MAPS_KEY"); key != "" {
 		return key
@@ -113,6 +108,9 @@ func mapsKey() string {
 	return settings.Get("OS_API_KEY")
 }
 
+// Configured reports whether this instance can fetch a tile it has not got.
+//
+// It can still serve every tile it already holds without a key.
 func Configured() bool { return mapsKey() != "" }
 
 // TileRequest names one image.
