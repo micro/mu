@@ -7,12 +7,16 @@ import (
 )
 
 func TestProjectReleaseState(t *testing.T) {
-	for status, label := range map[string]string{"Pending review": "Review status", "Private": "Publish", "Public": "Manage listing", "Hidden": "Manage release"} {
-		body := myApps([]apps.SavedApp{{Name: "A", Slug: "a", Visibility: status, Launches: 7, ListingGaps: []string{"icon"}}}, "")
-		for _, want := range []string{status, label, "7 launches", "Missing icon", "/apps/a/share"} {
-			if !strings.Contains(body, want) {
-				t.Fatal(want)
-			}
+	for _, status := range []string{"Pending review", "Private", "Public", "Hidden"} {
+		body := releaseProjects([]apps.SavedApp{{Name: "A", Slug: "a", Visibility: status, Launches: 7, ListingGaps: []string{"icon"}}})
+		if strings.Count(body, "href=") != 1 || strings.Contains(body, "<form") || !strings.Contains(body, "7 launches") || !strings.Contains(body, "view=review&amp;slug=a") {
+			t.Fatal(body)
+		}
+		if status == "Pending review" && !strings.Contains(body, "Missing icon") {
+			t.Fatal(body)
+		}
+		if status != "Pending review" && !strings.Contains(body, status) {
+			t.Fatal(body)
 		}
 	}
 }

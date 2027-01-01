@@ -242,7 +242,7 @@ const workflowDivider = "\n\n<!-- next assistant -->\n\n"
 func applyDocument(w *agent.Workflow, raw, assistant string) error {
 	doc := strings.TrimSpace(strings.ReplaceAll(raw, "\r\n", "\n"))
 	if doc == "" {
-		return errors.New("Write instructions for your assistant.")
+		return errors.New("Write instructions for your agent.")
 	}
 	first, rest, _ := strings.Cut(doc, "\n")
 	if strings.HasPrefix(first, "# ") {
@@ -270,7 +270,7 @@ func applyDocument(w *agent.Workflow, raw, assistant string) error {
 	}
 	parts := strings.Split(doc, workflowDivider)
 	if len(parts) != len(w.Steps) {
-		return errors.New("Keep each assistant divider on its own line with a blank line before and after.")
+		return errors.New("Keep each agent divider on its own line with a blank line before and after.")
 	}
 	for i := range parts {
 		w.Steps[i].Instruction = strings.TrimSpace(parts[i])
@@ -295,7 +295,7 @@ func workflowEditor(r *http.Request, owner string, def agent.Workflow) string {
 		for _, a := range agents {
 			names[a.ID] = a.Name
 		}
-		b.WriteString(`<p>Keep the dividers between assistants. They run in this order.</p><ol>`)
+		b.WriteString(`<p>Keep the dividers between agents. They run in this order.</p><ol>`)
 		for _, step := range def.Steps {
 			b.WriteString("<li>" + html.EscapeString(names[step.Agent]) + "</li>")
 		}
@@ -307,17 +307,40 @@ func workflowEditor(r *http.Request, owner string, def agent.Workflow) string {
 		if len(def.Steps) == 1 {
 			selected = def.Steps[0].Agent
 		}
-		b.WriteString(`<label for="assistant">Assistant</label><select id="assistant" name="assistant">`)
+		b.WriteString(`<label for="assistant">Agent</label><select id="assistant" name="assistant">`)
 		found := false
-		for _, a := range agents {
-			attr := ""
-			if selected == a.ID {
-				attr, found = " selected", true
+		for _, group := range []string{"Default", "My agents", "Templates"} {
+			opened := false
+			for _, a := range agents {
+				kind := "Templates"
+				if a.ID == "micro-text" {
+					kind = "Default"
+				} else if strings.HasPrefix(a.ID, "owned/") {
+					kind = "My agents"
+				}
+				if kind != group {
+					continue
+				}
+				if !opened {
+					b.WriteString(`<optgroup label="` + group + `">`)
+					opened = true
+				}
+				attr := ""
+				if selected == a.ID {
+					attr, found = " selected", true
+				}
+				name := a.Name
+				if kind == "My agents" {
+					name = strings.TrimSuffix(name, " (your agent)")
+				}
+				b.WriteString(`<option value="` + html.EscapeString(a.ID) + `"` + attr + `>` + html.EscapeString(name) + `</option>`)
 			}
-			b.WriteString(`<option value="` + html.EscapeString(a.ID) + `"` + attr + `>` + html.EscapeString(a.Name) + `</option>`)
+			if opened {
+				b.WriteString("</optgroup>")
+			}
 		}
 		if !found {
-			b.WriteString(`<option selected value="` + html.EscapeString(selected) + `">Unavailable assistant</option>`)
+			b.WriteString(`<option selected value="` + html.EscapeString(selected) + `">Unavailable agent</option>`)
 		}
 		b.WriteString("</select>")
 	}

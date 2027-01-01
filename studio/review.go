@@ -18,7 +18,7 @@ func reviewPage(w http.ResponseWriter, r *http.Request, acc *auth.Account) {
 	}
 	link := "/apps/" + html.EscapeString(url.PathEscape(item.Slug))
 	var b strings.Builder
-	b.WriteString(`<div class="page-stack"><a href="/studio?type=apps">← Projects</a><section class="record-card section-stack"><h2>` + html.EscapeString(item.Name) + `</h2><p>` + html.EscapeString(item.Visibility+" · "+item.Pricing) + `</p><p>` + html.EscapeString(item.Description) + `</p><div class="form-actions"><a class="btn" target="_blank" rel="noopener" href="` + link + `">Preview app</a><a href="` + link + `/edit">Edit source</a><a href="` + link + `/versions">Versions</a></div></section><section class="record-card section-stack"><h2>Release checks</h2>`)
+	b.WriteString(`<div class="page-stack"><a href="/studio">← Projects</a><section class="record-card section-stack"><h2>` + html.EscapeString(item.Name) + `</h2><p>` + html.EscapeString(item.Visibility+" · "+item.Pricing) + `</p><p>` + html.EscapeString(item.Description) + `</p><div class="form-actions"><a class="btn" target="_blank" rel="noopener" href="` + link + `">Preview app</a><details><summary>Manage</summary><div class="form-actions"><a href="` + link + `/edit">Edit source</a><a href="` + link + `/versions">Versions</a><a href="` + link + `/share">Sharing settings</a></div></details></div></section><section class="record-card section-stack"><h2>Release checks</h2>`)
 	if len(item.ListingGaps) > 0 {
 		b.WriteString("<p>Missing " + html.EscapeString(strings.Join(item.ListingGaps, ", ")) + "</p>")
 	}
@@ -39,6 +39,6 @@ func reviewPage(w http.ResponseWriter, r *http.Request, acc *auth.Account) {
 		}
 		b.WriteString(`<button class="btn" name="decision" value="publish">Publish now</button></form>`)
 	}
-	b.WriteString(`<a href="` + link + `/share">Sharing settings</a></div></section></div>`)
-	app.Respond(w, r, app.Response{Title: "Review app", BodyClass: "studio-page", HTML: b.String()})
+	b.WriteString(`</div></section></div>`)
+	app.Respond(w, r, app.Response{Title: "Studio", BodyClass: "studio-page", HTML: b.String()})
 }

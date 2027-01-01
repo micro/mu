@@ -441,7 +441,7 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 			}
 			if route == "/studio" || route == "/studio?view=new-app" || route == "/studio?view=apps" || route == "/studio?view=builds" || route == "/studio?view=payments" || strings.HasPrefix(route, "/studio?view=sales") {
 				var ok bool
-				expr := `(()=>{const main=document.querySelector('main');return [...main.querySelectorAll('nav[aria-label="Studio views"] a')].map(a=>a.textContent).join(' ')==='Apps Agents Workflows' && !!main.querySelector('nav[aria-label="Studio views"] a[href="/studio?type=apps"][aria-current="page"]') && (['?view=sales','?view=payments'].includes(location.search)?[...main.querySelectorAll('nav[aria-label="Publish settings"] a')].map(a=>a.textContent).join('|')==='Settings|Payments' && main.textContent.includes('Sales and payouts')===location.search.includes('view=payments'):(location.search===''?!!main.querySelector('a[href="/studio?view=sales"]'):!!main.querySelector('a[href="/studio?type=apps"]')))})()`
+				expr := `(()=>{const main=document.querySelector('main');return [...main.querySelectorAll('nav[aria-label="Studio views"] a')].map(a=>a.textContent).join(' ')==='Projects Agents Workflows' && !!main.querySelector('nav[aria-label="Studio views"] a[href="/studio"][aria-current="page"]') && (['?view=sales','?view=payments'].includes(location.search)?[...main.querySelectorAll('nav[aria-label="Publish settings"] a')].map(a=>a.textContent).join('|')==='Settings|Payments' && main.textContent.includes('Sales and payouts')===location.search.includes('view=payments'):(location.search===''?!!main.querySelector('a[href="/studio?view=sales"]'):!!main.querySelector('a[href="/studio"]')))})()`
 				if err := chromedp.Run(ctx, chromedp.Evaluate(expr, &ok)); err != nil || !ok {
 					t.Fatalf("Studio app management on %s at %dpx: %v", route, width, err)
 				}
@@ -478,7 +478,7 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 			}
 			if strings.HasPrefix(route, "/studio?view=requests") {
 				var ok bool
-				if err := chromedp.Run(ctx, chromedp.Evaluate(`(()=>{const main=document.querySelector('main');return !main.querySelector('iframe') && main.textContent.includes('Shared recipe planner') && !!main.querySelector(location.search.includes('&request=')?'textarea[name=body]':'input[name=title]') && !!main.querySelector('a[href="/studio?type=apps"][aria-current="page"]')})()`, &ok)); err != nil || !ok {
+				if err := chromedp.Run(ctx, chromedp.Evaluate(`(()=>{const main=document.querySelector('main');return !main.querySelector('iframe') && main.textContent.includes('Shared recipe planner') && !!main.querySelector(location.search.includes('&request=')?'textarea[name=body]':'input[name=title]') && !!main.querySelector('a[href="/studio"][aria-current="page"]')})()`, &ok)); err != nil || !ok {
 					t.Fatalf("Native Studio Requests at %dpx: %v", width, err)
 				}
 			}
