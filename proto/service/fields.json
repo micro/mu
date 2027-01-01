@@ -6111,6 +6111,64 @@
       "type": "repeated WebImage"
     }
   },
+  "web.Job": {
+    "company": {
+      "number": 1,
+      "type": "string"
+    },
+    "location": {
+      "number": 3,
+      "type": "string"
+    },
+    "title": {
+      "number": 2,
+      "type": "string"
+    },
+    "updated": {
+      "number": 5,
+      "type": "string"
+    },
+    "url": {
+      "number": 4,
+      "type": "string"
+    }
+  },
+  "web.JobsRequest": {
+    "limit": {
+      "number": 4,
+      "type": "int64"
+    },
+    "location": {
+      "number": 2,
+      "type": "string"
+    },
+    "offset": {
+      "number": 3,
+      "type": "int64"
+    },
+    "role": {
+      "number": 1,
+      "type": "string"
+    }
+  },
+  "web.JobsResponse": {
+    "boards": {
+      "number": 3,
+      "type": "int64"
+    },
+    "checked": {
+      "number": 4,
+      "type": "string"
+    },
+    "items": {
+      "number": 1,
+      "type": "repeated Job"
+    },
+    "total": {
+      "number": 2,
+      "type": "int64"
+    }
+  },
   "web.SearchRequest": {
     "limit": {
       "number": 2,

@@ -15,6 +15,7 @@ import (
 	"mu/internal/service"
 	"mu/internal/userdb"
 	"mu/service/apps"
+	"mu/service/web"
 )
 
 // Membership is private organisational metadata. Linking never grants access.
@@ -127,4 +128,12 @@ func saveComponents(w http.ResponseWriter, r *http.Request, acc *auth.Account) {
 	http.Redirect(w, r, "/studio?view=review&slug="+url.QueryEscape(item.Slug), 303)
 }
 
-func init() { agent.ProjectSummaryFunc = apps.ProjectSummary }
+func init() {
+	agent.ProjectSummaryFunc = func(owner, slug string) string {
+		summary := apps.ProjectSummary(owner, slug)
+		if strings.Contains(summary, `"web.jobs"`) {
+			summary += " " + web.CachedJobSummary()
+		}
+		return summary
+	}
+}

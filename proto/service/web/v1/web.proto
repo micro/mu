@@ -14,6 +14,8 @@ service Web {
   rpc Fetch(FetchRequest) returns (FetchResponse);
   // Search the web for images, thumbnails and original source pages
   rpc Images(ImagesRequest) returns (ImagesResponse);
+  // Find job listings from public employer boards by role and location. Refreshed every six hours. Verify availability at source.
+  rpc Jobs(JobsRequest) returns (JobsResponse);
   // Search the web for current information and news
   rpc Search(SearchRequest) returns (SearchResponse);
 }
@@ -45,6 +47,30 @@ message ImagesRequest {
 
 message ImagesResponse {
   repeated WebImage items = 1 [json_name = "items"];
+}
+
+message Job {
+  string company = 1 [json_name = "company"];
+  string title = 2 [json_name = "title"];
+  string location = 3 [json_name = "location"];
+  string url = 4 [json_name = "url"];
+  string updated = 5 [json_name = "updated"];
+}
+
+message JobsRequest {
+  // Comma-separated alternatives in the job title
+  string role = 1 [json_name = "role", (mu.service.description) = "Comma-separated alternatives in the job title"];
+  // Comma-separated locations
+  string location = 2 [json_name = "location", (mu.service.description) = "Comma-separated locations"];
+  int64 offset = 3 [json_name = "offset"];
+  int64 limit = 4 [json_name = "limit"];
+}
+
+message JobsResponse {
+  repeated Job items = 1 [json_name = "items"];
+  int64 total = 2 [json_name = "total"];
+  int64 boards = 3 [json_name = "boards"];
+  string checked = 4 [json_name = "checked"];
 }
 
 message SearchRequest {

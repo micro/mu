@@ -60,11 +60,13 @@ Mu gives you a place to build, run and improve software on your own server. Serv
 A project groups the parts needed for one outcome. For example, [Scout](https://github.com/micro/xyz/tree/main/scout) helps someone find a team to approach.
 
 1. **Define the outcome.** Write a short project README and describe a successful visit. Add app, agent and workflow definitions only where needed.
-2. **Build a draft.** Give the brief to a maker. Reuse services and the app SDK. Scout reads news and keeps each reader’s shortlist in scoped storage.
+2. **Build a draft.** Give the brief to a maker. Reuse services and the app SDK. Scout searches the shared Web.Jobs index, reads news and keeps each reader’s shortlist in scoped storage.
 3. **Check the result.** Preview the draft and test the journey. In the XYZ checkout, run `python review.py` with Playwright and Chromium installed. Studio review runs on XYZ pull requests. Check live permissions and data separately.
 4. **Release and improve.** Review the exact revision before publishing. Record decisions beside the project and turn defects into regression tests. Fork an existing app with `apps_fork` for an independent draft. To reuse a whole project, copy its definitions and tests, review permissions and set up any schedules separately.
 
 **Automation boundary.** Studio’s Projects view lists apps. XYZ directories group the wider project by convention. A ticket or Markdown file alone does not start a build, grant access or activate a workflow. Today a person or connected assistant initiates the work. Reuse comes from source, instructions and tests that the maker reads.
+
+Creating a project in Studio keeps it on your instance. Start from your own idea or copy a catalogue brief. To share a reusable project with other installations, submit its definitions and tests to [XYZ](https://github.com/micro/xyz) through a separate pull request. Leave private settings, credentials and viewer data on the instance. Publishing an app on your server and contributing to XYZ are independent decisions.
 
 ## Build on Mu
 
