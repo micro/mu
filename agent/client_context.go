@@ -12,6 +12,7 @@ import (
 // ClientContext belongs to one request, never account or conversation state.
 // Queued requests retain it only until their outcome has been saved.
 type ClientContext struct {
+	Project  string           `json:"project,omitempty"`
 	InboxID  string           `json:"inbox_id,omitempty"`
 	Room     string           `json:"room,omitempty"`
 	Messages []ContextMessage `json:"messages,omitempty"`
@@ -122,3 +123,6 @@ func workspaceRoom(room string) string {
 	}
 	return ""
 }
+
+// ProjectSummaryFunc resolves a selection through the owner account.
+var ProjectSummaryFunc func(owner, slug string) string

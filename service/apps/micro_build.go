@@ -153,31 +153,36 @@ func buildForm(r *http.Request, acc *auth.Account, fetch catalogFetch) string {
 	}
 	var connections buildConnections
 	description := ""
-	intro := `<p>Your app starts private. Try it before you share it.</p>`
+	intro := `<p>Studio builds a private app from your brief. You can then attach agents and workflows.</p>`
 	if id := r.URL.Query().Get("retry"); id != "" && r.URL.Path == "/studio" {
 		if j, err := readBuild(id, acc.ID); err == nil && j.State == "failed" {
 			description = htmlpkg.EscapeString(j.Prompt)
 			connections = j.Connections
 		}
 	} else if r.URL.Path == "/studio" && r.URL.Query().Get("view") == "new-app" {
-		switch r.URL.Query().Get("definition") {
-		case "":
-			intro += `<p>Start from XYZ · <a href="/studio?view=new-app&amp;definition=expense-tracker">Expense Tracker</a></p>`
-		case "expense-tracker":
-			ctx, cancel := context.WithTimeout(r.Context(), 5*time.Second)
-			defer cancel()
-			raw, err := fetch(ctx, expenseDefinition, 8000)
-			text := strings.TrimSpace(string(raw))
-			source := `<a href="` + expenseDefinition + `">APP.md</a>`
-			if err != nil || len(raw) > 8000 || !utf8.Valid(raw) || !strings.HasPrefix(text, "# Expense Tracker\n") {
-				intro += `<p>Could not load Expense Tracker. Copy the instructions from ` + source + ` or <a href="/studio?view=new-app">start blank</a>.</p>`
-			} else {
-				description = htmlpkg.EscapeString(text)
-				intro += `<p>Expense Tracker · ` + source + ` from XYZ. Edit the instructions before generating your copy.</p>`
+		if brief := starterBriefs[r.URL.Query().Get("starter")]; brief != "" {
+			description = htmlpkg.EscapeString(brief)
+			intro += `<p>Adapt this XYZ brief before generating your app. No accounts or permissions are copied.</p>`
+		} else {
+			switch r.URL.Query().Get("definition") {
+			case "":
+				intro += `<p>Start from XYZ · <a href="/studio?view=new-app&amp;definition=expense-tracker">Expense Tracker</a></p>`
+			case "expense-tracker":
+				ctx, cancel := context.WithTimeout(r.Context(), 5*time.Second)
+				defer cancel()
+				raw, err := fetch(ctx, expenseDefinition, 8000)
+				text := strings.TrimSpace(string(raw))
+				source := `<a href="` + expenseDefinition + `">APP.md</a>`
+				if err != nil || len(raw) > 8000 || !utf8.Valid(raw) || !strings.HasPrefix(text, "# Expense Tracker\n") {
+					intro += `<p>Could not load Expense Tracker. Copy the instructions from ` + source + ` or <a href="/studio?view=new-app">start blank</a>.</p>`
+				} else {
+					description = htmlpkg.EscapeString(text)
+					intro += `<p>Expense Tracker · ` + source + ` from XYZ. Edit the instructions before generating your copy.</p>`
+				}
 			}
 		}
 	}
-	body := intro + `<form method="POST" action="/apps/generate" class="form record-editor">` + app.CSRFField(auth.CSRFToken(r)) + `<input type="hidden" name="request_key" value="` + uuid.New().String() + `"><label class="field-label">What should the app do?<textarea name="description" rows="5" required maxlength="8000" placeholder="A number bonds game for my six-year-old, with spoken hints and a choice of difficulty">` + description + `</textarea></label>` + connectionFields(connections) + actions + `</form><a href="/developers#build-apps">Build with another assistant</a>`
+	body := intro + `<form method="POST" action="/apps/generate" class="form record-editor">` + app.CSRFField(auth.CSRFToken(r)) + `<input type="hidden" name="request_key" value="` + uuid.New().String() + `"><label class="field-label">Describe your project. Who is it for and what should it do?<textarea name="description" rows="5" required maxlength="8000" placeholder="A number bonds game for my six-year-old, with spoken hints and a choice of difficulty">` + description + `</textarea></label>` + connectionFields(connections) + actions + `</form><a href="/developers#build-apps">Build with another assistant</a>`
 	if acc.Admin {
 		body += `<p><a href="/apps/new">New app from HTML</a></p>`
 	}
@@ -194,4 +199,15 @@ func buildActions(cost, available int) string {
 		return price + `<p>Add credit to generate this app.</p><div class="form-actions"><a class="btn" href="/account/topup">Add credit</a></div>`
 	}
 	return price + `<div class="form-actions">` + generate + `<a href="/account/topup">Add credit</a></div>`
+}
+
+// Reviewed snapshots of the XYZ project briefs. Never accept an arbitrary fetch URL.
+var starterBriefs = map[string]string{
+	"brief":   "# Reader\n\nLead with the edition date, question and a short synthesis. Give each story an original headline, context, source link and Save button. Make the edition readable when services fail. Provide a timestamp for market data, omit stale or missing numbers and keep the live headline list distinct from the dated editorial selection. Use viewer storage for saves and topic choice. Treat all service strings as untrusted text. Accept only HTTPS article links.\n\nCheck phone and desktop layout, topic changes, persistence, duplicate tracking links, malformed storage and denied service access. A refresh must preserve the editorial edition.\n",
+	"circles": "# Community\n\nAsk before loading group names. Present All and Pinned, name search and direct actions for chat, events, members and agents. Keep private planning prompts in memory. Let viewers select text and decide whether to send it in native chat. Link new users to group creation and invitations. Clear the displayed list on refresh and offer native navigation if access fails.\n",
+	"pulse":   "# Social reader\n\nRead mu.social().threads on open and refresh. Separate For you, Following, Explore and Saved. Keep preferences in viewer storage. Never store copies of a removed post. Render text literally and links with explicit protocols. Use the platform thread URL for replies. Provide a visible public preview before Social.Post, preserve unconfirmed drafts and never retry automatically. Summarise only on an explicit request with a cost notice.\n",
+	"reel":    "# Reel\n\nBuild a private, mobile-first Micro app. Put Picks and Saved next to the name, with video search underneath. Lead with a widescreen thumbnail, the edition question, date, channel, title and one sentence explaining the choice. Follow with two compact selections and at most five live suggestions. End there.\n\nRead a JSON edition from the edition script in index.html. Keep the curated picks available if Video.List fails. Use Video.Search only on submit. Validate video IDs, render text literally and use /video/thumb?id= for artwork. Call mu.media.play on a viewer gesture. Keep saves and hidden IDs in the viewer's library key. Disable writes if the initial read fails.\n\nCheck at 320px and desktop widths. Save, reload, remove, hide and restore. Check an empty topic, a failed search, and Back to app from the player. Changing edition must preserve the library.\n",
+	"scout":   "Show London engineering roles, news signals and a private shortlist. Use News.List and scoped storage. Never present an article as a vacancy. Keep source links and let readers restore dismissed entries.\n",
+	"town":    "# Local\n\nProvide a manually selected town and up to ten private pins. Filter the latest Social page and recent News batch locally. Label the limited coverage and show a useful empty state. Places requires explicit search. Review a notice with its exact town prefix and public visibility before Social.Post. Do not retry on ambiguous failures.\n",
+	"wave":    "# Radio\n\nLead with the programme question and a single play button. Show the running order and one listening note per segment. A segment starts the remaining sequence. Use Micro media.play with audio enabled and an ordered ID and title queue on a viewer gesture. Provide explicit queue controls and an optional recent-video import. Preserve listening if storage is unavailable. Display all service text literally.\n",
 }

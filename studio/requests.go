@@ -26,6 +26,9 @@ func requestText(r userdb.Record, key string) string {
 func requestClosed(r userdb.Record) bool { v, _ := r.Data["closed"].(bool); return v }
 
 func ForgetRequests(owner string) error {
+	if _, err := userdb.DeleteOwner(projectsNS, owner); err != nil {
+		return err
+	}
 	if err := apps.PrepareStudioRequests(); err != nil {
 		return err
 	}

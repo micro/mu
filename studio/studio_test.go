@@ -3,6 +3,7 @@ package studio
 import (
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"strings"
 	"testing"
 	"time"
@@ -54,7 +55,7 @@ func TestStudioUsesPrivateAppBuilder(t *testing.T) {
 	if w.Code != http.StatusOK || strings.Contains(body, `href="/apps/new"`) {
 		t.Fatal("expected a regular user's Studio page")
 	}
-	for _, want := range []string{`action="/apps/generate"`, `name="request_key"`, `name="description"`, `href="/studio?type=agents"`, `href="/studio?type=workflows"`, `href="/studio" aria-current="page"`} {
+	for _, want := range []string{`action="/apps/generate"`, `name="request_key"`, `name="description"`, `href="/studio?view=review"`, `href="/studio" aria-current="page"`} {
 		if !strings.Contains(body, want) {
 			t.Errorf("missing %s", want)
 		}
@@ -109,31 +110,14 @@ func TestShowcaseCard(t *testing.T) {
 	}
 }
 
-func TestStudioNavigationGroupsAppManagement(t *testing.T) {
-	for _, active := range []string{"create", "apps", "builds", "sales"} {
+func TestStudioNavigation(t *testing.T) {
+	for _, active := range []string{"review", "apps", "workflows", "agents", "create", "catalogue"} {
 		nav := tabs(active)
-		if strings.Count(nav, "<nav") != 1 || strings.Contains(nav, "Requests") || !strings.Contains(tabs("templates"), `href="/studio?type=workflows" aria-current="page"`) {
-			t.Error(nav)
-		}
-		for _, label := range []string{">Projects</a>", ">Agents</a>", ">Workflows</a>"} {
-			if !strings.Contains(nav, label) {
-				t.Errorf("missing primary destination %s", label)
-			}
-		}
-		if !strings.Contains(nav, `href="/studio" aria-current="page"`) || strings.Contains(nav, "view=builds") || strings.Contains(nav, "view=sales") {
-			t.Errorf("app-management view %s should activate Apps only: %s", active, nav)
-		}
-		if active == "apps" && strings.Count(appActions(active), "href=") != 1 {
-			t.Fatal("expected one create action")
-		}
-		for _, target := range []string{"builds", "sales", "requests"} {
-			if !strings.Contains(studioTools(), "view="+target) || strings.Contains(appActions(active), "view="+target) {
-				t.Fatal(target)
-			}
+		if strings.Count(nav, "href=") != 3 || !strings.Contains(nav, ">Review</a>") || !strings.Contains(nav, ">Projects</a>") || strings.Contains(nav, "Agents") || strings.Contains(nav, "Workflows") {
+			t.Fatal(nav)
 		}
 	}
 }
-
 func TestPilotAdminReview(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
 	started := time.Now().UTC()
@@ -212,6 +196,66 @@ func TestProposalApproval(t *testing.T) {
 		Handler(w, r)
 		if w.Code != tc.status {
 			t.Fatalf("%+v got %d", tc, w.Code)
+		}
+	}
+}
+
+func TestProjectLinks(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	const owner = "project-link-test"
+	auth.SetAccountForTest(&auth.Account{ID: owner, Approved: true, Admin: true})
+	defer auth.RemoveAccountForTest(owner)
+	sess, err := auth.CreateSession(owner)
+	if err != nil {
+		t.Fatal(err)
+	}
+	create := func(slug string) *apps.App {
+		a, err := apps.CreateApp(owner, slug, slug, "A project description", "", "<p>Test</p>", "", 0, false)
+		if err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(func() { apps.DeleteApp(a.Slug) })
+		return a
+	}
+	root := create("studio-root-test")
+	child := create("studio-child-test")
+	post := func(key string) int {
+		req := httptest.NewRequest("POST", "/studio?view=components", strings.NewReader(url.Values{"slug": {root.Slug}, "part": {key}}.Encode()))
+		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		req.AddCookie(&http.Cookie{Name: "session", Value: sess.Token})
+		req.Header.Set("X-CSRF-Token", auth.CSRFToken(req))
+		w := httptest.NewRecorder()
+		Handler(w, req)
+		return w.Code
+	}
+	if code := post("app/" + child.ID); code != 303 {
+		t.Fatal(code)
+	}
+	if code := post("agent/foreign"); code != 400 {
+		t.Fatal(code)
+	}
+	_, own, e := membership(owner, root.ID)
+	if e != nil || !own["app/"+child.ID] {
+		t.Fatal(e, own)
+	}
+	_, other, e := membership("other", root.ID)
+	if e != nil || len(other) > 0 {
+		t.Fatal("leaked membership")
+	}
+	for _, path := range []string{"/studio?view=review&slug=" + root.Slug, "/studio?view=review", "/studio?view=catalogue", "/studio?view=new-app&starter=scout"} {
+		req := httptest.NewRequest("GET", path, nil)
+		req.AddCookie(&http.Cookie{Name: "session", Value: sess.Token})
+		w := httptest.NewRecorder()
+		Handler(w, req)
+		if w.Code != 200 {
+			t.Fatal(path, w.Code)
+		}
+		body := w.Body.String()
+		if strings.Contains(path, "slug=") && (!strings.Contains(body, "data-studio-project=") || !strings.Contains(body, "App · "+child.Name)) {
+			t.Fatal("project details missing")
+		}
+		if strings.Contains(path, "starter=") && !strings.Contains(body, "London engineering roles") {
+			t.Fatal("starter not loaded")
 		}
 	}
 }

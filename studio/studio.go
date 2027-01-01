@@ -44,6 +44,10 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 		app.RedirectToLogin(w, r)
 		return
 	}
+	if r.Method == http.MethodPost && r.URL.Query().Get("view") == "components" {
+		saveComponents(w, r, acc)
+		return
+	}
 	if r.Method == http.MethodPost && r.URL.Query().Get("view") == "release" {
 		r.Body = http.MaxBytesReader(w, r.Body, 4096)
 		if !acc.Admin || r.ParseForm() != nil || !auth.StrictCSRF(r) {
@@ -62,7 +66,11 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 			app.Error(w, r, 409, "Release unavailable. Refresh Studio and check the current version and moderation status.")
 			return
 		}
-		http.Redirect(w, r, "/studio", http.StatusSeeOther)
+		if r.PostForm.Get("decision") == "draft" {
+			http.Redirect(w, r, "/studio?view=review&slug="+url.QueryEscape(r.PostForm.Get("slug")), 303)
+			return
+		}
+		http.Redirect(w, r, "/studio?view=review", http.StatusSeeOther)
 		return
 	}
 	if r.Method == http.MethodPost && r.URL.Query().Get("view") == "proposal" {
@@ -98,9 +106,50 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 	auth.SetCSRFCookie(w, r)
 	ctx := service.WithAccount(r.Context(), acc.ID)
 	switch r.URL.Query().Get("view") {
-	case "review":
-		reviewPage(w, r, acc)
+	case "catalogue":
+		app.Respond(w, r, app.Response{Title: "Studio", BodyClass: "studio-page", HTML: app.PageControls("", tabs("catalogue"), "") + catalogue()})
 		return
+	case "review":
+		if r.URL.Query().Get("slug") != "" {
+			reviewPage(w, r, acc)
+			return
+		}
+		fallthrough
+	case "apps", "":
+		review := r.URL.Query().Get("view") == "review"
+		if !review && r.URL.Query().Has("retry") {
+			break
+		}
+		var saved apps.CollectionResponse
+		err := (apps.Server{}).Collection(ctx, &apps.CollectionRequest{}, &saved)
+		body := projectList(saved.Items, review)
+		if review {
+			if err != nil {
+				body = "<p>Review queue unavailable.</p>"
+			}
+			if acc.Admin && agentstudio.Enabled() && acc.ID == agentstudio.Owner() {
+				body += pilotStatus(r, acc.ID)
+			}
+			app.Respond(w, r, app.Response{Title: "Studio", BodyClass: "studio-page", HTML: app.PageControls("", tabs("review"), "") + body})
+			return
+		}
+		if err != nil {
+			body = `<p>Projects are unavailable. <a href="/studio">Refresh</a></p>`
+		}
+		if acc.Admin && agentstudio.Enabled() && acc.ID == agentstudio.Owner() {
+			if err == nil {
+				launches, credits := 0, 0
+				for _, a := range saved.Items {
+					launches += a.Launches
+					credits += a.Earnings
+				}
+				body = fmt.Sprintf(`<p>%d launches · %d credits earned · <a href="/studio?view=payments">Sales and payouts</a></p>`, launches, credits) + body
+			}
+
+		}
+		app.Respond(w, r, app.Response{Title: "Studio", BodyClass: "studio-page", HTML: app.PageControls("", tabs("apps"), appActions("apps")) + `<div class="page-stack">` + body + studioTools() + apps.PurchasedHTML(acc.ID) + `</div>`})
+		return
+
 	case "templates":
 		app.Respond(w, r, app.Response{Title: "Studio", BodyClass: "studio-page", HTML: app.PageControls("", tabs("templates"), "") + templatesHTML(acc.ID)})
 		return
@@ -123,29 +172,6 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 		return
 	case "original":
 		apps.Original(w, r, acc.ID)
-		return
-	case "apps", "":
-		if r.URL.Query().Has("retry") {
-			break
-		}
-		var saved apps.CollectionResponse
-		err := (apps.Server{}).Collection(ctx, &apps.CollectionRequest{}, &saved)
-		body := releaseProjects(saved.Items)
-		if err != nil {
-			body = `<p>Projects are unavailable. <a href="/studio">Refresh</a></p>`
-		}
-		if acc.Admin && agentstudio.Enabled() && acc.ID == agentstudio.Owner() {
-			if err == nil {
-				launches, credits := 0, 0
-				for _, a := range saved.Items {
-					launches += a.Launches
-					credits += a.Earnings
-				}
-				body = fmt.Sprintf(`<p>%d launches · %d credits earned · <a href="/studio?view=payments">Sales and payouts</a></p>`, launches, credits) + body
-			}
-			body += pilotStatus(r, acc.ID)
-		}
-		app.Respond(w, r, app.Response{Title: "Studio", BodyClass: "studio-page", HTML: app.PageControls("", tabs("apps"), appActions("apps")) + `<div class="page-stack">` + body + studioTools() + apps.PurchasedHTML(acc.ID) + `</div>`})
 		return
 	case "builds":
 		if r.URL.Query().Has("pilot-source") {
@@ -178,7 +204,7 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	body := app.PageControls("", tabs("create"), appActions("create")) + `<div class="page-stack studio-create">
-<section class="record-card"><h2>Build an app</h2>` + apps.BuildForm(r, acc) + `</section>
+<section class="record-card"><h2>New project</h2>` + apps.BuildForm(r, acc) + `</section>
 </div>`
 	app.Respond(w, r, app.Response{Title: "Studio", BodyClass: "studio-page", HTML: body})
 }
@@ -231,28 +257,21 @@ func showcaseCard(slug string, items []apps.StudioTile) string {
 }
 
 func tabs(active string) string {
-	switch active {
-	case "create", "builds", "sales", "requests":
-		active = "apps"
-	case "templates":
-		active = "workflows"
+	if active != "review" && active != "catalogue" {
+		active = "projects"
 	}
-	return app.ViewNavigation("Studio views", active, []app.ViewLink{
-		{Key: "apps", Label: "Projects", URL: "/studio"},
-		{Key: "agents", Label: "Agents", URL: "/studio?type=agents"},
-		{Key: "workflows", Label: "Workflows", URL: "/studio?type=workflows"},
-	}, false)
+	return app.ViewNavigation("Studio views", active, []app.ViewLink{{Key: "projects", Label: "Projects", URL: "/studio"}, {Key: "review", Label: "Review", URL: "/studio?view=review"}, {Key: "catalogue", Label: "Catalogue", URL: "/studio?view=catalogue"}}, false)
 }
 
 func appActions(active string) string {
 	if active == "apps" {
-		return `<div class="form-actions">` + app.ActionLink("/studio?view=new-app", "Create") + `</div>`
+		return `<div class="form-actions">` + app.ActionLink("/studio?view=new-app", "New project") + `</div>`
 	}
 	return ""
 }
 
 func studioTools() string {
-	return `<details><summary>Studio tools</summary><div class="form-actions">` + app.ActionLinks([]app.ViewLink{{Label: "Build history", URL: "/studio?view=builds"}, {Label: "Publishing and sales", URL: "/studio?view=sales"}, {Label: "Requests", URL: "/studio?view=requests"}}) + `</div></details>`
+	return `<details><summary>Studio tools</summary><div class="form-actions">` + app.ActionLinks([]app.ViewLink{{Label: "Agents", URL: "/studio?type=agents"}, {Label: "Workflows", URL: "/studio?type=workflows"}, {Label: "Build history", URL: "/studio?view=builds"}, {Label: "Publishing and sales", URL: "/studio?view=sales"}, {Label: "Requests", URL: "/studio?view=requests"}}) + `</div></details>`
 }
 
 func buildHistory(items []apps.BuildStatusResponse) string {
@@ -282,35 +301,27 @@ func buildHistory(items []apps.BuildStatusResponse) string {
 	return b.String()
 }
 
-func releaseProjects(items []apps.SavedApp) string {
-	var b strings.Builder
-	var pending, others []apps.SavedApp
+func releaseProjects(items []apps.SavedApp) string { return projectList(items, false) }
+func projectList(items []apps.SavedApp, review bool) string {
+	var rows strings.Builder
+	count := 0
 	for _, item := range items {
-		if item.Visibility == "Pending review" {
-			pending = append(pending, item)
-		} else {
-			others = append(others, item)
+		if (item.Visibility == "Pending review") != review {
+			continue
 		}
+		count++
+		rows.WriteString(projectRow(item))
 	}
-	if len(pending) > 0 {
-		fmt.Fprintf(&b, `<section class="record-card" id="pending"><h2>Pending review (%d)</h2>`, len(pending))
-		for _, item := range pending {
-			b.WriteString(projectRow(item))
+	if review {
+		if count == 0 {
+			return `<p>Nothing needs review.</p>`
 		}
-		b.WriteString("</section>")
+		return fmt.Sprintf(`<section class="record-card" id="pending"><h2>Pending review (%d)</h2>%s</section>`, count, rows.String())
 	}
-	if len(others) == 0 && len(pending) > 0 {
-		return b.String()
+	if count == 0 {
+		return `<p><a href="/studio?view=new-app">Describe a project</a> to build your first app.</p>`
 	}
-	b.WriteString(`<section class="record-card" id="my-apps"><h2>Projects</h2>`)
-	if len(items) == 0 {
-		b.WriteString(`<p><a href="/studio?view=new-app">Create your first app</a> or save one from a connected assistant.</p>`)
-	}
-	for _, item := range others {
-		b.WriteString(projectRow(item))
-	}
-	b.WriteString("</section>")
-	return b.String()
+	return `<section class="record-card" id="my-apps"><h2>Projects</h2>` + rows.String() + `</section>`
 }
 func projectRow(item apps.SavedApp) string {
 	label := "Open"
@@ -318,6 +329,9 @@ func projectRow(item apps.SavedApp) string {
 	if item.Visibility == "Pending review" {
 		label = "Review"
 		summary = item.Pricing
+	}
+	if item.XYZ {
+		summary += " · XYZ catalogue"
 	}
 	if item.Launches > 0 {
 		summary += fmt.Sprintf(" · %d launches", item.Launches)
@@ -385,4 +399,15 @@ func buildTitle(prompt string) string {
 		title = []rune("App build")
 	}
 	return string(title)
+}
+
+func catalogue() string {
+	var b strings.Builder
+	b.WriteString(`<section class="record-card"><h2>XYZ catalogue</h2><p>Explore project definitions and reuse their briefs, agents and workflows.</p>`)
+	for _, name := range []string{"Scout", "Reel", "Brief", "Wave", "Pulse", "Circles", "Town"} {
+		slug := strings.ToLower(name)
+		b.WriteString(`<div class="reading-row"><a class="grow" href="https://github.com/micro/xyz/tree/main/` + slug + `">` + name + ` ↗</a>`)
+		b.WriteString(`<a href="/studio?view=new-app&amp;starter=` + slug + `">Use brief</a></div>`)
+	}
+	return b.String() + `<p><a href="/apps/-/catalog">Browse installable apps</a></p></section>`
 }

@@ -402,6 +402,20 @@ func buildNativeAgent(accountID, prompt string, opts QueryOpts, wrappers ...gmai
 			facts = append(facts, fmt.Sprintf("Current Inbox conversation id %q. Use inbox_read for questions about this conversation. Selection is not authorization for changes.", t.ID))
 		}
 	}
+	if ProjectSummaryFunc != nil && defaultMicroChat(opts) && !restrictedServices(opts) && !opts.NoTools && !opts.Public && accountID != "" && !strings.HasPrefix(accountID, "group:") && operation == "" {
+		slug := ""
+		if opts.Context.Room == "studio" {
+			slug = opts.Context.Project
+		}
+		if t := thread.Get(accountID, opts.Thread); t != nil && t.Account == accountID && t.Client == thread.WebClient && !t.Imported && strings.HasPrefix(t.Key, "app:") {
+			slug = strings.TrimPrefix(t.Key, "app:")
+		}
+		if slug != "" && len(slug) <= 256 {
+			if summary := ProjectSummaryFunc(accountID, slug); summary != "" {
+				facts = append(facts, summary)
+			}
+		}
+	}
 	// Home context is an account-side projection, never arbitrary DOM content.
 	if HomeUpdateFunc != nil && accountID != "" && !strings.HasPrefix(accountID, "group:") && defaultMicroChat(opts) && !restrictedServices(opts) && !opts.NoTools && opts.Context.Room == "home" && operation == "" && len(opts.Context.Messages) == 0 {
 		if t := thread.Get(accountID, opts.Thread); t != nil && t.Root {

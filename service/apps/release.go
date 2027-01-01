@@ -25,7 +25,7 @@ func PublishFromStudio(owner, slug, version string) error {
 }
 
 func releaseAllowed(a *App) bool {
-	if a.Unlisted || a.Official || a.Installation != nil || a.ForkedFrom != "" || (!a.Public && a.paid()) {
+	if a.Unlisted || (!a.Public && (a.Official || a.Installation != nil || a.ForkedFrom != "" || a.paid())) {
 		return false
 	}
 	if f := flag.Item("app", a.Slug); f != nil && (f.Flagged || f.FlagCount > 0) {
@@ -62,7 +62,10 @@ func StudioReview(owner, slug string) (SavedApp, []string, bool) {
 	if a == nil || owner == "" || a.AuthorID != owner {
 		return SavedApp{}, nil, false
 	}
-	item := SavedApp{Slug: a.Slug, Name: a.Name, Description: a.Description, Visibility: a.visibilityLabel(), Pricing: a.priceLabel(), ListingGaps: listingGaps(a)}
+	item := SavedApp{ProjectID: a.ID, XYZ: isManagedXYZ(a), Slug: a.Slug, Name: a.Name, Description: a.Description, Visibility: a.visibilityLabel(), Pricing: a.priceLabel(), ListingGaps: listingGaps(a)}
+	if item.Visibility == "Pending review" {
+		item.DraftToken = releaseToken(a)
+	}
 	if releaseAllowed(a) {
 		item.ReleaseToken = releaseToken(a)
 	}
