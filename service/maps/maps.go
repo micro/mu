@@ -101,17 +101,10 @@ var styles = map[string]string{
 // StyleNames is what a caller may ask for, in a stable order.
 func StyleNames() []string { return []string{"road", "outdoor", "light"} }
 
-func mapsKey() string {
-	if key := settings.Get("OS_MAPS_KEY"); key != "" {
-		return key
-	}
-	return settings.Get("OS_API_KEY")
-}
-
 // Configured reports whether this instance can fetch a tile it has not got.
 //
 // It can still serve every tile it already holds without a key.
-func Configured() bool { return mapsKey() != "" }
+func Configured() bool { return settings.Get("OS_MAPS_KEY") != "" }
 
 // TileRequest names one image.
 type TileRequest struct {
@@ -322,7 +315,7 @@ func fetch(owner, layer string, z, x, y int) ([]byte, error) {
 	if b, err := blob.Get(k); err == nil {
 		return b, nil
 	}
-	apiKey := mapsKey()
+	apiKey := settings.Get("OS_MAPS_KEY")
 	if apiKey == "" {
 		return nil, fmt.Errorf("this instance has no Ordnance Survey key, so it can only " +
 			"serve tiles it already holds")

@@ -30,8 +30,7 @@ func TestMapBrowser(t *testing.T) {
 	if chrome == "" {
 		t.Skip("Chrome unavailable")
 	}
-	t.Setenv("OS_MAPS_KEY", "")
-	t.Setenv("OS_API_KEY", "test-key")
+	t.Setenv("OS_MAPS_KEY", "test-key")
 	png, err := base64.StdEncoding.DecodeString("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/aWQAAAAASUVORK5CYII=")
 	if err != nil {
 		t.Fatal(err)
