@@ -112,6 +112,7 @@ var Spec = service.Spec{
 	// icon stays search.svg; a file name is not a user-facing string.
 	Icon: "search.svg",
 	Endpoints: map[string]service.Endpoint{
+		"Jobs":   {Doc: "Find job listings from public employer boards by role and location. Refreshed every six hours. Verify availability at source."},
 		"Images": {Doc: "Search the web for images, thumbnails and original source pages", Cost: quota.OpWebSearch},
 		"Fetch": {
 			Aliases: []string{"search_fetch"},

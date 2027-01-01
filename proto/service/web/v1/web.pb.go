@@ -290,6 +290,220 @@ func (x *ImagesResponse) GetItems() []*WebImage {
 	return nil
 }
 
+type Job struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Company       string                 `protobuf:"bytes,1,opt,name=company,proto3" json:"company,omitempty"`
+	Title         string                 `protobuf:"bytes,2,opt,name=title,proto3" json:"title,omitempty"`
+	Location      string                 `protobuf:"bytes,3,opt,name=location,proto3" json:"location,omitempty"`
+	Url           string                 `protobuf:"bytes,4,opt,name=url,proto3" json:"url,omitempty"`
+	Updated       string                 `protobuf:"bytes,5,opt,name=updated,proto3" json:"updated,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Job) Reset() {
+	*x = Job{}
+	mi := &file_service_web_v1_web_proto_msgTypes[5]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Job) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Job) ProtoMessage() {}
+
+func (x *Job) ProtoReflect() protoreflect.Message {
+	mi := &file_service_web_v1_web_proto_msgTypes[5]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Job.ProtoReflect.Descriptor instead.
+func (*Job) Descriptor() ([]byte, []int) {
+	return file_service_web_v1_web_proto_rawDescGZIP(), []int{5}
+}
+
+func (x *Job) GetCompany() string {
+	if x != nil {
+		return x.Company
+	}
+	return ""
+}
+
+func (x *Job) GetTitle() string {
+	if x != nil {
+		return x.Title
+	}
+	return ""
+}
+
+func (x *Job) GetLocation() string {
+	if x != nil {
+		return x.Location
+	}
+	return ""
+}
+
+func (x *Job) GetUrl() string {
+	if x != nil {
+		return x.Url
+	}
+	return ""
+}
+
+func (x *Job) GetUpdated() string {
+	if x != nil {
+		return x.Updated
+	}
+	return ""
+}
+
+type JobsRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Comma-separated alternatives in the job title
+	Role string `protobuf:"bytes,1,opt,name=role,proto3" json:"role,omitempty"`
+	// Comma-separated locations
+	Location      string `protobuf:"bytes,2,opt,name=location,proto3" json:"location,omitempty"`
+	Offset        int64  `protobuf:"varint,3,opt,name=offset,proto3" json:"offset,omitempty"`
+	Limit         int64  `protobuf:"varint,4,opt,name=limit,proto3" json:"limit,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *JobsRequest) Reset() {
+	*x = JobsRequest{}
+	mi := &file_service_web_v1_web_proto_msgTypes[6]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *JobsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*JobsRequest) ProtoMessage() {}
+
+func (x *JobsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_service_web_v1_web_proto_msgTypes[6]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use JobsRequest.ProtoReflect.Descriptor instead.
+func (*JobsRequest) Descriptor() ([]byte, []int) {
+	return file_service_web_v1_web_proto_rawDescGZIP(), []int{6}
+}
+
+func (x *JobsRequest) GetRole() string {
+	if x != nil {
+		return x.Role
+	}
+	return ""
+}
+
+func (x *JobsRequest) GetLocation() string {
+	if x != nil {
+		return x.Location
+	}
+	return ""
+}
+
+func (x *JobsRequest) GetOffset() int64 {
+	if x != nil {
+		return x.Offset
+	}
+	return 0
+}
+
+func (x *JobsRequest) GetLimit() int64 {
+	if x != nil {
+		return x.Limit
+	}
+	return 0
+}
+
+type JobsResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Items         []*Job                 `protobuf:"bytes,1,rep,name=items,proto3" json:"items,omitempty"`
+	Total         int64                  `protobuf:"varint,2,opt,name=total,proto3" json:"total,omitempty"`
+	Boards        int64                  `protobuf:"varint,3,opt,name=boards,proto3" json:"boards,omitempty"`
+	Checked       string                 `protobuf:"bytes,4,opt,name=checked,proto3" json:"checked,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *JobsResponse) Reset() {
+	*x = JobsResponse{}
+	mi := &file_service_web_v1_web_proto_msgTypes[7]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *JobsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*JobsResponse) ProtoMessage() {}
+
+func (x *JobsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_service_web_v1_web_proto_msgTypes[7]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use JobsResponse.ProtoReflect.Descriptor instead.
+func (*JobsResponse) Descriptor() ([]byte, []int) {
+	return file_service_web_v1_web_proto_rawDescGZIP(), []int{7}
+}
+
+func (x *JobsResponse) GetItems() []*Job {
+	if x != nil {
+		return x.Items
+	}
+	return nil
+}
+
+func (x *JobsResponse) GetTotal() int64 {
+	if x != nil {
+		return x.Total
+	}
+	return 0
+}
+
+func (x *JobsResponse) GetBoards() int64 {
+	if x != nil {
+		return x.Boards
+	}
+	return 0
+}
+
+func (x *JobsResponse) GetChecked() string {
+	if x != nil {
+		return x.Checked
+	}
+	return ""
+}
+
 type SearchRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Search query
@@ -302,7 +516,7 @@ type SearchRequest struct {
 
 func (x *SearchRequest) Reset() {
 	*x = SearchRequest{}
-	mi := &file_service_web_v1_web_proto_msgTypes[5]
+	mi := &file_service_web_v1_web_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -314,7 +528,7 @@ func (x *SearchRequest) String() string {
 func (*SearchRequest) ProtoMessage() {}
 
 func (x *SearchRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_service_web_v1_web_proto_msgTypes[5]
+	mi := &file_service_web_v1_web_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -327,7 +541,7 @@ func (x *SearchRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SearchRequest.ProtoReflect.Descriptor instead.
 func (*SearchRequest) Descriptor() ([]byte, []int) {
-	return file_service_web_v1_web_proto_rawDescGZIP(), []int{5}
+	return file_service_web_v1_web_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *SearchRequest) GetQuery() string {
@@ -355,7 +569,7 @@ type SearchResponse struct {
 
 func (x *SearchResponse) Reset() {
 	*x = SearchResponse{}
-	mi := &file_service_web_v1_web_proto_msgTypes[6]
+	mi := &file_service_web_v1_web_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -367,7 +581,7 @@ func (x *SearchResponse) String() string {
 func (*SearchResponse) ProtoMessage() {}
 
 func (x *SearchResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_service_web_v1_web_proto_msgTypes[6]
+	mi := &file_service_web_v1_web_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -380,7 +594,7 @@ func (x *SearchResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SearchResponse.ProtoReflect.Descriptor instead.
 func (*SearchResponse) Descriptor() ([]byte, []int) {
-	return file_service_web_v1_web_proto_rawDescGZIP(), []int{6}
+	return file_service_web_v1_web_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *SearchResponse) GetItems() []*BraveResult {
@@ -410,7 +624,7 @@ type WebImage struct {
 
 func (x *WebImage) Reset() {
 	*x = WebImage{}
-	mi := &file_service_web_v1_web_proto_msgTypes[7]
+	mi := &file_service_web_v1_web_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -422,7 +636,7 @@ func (x *WebImage) String() string {
 func (*WebImage) ProtoMessage() {}
 
 func (x *WebImage) ProtoReflect() protoreflect.Message {
-	mi := &file_service_web_v1_web_proto_msgTypes[7]
+	mi := &file_service_web_v1_web_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -435,7 +649,7 @@ func (x *WebImage) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WebImage.ProtoReflect.Descriptor instead.
 func (*WebImage) Descriptor() ([]byte, []int) {
-	return file_service_web_v1_web_proto_rawDescGZIP(), []int{7}
+	return file_service_web_v1_web_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *WebImage) GetTitle() string {
@@ -492,7 +706,23 @@ const file_service_web_v1_web_proto_rawDesc = "" +
 	"\x05query\x18\x01 \x01(\tB!\x8a\xb5\x18\x19Images to find on the web\x90\xb5\x18\x01R\x05query\x125\n" +
 	"\x05limit\x18\x02 \x01(\x03B\x1f\x8a\xb5\x18\x1bMaximum results, default 24R\x05limit\"C\n" +
 	"\x0eImagesResponse\x121\n" +
-	"\x05items\x18\x01 \x03(\v2\x1b.mu.service.web.v1.WebImageR\x05items\"u\n" +
+	"\x05items\x18\x01 \x03(\v2\x1b.mu.service.web.v1.WebImageR\x05items\"}\n" +
+	"\x03Job\x12\x18\n" +
+	"\acompany\x18\x01 \x01(\tR\acompany\x12\x14\n" +
+	"\x05title\x18\x02 \x01(\tR\x05title\x12\x1a\n" +
+	"\blocation\x18\x03 \x01(\tR\blocation\x12\x10\n" +
+	"\x03url\x18\x04 \x01(\tR\x03url\x12\x18\n" +
+	"\aupdated\x18\x05 \x01(\tR\aupdated\"\xbd\x01\n" +
+	"\vJobsRequest\x12E\n" +
+	"\x04role\x18\x01 \x01(\tB1\x8a\xb5\x18-Comma-separated alternatives in the job titleR\x04role\x129\n" +
+	"\blocation\x18\x02 \x01(\tB\x1d\x8a\xb5\x18\x19Comma-separated locationsR\blocation\x12\x16\n" +
+	"\x06offset\x18\x03 \x01(\x03R\x06offset\x12\x14\n" +
+	"\x05limit\x18\x04 \x01(\x03R\x05limit\"\x84\x01\n" +
+	"\fJobsResponse\x12,\n" +
+	"\x05items\x18\x01 \x03(\v2\x16.mu.service.web.v1.JobR\x05items\x12\x14\n" +
+	"\x05total\x18\x02 \x01(\x03R\x05total\x12\x16\n" +
+	"\x06boards\x18\x03 \x01(\x03R\x06boards\x12\x18\n" +
+	"\achecked\x18\x04 \x01(\tR\achecked\"u\n" +
 	"\rSearchRequest\x12*\n" +
 	"\x05query\x18\x01 \x01(\tB\x14\x8a\xb5\x18\fSearch query\x90\xb5\x18\x01R\x05query\x128\n" +
 	"\x05limit\x18\x02 \x01(\x03B\"\x8a\xb5\x18\x1eOptional max number of resultsR\x05limit\"|\n" +
@@ -506,10 +736,11 @@ const file_service_web_v1_web_proto_rawDesc = "" +
 	"\n" +
 	"source_url\x18\x04 \x01(\tR\n" +
 	"source_url\x12\x16\n" +
-	"\x06source\x18\x05 \x01(\tR\x06source2\xef\x01\n" +
+	"\x06source\x18\x05 \x01(\tR\x06source2\xb8\x02\n" +
 	"\x03Web\x12J\n" +
 	"\x05Fetch\x12\x1f.mu.service.web.v1.FetchRequest\x1a .mu.service.web.v1.FetchResponse\x12M\n" +
-	"\x06Images\x12 .mu.service.web.v1.ImagesRequest\x1a!.mu.service.web.v1.ImagesResponse\x12M\n" +
+	"\x06Images\x12 .mu.service.web.v1.ImagesRequest\x1a!.mu.service.web.v1.ImagesResponse\x12G\n" +
+	"\x04Jobs\x12\x1e.mu.service.web.v1.JobsRequest\x1a\x1f.mu.service.web.v1.JobsResponse\x12M\n" +
 	"\x06Search\x12 .mu.service.web.v1.SearchRequest\x1a!.mu.service.web.v1.SearchResponseBG\n" +
 	"$mu.micro.client.proto.service.web.v1P\x01Z\x1dmu/proto/service/web/v1;webv1b\x06proto3"
 
@@ -525,31 +756,37 @@ func file_service_web_v1_web_proto_rawDescGZIP() []byte {
 	return file_service_web_v1_web_proto_rawDescData
 }
 
-var file_service_web_v1_web_proto_msgTypes = make([]protoimpl.MessageInfo, 8)
+var file_service_web_v1_web_proto_msgTypes = make([]protoimpl.MessageInfo, 11)
 var file_service_web_v1_web_proto_goTypes = []any{
 	(*BraveResult)(nil),    // 0: mu.service.web.v1.BraveResult
 	(*FetchRequest)(nil),   // 1: mu.service.web.v1.FetchRequest
 	(*FetchResponse)(nil),  // 2: mu.service.web.v1.FetchResponse
 	(*ImagesRequest)(nil),  // 3: mu.service.web.v1.ImagesRequest
 	(*ImagesResponse)(nil), // 4: mu.service.web.v1.ImagesResponse
-	(*SearchRequest)(nil),  // 5: mu.service.web.v1.SearchRequest
-	(*SearchResponse)(nil), // 6: mu.service.web.v1.SearchResponse
-	(*WebImage)(nil),       // 7: mu.service.web.v1.WebImage
+	(*Job)(nil),            // 5: mu.service.web.v1.Job
+	(*JobsRequest)(nil),    // 6: mu.service.web.v1.JobsRequest
+	(*JobsResponse)(nil),   // 7: mu.service.web.v1.JobsResponse
+	(*SearchRequest)(nil),  // 8: mu.service.web.v1.SearchRequest
+	(*SearchResponse)(nil), // 9: mu.service.web.v1.SearchResponse
+	(*WebImage)(nil),       // 10: mu.service.web.v1.WebImage
 }
 var file_service_web_v1_web_proto_depIdxs = []int32{
-	7, // 0: mu.service.web.v1.ImagesResponse.items:type_name -> mu.service.web.v1.WebImage
-	0, // 1: mu.service.web.v1.SearchResponse.items:type_name -> mu.service.web.v1.BraveResult
-	1, // 2: mu.service.web.v1.Web.Fetch:input_type -> mu.service.web.v1.FetchRequest
-	3, // 3: mu.service.web.v1.Web.Images:input_type -> mu.service.web.v1.ImagesRequest
-	5, // 4: mu.service.web.v1.Web.Search:input_type -> mu.service.web.v1.SearchRequest
-	2, // 5: mu.service.web.v1.Web.Fetch:output_type -> mu.service.web.v1.FetchResponse
-	4, // 6: mu.service.web.v1.Web.Images:output_type -> mu.service.web.v1.ImagesResponse
-	6, // 7: mu.service.web.v1.Web.Search:output_type -> mu.service.web.v1.SearchResponse
-	5, // [5:8] is the sub-list for method output_type
-	2, // [2:5] is the sub-list for method input_type
-	2, // [2:2] is the sub-list for extension type_name
-	2, // [2:2] is the sub-list for extension extendee
-	0, // [0:2] is the sub-list for field type_name
+	10, // 0: mu.service.web.v1.ImagesResponse.items:type_name -> mu.service.web.v1.WebImage
+	5,  // 1: mu.service.web.v1.JobsResponse.items:type_name -> mu.service.web.v1.Job
+	0,  // 2: mu.service.web.v1.SearchResponse.items:type_name -> mu.service.web.v1.BraveResult
+	1,  // 3: mu.service.web.v1.Web.Fetch:input_type -> mu.service.web.v1.FetchRequest
+	3,  // 4: mu.service.web.v1.Web.Images:input_type -> mu.service.web.v1.ImagesRequest
+	6,  // 5: mu.service.web.v1.Web.Jobs:input_type -> mu.service.web.v1.JobsRequest
+	8,  // 6: mu.service.web.v1.Web.Search:input_type -> mu.service.web.v1.SearchRequest
+	2,  // 7: mu.service.web.v1.Web.Fetch:output_type -> mu.service.web.v1.FetchResponse
+	4,  // 8: mu.service.web.v1.Web.Images:output_type -> mu.service.web.v1.ImagesResponse
+	7,  // 9: mu.service.web.v1.Web.Jobs:output_type -> mu.service.web.v1.JobsResponse
+	9,  // 10: mu.service.web.v1.Web.Search:output_type -> mu.service.web.v1.SearchResponse
+	7,  // [7:11] is the sub-list for method output_type
+	3,  // [3:7] is the sub-list for method input_type
+	3,  // [3:3] is the sub-list for extension type_name
+	3,  // [3:3] is the sub-list for extension extendee
+	0,  // [0:3] is the sub-list for field type_name
 }
 
 func init() { file_service_web_v1_web_proto_init() }
@@ -563,7 +800,7 @@ func file_service_web_v1_web_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_service_web_v1_web_proto_rawDesc), len(file_service_web_v1_web_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   8,
+			NumMessages:   11,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

@@ -94,3 +94,10 @@ func TestPendingStudioDraftAndApproval(t *testing.T) {
 		t.Fatal("approval", err)
 	}
 }
+
+func TestProjectInterfaceFacts(t *testing.T) {
+	doc := `<title>Scout</title><button>Saved</button><script>const secret="not a label";mu.service('web','Jobs',{})</script>`
+	if interfaceLabels(doc) != "Scout | Saved" || strings.Join(serviceRefs(doc), ",") != "web.jobs" {
+		t.Fatal(interfaceLabels(doc), serviceRefs(doc))
+	}
+}
