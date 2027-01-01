@@ -1,6 +1,7 @@
 package studio
 
 import (
+	"fmt"
 	"html"
 	"mu/agent"
 	"mu/internal/app"
@@ -31,7 +32,8 @@ func decisions(item apps.SavedApp, admin bool, csrf string, checks []string) str
 	link := "/apps/" + html.EscapeString(url.PathEscape(item.Slug))
 	pending := item.Visibility == "Pending review"
 	slug := `<input type="hidden" name="slug" value="` + html.EscapeString(item.Slug) + `">`
-	b.WriteString(`<section class="record-card section-stack"><h2>` + html.EscapeString(item.Name) + `</h2><p>` + html.EscapeString(item.Visibility+" · "+item.Pricing) + `</p><p>` + html.EscapeString(item.Description) + `</p><div class="form-actions"><a target="_blank" rel="noopener" href="` + link + `">Preview</a>`)
+	b.WriteString(`<section class="record-card section-stack"><div class="form-actions"><img width="48" height="48" alt="" src="` + link + `/icon.svg"><h2 class="grow">` + html.EscapeString(item.Name) + `</h2><a class="btn" target="_blank" rel="noopener" href="` + link + `">Preview app</a></div><p>` + html.EscapeString(item.Visibility+" · "+item.Pricing) + `</p><p>` + html.EscapeString(item.Description) + `</p>`)
+	fmt.Fprintf(&b, `<p class="text-muted text-sm">Opens by others: %d · Credits earned: %d</p><div class="form-actions">`, item.Launches, item.Earnings)
 	if admin && item.ReleaseToken != "" {
 		label := "Publish"
 		if pending {

@@ -388,5 +388,5 @@ func ProjectComposer(owner, slug, name string) string {
 	}
 	path := Path(owner, "")
 	form := commandForm(owner, "", t.ID, "Micro", path, "Ask about "+name+" or describe a change…", `<span aria-hidden="true">↑</span>`, true)
-	return `<section class="record-card" data-home-prompt><div class="conversation is-active home-ask"><div class="home-exchange"><div><div id="responses" role="log" aria-label="Project conversation"></div><div class="home-exchange-actions"><button type="button" data-dismiss-answer aria-label="Dismiss answer">×</button></div></div></div>` + form + `<a href="` + html.EscapeString(path+"?session="+t.ID) + `">Full conversation</a></div></section>`
+	return `<section class="record-card section-stack" data-home-prompt><div class="form-actions"><h2 class="grow">Project chat</h2><a href="` + html.EscapeString(path+"?session="+t.ID) + `">Full conversation</a></div><div class="conversation is-active home-ask"><div class="home-exchange"><div><div id="responses" role="log" aria-label="Project conversation"></div><div class="home-exchange-actions"><button type="button" data-dismiss-answer aria-label="Dismiss answer">×</button></div></div></div>` + form + `</div></section>`
 }

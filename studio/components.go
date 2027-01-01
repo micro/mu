@@ -71,13 +71,18 @@ func components(owner string, item apps.SavedApp, csrf string) string {
 		return "<p>Project components unavailable.</p>"
 	}
 	var links, options strings.Builder
+	hasAutomation := false
 	for _, p := range choices {
 		checked := ""
 		if selected[p.key] {
 			checked = " checked"
+			hasAutomation = hasAutomation || strings.HasPrefix(p.key, "agent/") || strings.HasPrefix(p.key, "workflow/")
 			links.WriteString(`<p><a href="` + html.EscapeString(p.href) + `">` + html.EscapeString(p.name) + `</a></p>`)
 		}
 		options.WriteString(`<label class="check-label"><input type="checkbox" name="part" value="` + html.EscapeString(p.key) + `"` + checked + `>` + html.EscapeString(p.name) + `</label>`)
+	}
+	if !hasAutomation {
+		links.WriteString(`<p class="text-muted">No agents or workflows linked to this project.</p>`)
 	}
 	return `<section class="record-card"><h2>Components</h2><p>App · ` + html.EscapeString(item.Name) + `</p>` + links.String() + `<details><summary>Link components</summary><p>Links do not grant access or run workflows.</p><form class="form" method="post" action="/studio?view=components">` + csrf + `<input type="hidden" name="slug" value="` + html.EscapeString(item.Slug) + `">` + options.String() + `<button>Save links</button></form></details></section>`
 }

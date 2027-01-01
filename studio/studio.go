@@ -324,7 +324,7 @@ func projectList(items []apps.SavedApp, review bool) string {
 	return `<section class="record-card" id="my-apps"><h2>Projects</h2>` + rows.String() + `</section>`
 }
 func projectRow(item apps.SavedApp) string {
-	label := "Open"
+	label := "View project"
 	summary := item.Visibility
 	if item.Visibility == "Pending review" {
 		label = "Review"
@@ -345,7 +345,7 @@ func projectRow(item apps.SavedApp) string {
 	if !item.Updated.IsZero() {
 		summary += " · Updated " + app.TimeAgo(item.Updated)
 	}
-	return `<a class="reading-row" href="/studio?view=review&amp;slug=` + html.EscapeString(url.QueryEscape(item.Slug)) + `"><img width="36" height="36" alt="" src="/apps/` + html.EscapeString(url.PathEscape(item.Slug)) + `/icon.svg?v=` + strconv.FormatInt(item.Updated.Unix(), 10) + `"><span class="grow"><span class="record-title">` + html.EscapeString(item.Name) + `</span><br><span class="text-muted text-sm">` + html.EscapeString(summary) + `</span></span><span>` + label + `</span></a>`
+	return `<div class="reading-row"><a class="grow form-actions" href="/studio?view=review&amp;slug=` + html.EscapeString(url.QueryEscape(item.Slug)) + `"><img width="36" height="36" alt="" src="/apps/` + html.EscapeString(url.PathEscape(item.Slug)) + `/icon.svg?v=` + strconv.FormatInt(item.Updated.Unix(), 10) + `"><span class="grow"><span class="record-title">` + html.EscapeString(item.Name) + `</span><br><span class="text-muted text-sm">` + html.EscapeString(summary) + `</span></span><span>` + label + `</span></a><a class="btn" href="/apps/` + html.EscapeString(url.PathEscape(item.Slug)) + `" target="_blank" rel="noopener">Preview app</a></div>`
 }
 
 func pilotStatus(r *http.Request, owner string) string {
@@ -403,11 +403,20 @@ func buildTitle(prompt string) string {
 
 func catalogue() string {
 	var b strings.Builder
-	b.WriteString(`<section class="record-card"><h2>XYZ catalogue</h2><p>Explore project definitions and reuse their briefs, agents and workflows.</p>`)
-	for _, name := range []string{"Scout", "Reel", "Brief", "Wave", "Pulse", "Circles", "Town"} {
+	b.WriteString(`<section class="record-card"><h2>XYZ catalogue</h2><p>Choose a template to edit its app description before generating. Agents and workflows are listed in the source and are not installed.</p>`)
+	for _, template := range []struct{ name, icon, description string }{
+		{"Scout", "🔎", "Find jobs and save a shortlist"},
+		{"Reel", "🎬", "Curate a video selection"},
+		{"Brief", "📰", "Publish a news digest"},
+		{"Wave", "🎧", "Programme a listening queue"},
+		{"Pulse", "💬", "Browse social posts"},
+		{"Circles", "👥", "Organise groups and events"},
+		{"Town", "📍", "Explore local news and places"},
+	} {
+		name := template.name
 		slug := strings.ToLower(name)
-		b.WriteString(`<div class="reading-row"><a class="grow" href="https://github.com/micro/xyz/tree/main/` + slug + `">` + name + ` ↗</a>`)
-		b.WriteString(`<a href="/studio?view=new-app&amp;starter=` + slug + `">Use brief</a></div>`)
+		b.WriteString(`<div class="reading-row"><span aria-hidden="true">` + template.icon + `</span><div class="grow"><a href="https://github.com/micro/xyz/tree/main/` + slug + `">` + name + ` ↗</a><p class="text-muted text-sm">` + template.description + `</p></div>`)
+		b.WriteString(`<a href="/studio?view=new-app&amp;starter=` + slug + `">Use template</a></div>`)
 	}
 	return b.String() + `<p><a href="/apps/-/catalog">Browse installable apps</a></p></section>`
 }
