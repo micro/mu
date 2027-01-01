@@ -246,7 +246,7 @@ func tabs(active string) string {
 
 func appActions(active string) string {
 	if active == "apps" {
-		return app.ActionLink("/studio?view=new-app", "Create")
+		return `<div class="form-actions">` + app.ActionLink("/studio?view=new-app", "Create") + `</div>`
 	}
 	return ""
 }
