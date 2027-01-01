@@ -178,6 +178,7 @@ const appShimJS = `<script>
     }
   }
   window.mu={
+    locate:function(){return ask('location.once',{})},
     mapTile:function(z,x,y,style){return ask('maps.tile',{z:z,x:x,y:y,style:style||'world'})},
     agents:catalogue('agent'),workflows:catalogue('workflow'),
     pay:{open:function(key,request){return ask('pay.open',{key:key,request:request||''})}},
@@ -611,6 +612,22 @@ func appBridgeJS(slug string, owner ...string) string {
     // Read grants are scoped to a service method; writes still require approval.
     var agentOp=op==='agent'||op==='agent.stream';
     if(csrf()!==pageCSRF){revokeAgent();reply(target,m.id,null,'Your sign-in changed. Reload this app before continuing.');return;}
+    if(op==='location.once'){
+      function sameViewer(){return connection===requestConnection&&csrf()===requestCSRF&&accessGeneration===requestGeneration}
+      if(!navigator.geolocation){reply(target,m.id,null,'Location unavailable');return;}
+      var shared=await requestPermission(m.id,'Share your location with '+SLUG+'?',
+        'This app will receive your current latitude and longitude once.','Current location','Share once');
+      if(!shared||!sameViewer()){reply(target,m.id,null,'Location declined');return;}
+      try{
+        navigator.geolocation.getCurrentPosition(function(p){
+          if(!sameViewer()){reply(target,m.id,null,'Permission changed');return;}
+          reply(target,m.id,{lat:p.coords.latitude,lon:p.coords.longitude},null);
+        },function(e){
+          reply(target,m.id,null,e.code===1?'Location denied':e.code===3?'Location timed out':'Location unavailable');
+        },{timeout:10000});
+      }catch(err){reply(target,m.id,null,'Location unavailable');}
+      return;
+    }
     if(op==='maps.tile'){
       await loadMapTile(m,target,args,requestConnection,requestGeneration,requestCSRF);
       return;

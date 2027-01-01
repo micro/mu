@@ -29,6 +29,7 @@ func featuredApps(items []apps.Listing) string {
 	var b strings.Builder
 	b.WriteString(`<style>
 .mu-picks{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:12px}
+.mu-picks + .app-directory-form{margin-block-start:var(--section-gap,20px)}
 .mu-picks .mu-feature{grid-row:span 2}
 .mu-picks a:only-child{grid-column:1/-1}
 .mu-pick{display:flex;align-items:center;gap:12px;padding:16px;background:#103e3e;border-radius:16px;color:white!important;text-decoration:none;overflow-wrap:anywhere}
