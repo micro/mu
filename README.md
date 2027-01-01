@@ -1,6 +1,6 @@
 # Mu
 
-**Run your own AI workspace.**
+**Run your own AI workspace and [personal AI factory](#personal-ai-factory).**
 
 Mu powers [Micro](https://micro.mu). [Run it locally](#run-locally) or [install it on your server](docs/INSTALL.md) to host accounts, services, apps and agents.
 
@@ -52,6 +52,19 @@ mu tools
 ```
 
 <a id="build-on-micro"></a>
+
+## Personal AI factory
+
+Mu gives you a place to build, run and improve software on your own server. Services supply capabilities. Studio manages creation and release. The maker can be Studio’s app builder, a developer or a connected coding assistant.
+
+A project groups the parts needed for one outcome. For example, [Scout](https://github.com/micro/xyz/tree/main/scout) helps someone find a team to approach.
+
+1. **Define the outcome.** Write a short project README and describe a successful visit. Add app, agent and workflow definitions only where needed.
+2. **Build a draft.** Give the brief to a maker. Reuse services and the app SDK. Scout reads news and keeps each reader’s shortlist in scoped storage.
+3. **Check the result.** Preview the draft and test the journey. In the XYZ checkout, run `python review.py` with Playwright and Chromium installed. Studio review runs on XYZ pull requests. Check live permissions and data separately.
+4. **Release and improve.** Review the exact revision before publishing. Record decisions beside the project and turn defects into regression tests. Fork an existing app with `apps_fork` for an independent draft. To reuse a whole project, copy its definitions and tests, review permissions and set up any schedules separately.
+
+**Automation boundary.** Studio’s Projects view lists apps. XYZ directories group the wider project by convention. A ticket or Markdown file alone does not start a build, grant access or activate a workflow. Today a person or connected assistant initiates the work. Reuse comes from source, instructions and tests that the maker reads.
 
 ## Build on Mu
 
