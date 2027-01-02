@@ -79,7 +79,7 @@ func (f *forecastTransport) RoundTrip(r *http.Request) (*http.Response, error) {
 	if r.URL.Query().Get("latitude") != "51.738000" || r.URL.Query().Get("longitude") != "-0.412000" {
 		return nil, fmt.Errorf("unexpected forecast location")
 	}
-	body := `{"timezone":"UTC","current":{"temperature_2m":13.8,"weather_code":0}}`
+	body := `{"timezone":"UTC","current":{"temperature_2m":13.8,"weather_code":0},"daily":{"time":["2027-01-02"]}}`
 	return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(body)), Header: make(http.Header)}, nil
 }
 

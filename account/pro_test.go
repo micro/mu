@@ -8,6 +8,7 @@ import (
 )
 
 func TestProSignupDestination(t *testing.T) {
+	t.Setenv("MU_PUBLIC_HOME", "full")
 	t.Setenv("STRIPE_SECRET_KEY", "test")
 	t.Setenv("STRIPE_WEBHOOK_SECRET", "test")
 	t.Setenv("SUBSCRIPTION_CENTS", "")

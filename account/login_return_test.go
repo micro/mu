@@ -9,6 +9,7 @@ import (
 )
 
 func TestLoginCarriesBlogReturnThroughMethods(t *testing.T) {
+	t.Setenv("MU_PUBLIC_HOME", "full")
 	t.Setenv("GOOGLE_CLIENT_ID", "test")
 	t.Setenv("GOOGLE_CLIENT_SECRET", "test")
 	const destination = "/blog?view=archive&page=2"
@@ -36,5 +37,26 @@ func TestLoginCarriesBlogReturnThroughMethods(t *testing.T) {
 		if w.Code != 302 || w.Header().Get("Location") != tc.want {
 			t.Fatalf("login returned %d %q", w.Code, w.Header().Get("Location"))
 		}
+	}
+}
+
+func TestPersonalLogin(t *testing.T) {
+	t.Setenv("MU_PUBLIC_HOME", "false")
+	t.Setenv("MU_DOMAIN", "micro.mu")
+	w := httptest.NewRecorder()
+	Login(w, httptest.NewRequest("GET", "/login", nil))
+	body := w.Body.String()
+	if !strings.Contains(body, `name="secret"`) || strings.Contains(body, "/signup") || strings.Contains(body, "Site information") {
+		t.Fatal("expected standalone login")
+	}
+	for _, method := range []string{"GET", "POST"} {
+		w = httptest.NewRecorder()
+		Signup(w, httptest.NewRequest(method, "/signup", nil))
+		if w.Code != 303 || w.Header().Get("Location") != "/login" {
+			t.Fatal("open registration on personal installation")
+		}
+	}
+	if findOrCreateGoogleAccount(&googleUser{Email: "unknown-personal@example.test"}) != nil {
+		t.Fatal("provisioned a new account")
 	}
 }

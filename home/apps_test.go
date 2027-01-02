@@ -110,6 +110,7 @@ func TestHomeAppAndLibraryViews(t *testing.T) {
 }
 
 func TestHomeAppDiscovery(t *testing.T) {
+	t.Setenv("MU_PUBLIC_HOME", "full")
 	t.Setenv("HOME", t.TempDir())
 	const owner = "discovery-owner"
 	auth.SetAccountForTest(&auth.Account{ID: owner, Approved: true})

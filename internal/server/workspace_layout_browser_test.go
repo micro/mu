@@ -52,6 +52,7 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 	}
 	t.Setenv("HOME", t.TempDir())
 	t.Setenv("MU_CATALOGUE_DIR", "")
+	t.Setenv("MU_PUBLIC_HOME", "full") // Includes the public reference footer.
 	t.Setenv("X402_PAY_TO", "0x"+strings.Repeat("c", 40))
 	const owner = "workspace_ui_fixture"
 	payment.RecordSettlement(&payment.PaymentRequirements{Network: "eip155:8453", PayTo: "0x2222222222222222222222222222222222222222", Asset: "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913", Amount: "10000"}, payment.Receipt{Operation: "weather", Tool: "weather_forecast", Host: "m3o.example", Path: "/api/v1/weather/forecast", Transaction: "0x" + strings.Repeat("a", 64), Payer: "0x" + strings.Repeat("b", 40), DiscoverySource: "agentic.market", DiscoveryVia: "router.example, client.example", DiscoveryMethod: "extension"})
@@ -441,7 +442,7 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 			}
 			if route == "/studio" || route == "/studio?view=new-app" || route == "/studio?view=apps" || route == "/studio?view=builds" || route == "/studio?view=payments" || strings.HasPrefix(route, "/studio?view=sales") {
 				var ok bool
-				expr := `(()=>{const main=document.querySelector('main');return [...main.querySelectorAll('nav[aria-label="Studio views"] a')].map(a=>a.textContent).join(' ')==='Projects Review Catalogue' && !!main.querySelector('nav[aria-label="Studio views"] a[href="/studio"][aria-current="page"]') && (['?view=sales','?view=payments'].includes(location.search)?[...main.querySelectorAll('nav[aria-label="Publish settings"] a')].map(a=>a.textContent).join('|')==='Settings|Payments' && main.textContent.includes('Sales and payouts')===location.search.includes('view=payments'):(location.search===''?!!main.querySelector('a[href="/studio?view=sales"]'):!!main.querySelector('a[href="/studio"]')))})()`
+				expr := `(()=>{const main=document.querySelector('main');return [...main.querySelectorAll('nav[aria-label="Studio views"] a')].map(a=>a.textContent).join(' ')==='Projects Review Catalogue' && !!main.querySelector('nav[aria-label="Studio views"] a[href="/studio"][aria-current="page"]') && (['?view=sales','?view=payments'].includes(location.search)?[...main.querySelectorAll('nav[aria-label="Publish settings"] a')].map(a=>a.textContent).join('|')==='Settings|Payments' && main.textContent.includes('Sales and payouts')===location.search.includes('view=payments'):(location.search===''?['?view=sales','?type=agents','?type=workflows'].every(q=>main.querySelector('details a[href="/studio'+q+'"]')):!!main.querySelector('a[href="/studio"]')))})()`
 				if err := chromedp.Run(ctx, chromedp.Evaluate(expr, &ok)); err != nil || !ok {
 					t.Fatalf("Studio app management on %s at %dpx: %v", route, width, err)
 				}
@@ -466,7 +467,7 @@ func TestWorkspaceLayoutBrowser(t *testing.T) {
 			}
 			if route == "/studio?view=agents" || route == "/studio?view=workflows" {
 				var ok bool
-				expr := `!!document.querySelector('main nav[aria-label="Studio views"] a[aria-current="page"][href="/studio'+location.search.replace("?view=","?type=")+'"]') && `
+				expr := `!!document.querySelector('main nav[aria-label="Studio views"] a[aria-current="page"][href="/studio"]') && `
 				if route == "/studio?view=agents" {
 					expr += `document.querySelector('main').textContent.includes('My agents') && !!document.querySelector('main .card-grid') && !!document.querySelector('main a[href="/studio?view=agents&new=1"]') && !document.querySelector('main form[name=services], main input[name=services]')`
 				} else {

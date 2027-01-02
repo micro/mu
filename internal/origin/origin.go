@@ -112,3 +112,17 @@ func SameOrigin(r *http.Request) bool {
 	}
 	return u.Scheme == expectedScheme && strings.EqualFold(u.Host, host)
 }
+
+// PublicHome is an operator choice. Never infer registration policy from
+// the incoming Host or forwarding headers. The separate x402 host has its
+// own registration and payment handlers.
+func PublicHome() bool {
+	switch strings.ToLower(strings.TrimSpace(settings.Get("MU_PUBLIC_HOME"))) {
+	case "true", "1", "yes", "full":
+		return true
+	case "":
+		return strings.EqualFold(hostname(Self()), "micro.mu")
+	default:
+		return false
+	}
+}

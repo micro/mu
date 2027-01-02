@@ -15,6 +15,7 @@ import (
 )
 
 func TestLandingHomeAndLegacyConversationRoutes(t *testing.T) {
+	t.Setenv("MU_PUBLIC_HOME", "full")
 	t.Setenv("HOME", t.TempDir())
 	owner := "landing-route-owner"
 	auth.SetAccountForTest(&auth.Account{ID: owner, Approved: true})
@@ -67,6 +68,7 @@ func TestLandingHomeAndLegacyConversationRoutes(t *testing.T) {
 }
 
 func TestPublicStartPageMatchesAcrossInstallations(t *testing.T) {
+	t.Setenv("MU_PUBLIC_HOME", "full")
 	t.Setenv("HOME", t.TempDir())
 	for _, tc := range []struct {
 		domain, setting string
@@ -106,6 +108,7 @@ func TestPublicStartPageMatchesAcrossInstallations(t *testing.T) {
 }
 
 func TestPublicLandingAppJourney(t *testing.T) {
+	t.Setenv("MU_PUBLIC_HOME", "full")
 	t.Setenv("HOME", t.TempDir())
 	const owner, slug = "landing-app-author", "landing-test-shopping-list"
 	auth.SetAccountForTest(&auth.Account{ID: owner, Approved: true})
@@ -167,6 +170,7 @@ func TestRootProtocolDispatch(t *testing.T) {
 }
 
 func TestHostedWorkspaceEntryPoints(t *testing.T) {
+	t.Setenv("MU_PUBLIC_HOME", "full")
 	t.Setenv("HOME", t.TempDir())
 	// Set the guest assistant policy independently of the public Host fixture.
 	// Configuring the canonical hosted domain would also enable moderation for
@@ -266,6 +270,7 @@ func TestHostedWorkspaceBehindReverseProxy(t *testing.T) {
 }
 
 func TestPublicHomeSharingMetadata(t *testing.T) {
+	t.Setenv("MU_PUBLIC_HOME", "full")
 	t.Setenv("HOME", t.TempDir())
 	t.Setenv("MU_DOMAIN", "example.test")
 	for _, tc := range []struct {
@@ -300,6 +305,7 @@ func TestPublicHomeSharingMetadata(t *testing.T) {
 }
 
 func TestPublicPageIntroductions(t *testing.T) {
+	t.Setenv("MU_PUBLIC_HOME", "full")
 	for path, handler := range map[string]http.HandlerFunc{
 		"/about": site.AboutHandler, "/developers": site.DevelopersHandler, "/pricing": site.PricingHandler, "/privacy": site.PrivacyHandler, "/status": app.StatusHandler,
 		"/": IndexHandler, "/?view=feed": IndexHandler, "/?view=apps": IndexHandler, "/?view=studio": IndexHandler, "/?view=kids": IndexHandler,
@@ -322,5 +328,55 @@ func TestPublicPageIntroductions(t *testing.T) {
 				t.Fatal("unexpected footer")
 			}
 		})
+	}
+}
+
+func TestPersonalHome(t *testing.T) {
+	t.Setenv("MU_DOMAIN", "personal.example")
+	t.Setenv("MU_PUBLIC_HOME", "")
+	t.Setenv("MU_PUBLIC_DEMO", "true")
+	for _, path := range []string{"/", "/?view=apps", "/?view=live", "/?view=feed"} {
+		r := httptest.NewRequest("GET", "https://micro.mu"+path, nil)
+		r.Header.Set("X-Forwarded-Host", "micro.mu")
+		w := httptest.NewRecorder()
+		IndexHandler(w, r)
+		if w.Code != 303 || !strings.HasPrefix(w.Header().Get("Location"), "/login") || !strings.Contains(w.Header().Get("Cache-Control"), "no-store") {
+			t.Fatalf("%s: %d %v", path, w.Code, w.Header())
+		}
+	}
+	w := httptest.NewRecorder()
+	IndexHandler(w, httptest.NewRequest("POST", "/", nil))
+	if w.Code != 403 {
+		t.Fatal("personal root accepted anonymous prompt")
+	}
+	const owner = "personal-home-owner"
+	auth.SetAccountForTest(&auth.Account{ID: owner, Approved: true})
+	defer auth.RemoveAccountForTest(owner)
+	session, err := auth.CreateSession(owner)
+	if err != nil {
+		t.Fatal(err)
+	}
+	r := httptest.NewRequest("GET", "/", nil)
+	r.AddCookie(&http.Cookie{Name: "session", Value: session.Token})
+	w = httptest.NewRecorder()
+	IndexHandler(w, r)
+	if w.Header().Get("Location") != "/home" {
+		t.Fatalf("signed-in: %v", w.Header())
+	}
+}
+func TestCompactPublicHome(t *testing.T) {
+	t.Setenv("MU_DOMAIN", "example.test")
+	t.Setenv("MU_PUBLIC_HOME", "true")
+	t.Setenv("MU_PUBLIC_DEMO", "true")
+	w := httptest.NewRecorder()
+	IndexHandler(w, httptest.NewRequest("GET", "/", nil))
+	body := w.Body.String()
+	if w.Code != 200 || !strings.Contains(body, "data-demo-form") || !strings.Contains(body, `href="/signup"`) {
+		t.Fatal("missing public controls")
+	}
+	for _, id := range []string{"guest-services", "guest-apps", "guest-live", "guest-recent", "guest-showcase"} {
+		if strings.Contains(body, `id="`+id+`"`) {
+			t.Errorf("unexpected %s", id)
+		}
 	}
 }

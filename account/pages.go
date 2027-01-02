@@ -46,7 +46,7 @@ var LoginTemplate = `
 	  <p class="text-muted">or</p>
 	  <button onclick="loginWithPasskey()">Login with Passkey</button>
 	</div>
-	<p class="text-center mt-5"><a href="/signup">Sign up</a> if you don't have an account</p>
+	%s
 
 `
 
@@ -301,11 +301,11 @@ func Signup(w http.ResponseWriter, r *http.Request) {
 	// Each form contains a short-lived captcha and optional referral state.
 	w.Header().Set("Cache-Control", "private, no-store")
 	// Thread the invite code through renders so the hidden field persists.
-	invCode := r.URL.Query().Get("invite")
-	if r.Method == "POST" {
-		if v := r.FormValue("invite"); v != "" {
-			invCode = v
-		}
+	invCode := r.FormValue("invite")
+	personal := !origin.PublicHome()
+	if personal && invCode == "" {
+		http.Redirect(w, r, "/login", http.StatusSeeOther)
+		return
 	}
 	// Keep referral state on this request, never shared between visitors.
 	render := func(errHTML, redirectParam string) string {
@@ -318,15 +318,17 @@ func Signup(w http.ResponseWriter, r *http.Request) {
 		redirectParam = "?redirect=" + url.QueryEscape(to)
 	}
 
-	// Invite codes are optional — if one is provided (referral link),
-	// it's consumed after signup for tracking. Signup works without one.
-	// When INVITE_ONLY=true, a valid code IS required.
+	// Public hosts may also accept referrals without requiring an invitation.
 	if auth.InviteOnly() && invCode == "" {
 		renderRequestInvitePage(w, r, "")
 		return
 	}
-	if auth.InviteOnly() && invCode != "" {
+	if (personal || auth.InviteOnly()) && invCode != "" {
 		if err := auth.ValidateInvite(invCode); err != nil {
+			if personal {
+				http.Redirect(w, r, "/login", http.StatusSeeOther)
+				return
+			}
 			w.Write([]byte(render(fmt.Sprintf(`<p class="text-error">%s</p>`, err.Error()), redirectParam)))
 			return
 		}
