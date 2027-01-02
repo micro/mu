@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	htmlpkg "html"
+	"mu/internal/origin"
 	"mu/x402/billing"
 	"net/http"
 	"net/url"
@@ -171,6 +172,10 @@ func GoogleCallback(w http.ResponseWriter, r *http.Request) {
 
 	acc := findOrCreateGoogleAccount(info)
 	if acc == nil {
+		if !origin.PublicHome() || auth.InviteOnly() {
+			http.Error(w, "Sign in with an existing account or ask the operator for an invitation.", http.StatusForbidden)
+			return
+		}
 		http.Error(w, "Could not create your account", http.StatusInternalServerError)
 		return
 	}
@@ -263,6 +268,9 @@ func findOrCreateGoogleAccount(info *googleUser) *auth.Account {
 	email := strings.ToLower(strings.TrimSpace(info.Email))
 	if acc, err := auth.AccountByEmail(email); err == nil && acc != nil {
 		return acc
+	}
+	if !origin.PublicHome() || auth.InviteOnly() {
+		return nil
 	}
 	id := uniqueUsernameFromEmail(email)
 	name := strings.TrimSpace(info.Name)
@@ -376,9 +384,12 @@ func googleButtonHTML(text string) string {
 // loginPage renders the login template with the Google button above the form,
 // when Google sign-in is configured.
 func loginPage(redirectParam, errHTML string) string {
-	// A template slot, not a replace on the heading — see renderSignupTo.
+	signup := ""
+	if origin.PublicHome() {
+		signup = `<p class="text-center mt-5"><a href="/signup">Sign up</a> if you don't have an account</p>`
+	}
 	return app.ConsoleHTML("Log in", fmt.Sprintf(LoginTemplate, redirectParam,
-		googleButtonHTML("Continue with Google"), errHTML), nil)
+		googleButtonHTML("Continue with Google"), errHTML, signup), nil)
 }
 
 func googleSignIn(r *http.Request, acc *auth.Account) string {

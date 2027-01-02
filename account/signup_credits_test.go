@@ -7,6 +7,7 @@ import (
 )
 
 func TestGoogleSignupDoesNotGrantCredits(t *testing.T) {
+	t.Setenv("MU_PUBLIC_HOME", "full")
 	t.Setenv("ADMIN", "operator")
 	t.Setenv("STRIPE_SECRET_KEY", "test")
 	t.Setenv("STRIPE_WEBHOOK_SECRET", "test")

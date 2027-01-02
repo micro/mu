@@ -14,6 +14,7 @@ import (
 	"mu/internal/settings"
 	"mu/service/apps"
 	"mu/service/blog"
+	"mu/service/images"
 	"mu/service/islam"
 	"mu/service/maps"
 	"mu/service/markets"
@@ -48,6 +49,20 @@ func publicDemoEnabled() bool {
 func PublicHandler(w http.ResponseWriter, r *http.Request, hosted bool) {
 	w.Header().Set("Cache-Control", "private, no-store")
 	q := r.URL.Query()
+	if !origin.PublicHome() {
+		if _, acc := auth.TrySession(r); acc == nil {
+			if r.Method != http.MethodGet {
+				app.RespondError(w, http.StatusForbidden, "Sign in to use Micro.")
+				return
+			}
+			login := "/login"
+			if r.URL.RawQuery != "" {
+				login += "?redirect=" + url.QueryEscape("/?"+r.URL.RawQuery)
+			}
+			http.Redirect(w, r, login, http.StatusSeeOther)
+			return
+		}
+	}
 	conversation := q.Get("session") != "" || q.Get("continue") != "" || q.Get("agent") != ""
 	if !conversation && q.Get("view") == "apps" && (r.Method == http.MethodGet || r.Method == http.MethodPost) {
 		_, acc := auth.TrySession(r)
@@ -144,19 +159,26 @@ func publicHubHTML(r *http.Request, view string, demo, hosted bool) string {
 	case "feed":
 		return PublicFeedHTML(news.GetFeed(), blog.LatestPreview(""), guestVideoHTML(video.LatestVideos(2)), markets.PublicPreview(), social.UpdatesPreview())
 	default:
+		if !strings.EqualFold(strings.TrimSpace(settings.Get("MU_PUBLIC_HOME")), "full") {
+			edition, _ := brief.PublicEdition("")
+			image := ""
+			if src, theme, ok := images.Today(); ok && strings.HasPrefix(src, "/images/daily/") {
+				image = `<a class="start-image" href="/images" aria-label="Image of the day"><img src="` + html.EscapeString(src) + `?size=thumb" alt="` + html.EscapeString(theme) + `"></a>`
+			}
+			return publicView("overview", `<div class="page-stack guest-start public-start">`+image+`<div class="section-card guest-ask">`+guestAssistant(demo, edition)+`</div>`+briefCard("guest-today", edition)+`</div>`)
+		}
 		public := apps.Public()
 		return guestStartHTML(PublicTiles(public), demo, studioShowcase(public, hosted))
 	}
 }
 
-func guestStartHTML(tiles string, demo bool, showcase string) string {
-	snap := publicHomeSnapshot("")
+func guestAssistant(demo bool, edition brief.Entry) string {
 	assistant := `<section class="guest-assistant" aria-label="Ask Micro"><div class="form-actions"><a class="btn" href="/login">Login to ask Micro</a></div></section>`
 	if demo {
 		assistant = `<section class="guest-assistant" aria-label="Ask Micro">
 <div class="public-demo">
 <div data-demo-responses role="log" aria-live="polite"></div>
-<form class="composer" action="/" method="post" data-demo-form data-edition="` + snap.Edition.ID() + `">
+<form class="composer" action="/" method="post" data-demo-form data-edition="` + edition.ID() + `">
 <textarea name="prompt" rows="1" maxlength="1000" aria-label="Ask Micro" aria-describedby="guest-demo-caption" placeholder="Ask Micro" required></textarea>
 <button type="submit">Ask</button>
 </form>
@@ -165,6 +187,12 @@ func guestStartHTML(tiles string, demo bool, showcase string) string {
 </div>
 </section>`
 	}
+	return assistant
+}
+
+func guestStartHTML(tiles string, demo bool, showcase string) string {
+	snap := publicHomeSnapshot("")
+	assistant := guestAssistant(demo, snap.Edition)
 	return publicView("overview", `<div class="guest-start guest-workspace"><div class="guest-tools"><div class="section-card guest-ask"><p class="home-summary" data-public-greeting>Hello, how can I help?</p>`+assistant+`</div>`+
 		showcase+snap.recent()+app.PreviewCard("guest-apps", "Apps", "/apps", tiles)+guestServicesHTML()+`</div>`+snap.cards()+`</div>`)
 }

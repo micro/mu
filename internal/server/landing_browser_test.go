@@ -3,6 +3,7 @@ package server
 import (
 	"context"
 	"fmt"
+	"mu/account"
 	"mu/home"
 	"mu/internal/site"
 	"net/http"
@@ -27,6 +28,8 @@ import (
 )
 
 func TestLandingCanvasBrowser(t *testing.T) {
+	t.Run("entry", testHomeEntryBrowser)
+	t.Setenv("MU_PUBLIC_HOME", "full")
 	browser := os.Getenv("CHROME_PATH")
 	if testing.Short() || browser == "" {
 		t.Skip("browser test requires CHROME_PATH")
@@ -381,5 +384,41 @@ func TestLandingCanvasBrowser(t *testing.T) {
 				t.Fatalf("switching Kids activity at %dpx: %v", width, err)
 			}
 		})
+	}
+}
+
+func testHomeEntryBrowser(t *testing.T) {
+	browser := os.Getenv("CHROME_PATH")
+	if testing.Short() || browser == "" {
+		t.Skip("browser test requires CHROME_PATH")
+	}
+	t.Setenv("HOME", t.TempDir())
+	t.Setenv("MU_DOMAIN", "example.test")
+	t.Setenv("MU_PUBLIC_DEMO", "true")
+	mux := http.NewServeMux()
+	mux.HandleFunc("/login", account.Login)
+	mux.HandleFunc("/{$}", IndexHandler)
+	mux.Handle("/", app.Serve())
+	srv := httptest.NewServer(mux)
+	defer srv.Close()
+	alloc, stop := chromedp.NewExecAllocator(context.Background(), append(chromedp.DefaultExecAllocatorOptions[:], chromedp.ExecPath(browser), chromedp.Flag("no-sandbox", true))...)
+	defer stop()
+	ctx, closeBrowser := chromedp.NewContext(alloc)
+	defer closeBrowser()
+	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
+	defer cancel()
+	for _, mode := range []string{"false", "true"} {
+		t.Setenv("MU_PUBLIC_HOME", mode)
+		selector := "form#login input[name=id]"
+		if mode == "true" {
+			selector = ".public-start [data-demo-form] textarea"
+		}
+		for _, width := range []int64{320, 390, 1280} {
+			var ok bool
+			if err := chromedp.Run(ctx, emulation.SetDeviceMetricsOverride(width, 820, 1, width < 700), chromedp.Navigate(srv.URL+"/"), chromedp.WaitVisible(selector, chromedp.ByQuery),
+				chromedp.Evaluate(`document.documentElement.scrollWidth<=innerWidth && (location.pathname==='/login'? !document.querySelector('a[href="/signup"],footer'):!!document.querySelector('.public-start') && !document.querySelector('#guest-apps,#guest-services,#guest-live'))`, &ok)); err != nil || !ok {
+				t.Fatalf("public=%s width=%d: %v", mode, width, err)
+			}
+		}
 	}
 }

@@ -259,7 +259,13 @@ navigation. They do not define the hierarchy of the full runtime.
   Library composes owned notes, documents, apps and files, not build jobs; All
   avoids duplicate actions and each filter links directly to its owning service.
   Listing records does not start an inactive workspace.
-- Signed-out Home uses the same start page on hosted and self-hosted instances:
+- Personal instances direct signed-out visitors to login after first setup.
+  Password registration requires an invitation and Google sign-in can only
+  resume an existing account. Public Home is an operator choice, independent
+  of the incoming Host header and the separately configured x402 site.
+  The compact public page shows the cached daily image and current public
+  Brief when available, plus the assistant or a login link.
+  The full public dashboard remains available with `MU_PUBLIC_HOME=full`:
   Home, Feed, Apps, Studio and Kids tabs above a short introduction for each view. Home shows Micro and its tagline, an optional bounded
   assistant, Recent above Apps, and public activity. Use local browser time for the greeting. Feed owns the public Brief card and its sources. Public information
   services open directly; private resources and paid calls retain their gates.

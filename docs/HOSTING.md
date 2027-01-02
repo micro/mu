@@ -3,6 +3,34 @@
 For an always-on server or your own domain. For a local installation,
 start with [Install](INSTALL.md).
 
+## Private access from another device
+
+For local use bind the web listener to loopback and finish setup on the host.
+
+```sh
+mu --serve --address 127.0.0.1:8080
+```
+
+To use the workspace away from home, install Tailscale on the server and
+your devices, sign into the same tailnet and limit access to the intended
+devices or users. In a second shell on the host run
+
+```sh
+tailscale serve --bg http://127.0.0.1:8080
+tailscale serve status
+```
+
+Follow the HTTPS setup prompt if needed. Open the printed HTTPS URL on
+the other device or enter it as the desktop client's server. Set
+`MU_DOMAIN` to that hostname for links and callbacks and restart Mu.
+Keep Mu login enabled. Use [Serve](https://tailscale.com/docs/features/tailscale-serve)
+for tailnet access. Funnel publishes a service to the internet.
+
+No public DNS or inbound web port forwarding is needed for this path.
+Review other listeners and any existing reverse proxy separately.
+Public webhooks and inbound internet mail need their own reachable endpoints.
+The personal login screen alone does not restrict network access.
+
 ## Production Deployment
 
 ### Using systemd

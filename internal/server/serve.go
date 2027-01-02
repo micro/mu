@@ -9,6 +9,7 @@ package server
 
 import (
 	"context"
+	"mu/internal/origin"
 	"mu/internal/site"
 	host402 "mu/x402"
 	"mu/x402/billing"
@@ -198,7 +199,7 @@ func serve(addr string, initialize func()) {
 					}
 				}
 
-				if auth.ValidateToken(token) != nil && site.AppIntroduction(w, r, isAuthed) {
+				if origin.PublicHome() && auth.ValidateToken(token) != nil && site.AppIntroduction(w, r, isAuthed) {
 					return
 				}
 

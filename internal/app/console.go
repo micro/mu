@@ -3,6 +3,7 @@ package app
 import (
 	"html"
 	"mu/internal/auth"
+	"mu/internal/origin"
 	"mu/internal/service"
 	"net/url"
 	"strings"
@@ -36,6 +37,13 @@ func shellHTML(title, body string, acc *auth.Account, returnTo ...string) string
 		signup += "?redirect=" + url.QueryEscape(here)
 	}
 	links := `<a href="` + html.EscapeString(signup) + `">Signup</a><a href="` + html.EscapeString(login) + `">Login</a>`
+	public := origin.PublicHome()
+	if !public {
+		links = `<a href="` + html.EscapeString(login) + `">Login</a>`
+		if title == "Log in" || title == "Setup" || title == "Sign up" {
+			links = ""
+		}
+	}
 	if acc != nil {
 		trigger = `<button type="button" class="ask-trigger" data-ask-open aria-haspopup="dialog" aria-controls="micro-chat" aria-expanded="false" title="Ask Micro" aria-label="Ask Micro">` + lineIcon("M16 12a4 4 0 1 1-8 0 4 4 0 1 1 8 0M16 8v5.5c0 4.5 6 3.5 6-1.5a10 10 0 1 0-5 8.66") + `</button>`
 		links = `<details class="account-menu"><summary aria-label="Account menu" title="` + html.EscapeString(acc.ID) + `">` + Avatar(acc) + `</summary><div class="account-menu-links">` +
@@ -80,7 +88,7 @@ func shellHTML(title, body string, acc *auth.Account, returnTo ...string) string
 	}
 	// Public discovery and instance reference pages share the same footer.
 	// Workspace screens remain uncluttered.
-	if acc == nil || publicPage {
+	if (public && (acc == nil || publicPage)) || here == "/x402" {
 		footer = `<footer aria-label="Site information">` + strings.ReplaceAll(FooterLinks(), " · ", "") + `</footer>`
 	}
 	brandPath := "/"

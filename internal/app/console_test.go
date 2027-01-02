@@ -7,6 +7,7 @@ import (
 )
 
 func TestAppShellKeepsPublicFooterOutOfSignedInPages(t *testing.T) {
+	t.Setenv("MU_PUBLIC_HOME", "full")
 	for _, path := range []string{"/home", "/docs", "/mail", "/chat", "/sms", "/work"} {
 		page := ConsoleHTML("Page", "<p>Content</p>", &auth.Account{ID: "shell-reader"}, path)
 		if strings.Contains(page, `aria-label="Site information"`) {
@@ -33,6 +34,7 @@ func TestAppShellKeepsPublicFooterOutOfSignedInPages(t *testing.T) {
 }
 
 func TestPublicPagesRetainFooterForSignedInReaders(t *testing.T) {
+	t.Setenv("MU_PUBLIC_HOME", "full")
 	for _, path := range []string{"/", "/about", "/contact", "/pricing", "/privacy", "/status", "/blog", "/blog/post?id=123"} {
 		page := ConsoleHTML("Public page", "<p>Content</p>", &auth.Account{ID: "reader"}, path)
 		if !strings.Contains(page, `aria-label="Site information"`) {
@@ -97,6 +99,7 @@ func TestPrimaryWorkspaceDestinations(t *testing.T) {
 // Instance reference pages share the reading-width shell and exactly the
 // same footer as the guest start page, without exposing it in workspace views.
 func TestReferenceShellAndGuestNavigation(t *testing.T) {
+	t.Setenv("MU_PUBLIC_HOME", "full")
 	landing := ConsoleHTML("Home", PublicHub("Home", PublicIntro("guest-home-title", "Micro", "Your personal AI workspace")+"<p>Start</p>"), nil)
 	if !strings.Contains(landing, `id="guest-home-title">Micro</h1>`) {
 		t.Fatal("missing title")
