@@ -504,13 +504,9 @@ func buildNativeAgent(accountID, prompt string, opts QueryOpts, wrappers ...gmai
 		}))
 	}
 	name := nativeAgentInstanceName()
-	// The framework interprets an empty list as discover everything, not
-	// discover nothing. Never represent an empty grant that way.
-	discovery := services
-	if len(discovery) == 0 {
-		discovery = []string{"!mu-no-services"}
-	}
-	a := service.NewAgent(name, sys, provider, key, discovery, agentOpts...)
+	// service.NewAgent always sets agent.Services, including an explicit
+	// empty grant when this request has no service tools.
+	a := service.NewAgent(name, sys, provider, key, services, agentOpts...)
 	return nativeRun{agent: a, question: question, name: name, runs: runs, provider: provider, key: key, model: model, baseURL: baseURL}, true
 }
 
