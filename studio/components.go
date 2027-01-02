@@ -139,6 +139,11 @@ func init() {
 		if strings.Contains(summary, `"web.jobs"`) {
 			summary += " " + web.CachedJobSummary()
 		}
+		if summary != "" {
+			if status := videoSourceStatus(owner, slug); status != "" {
+				summary += " " + status
+			}
+		}
 		return summary
 	}
 }
