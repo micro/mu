@@ -129,6 +129,17 @@ func TestConnectionRoundTrip(t *testing.T) {
 	if e != nil || resp.Reply != "Lime" || calls != 1 {
 		t.Fatalf("unexpected answer %v %v, %d calls", resp, e, calls)
 	}
+	// An explicitly empty service grant must survive construction. A nil
+	// Services option would allow discovery of the whole registry.
+	noTools := opts
+	noTools.NoTools = true
+	restricted, ok := buildNativeAgent(owner, "Summarise this", noTools)
+	if !ok {
+		t.Fatal("could not build a tool-free agent")
+	}
+	if services := restricted.agent.Options().Services; services == nil || len(services) != 0 {
+		t.Fatalf("expected explicit empty discovery scope, got %#v", services)
+	}
 	post(url.Values{"operation": {"remove"}, "id": {items[1].ID}})
 	if _, _, _, _, ok := nativeModelForAccount(owner, opts); ok {
 		t.Fatal("silent provider fallback")
