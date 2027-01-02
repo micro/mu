@@ -1,10 +1,6 @@
 # Mu
 
-**Run your own AI workspace and [personal AI factory](#personal-ai-factory).**
-
-Mu powers [Micro](https://micro.mu). [Run it locally](#run-locally) or [install it on your server](docs/INSTALL.md) to host accounts, services, apps and agents.
-
-To try an app, [browse Micro](https://micro.mu/apps). To publish one, use [Studio](https://micro.mu/studio) or [your own coding assistant](#build-on-mu). [Micro XYZ](https://github.com/micro/xyz) contains reusable examples and app definitions.
+A personal AI workspace
 
 ## Overview
 
