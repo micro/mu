@@ -2,7 +2,13 @@ package weather
 
 // What it is doing outside, for a page that must not wait to find out.
 
-import "math"
+import (
+	"math"
+
+	"golang.org/x/sync/singleflight"
+)
+
+var warming singleflight.Group
 
 // Now is the current temperature and description at a location, from the cache
 // only, and false when nothing is stored for it.
@@ -42,10 +48,15 @@ func Warm(lat, lon float64) {
 	if lat == 0 && lon == 0 {
 		return
 	}
-	if _, ok := cachedForecast(lat, lon); ok {
-		return
-	}
-	if f, err := fetchWeather(lat, lon); err == nil && f != nil {
-		storeForecast(lat, lon, f)
-	}
+	// Concurrent Home and Feed loads for the same place share one fetch.
+	warming.Do(cacheKey("w", lat, lon), func() (any, error) {
+		if _, ok := cachedForecast(lat, lon); ok {
+			return nil, nil
+		}
+		f, err := fetchWeather(lat, lon)
+		if err == nil {
+			storeForecast(lat, lon, f)
+		}
+		return nil, err
+	})
 }
