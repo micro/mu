@@ -3171,6 +3171,18 @@ if(typeof document!=='undefined')document.querySelector('[data-app-copy-link]')?
 (()=>{
  if(typeof document==='undefined')return;
  if(!document.querySelector('[data-home-widgets]'))return;
+ // Home no longer renders the Feed overview. A cold forecast must load
+ // independently of the calendar and any in-flight Inbox update.
+ const pending=document.querySelector('#home-weather [data-weather-pending]');
+ if(pending)refreshWeather();
+ async function refreshWeather(){
+   try{
+     const response=await fetch('/home?view=widgets&refresh=weather',{credentials:'same-origin',cache:'no-store',headers:{Accept:'application/json'},signal:AbortSignal.timeout(20000)});
+     if(!response.ok||response.redirected)return;
+     const data=await response.json();
+     if(pending.isConnected&&data.weather&&typeof data.weather==='string')pending.parentElement.innerHTML=data.weather;
+   }catch{} // The Weather link remains usable if the provider is unavailable.
+ }
  let generation=0;
  async function refresh(inboxOnly){
    const version=++generation;

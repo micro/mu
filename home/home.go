@@ -68,8 +68,16 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 	}
 	auth.SetCSRFCookie(w, r)
 	if r.URL.Query().Get("view") == "widgets" {
+		w.Header().Set("Cache-Control", "private, no-store")
+		if r.URL.Query().Get("refresh") == "weather" {
+			// Only warm the signed-in account's saved place, after first paint.
+			if lat, lon, ok := auth.Located(acc.ID); ok {
+				weather.Warm(lat, lon)
+			}
+			app.RespondJSON(w, map[string]any{"weather": weatherLine(acc.ID)})
+			return
+		}
 		if r.URL.Query().Get("refresh") == "inbox" {
-			w.Header().Set("Cache-Control", "private, no-store")
 			line, question := personalUpdate(acc, account.LocalNow(acc.ID))
 			app.RespondJSON(w, map[string]any{"html": homeWidgets(acc.ID), "line": line, "question": question})
 			return
@@ -157,7 +165,7 @@ func weatherLine(owner string) string {
 		if temperature, description, ok := weather.Now(lat, lon); ok {
 			return `<a href="/weather">` + html.EscapeString(fmt.Sprintf("%s · %d°C, %s", auth.PlaceName(owner), temperature, description)) + `</a>`
 		}
-		return `<a href="/weather">Weather in ` + html.EscapeString(auth.PlaceName(owner)) + `</a>`
+		return `<a href="/weather" data-weather-pending>Weather in ` + html.EscapeString(auth.PlaceName(owner)) + `</a>`
 	}
 	return ""
 }
